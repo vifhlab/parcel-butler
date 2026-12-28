@@ -4,7 +4,8 @@ import time
 
 import pytest
 
-from custom_components.parcel_butler.microsoft import Code, Microsoft, MicrosoftAuthError, MicrosoftError
+from custom_components.parcel_butler.microsoft import Code, Microsoft
+from custom_components.parcel_butler.signin import SignInAuthError, SignInError
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 BASE = "https://login.microsoftonline.com/common/oauth2/v2.0"
@@ -26,7 +27,7 @@ async def test_sign_in(microsoft, aioclient_mock) -> None:
 
 async def test_declined(microsoft, aioclient_mock) -> None:
     aioclient_mock.post(f"{BASE}/token", status=400, json={"error": "authorization_declined"})
-    with pytest.raises(MicrosoftError, match="microsoft_declined"):
+    with pytest.raises(SignInError, match="microsoft_declined"):
         await microsoft.wait(CODE)
 
 
@@ -37,10 +38,10 @@ async def test_renewal_keeps_the_refresh_token(microsoft, aioclient_mock) -> Non
 
 
 @pytest.mark.parametrize(
-    ("status", "error", "kind"), [(400, "invalid_grant", MicrosoftAuthError), (503, "busy", MicrosoftError)]
+    ("status", "error", "kind"), [(400, "invalid_grant", SignInAuthError), (503, "busy", SignInError)]
 )
 async def test_failed_renewal(microsoft, aioclient_mock, status, error, kind) -> None:
     aioclient_mock.post(f"{BASE}/token", status=status, json={"error": error})
-    with pytest.raises(MicrosoftError) as caught:
+    with pytest.raises(SignInError) as caught:
         await microsoft.refresh({"refresh_token": "r"})
     assert type(caught.value) is kind

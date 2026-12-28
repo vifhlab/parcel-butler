@@ -8,6 +8,7 @@ Notable changes of each version. The format follows [Keep a Changelog](https://k
 
 ### Added
 
+- Gmail: sign in with Google, using your own Google key, as an alternative to an app password. The README lists the steps.
 - Setting "Keep parcels whose delivery is not confirmed", off by default: parcels without a tracking number, when shown, stay after their delivery day until a mail confirms the delivery or you remove them.
 
 ### Fixed

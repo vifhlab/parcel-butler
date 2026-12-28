@@ -88,6 +88,33 @@
             "provider": "Fournisseur"
           }
         },
+        "gmail": {
+          "title": "Gmail",
+          "description": "Un mot de passe d'application est le plus rapide : deux minutes. Se connecter avec Google demande une dizaine d'étapes, une seule fois, pour créer ta propre clé chez Google.",
+          "menu_options": {
+            "app_password": "Utiliser un mot de passe d'application",
+            "google": "Se connecter avec Google"
+          }
+        },
+        "google": {
+          "title": "Se connecter avec Google",
+          "description": "Il te faut ta propre clé Google : [le guide]({guide}) montre chaque étape.\n\nQuand Google demande un URI de redirection autorisé, donne exactement celui-ci :\n\n`{redirect}`",
+          "data": {
+            "email": "Adresse mail",
+            "client_id": "ID client",
+            "client_secret": "Code secret du client",
+            "folders": "Dossiers à lire"
+          },
+          "data_description": {
+            "client_id": "Se termine par .apps.googleusercontent.com.",
+            "client_secret": "Laisse vide si cette clé sert déjà ici.",
+            "folders": "INBOX est la boîte de réception. Ajoute un dossier si tes mails de livraison sont triés ailleurs."
+          }
+        },
+        "google_sign_in": {
+          "title": "Se connecter avec Google",
+          "description": "Si Google dit qu'il n'a pas validé l'application, c'est normal : l'application est ta propre clé. Clique sur Paramètres avancés, puis continue."
+        },
         "app_password": {
           "title": "{provider}",
           "description": "{provider} demande un mot de passe d'application, différent de ton mot de passe habituel. La validation en deux étapes doit être active. [Créer un mot de passe d'application]({help_url})",
@@ -139,6 +166,17 @@
           "data_description": {
             "tenant": "Laisse « common », sauf si ton inscription est réservée à ton organisation."
           }
+        },
+        "microsoft_shared": {
+          "title": "Outlook, Hotmail, Live, Microsoft 365",
+          "description": "L'étape suivante te donne un code à saisir sur la page de Microsoft. Un compte professionnel ou scolaire peut demander l'accord de son administrateur.",
+          "data": {
+            "email": "Adresse mail",
+            "folders": "Dossiers à lire"
+          },
+          "data_description": {
+            "folders": "INBOX est la boîte de réception. Ajoute un dossier si tes mails de livraison sont triés ailleurs."
+          }
         }
       },
       "progress": {
@@ -151,7 +189,9 @@
         "mail_unreachable": "Le serveur de messagerie ne répond pas.",
         "invalid_tenant": "Cet annuaire n'est pas valable.",
         "microsoft_refused": "Microsoft refuse cet ID d'application. Vérifie que les flux de clients publics sont autorisés.",
-        "microsoft_unreachable": "Microsoft ne répond pas."
+        "microsoft_unreachable": "Microsoft ne répond pas.",
+        "invalid_google_id": "Ce n'est pas un ID client Google.",
+        "google_secret_missing": "Le code secret du client manque."
       },
       "abort": {
         "already_configured": "Cette boîte est déjà suivie.",
@@ -161,7 +201,11 @@
         "mail_unreachable": "Le serveur de messagerie ne répond pas.",
         "microsoft_declined": "Tu as refusé la connexion chez Microsoft.",
         "microsoft_expired": "Le code a expiré avant d'être saisi. Recommence.",
-        "microsoft_refused": "Microsoft a refusé la connexion."
+        "microsoft_refused": "Microsoft a refusé la connexion.",
+        "google_declined": "Google n'a pas donné l'accès : la connexion a été refusée ou n'est pas allée au bout.",
+        "google_refused": "Google refuse cette clé. Vérifie l'ID client et le code secret, puis réessaie.",
+        "google_unreachable": "Google ne répond pas.",
+        "google_mail_auth": "Google t'a connecté, mais Gmail refuse l'accès. Vérifie que l'adresse est celle du compte utilisé. Pour un compte professionnel ou scolaire, l'administrateur peut le bloquer."
       }
     }
   },

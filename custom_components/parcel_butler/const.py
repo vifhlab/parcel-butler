@@ -19,8 +19,13 @@ CONF_KEEP_UNCONFIRMED = "keep_unconfirmed"
 CONF_PROVIDER = "provider"
 CONF_FOLDERS = "folders"
 CONF_CLIENT_ID = "client_id"
+CONF_CLIENT_SECRET = "client_secret"
 CONF_TENANT = "tenant"
 CONF_TOKEN = "token"
+
+# Parcel Butler's own app registration at Microsoft, shared by everyone: an identifier, not a secret.
+# While it is empty, each user creates theirs.
+MICROSOFT_CLIENT_ID = ""
 
 DEFAULT_KEEP_DAYS = 3
 DEFAULT_LOOKBACK_DAYS = 14

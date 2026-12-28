@@ -100,13 +100,28 @@ Avec Home Assistant Container, lance `ghcr.io/plhery/universal-parcel-scraper:0.
 
 | Messagerie | Connexion |
 | --- | --- |
-| Gmail, iCloud, Yahoo, AOL, Fastmail | mot de passe d'application |
+| Gmail | mot de passe d'application, ou [connexion avec Google](#gmail--se-connecter-avec-google) |
+| iCloud, Yahoo, AOL, Fastmail | mot de passe d'application |
 | Orange, Free, SFR, Bouygues, La Poste, OVHcloud, Infomaniak | mot de passe ; certaines demandent d'activer l'IMAP |
 | GMX, mail.com, WEB.DE, T-Online, Libero, Zoho, Yandex, Mail.ru, QQ | mot de passe ou mot de passe d'application, selon la messagerie |
 | Outlook, Hotmail, Live, Microsoft 365 | connexion Microsoft, voir plus bas |
 | Toute autre messagerie IMAP | « Autre » |
 
 Proton Mail et Tuta n'ont pas d'accès IMAP direct : redirige tes mails de livraison vers une autre boîte.
+
+### Gmail : se connecter avec Google
+
+Un [mot de passe d'application](https://myaccount.google.com/apppasswords) est le plus rapide. Se connecter avec Google donne le même résultat sans mot de passe, mais Google ne le permet à une application libre que si chacun crée sa propre clé. C'est gratuit, et à faire une seule fois :
+
+1. Sur https://console.cloud.google.com, crée un projet et sélectionne-le.
+2. Cherche **Gmail API** et active-la.
+3. Ouvre **Google Auth Platform**, puis **Branding** : donne un nom quelconque et ton adresse, et choisis l'audience **Externe**.
+4. Dans **Audience**, clique sur **Publier l'application**. Sinon, Google te déconnecte tous les 7 jours. Pour ton propre usage, tu n'as pas besoin de la faire valider.
+5. Dans **Clients**, crée un client de type **Application Web**. Dans **URI de redirection autorisés**, ajoute l'adresse que Parcel Butler affiche, en général `https://my.home-assistant.io/redirect/oauth`.
+6. Copie l'ID client et le code secret dans Parcel Butler. Google ne montre le code secret qu'une fois.
+7. La page de Google s'ouvre. Elle prévient que l'application n'est pas validée, puisque c'est la tienne : clique sur **Paramètres avancés**, puis continue.
+
+Si le navigateur revient sur le mauvais Home Assistant, corrige son adresse sur https://my.home-assistant.io. En IMAP, Google ne propose que l'accès à toute la boîte : Parcel Butler l'ouvre en lecture seule. La clé et l'accès restent dans ton Home Assistant, et tu peux retirer l'accès dans [ton compte Google](https://myaccount.google.com/connections). Changer ton mot de passe Google y met fin aussi : modifie alors la boîte mail pour te reconnecter.
 
 ### Outlook, Hotmail et Live
 

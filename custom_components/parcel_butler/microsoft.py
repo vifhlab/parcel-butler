@@ -9,16 +9,10 @@ from typing import Any
 
 from aiohttp import ClientError, ClientSession, ClientTimeout
 
+from .signin import SIGNED_OUT, SignInAuthError, SignInError, is_fresh, token_from
+
 SCOPE = "https://outlook.office.com/IMAP.AccessAsUser.All offline_access"
 _GRANT = "urn:ietf:params:oauth:grant-type:device_code"
-
-
-class MicrosoftError(Exception):
-    """Sign-in failed. The text is the message key."""
-
-
-class MicrosoftAuthError(MicrosoftError):
-    """The authorization expired or was revoked: sign in again."""
 
 
 @dataclass(frozen=True)
@@ -31,7 +25,7 @@ class Code:
 
 
 class Microsoft:
-    """Token exchanges, using the user's own app registration."""
+    """Token exchanges, using an app registration."""
 
     def __init__(self, session: ClientSession, client_id: str, tenant: str = "common") -> None:
         self._session = session
@@ -49,13 +43,13 @@ class Microsoft:
         try:
             status, body = await self._post("devicecode", scope=SCOPE)
             if status != 200:
-                raise MicrosoftError("microsoft_refused")
+                raise SignInError("microsoft_refused")
             return Code(
                 body["user_code"], body["verification_uri"], body["device_code"],
                 float(body.get("interval", 5)), float(body.get("expires_in", 900)),
             )
         except (ClientError, TimeoutError, KeyError, ValueError) as err:
-            raise MicrosoftError("microsoft_unreachable") from err
+            raise SignInError("microsoft_unreachable") from err
 
     async def wait(self, code: Code) -> dict[str, Any]:
         """Wait until the user has entered the code."""
@@ -67,38 +61,30 @@ class Microsoft:
             except (ClientError, TimeoutError, ValueError):
                 continue
             if status == 200 and body.get("access_token"):
-                return _token(body, "")
+                return token_from(body)
             error = body.get("error")
             if error == "slow_down":
                 interval += 5
             elif error == "authorization_declined":
-                raise MicrosoftError("microsoft_declined")
+                raise SignInError("microsoft_declined")
             elif error == "expired_token":
                 break
             elif error != "authorization_pending" and status < 500 and status != 429:
-                raise MicrosoftError("microsoft_refused")
-        raise MicrosoftError("microsoft_expired")
+                raise SignInError("microsoft_refused")
+        raise SignInError("microsoft_expired")
 
     async def refresh(self, token: dict[str, Any]) -> dict[str, Any]:
         """A valid token, renewed when it expires soon."""
-        if token.get("expires_at", 0) > time.time() + 120:
+        if is_fresh(token):
             return token
         try:
             status, body = await self._post(
                 "token", grant_type="refresh_token", refresh_token=token.get("refresh_token", ""), scope=SCOPE
             )
         except (ClientError, TimeoutError, ValueError) as err:
-            raise MicrosoftError("microsoft_unreachable") from err
+            raise SignInError("microsoft_unreachable") from err
         if status == 200 and body.get("access_token"):
-            return _token(body, token.get("refresh_token", ""))
-        if body.get("error") in ("invalid_grant", "interaction_required", "unauthorized_client", "invalid_client"):
-            raise MicrosoftAuthError("microsoft_signed_out")
-        raise MicrosoftError("microsoft_unreachable")
-
-
-def _token(body: dict[str, Any], old_refresh: str) -> dict[str, Any]:
-    return {
-        "access_token": body["access_token"],
-        "refresh_token": body.get("refresh_token") or old_refresh,
-        "expires_at": time.time() + int(body.get("expires_in", 3600)),
-    }
+            return token_from(body, token.get("refresh_token", ""))
+        if body.get("error") in SIGNED_OUT:
+            raise SignInAuthError("microsoft_signed_out")
+        raise SignInError("microsoft_unreachable")

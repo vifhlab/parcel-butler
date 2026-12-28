@@ -88,6 +88,33 @@
             "provider": "Provider"
           }
         },
+        "gmail": {
+          "title": "Gmail",
+          "description": "An app password is the quickest: two minutes. Signing in with Google takes about ten steps once, to create your own key at Google.",
+          "menu_options": {
+            "app_password": "Use an app password",
+            "google": "Sign in with Google"
+          }
+        },
+        "google": {
+          "title": "Sign in with Google",
+          "description": "You need your own Google key: [the guide]({guide}) shows each step.\n\nWhen Google asks for an authorized redirect URI, give exactly this one:\n\n`{redirect}`",
+          "data": {
+            "email": "Email address",
+            "client_id": "Client ID",
+            "client_secret": "Client secret",
+            "folders": "Folders to read"
+          },
+          "data_description": {
+            "client_id": "Ends with .apps.googleusercontent.com.",
+            "client_secret": "Leave empty if this key is already used here.",
+            "folders": "INBOX is the main folder. Add another one if delivery mails are sorted elsewhere."
+          }
+        },
+        "google_sign_in": {
+          "title": "Sign in with Google",
+          "description": "If Google says that it has not verified the app, that is expected: the app is your own key. Select Advanced, then continue."
+        },
         "app_password": {
           "title": "{provider}",
           "description": "{provider} needs an app password, not your usual one. Two-step verification must be on. [Create an app password]({help_url})",
@@ -139,6 +166,17 @@
           "data_description": {
             "tenant": "Keep \"common\", unless your registration is limited to your organization."
           }
+        },
+        "microsoft_shared": {
+          "title": "Outlook, Hotmail, Live, Microsoft 365",
+          "description": "The next step gives you a code to enter on Microsoft's page. A work or school account may need its administrator's approval.",
+          "data": {
+            "email": "Email address",
+            "folders": "Folders to read"
+          },
+          "data_description": {
+            "folders": "INBOX is the main folder. Add another one if delivery mails are sorted elsewhere."
+          }
         }
       },
       "progress": {
@@ -151,7 +189,9 @@
         "mail_unreachable": "The mail server does not answer.",
         "invalid_tenant": "This directory is not valid.",
         "microsoft_refused": "Microsoft refuses this application ID. Check that public client flows are allowed.",
-        "microsoft_unreachable": "Microsoft does not answer."
+        "microsoft_unreachable": "Microsoft does not answer.",
+        "invalid_google_id": "This is not a Google client ID.",
+        "google_secret_missing": "The client secret is missing."
       },
       "abort": {
         "already_configured": "This mailbox is already read.",
@@ -161,7 +201,11 @@
         "mail_unreachable": "The mail server does not answer.",
         "microsoft_declined": "You declined the sign-in at Microsoft.",
         "microsoft_expired": "The code expired before it was entered. Try again.",
-        "microsoft_refused": "Microsoft refused the sign-in."
+        "microsoft_refused": "Microsoft refused the sign-in.",
+        "google_declined": "Google did not give access: the sign-in was declined or not completed.",
+        "google_refused": "Google refuses this key. Check the client ID and the client secret, then try again.",
+        "google_unreachable": "Google does not answer.",
+        "google_mail_auth": "Google signed you in, but Gmail refuses access. Check that the address is the one you signed in with. For a work or school account, the administrator may block it."
       }
     }
   },

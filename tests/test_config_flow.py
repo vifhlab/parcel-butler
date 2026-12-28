@@ -137,9 +137,13 @@ async def test_removal_leaves_a_docker_engine_alone(hass, engine, supervisor, ne
     supervisor.remove.assert_not_awaited()
 
 
-async def add_mailbox(hass, entry, provider):
+async def add_mailbox(hass, entry, provider, sign_in="app_password"):
     result = await hass.config_entries.subentries.async_init((entry.entry_id, "mailbox"), context={"source": "user"})
-    return await hass.config_entries.subentries.async_configure(result["flow_id"], {"provider": provider})
+    result = await hass.config_entries.subentries.async_configure(result["flow_id"], {"provider": provider})
+    if provider == "gmail":
+        assert result["menu_options"] == ["app_password", "google"]
+        result = await hass.config_entries.subentries.async_configure(result["flow_id"], {"next_step_id": sign_in})
+    return result
 
 
 async def test_add_a_mailbox(hass, engine, inbox, new_entry) -> None:

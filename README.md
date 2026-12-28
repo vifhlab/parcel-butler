@@ -102,13 +102,28 @@ On Home Assistant Container, run `ghcr.io/plhery/universal-parcel-scraper:0.1941
 
 | Provider | Sign-in |
 | --- | --- |
-| Gmail, iCloud, Yahoo, AOL, Fastmail | app password |
+| Gmail | app password, or [sign-in with Google](#gmail-signing-in-with-google) |
+| iCloud, Yahoo, AOL, Fastmail | app password |
 | Orange, Free, SFR, Bouygues, La Poste, OVHcloud, Infomaniak | password; some require turning IMAP on |
 | GMX, mail.com, WEB.DE, T-Online, Libero, Zoho, Yandex, Mail.ru, QQ | password or app password, depending on the provider |
 | Outlook, Hotmail, Live, Microsoft 365 | Microsoft sign-in, see below |
 | Any other IMAP provider | "Other" |
 
 Proton Mail and Tuta have no direct IMAP access: redirect your delivery mails to another mailbox.
+
+### Gmail: signing in with Google
+
+An [app password](https://myaccount.google.com/apppasswords) is the quickest way. Signing in with Google does the same without any password, but Google only allows it for an open-source app if each user creates their own key. It is free, and done once:
+
+1. On https://console.cloud.google.com, create a project and select it.
+2. Search for **Gmail API** and enable it.
+3. Open **Google Auth Platform**, then **Branding**: give any name and your address, and choose the **External** audience.
+4. In **Audience**, select **Publish app**. Otherwise Google signs you out every 7 days. You do not need to have the app verified for your own use.
+5. In **Clients**, create a client of type **Web application**. Under **Authorized redirect URIs**, add the address that Parcel Butler shows, usually `https://my.home-assistant.io/redirect/oauth`.
+6. Copy the client ID and the client secret into Parcel Butler. Google shows the secret only once.
+7. Google's page opens. It warns that the app is not verified, since it is your own: select **Advanced**, then continue.
+
+If the browser comes back to the wrong Home Assistant, correct its address on https://my.home-assistant.io. Over IMAP, Google only offers access to the whole mailbox: Parcel Butler opens it read-only. The key and the access stay in your Home Assistant, and you can withdraw the access in [your Google account](https://myaccount.google.com/connections). Changing your Google password also ends it: then edit the mailbox to sign in again.
 
 ### Outlook, Hotmail and Live
 

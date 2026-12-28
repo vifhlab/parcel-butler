@@ -88,6 +88,33 @@
             "provider": "Anbieter"
           }
         },
+        "gmail": {
+          "title": "Gmail",
+          "description": "Ein App-Passwort geht am schnellsten: zwei Minuten. Die Anmeldung mit Google erfordert einmalig etwa zehn Schritte, um einen eigenen Schlüssel bei Google zu erstellen.",
+          "menu_options": {
+            "app_password": "App-Passwort verwenden",
+            "google": "Mit Google anmelden"
+          }
+        },
+        "google": {
+          "title": "Mit Google anmelden",
+          "description": "Du brauchst einen eigenen Google-Schlüssel: [die Anleitung]({guide}) zeigt jeden Schritt (auf Englisch).\n\nWenn Google nach einem autorisierten Weiterleitungs-URI fragt, gib genau diesen an:\n\n`{redirect}`",
+          "data": {
+            "email": "E-Mail-Adresse",
+            "client_id": "Client-ID",
+            "client_secret": "Clientschlüssel",
+            "folders": "Zu lesende Ordner"
+          },
+          "data_description": {
+            "client_id": "Endet mit .apps.googleusercontent.com.",
+            "client_secret": "Leer lassen, wenn dieser Schlüssel hier schon verwendet wird.",
+            "folders": "INBOX ist der Posteingang. Füge einen weiteren Ordner hinzu, wenn Versandmails woanders einsortiert werden."
+          }
+        },
+        "google_sign_in": {
+          "title": "Mit Google anmelden",
+          "description": "Wenn Google meldet, dass die App nicht überprüft wurde, ist das normal: Die App ist dein eigener Schlüssel. Wähle Erweitert und fahre fort."
+        },
         "app_password": {
           "title": "{provider}",
           "description": "{provider} verlangt ein App-Passwort, nicht dein übliches Passwort. Die Bestätigung in zwei Schritten muss aktiviert sein. [App-Passwort erstellen]({help_url})",
@@ -139,6 +166,17 @@
           "data_description": {
             "tenant": "Behalte „common“ bei, außer deine Registrierung ist auf deine Organisation beschränkt."
           }
+        },
+        "microsoft_shared": {
+          "title": "Outlook, Hotmail, Live, Microsoft 365",
+          "description": "Der nächste Schritt zeigt einen Code, den du auf der Seite von Microsoft eingibst. Ein Geschäfts- oder Schulkonto braucht eventuell die Zustimmung des Administrators.",
+          "data": {
+            "email": "E-Mail-Adresse",
+            "folders": "Zu lesende Ordner"
+          },
+          "data_description": {
+            "folders": "INBOX ist der Posteingang. Füge einen weiteren Ordner hinzu, wenn Versandmails woanders einsortiert werden."
+          }
         }
       },
       "progress": {
@@ -151,7 +189,9 @@
         "mail_unreachable": "Der Mailserver antwortet nicht.",
         "invalid_tenant": "Dieses Verzeichnis ist ungültig.",
         "microsoft_refused": "Microsoft lehnt diese Anwendungs-ID ab. Prüfe, ob öffentliche Clientflows zugelassen sind.",
-        "microsoft_unreachable": "Microsoft antwortet nicht."
+        "microsoft_unreachable": "Microsoft antwortet nicht.",
+        "invalid_google_id": "Das ist keine Google-Client-ID.",
+        "google_secret_missing": "Der Clientschlüssel fehlt."
       },
       "abort": {
         "already_configured": "Dieses Postfach wird bereits gelesen.",
@@ -161,7 +201,11 @@
         "mail_unreachable": "Der Mailserver antwortet nicht.",
         "microsoft_declined": "Du hast die Anmeldung bei Microsoft abgelehnt.",
         "microsoft_expired": "Der Code ist abgelaufen, bevor er eingegeben wurde. Versuche es erneut.",
-        "microsoft_refused": "Microsoft hat die Anmeldung abgelehnt."
+        "microsoft_refused": "Microsoft hat die Anmeldung abgelehnt.",
+        "google_declined": "Google hat keinen Zugriff gewährt: Die Anmeldung wurde abgelehnt oder nicht abgeschlossen.",
+        "google_refused": "Google lehnt diesen Schlüssel ab. Prüfe Client-ID und Clientschlüssel und versuche es erneut.",
+        "google_unreachable": "Google antwortet nicht.",
+        "google_mail_auth": "Die Anmeldung bei Google hat geklappt, aber Gmail verweigert den Zugriff. Prüfe, ob die Adresse zum verwendeten Konto gehört. Bei einem Geschäfts- oder Schulkonto kann der Administrator den Zugriff sperren."
       }
     }
   },

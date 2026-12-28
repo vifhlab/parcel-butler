@@ -50,7 +50,7 @@ def _card_url(version: object) -> str:
 
 
 def _settings(entry: ParcelButlerEntry) -> dict[str, Any]:
-    """What requires a reload when it changes: not the tokens Microsoft renews, nor the note about the watchdog."""
+    """What requires a reload when it changes: not the tokens that are renewed, nor the note about the watchdog."""
     boxes = {
         key: {k: v for k, v in sub.data.items() if k != CONF_TOKEN} | {"_signed_in": sub.data.get("signed_in")}
         for key, sub in entry.subentries.items()

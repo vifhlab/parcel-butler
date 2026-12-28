@@ -25,6 +25,7 @@ from .const import (
     BROWSER_CARRIERS,
     CONF_BROWSER,
     CONF_CLIENT_ID,
+    CONF_CLIENT_SECRET,
     CONF_ENGINE_APP,
     CONF_ENGINE_TOKEN,
     CONF_ENGINE_URL,
@@ -61,11 +62,13 @@ from .engine import (
     InvalidNumber,
     NotFound,
 )
+from .google import Google
 from .mail.imap import Account, MailAuthError, MailError, Scan, scan
 from .mail.parse import LABEL, LINK, PATTERN, SCHEMA, Mail, Reading, read_mail
 from .mail.providers import PROVIDERS, mail_url, usernames
-from .microsoft import Microsoft, MicrosoftAuthError, MicrosoftError
+from .microsoft import Microsoft
 from .parcels import MAX_EVENTS, Parcel, interval, references, same_order
+from .signin import SignInAuthError, SignInError
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -235,8 +238,13 @@ class Manager:
         data = box.subentry.data
         if CONF_TOKEN not in data:
             return ""
-        microsoft = Microsoft(async_get_clientsession(self.hass), data[CONF_CLIENT_ID], data.get(CONF_TENANT, "common"))
-        token = await microsoft.refresh(data[CONF_TOKEN])
+        session = async_get_clientsession(self.hass)
+        service: Google | Microsoft
+        if CONF_CLIENT_SECRET in data:
+            service = Google(session, data[CONF_CLIENT_ID], data[CONF_CLIENT_SECRET])
+        else:
+            service = Microsoft(session, data[CONF_CLIENT_ID], data.get(CONF_TENANT, "common"))
+        token = await service.refresh(data[CONF_TOKEN])
         if token != data[CONF_TOKEN]:
             # Microsoft rotates the refresh token: the old one eventually stops working.
             self.hass.config_entries.async_update_subentry(
@@ -255,7 +263,7 @@ class Manager:
             try:
                 account = account_from(dict(box.subentry.data), await self._async_access_token(box))
                 scans = await self.hass.async_add_executor_job(scan, account, cursors, since)
-            except (MailAuthError, MicrosoftAuthError) as err:
+            except (MailAuthError, SignInAuthError) as err:
                 box.error = "auth"
                 _LOGGER.warning("%s refuses the sign-in: %s", box.subentry.title, err)
                 ir.async_create_issue(
@@ -263,7 +271,7 @@ class Manager:
                     translation_key="mailbox_auth", translation_placeholders={"mailbox": box.subentry.title},
                 )
                 return
-            except (MailError, MicrosoftError) as err:
+            except (MailError, SignInError) as err:
                 box.error = "unreachable"
                 _LOGGER.info("%s could not be read: %s", box.subentry.title, err)
                 return

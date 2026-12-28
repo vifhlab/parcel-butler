@@ -88,6 +88,33 @@
             "provider": "Proveedor"
           }
         },
+        "gmail": {
+          "title": "Gmail",
+          "description": "Una contraseña de aplicación es lo más rápido: dos minutos. Iniciar sesión con Google requiere unos diez pasos, una sola vez, para crear tu propia clave en Google.",
+          "menu_options": {
+            "app_password": "Usar una contraseña de aplicación",
+            "google": "Iniciar sesión con Google"
+          }
+        },
+        "google": {
+          "title": "Iniciar sesión con Google",
+          "description": "Necesitas tu propia clave de Google: [la guía]({guide}) muestra cada paso (en inglés).\n\nCuando Google pida un URI de redirección autorizado, indica exactamente este:\n\n`{redirect}`",
+          "data": {
+            "email": "Dirección de correo",
+            "client_id": "ID de cliente",
+            "client_secret": "Secreto del cliente",
+            "folders": "Carpetas que leer"
+          },
+          "data_description": {
+            "client_id": "Termina en .apps.googleusercontent.com.",
+            "client_secret": "Déjalo vacío si esta clave ya se usa aquí.",
+            "folders": "INBOX es la bandeja de entrada. Añade otra carpeta si los correos de envío se clasifican en otro sitio."
+          }
+        },
+        "google_sign_in": {
+          "title": "Iniciar sesión con Google",
+          "description": "Si Google dice que no ha verificado la aplicación, es normal: la aplicación es tu propia clave. Selecciona Configuración avanzada y continúa."
+        },
         "app_password": {
           "title": "{provider}",
           "description": "{provider} necesita una contraseña de aplicación, no la habitual. La verificación en dos pasos debe estar activada. [Crear una contraseña de aplicación]({help_url})",
@@ -139,6 +166,17 @@
           "data_description": {
             "tenant": "Deja «common», salvo que tu registro esté limitado a tu organización."
           }
+        },
+        "microsoft_shared": {
+          "title": "Outlook, Hotmail, Live, Microsoft 365",
+          "description": "El siguiente paso te da un código que debes introducir en la página de Microsoft. Una cuenta de trabajo o escolar puede necesitar la aprobación de su administrador.",
+          "data": {
+            "email": "Dirección de correo",
+            "folders": "Carpetas que leer"
+          },
+          "data_description": {
+            "folders": "INBOX es la bandeja de entrada. Añade otra carpeta si los correos de envío se clasifican en otro sitio."
+          }
         }
       },
       "progress": {
@@ -151,7 +189,9 @@
         "mail_unreachable": "El servidor de correo no responde.",
         "invalid_tenant": "Este directorio no es válido.",
         "microsoft_refused": "Microsoft rechaza este identificador de aplicación. Comprueba que los flujos de cliente públicos estén permitidos.",
-        "microsoft_unreachable": "Microsoft no responde."
+        "microsoft_unreachable": "Microsoft no responde.",
+        "invalid_google_id": "No es un ID de cliente de Google.",
+        "google_secret_missing": "Falta el secreto del cliente."
       },
       "abort": {
         "already_configured": "Este buzón ya se lee.",
@@ -161,7 +201,11 @@
         "mail_unreachable": "El servidor de correo no responde.",
         "microsoft_declined": "Has rechazado el inicio de sesión en Microsoft.",
         "microsoft_expired": "El código ha caducado antes de introducirlo. Inténtalo de nuevo.",
-        "microsoft_refused": "Microsoft ha rechazado el inicio de sesión."
+        "microsoft_refused": "Microsoft ha rechazado el inicio de sesión.",
+        "google_declined": "Google no ha dado acceso: el inicio de sesión se rechazó o no se completó.",
+        "google_refused": "Google rechaza esta clave. Comprueba el ID y el secreto del cliente y vuelve a intentarlo.",
+        "google_unreachable": "Google no responde.",
+        "google_mail_auth": "Has iniciado sesión en Google, pero Gmail deniega el acceso. Comprueba que la dirección es la de la cuenta utilizada. En una cuenta de trabajo o escolar, el administrador puede bloquearlo."
       }
     }
   },

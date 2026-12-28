@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Mapping
+from contextlib import suppress
 from typing import Any
 
 import voluptuous as vol
@@ -19,6 +20,7 @@ from homeassistant.config_entries import (
 )
 from homeassistant.const import CONF_EMAIL, CONF_PASSWORD, CONF_PORT
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.data_entry_flow import UnknownFlow
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.hassio import is_hassio
 from homeassistant.helpers.selector import (
@@ -37,6 +39,7 @@ from homeassistant.helpers.selector import (
 from .const import (
     CONF_BROWSER,
     CONF_CLIENT_ID,
+    CONF_CLIENT_SECRET,
     CONF_ENGINE_APP,
     CONF_ENGINE_WATCHDOG,
     CONF_ENGINE_TOKEN,
@@ -57,17 +60,25 @@ from .const import (
     DEFAULT_SCAN_MINUTES,
     DOMAIN,
     ENGINE_PORT,
+    MICROSOFT_CLIENT_ID,
     SUBENTRY_MAILBOX,
 )
 from .engine import Engine, EngineAuthError, EngineError
+from .google import Google, authorize_url, redirect_uri
 from .mail.imap import MailAuthError, MailError, MailFolderError, check
 from .mail.providers import PROVIDERS
 from .manager import account_from
-from .microsoft import Code, Microsoft, MicrosoftError
+from .microsoft import Code, Microsoft
+from .signin import SignInError
 
 _PASSWORD = TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD))
 _EMAIL = TextSelector(TextSelectorConfig(type=TextSelectorType.EMAIL, autocomplete="email"))
 _FOLDERS = TextSelector(TextSelectorConfig(multiple=True))
+# What a sign-in saves, and a password does not need.
+_SIGN_IN = (CONF_TOKEN, CONF_CLIENT_ID, CONF_CLIENT_SECRET, "signed_in")
+
+GOOGLE_GUIDE = "https://github.com/vifhlab/parcel-butler#gmail-signing-in-with-google"
+GOOGLE_RELAY = "google_relay"
 
 
 def _count(least: int, most: int, unit: str) -> NumberSelector:
@@ -111,6 +122,7 @@ class ParcelButlerConfigFlow(ConfigFlow, domain=DOMAIN):
         self._options: dict[str, Any] = {}
         self._installing: asyncio.Task[str] | None = None
         self._failure = ""
+        self._mailbox_flow = ""
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """With the Supervisor, the engine is installed for the user. Without it, they run it themselves."""
@@ -176,6 +188,10 @@ class ParcelButlerConfigFlow(ConfigFlow, domain=DOMAIN):
         )
 
     async def async_step_reconfigure(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        if user_input is not None and GOOGLE_RELAY in user_input:
+            # Not for the user: a mailbox waits for Google's answer, which only a config flow can receive.
+            self._mailbox_flow = user_input[GOOGLE_RELAY]
+            return self.async_show_form(step_id="google_answer")
         entry = self._get_reconfigure_entry()
         if entry.data.get(CONF_ENGINE_APP):
             return await self.async_step_engine()
@@ -186,6 +202,14 @@ class ParcelButlerConfigFlow(ConfigFlow, domain=DOMAIN):
             step_id="reconfigure", errors=errors,
             data_schema=self.add_suggested_values_to_schema(vol.Schema(_ENGINE_SCHEMA), user_input or entry.data),
         )
+
+    async def async_step_google_answer(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Hand Google's answer to the mailbox being added."""
+        if user_input is None:
+            return self.async_show_form(step_id="google_answer")
+        with suppress(UnknownFlow):  # its window was closed meanwhile
+            await self.hass.config_entries.subentries.async_configure(self._mailbox_flow, user_input)
+        return self.async_abort(reason="google_answered")
 
 
 class ParcelButlerOptionsFlow(OptionsFlow):
@@ -223,6 +247,9 @@ class MailboxFlow(ConfigSubentryFlow):
         self._folders: list[str] = []
         self._missing = ""
         self._waiting: asyncio.Task[dict[str, Any]] | None = None
+        self._relay = ""
+        self._url = ""
+        self._answer: dict[str, Any] = {}
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
         """Which provider?"""
@@ -249,7 +276,13 @@ class MailboxFlow(ConfigSubentryFlow):
         if provider == "custom":
             return await self.async_step_custom()
         self._data["server"] = PROVIDERS[provider].server
-        return await (self.async_step_microsoft() if PROVIDERS[provider].oauth else self.async_step_password())
+        if provider == "gmail":
+            return await self.async_step_gmail()
+        if not PROVIDERS[provider].oauth:
+            return await self.async_step_password()
+        if MICROSOFT_CLIENT_ID and self._data.get(CONF_CLIENT_ID, MICROSOFT_CLIENT_ID) == MICROSOFT_CLIENT_ID:
+            return await self.async_step_microsoft_shared()
+        return await self.async_step_microsoft()
 
     def _known(self, address: str) -> bool:
         """Is this address already read?"""
@@ -297,6 +330,8 @@ class MailboxFlow(ConfigSubentryFlow):
             if "@" not in self._data[CONF_EMAIL]:
                 errors[CONF_EMAIL] = "invalid_email"
             elif not (errors := await self._async_check()):
+                for key in _SIGN_IN:  # it was signed in with Google before
+                    self._data.pop(key, None)
                 return self._async_done()
         shown = {k: v for k, v in self._data.items() if k != CONF_PASSWORD}
         if self._folders:
@@ -314,6 +349,10 @@ class MailboxFlow(ConfigSubentryFlow):
                 "folder": self._missing,
             },
         )
+
+    async def async_step_gmail(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        """An app password, or a sign-in at Google."""
+        return self.async_show_menu(step_id="gmail", menu_options=["app_password", "google"])
 
     async def async_step_password(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
         """Address and password, an app password when the provider requires one."""
@@ -338,6 +377,34 @@ class MailboxFlow(ConfigSubentryFlow):
         }
         return await self._async_form("custom", schema, user_input)
 
+    async def _async_microsoft(self) -> dict[str, str]:
+        """Ask Microsoft for a code, and wait until it is entered."""
+        microsoft = Microsoft(async_get_clientsession(self.hass), self._data[CONF_CLIENT_ID], self._data[CONF_TENANT])
+        try:
+            self._code = await microsoft.code()
+        except SignInError as err:
+            return {"base": str(err)}
+        self._waiting = self.hass.async_create_task(microsoft.wait(self._code))
+        return {}
+
+    async def async_step_microsoft_shared(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        """With Parcel Butler's own app registration: nothing to create."""
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            user_input[CONF_EMAIL] = user_input[CONF_EMAIL].strip().lower()
+            self._data.update({**user_input, CONF_CLIENT_ID: MICROSOFT_CLIENT_ID, CONF_TENANT: "common"})
+            if self._known(self._data[CONF_EMAIL]):
+                return self.async_abort(reason="already_configured")
+            if not (errors := await self._async_microsoft()):
+                return await self.async_step_microsoft_code()
+        return self.async_show_form(
+            step_id="microsoft_shared", errors=errors,
+            data_schema=self.add_suggested_values_to_schema(
+                vol.Schema({vol.Required(CONF_EMAIL): _EMAIL, vol.Optional(CONF_FOLDERS): _FOLDERS}),
+                {CONF_FOLDERS: ["INBOX"], **self._data},
+            ),
+        )
+
     async def async_step_microsoft(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
         """The app registration, then the code to enter at Microsoft."""
         errors: dict[str, str] = {}
@@ -350,17 +417,8 @@ class MailboxFlow(ConfigSubentryFlow):
                 return self.async_abort(reason="already_configured")
             if not all(c.isalnum() or c in ".-" for c in self._data[CONF_TENANT]):
                 errors[CONF_TENANT] = "invalid_tenant"
-            else:
-                microsoft = Microsoft(
-                    async_get_clientsession(self.hass), self._data[CONF_CLIENT_ID], self._data[CONF_TENANT]
-                )
-                try:
-                    self._code = await microsoft.code()
-                except MicrosoftError as err:
-                    errors["base"] = str(err)
-                else:
-                    self._waiting = self.hass.async_create_task(microsoft.wait(self._code))
-                    return await self.async_step_microsoft_code()
+            elif not (errors := await self._async_microsoft()):
+                return await self.async_step_microsoft_code()
         shown = {k: v for k, v in self._data.items() if k != CONF_TOKEN}
         return self.async_show_form(
             step_id="microsoft", errors=errors,
@@ -389,7 +447,7 @@ class MailboxFlow(ConfigSubentryFlow):
         assert self._waiting
         try:
             token = await self._waiting
-        except MicrosoftError as err:
+        except SignInError as err:
             return self.async_abort(reason=str(err))
         errors = await self._async_check(token["access_token"])
         if errors:
@@ -398,7 +456,88 @@ class MailboxFlow(ConfigSubentryFlow):
         self._data.update({CONF_TOKEN: token, "signed_in": token["expires_at"]})
         return self._async_done()
 
+    # --- Google ---
+
+    def _google_secrets(self) -> dict[str, str]:
+        """The keys already entered, here or for another mailbox."""
+        boxes = [dict(s.data) for s in self._get_entry().subentries.values()] + [self._data]
+        return {b[CONF_CLIENT_ID]: b[CONF_CLIENT_SECRET] for b in boxes if b.get(CONF_CLIENT_SECRET)}
+
+    async def async_step_google(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        """The user's own Google key, then Google's sign-in page."""
+        errors: dict[str, str] = {}
+        secrets = self._google_secrets()
+        if user_input is not None:
+            email, client_id = user_input[CONF_EMAIL].strip().lower(), user_input[CONF_CLIENT_ID].strip()
+            secret = user_input.get(CONF_CLIENT_SECRET, "").strip() or secrets.get(client_id, "")
+            if self._known(email):
+                return self.async_abort(reason="already_configured")
+            self._data.update({CONF_EMAIL: email, CONF_CLIENT_ID: client_id})
+            self._data[CONF_FOLDERS] = user_input.get(CONF_FOLDERS) or ["INBOX"]
+            if not client_id.endswith(".apps.googleusercontent.com"):
+                errors[CONF_CLIENT_ID] = "invalid_google_id"
+            if not secret:
+                errors[CONF_CLIENT_SECRET] = "google_secret_missing"
+            if not errors:
+                self._data[CONF_CLIENT_SECRET] = secret
+                return await self._async_open_google()
+        suggested = {CONF_CLIENT_ID: next(iter(secrets), ""), CONF_FOLDERS: ["INBOX"], **self._data}
+        suggested.pop(CONF_CLIENT_SECRET, None)
+        return self.async_show_form(
+            step_id="google", errors=errors,
+            data_schema=self.add_suggested_values_to_schema(
+                vol.Schema({
+                    vol.Required(CONF_EMAIL): _EMAIL, vol.Required(CONF_CLIENT_ID): str,
+                    vol.Optional(CONF_CLIENT_SECRET): _PASSWORD, vol.Optional(CONF_FOLDERS): _FOLDERS,
+                }),
+                suggested,
+            ),
+            description_placeholders={"guide": GOOGLE_GUIDE, "redirect": redirect_uri(self.hass)},
+        )
+
+    async def _async_open_google(self) -> SubentryFlowResult:
+        self._close_relay()
+        relay = await self.hass.config_entries.flow.async_init(
+            DOMAIN, context={"source": SOURCE_RECONFIGURE, "entry_id": self._get_entry().entry_id},
+            data={GOOGLE_RELAY: self.flow_id},
+        )
+        self._relay = relay["flow_id"]
+        self._url = await authorize_url(self.hass, self._data[CONF_CLIENT_ID], self._data[CONF_EMAIL], self._relay)
+        return await self.async_step_google_sign_in()
+
+    async def async_step_google_sign_in(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        """Google's page is open. Its answer comes through the relay."""
+        if user_input is None:
+            return self.async_external_step(step_id="google_sign_in", url=self._url)
+        self._answer = user_input
+        return self.async_external_step_done(next_step_id="google_signed_in")
+
+    async def async_step_google_signed_in(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        if "code" not in self._answer:
+            return self.async_abort(reason="google_declined")
+        google = Google(
+            async_get_clientsession(self.hass), self._data[CONF_CLIENT_ID], self._data[CONF_CLIENT_SECRET]
+        )
+        try:
+            token = await google.exchange(self._answer["code"], self._answer["state"]["redirect_uri"])
+        except SignInError as err:
+            return self.async_abort(reason=str(err))
+        if errors := await self._async_check(token["access_token"]):
+            reason = next(iter(errors.values()))
+            return self.async_abort(reason="google_mail_auth" if reason == "mail_auth" else reason)
+        self._data.pop(CONF_PASSWORD, None)
+        self._data.update({CONF_TOKEN: token, "signed_in": token["expires_at"]})
+        return self._async_done()
+
+    @callback
+    def _close_relay(self) -> None:
+        relay, self._relay = self._relay, ""
+        if relay:
+            with suppress(UnknownFlow):
+                self.hass.config_entries.flow.async_abort(relay)
+
     @callback
     def async_remove(self) -> None:
+        self._close_relay()
         if self._waiting and not self._waiting.done():
             self._waiting.cancel()
