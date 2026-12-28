@@ -4,6 +4,12 @@ Notable changes of each version. The format follows [Keep a Changelog](https://k
 
 ## [Unreleased]
 
+## [0.1.0-beta.4] - 2026-12-28
+
+### Changed
+
+- New icon: the box is seen from the front, and its tape is the shirt of the butler.
+
 ## [0.1.0-beta.3] - 2026-12-28
 
 ### Added

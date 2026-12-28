@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <title>Parcel Butler</title>
+  <!-- A carton seen from the front: its tape is the shirt of the butler. -->
+  <clipPath id="box"><rect x="36" y="36" width="440" height="440" rx="68"/></clipPath>
+  <g clip-path="url(#box)">
+    <path fill="#D9984F" d="M36 36h440v440H36z"/>
+    <path fill="#EDB673" d="M36 36h440v142H36z"/>
+    <path fill="#B87633" d="M36 178h440v18H36z"/>
+    <path fill="#FAE9CD" d="M194 36h124v396l-20.67-18-20.66 18L256 414l-20.67 18-20.66-18L194 432z"/>
+  </g>
+  <g fill="#1F2A44">
+    <path d="M238 166C198 132 170 110 136 108q-20 0-20 16 14 63 0 126 0 16 20 16c34-2 62-24 102-58z"/>
+    <path d="M274 166c40-34 68-56 102-58q20 0 20 16-14 63 0 126 0 16-20 16c-34-2-62-24-102-58z"/>
+    <circle cx="256" cy="304" r="16"/>
+    <circle cx="256" cy="366" r="16"/>
+  </g>
+  <rect x="229" y="153" width="54" height="68" rx="16" fill="#465A94"/>
+</svg>
