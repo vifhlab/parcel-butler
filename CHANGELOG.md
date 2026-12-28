@@ -10,6 +10,7 @@ Notable changes of each version. The format follows [Keep a Changelog](https://k
 
 - A setting to show parcels without a tracking number, off by default: they are now kept aside, without a notification, and show once a mail with the same order number gives their number.
 - What several mails say about the same parcel is combined in any order and across mailboxes, when they give the same tracking number or order number. Two lines that turn out to be the same parcel become one.
+- "View the order" in the card, when the mail of the shop links to the order, and for Amazon.
 - Both apps have their own security profile (AppArmor): they can only read their own files and write to their temporary folders.
 
 ### Changed

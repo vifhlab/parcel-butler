@@ -36,6 +36,8 @@ class Parcel:
     expected: str | None = None
     events: list[dict[str, Any]] = field(default_factory=list)
     url: str = ""
+    order_url: str = ""
+    """The page of the order, at the shop."""
     extra: dict[str, str] = field(default_factory=dict)
     """What else the carrier asks for, given by the user (postcode, phoneDigits...)."""
     needs: str = ""
@@ -82,6 +84,7 @@ class Parcel:
         self.shop, self.order = other.shop or self.shop, other.order or self.order
         self.carrier = self.carrier or other.carrier
         self.expected, self.url = self.expected or other.expected, self.url or other.url
+        self.order_url = self.order_url or other.order_url
         self.extra = {**other.extra, **self.extra}
         self.references = list(dict.fromkeys([*self.references, *other.references]))[-MAX_REFERENCES:]
         self.added = min(self.added, other.added)

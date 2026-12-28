@@ -431,7 +431,7 @@ class Manager:
             return
         parcel.carrier, parcel.needs = reading.carrier, "number"
         parcel.url = reading.track_url
-        parcel.note(words)
+        self._complete(parcel, reading, words)
         self._mail_stage(parcel, reading, when)
         self.parcels[parcel.id] = parcel
         self._event("number_missing", parcel)
@@ -441,6 +441,8 @@ class Manager:
         """Whatever a mail adds, to be found by the next one."""
         parcel.shop = parcel.shop or reading.shop
         parcel.order = parcel.order or reading.order
+        if parcel.order == reading.order:
+            parcel.order_url = parcel.order_url or reading.order_url
         parcel.note(words)
 
     @callback
@@ -713,6 +715,7 @@ class Manager:
             "subject": parcel.subject,
             "mail_url": self.mail_url(parcel),
             "url": self.tracking_url(parcel),
+            "order_url": parcel.order_url,
         }
 
     # --- User actions ---

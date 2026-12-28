@@ -13,7 +13,7 @@ from email.utils import parseaddr, parsedate_to_datetime
 from html.parser import HTMLParser
 import json
 import re
-from urllib.parse import urlsplit
+from urllib.parse import unquote, urlsplit
 
 from .senders import CARRIERS, brand_of, carrier_of, known_shop, listed_name, shop_name
 
@@ -133,6 +133,18 @@ _IN_GROUPS = re.compile(
 )
 _TOKEN = re.compile(r"(?<![\w@/.=%&+-])[A-Z0-9]{8,35}(?![\w@/=%&-])")
 _PHONE = re.compile(r"^(?:0[1-9]\d{8}|(?:0033|33)[1-9]\d{8})$")
+# A link to the order: its text says so, or its address has the number of the order.
+_ORDER_WORD = r"(?:commande|order|bestellung|bestelling|pedido|ordine)"
+_SEE = (
+    r"(?:voir|vois|afficher?|consulter?|acc[ée]der|g[ée]rer|d[ée]tails?|view|see|show|manage|check|ansehen|anzeigen|"
+    r"zu deiner|zur|ver|consultar|vedi|visualizza|bekijk)"
+)
+_ORDER_TEXT = re.compile(rf"^(?=.*\b{_SEE}\b)(?=.*\b{_ORDER_WORD}\b).{{5,60}}$", _F)
+_ORDER_PATH = re.compile(r"order|commande|bestell|pedido|ordin[ei]|purchase|achat", _F)
+_NOT_THE_ORDER = re.compile(
+    r"track|suiv|retour|return|cancel|annul|invoice|facture|rechnung|review|avis|feedback|survey|help|aide|contact|"
+    r"support|unsubscribe|qr-?code|conditions|autres?\b|other\b|histor", _F
+)
 _CARRIERS = (
     r"colissimo|la poste|chronopost|mondial relay|relais colis|colis priv[ée]|dpd|gls|geodis|heppner|colisweb|ciblex|"
     r"vinted go|dhl|ups|fedex|tnt|usps|royal mail|evri|hermes|postnl|bpost|correos|seur|inpost|postnord|purolator|"
@@ -252,6 +264,7 @@ class Reading:
     expected: date | None
     candidates: list[Candidate]
     track_url: str = ""
+    order_url: str = ""
 
 
 class _Html(HTMLParser):
@@ -474,6 +487,28 @@ def _is_carrier_link(url: str) -> bool:
     return any(host == d or host.endswith(f".{d}") for domains in CARRIERS.values() for d in domains)
 
 
+def _order_url(mail: Mail, order: str) -> str:
+    """The page of the order at the shop, if the mail leads to it."""
+    named = ""
+    for url, label in mail.links:
+        if not url.startswith("https://") or len(url) > 2000 or _NOT_THE_ORDER.search(label):
+            continue
+        address = unquote(url)
+        address = address[max(address.rfind("https://"), 0):]  # behind a link that counts clicks
+        path = address.split("?", 1)[0]
+        if _NOT_THE_ORDER.search(path):
+            continue
+        if order and (label.strip("#").upper() == order or (order in address.upper() and _ORDER_PATH.search(path))):
+            return url
+        if not named and _ORDER_TEXT.match(label):
+            named = url
+    if not named and _AMAZON_ORDER.fullmatch(order) and known_shop(mail.sender) == "Amazon":
+        # Amazon's mails only link to the tracking. This is where its site shows an order.
+        domain = mail.sender.rsplit("@", 1)[-1]
+        return f"https://www.{domain[domain.index('amazon.'):]}/your-orders/order-details?orderID={order}"
+    return named
+
+
 def read_mail(mail: Mail) -> Reading | None:
     """Read a mail. Returns None if it is not about a parcel on its way to us."""
     if not worth_opening(mail):
@@ -537,6 +572,7 @@ def read_mail(mail: Mail) -> Reading | None:
         expected=_expected(whole[:6000], sent),
         candidates=list(dict.fromkeys(candidates))[:24],
         track_url=track_url,
+        order_url="" if sender_carrier else _order_url(mail, orders[0] if orders else ""),
     )
 
 

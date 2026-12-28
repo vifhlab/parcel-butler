@@ -73,6 +73,31 @@ def test_order_numbers(text, orders):
     assert _orders(text, "zooplus") == orders
 
 
+LINK = "https://shop.example"
+
+
+@pytest.mark.parametrize(("sender", "html", "url"), [
+    ("shop.example", f'<a href="{LINK}/orders/abc/authenticate?key=x">Afficher votre commande</a>', f"{LINK}/orders/abc/authenticate?key=x"),
+    ("shop.example", f'<a href="{LINK}/my/2212345678">2212345678</a>', f"{LINK}/my/2212345678"),
+    ("shop.example", f'<a href="{LINK}/my-orders/2212345678?utm=x"><img></a>', f"{LINK}/my-orders/2212345678?utm=x"),
+    ("shop.example", '<a href="https://click.example/r?U=https%3A%2F%2Fshop.example%2Forder%2F2212345678">Ici</a>',
+     "https://click.example/r?U=https%3A%2F%2Fshop.example%2Forder%2F2212345678"),
+    ("amazon.co.uk", "Order 171-1234567-1234567", "https://www.amazon.co.uk/your-orders/order-details?orderID=171-1234567-1234567"),
+    # Something else than the order.
+    ("shop.example", f'<a href="{LINK}/order/invoice/2212345678">ici</a>', ""),
+    ("shop.example", f'<a href="{LINK}/orders">Vos commandes</a>', ""),
+    ("shop.example", f'<a href="{LINK}/track">Suivre ma commande</a>', ""),
+    ("shop.example", f'<a href="{LINK}/returns?order=2212345678">Retourner ma commande</a>', ""),
+    ("shop.example", '<a href="https://api.qrserver.example/create-qr-code/?data=2212345678"></a>', ""),
+    ("shop.example", '<a href="http://shop.example/order/2212345678">Voir ma commande</a>', ""),
+    ("ups.com", f'<a href="{LINK}/orders/2212345678">Voir ma commande</a>', ""),
+])
+def test_link_to_the_order(sender, html, url):
+    number = "" if "171-" in html else "Commande n° 2212345678 "
+    mail = raw(f"Shop <info@{sender}>", "Votre colis a été expédié", "", f"<p>{number}</p>{html}<p>Merci de votre confiance, à bientôt</p>")
+    assert read_mail(open_mail(mail)).order_url == url
+
+
 def test_a_customer_number_is_not_a_parcel():
     text = "Votre commande 471234567 est en route.\nCustomer Number:\n51234567\nNuméro de colis:\n00ABC2D3"
     reading = read_mail(open_mail(raw("Zooplus <service@mail.zooplus.fr>", "Votre colis est en route", text)))

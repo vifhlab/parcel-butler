@@ -233,6 +233,7 @@ async def test_reading_mails_again(hass, engine, inbox, new_entry) -> None:
     by_shop = {p.shop: p for p in manager.parcels.values()}
     # Filed by an earlier version: a wrong carrier, and no trace of the mail.
     by_shop["Amazon"].carrier, by_shop["Amazon"].message_id = "la-poste", ""
+    by_shop["Amazon"].order_url = ""
     await act(hass, "remove_parcel", parcel=by_shop["Vinted"].id)
     await act(hass, "remove_parcel", parcel=UPS)
     events = async_capture_events(hass, "parcel_butler_event")
@@ -244,6 +245,7 @@ async def test_reading_mails_again(hass, engine, inbox, new_entry) -> None:
     (parcel,) = await parcels(hass)
     assert (parcel["shop"], parcel["carrier"]) == ("Amazon", None)
     assert "amazon-weekday" in parcel["mail_url"]
+    assert parcel["order_url"] == "https://www.amazon.fr/your-orders/order-details?orderID=171-1234567-7654321"
     assert not events
 
     # Afterwards, only new mails are read, as usual.
