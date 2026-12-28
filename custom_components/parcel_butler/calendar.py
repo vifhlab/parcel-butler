@@ -24,7 +24,7 @@ async def async_setup_entry(
 class DeliveryCalendar(ParcelEntity, CalendarEntity):
     def _events(self) -> list[CalendarEvent]:
         events = []
-        for parcel in self.manager.parcels.values():
+        for parcel in self.manager.shown:
             day = day_of(parcel.delivered) if parcel.final else day_of(parcel.expected)
             if not day or parcel.stage == READY:
                 continue

@@ -58,13 +58,15 @@
           "postcode": "Ton code postal",
           "browser": "Utiliser un navigateur pour les transporteurs qui l'exigent",
           "postal_union": "Interroger l'Union postale universelle en dernier recours",
+          "show_unnumbered": "Afficher les colis sans numéro de suivi",
           "scan_minutes": "Relever les boîtes mail toutes les",
           "keep_days": "Garder les colis livrés pendant",
           "lookback_days": "À l'ajout ou à la relecture d'une boîte, remonter sur"
         },
         "data_description": {
           "browser": "Nécessaire pour Mondial Relay et DPD France, dont les sites refusent tout le reste. Aide aussi quand DHL, UPS ou Chronopost refuse une demande. Installe l'application « Parcel Browser », environ 3,5 Go, avec jusqu'à 1 Go de mémoire pendant la lecture d'une page. Un site peut quand même la refuser.",
-          "postal_union": "Quand un transporteur n'a pas de réponse, le numéro du colis est aussi envoyé à l'Union postale universelle, l'organisme international des postes. Utile pour les colis postaux étrangers."
+          "postal_union": "Quand un transporteur n'a pas de réponse, le numéro du colis est aussi envoyé à l'Union postale universelle, l'organisme international des postes. Utile pour les colis postaux étrangers.",
+          "show_unnumbered": "Une boutique ne donne pas toujours le numéro dans son mail. Si ce réglage est désactivé, le colis est gardé de côté, sans notification, et apparaît dès qu'un mail avec le même numéro de commande le donne."
         }
       }
     }

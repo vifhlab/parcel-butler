@@ -1,0 +1,53 @@
+#include <tunables/global>
+
+# What the browser may do: read its own files, write to its temporary folders, and use the network.
+# The Supervisor replaces the name with the app's own, which is why no rule names the profile.
+profile parcel_browser flags=(attach_disconnected,mediate_deleted) {
+  #include <abstractions/base>
+
+  # The container does not have these: the browser only gets them inside the sandbox it makes for web pages.
+  capability sys_admin,
+  capability sys_chroot,
+  signal,
+
+  network inet stream,
+  network inet6 stream,
+  network inet dgram,
+  network inet6 dgram,
+  network netlink raw,
+
+  /usr/bin/{tini,ffmpeg,taskset} mrix,
+  /usr/bin/ldd r,
+  /usr/local/bin/bun mrix,
+  /opt/camoufox/** mrix,
+  /opt/trawl-waf/trawl-waf mrix,
+
+  / r,
+  /dev/ r,
+  /app/ r,
+  /app/** mr,
+  /opt/ r,
+  /opt/** mr,
+  /usr/lib/** mr,
+  /usr/{,local/}share/** r,
+
+  /etc/{passwd,group,nsswitch.conf,hosts,resolv.conf,host.conf,gai.conf,services,protocols,mime.types} r,
+  /etc/machine-id r,
+  /var/lib/dbus/machine-id r,
+  /etc/{fonts,ssl,gtk-3.0,pulse}/** r,
+
+  @{PROC}/ r,
+  @{PROC}/{cpuinfo,meminfo,stat,version,uptime,loadavg,filesystems} r,
+  @{PROC}/@{pid}/** r,
+  @{PROC}/@{pid}/{oom_score_adj,uid_map,gid_map,setgroups} w,
+  @{PROC}/pressure/memory r,
+  @{PROC}/sys/** r,
+  /sys/{devices,fs/cgroup}/** r,
+
+  /tmp/ rw,
+  /tmp/** mrwkl,
+  /dev/shm/ rw,
+  /dev/shm/** mrwkl,
+  /var/cache/fontconfig/ rw,
+  /var/cache/fontconfig/** rwkl,
+}

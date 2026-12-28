@@ -1,0 +1,42 @@
+#include <tunables/global>
+
+# What the engine may do: read its own files, write to its temporary folder, and use the network.
+# The Supervisor replaces the name with the app's own, which is why no rule names the profile.
+profile parcel_engine flags=(attach_disconnected,mediate_deleted) {
+  #include <abstractions/base>
+
+  # The start script reads the options as root, then switches to the image's own user. tini passes the stop signal on.
+  capability setuid,
+  capability setgid,
+  capability kill,
+  signal,
+
+  network inet stream,
+  network inet6 stream,
+  network inet dgram,
+  network inet6 dgram,
+  network netlink raw,
+
+  /usr/bin/{tini,dash,sh,setpriv,env} mrix,
+  /usr/local/bin/node mrix,
+
+  /start.sh r,
+  /data/options.json r,
+  /app/ r,
+  /app/** mr,
+  /home/node/ r,
+
+  /etc/{passwd,group,nsswitch.conf,hosts,resolv.conf,host.conf,gai.conf,services,protocols} r,
+  /etc/ssl/** r,
+  /usr/share/{ca-certificates,zoneinfo}/** r,
+
+  @{PROC}/ r,
+  @{PROC}/{cpuinfo,meminfo,stat,version,uptime,loadavg} r,
+  @{PROC}/version_signature r,
+  @{PROC}/@{pid}/** r,
+  @{PROC}/sys/** r,
+  /sys/{devices/system/cpu,fs/cgroup}/** r,
+
+  /tmp/ rw,
+  /tmp/** rwk,
+}

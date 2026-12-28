@@ -2,15 +2,18 @@
 # Builds the engine app as the Supervisor would, then checks that it answers and asks the Universal Postal Union only
 # when the setting is on. The number is not valid, and the containers have no network: no carrier is contacted.
 set -euo pipefail
-cd "$(dirname "$0")/../../parcel_engine"
-docker build --quiet --tag parcel_engine_try .
+cd "$(dirname "$0")/../.."
+source .github/scripts/supervisor_options.sh
+docker build --quiet --tag parcel_engine_try parcel_engine
+confine parcel_engine
 
 ask() { docker exec engine_try node -e "$1"; }
 
 for setting in true false; do
     folder="$(mktemp -d)"
     echo "{\"postal_union\": $setting, \"browser_url\": \"\"}" > "$folder/options.json"
-    docker run --rm --detach --network none --volume "$folder:/data" --name engine_try parcel_engine_try > /dev/null
+    chmod 755 "$folder"  # root reads it as any user would: the profile gives it no privilege over files
+    docker run --detach --network none "${options[@]}" --volume "$folder:/data" --name engine_try parcel_engine_try > /dev/null
     trap 'docker rm --force engine_try > /dev/null 2>&1 || true' EXIT
     ready=no
     for _ in $(seq 40); do
@@ -20,12 +23,16 @@ for setting in true false; do
         fi
         sleep 1
     done
-    [ "$ready" = yes ] || { echo "The engine does not start"; docker logs engine_try; exit 1; }
+    [ "$ready" = yes ] || { echo "The engine does not start"; docker logs engine_try; refused parcel_engine; exit 1; }
     answer="$(ask "fetch('http://127.0.0.1:8080/v1/track', {method: 'POST', headers: {'content-type': 'application/json'},
         body: JSON.stringify({number: 'RB123456785FR', carrier: 'la-poste'})}).then(r => r.text()).then(console.log)")"
     asked=false
     if grep -q '"UPU"' <<< "$answer"; then asked=true; fi
     echo "Setting $setting: Universal Postal Union asked: $asked"
     [ "$asked" = "$setting" ] || { echo "$answer"; exit 1; }
-    docker rm --force engine_try > /dev/null
+    docker stop engine_try > /dev/null
+    docker rm engine_try > /dev/null
 done
+
+denials="$(refused parcel_engine)"
+[ -z "$denials" ] || { echo "The security profile refuses what the engine needs:"; echo "$denials"; exit 1; }

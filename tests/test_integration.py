@@ -356,21 +356,39 @@ def shop_mail(order: str, day, ident: str, days_ago: int):
     ))
 
 
-async def test_an_old_mail_is_not_about_a_newer_parcel(hass, engine, inbox, new_entry) -> None:
+async def test_a_shop_without_order_numbers(hass, engine, inbox, new_entry) -> None:
     def vinted(subject: str, days_ago: int):
         when = dt_util.utcnow() - timedelta(days=days_ago)
         return open_mail(raw("Vinted <no-reply@vinted.fr>", subject, "Bonjour", when=when, ident=f"<{days_ago}@test>"))
 
-    new, old, latest = vinted("Ton colis est en route !", 1), vinted("Ton colis a été livré", 9), vinted("Ton colis a été livré", 0)
-    inbox.return_value = {"INBOX": Scan([new], {"validity": 1, "uid": 1})}
+    inbox.return_value = {"INBOX": Scan([vinted("Ton colis est en route !", 1)], {"validity": 1, "uid": 1})}
     entry = await new_entry(MAILBOX)
-    inbox.return_value = {"INBOX": Scan([old, new], {"validity": 1, "uid": 2})}
-    await press_reread(hass)
+    # The only parcel of this shop, but without an order number nothing says that this mail is about it.
+    inbox.return_value = {"INBOX": Scan([vinted("Ton colis a été livré", 0)], {"validity": 1, "uid": 2})}
+    await act(hass, "refresh")
     (parcel,) = entry.runtime_data.parcels.values()
     assert parcel.stage == "shipped"
-    inbox.return_value = {"INBOX": Scan([latest], {"validity": 1, "uid": 3})}
+
+
+async def test_parcels_without_a_number_are_kept_aside(hass, engine, inbox, new_entry) -> None:
+    today, order = dt_util.now().date(), "171-0000000-0000001"
+    first = shop_mail(order, today, "a", 1)
+    inbox.return_value = {"INBOX": Scan([first], {"validity": 1, "uid": 1})}
+    events = async_capture_events(hass, "parcel_butler_event")
+    entry = await new_entry(MAILBOX, show_unnumbered=False)
+    assert len(entry.runtime_data.parcels) == 1  # known, but not shown
+    assert not await parcels(hass)
+    assert not events
+    assert hass.states.get("calendar.parcel_butler_delivery_calendar").state == "off"
+    assert {s.state for s in hass.states.async_all("sensor") if "parcels" in s.attributes} == {"0"}
+
+    text = f"Votre colis a été expédié.\nN° de commande\n{order}\nNuméro de suivi : {UPS}"
+    second = open_mail(raw("Amazon.fr <confirmation-commande@amazon.fr>", "Expédié : votre colis", text, ident="<b@test>"))
+    inbox.return_value = {"INBOX": Scan([second], {"validity": 1, "uid": 2})}
     await act(hass, "refresh")
-    assert parcel.stage == "delivered"
+    (parcel,) = await parcels(hass)
+    assert (parcel["number"], parcel["order"]) == (UPS, order)
+    assert events[0].data["type"] == "added"
 
 
 async def test_a_parcel_past_its_day_leaves_the_list(hass, engine, inbox, new_entry) -> None:

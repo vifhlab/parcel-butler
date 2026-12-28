@@ -6,15 +6,19 @@ Notable changes of each version. The format follows [Keep a Changelog](https://k
 
 ## [0.1.0-beta.3] - 2026-12-28
 
+### Added
+
+- A setting to show parcels without a tracking number, off by default: they are now kept aside, without a notification, and show once a mail with the same order number gives their number.
+- Both apps have their own security profile (AppArmor): they can only read their own files and write to their temporary folders.
+
 ### Fixed
 
 - An order confirmation from Amazon could mark a parcel as delivered, because its progress bar names every step up to "Delivered". Progress bars are now ignored.
 - An order confirmation no longer adds a parcel: it appears once the shop says it has shipped.
 - "Read mails again" also corrects a wrong status of a parcel without a number, removes those that no mail says have shipped, and no longer lists twice a parcel already delivered.
-- The mail of a carrier is attached to the parcel of a shop only if it gives its order number, whatever the carrier or the country. Until now the name of the shop was enough when a single parcel was on its way, which could be wrong.
+- A mail is attached to a parcel only if it gives the same tracking number or order number, whatever the shop, the carrier or the country. Until now the name of the shop was enough when a single parcel was on its way, which could be wrong.
 - Numbers written in groups in the mail of a carrier are read, such as those of Colis Privé.
 - Some shops, such as Amazon, do not always send a mail on delivery: a parcel without a number leaves the list once its delivery day is past for as long as delivered parcels are kept (3 days by default), instead of staying "Shipped" for weeks.
-- An old mail read again is no longer attached to a newer parcel of the same shop.
 
 ## [0.1.0-beta.2] - 2026-12-28
 

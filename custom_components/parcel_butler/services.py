@@ -51,7 +51,7 @@ def async_setup_services(hass: HomeAssistant) -> None:
 
     async def listing(call: ServiceCall) -> ServiceResponse:
         manager = _manager(hass)
-        return {"parcels": [{**manager.summary(p), "events": p.events} for p in manager.parcels.values()]}
+        return {"parcels": [{**manager.summary(p), "events": p.events} for p in manager.shown]}
 
     one = {vol.Required("parcel"): _TEXT}
     register = hass.services.async_register

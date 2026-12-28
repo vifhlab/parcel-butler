@@ -65,7 +65,7 @@ class CountSensor(ParcelEntity, SensorEntity):
         self._wanted = COUNTS[key]
 
     def _parcels(self) -> list[Parcel]:
-        return [p for p in self.manager.parcels.values() if self._wanted(p)]
+        return [p for p in self.manager.shown if self._wanted(p)]
 
     @property
     def native_value(self) -> int:
@@ -88,7 +88,7 @@ class NextDeliverySensor(ParcelEntity, SensorEntity):
     @property
     def native_value(self) -> date | None:
         today = dt_util.now().date()
-        days = [day_of(p.expected) for p in self.manager.parcels.values() if not p.final and p.stage != READY]
+        days = [day_of(p.expected) for p in self.manager.shown if not p.final and p.stage != READY]
         return min((d for d in days if d and d >= today), default=None)
 
 

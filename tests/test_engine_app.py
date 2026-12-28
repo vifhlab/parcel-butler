@@ -258,9 +258,9 @@ async def test_removal_with_the_browser(hass, use) -> None:
 @pytest.mark.parametrize(
     ("folder", "slug", "version", "image"),
     [
-        # The first three numbers are the engine's own, a fourth one counts our changes to the app.
+        # The first three numbers are those of the image, a fourth one counts our changes to the app.
         ("parcel_engine", ENGINE_APP_SLUG, ENGINE_VERSION, f"universal-parcel-scraper:{'.'.join(ENGINE_VERSION.split('.')[:3])}"),
-        ("parcel_browser", BROWSER_APP_SLUG, BROWSER_VERSION, f"trawl:{BROWSER_VERSION}"),
+        ("parcel_browser", BROWSER_APP_SLUG, BROWSER_VERSION, f"trawl:{'.'.join(BROWSER_VERSION.split('.')[:3])}"),
     ],
 )
 def test_the_apps_are_those_of_this_repository(folder, slug, version, image) -> None:

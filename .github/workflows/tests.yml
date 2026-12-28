@@ -96,3 +96,4 @@ jobs:
           persist-credentials: false
       - run: bash .github/scripts/try_engine.sh
       - run: bash .github/scripts/try_browser.sh
+        if: ${{ !cancelled() }}

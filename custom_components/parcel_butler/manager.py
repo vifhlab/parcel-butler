@@ -31,6 +31,7 @@ from .const import (
     CONF_FOLDERS,
     CONF_KEEP_DAYS,
     CONF_LOOKBACK_DAYS,
+    CONF_SHOW_UNNUMBERED,
     CONF_POSTCODE,
     CONF_PROVIDER,
     CONF_SCAN_MINUTES,
@@ -380,8 +381,7 @@ class Manager:
                 twin = None
                 if index == 0:
                     twin = find_twin(
-                        items, order=reading.order, shop=reading.shop, text=text,
-                        from_carrier=reading.from_carrier, now=when, numbered=False,
+                        items, order=reading.order, text=text, from_carrier=reading.from_carrier, numbered=False
                     )
                 if reading.stage == DELIVERED:
                     # Delivered before we ever knew about it: nothing to track.
@@ -394,6 +394,8 @@ class Manager:
                     parcel = twin
                     parcel.number, parcel.carrier, parcel.choices = found.number, found.carrier, list(found.choices)
                     parcel.needs, parcel.next_check = "", None
+                    if not self._show_unnumbered:
+                        self._event("added", parcel)  # nobody has heard of it until now
                 else:
                     parcel = self._new(mail, reading, mailbox, when)
                     parcel.number, parcel.carrier, parcel.choices = found.number, found.carrier, list(found.choices)
@@ -410,8 +412,7 @@ class Manager:
 
         # No number: either a parcel we know, or one to complete by hand.
         parcel = next((p for p in items if p.message_id and p.message_id == mail.message_id), None) or find_twin(
-            items, order=reading.order, shop=reading.shop, text=text, from_carrier=reading.from_carrier, now=when,
-            numbered=None,
+            items, order=reading.order, text=text, from_carrier=reading.from_carrier, numbered=None
         )
         if parcel:
             if not parcel.number and parcel.added == when.isoformat():
@@ -621,6 +622,20 @@ class Manager:
         if parcel.message_id and not parcel.number:
             self._ignored[parcel.message_id] = None
 
+    # --- What the user sees ---
+
+    @property
+    def _show_unnumbered(self) -> bool:
+        return bool(self._settings.get(CONF_SHOW_UNNUMBERED, False))
+
+    def _is_shown(self, parcel: Parcel) -> bool:
+        return bool(parcel.number) or self._show_unnumbered
+
+    @property
+    def shown(self) -> list[Parcel]:
+        """The parcels to show. Those without a number are left out unless asked for: they stay known, and show with their number."""
+        return [p for p in self.parcels.values() if self._is_shown(p)]
+
     # --- Events ---
 
     @callback
@@ -633,6 +648,8 @@ class Manager:
 
     @callback
     def _event(self, kind: str, parcel: Parcel) -> None:
+        if not self._is_shown(parcel):
+            return
         data = {"type": kind, **self.summary(parcel)}
         self.hass.bus.async_fire(EVENT_PARCEL, data)
         async_dispatcher_send(self.hass, f"{self.signal}_event", kind, data)

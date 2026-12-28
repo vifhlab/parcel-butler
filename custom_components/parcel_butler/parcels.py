@@ -91,25 +91,18 @@ def interval(parcel: Parcel, now: datetime) -> timedelta:
 
 
 def find_twin(
-    parcels: list[Parcel], *, order: str, shop: str, text: str, from_carrier: bool, now: datetime, numbered: bool | None
+    parcels: list[Parcel], *, order: str, text: str, from_carrier: bool, numbered: bool | None
 ) -> Parcel | None:
-    """The parcel a mail is surely about, when its number does not tell. When in doubt: none.
+    """The parcel a mail is surely about, when its tracking number does not tell. When in doubt: none.
 
-    The order number tells, in the mail of a shop as in the one of any carrier. The name of the shop in the mail of a
-    carrier does not, even with a single parcel on its way: it may be about another one, whose mail we never saw.
+    Only the order number tells, in the mail of a shop as in the one of any carrier. The name of the shop does not, even
+    with a single parcel on its way: the mail may be about another one, that we never saw.
     `numbered`: only look among those with (True) or without (False) a number, or all of them (None).
     """
-    pool = [p for p in parcels if numbered is None or bool(p.number) == numbered]
-    if order or from_carrier:
-        words = set(re.findall(r"[A-Z0-9][A-Z0-9_/-]*[A-Z0-9]", text.upper())) if from_carrier else set()
-        same = [p for p in pool if p.order and (p.order == order or (len(p.order) >= 8 and p.order in words))]
-    else:
-        # A shop that never gives an order number, such as Vinted, and a single parcel from it.
-        # An old mail read again cannot be about a parcel announced after it.
-        same = [
-            p for p in pool
-            if p.shop and p.shop == shop and not p.order and not p.final
-            and datetime.fromisoformat(p.added) <= now
-            and now - datetime.fromisoformat(p.mail_date or p.added) < timedelta(days=10)
-        ]
+    words = set(re.findall(r"[A-Z0-9][A-Z0-9_/-]*[A-Z0-9]", text.upper())) if from_carrier else set()
+    same = [
+        p for p in parcels
+        if p.order and (numbered is None or bool(p.number) == numbered)
+        and (p.order == order or (len(p.order) >= 8 and p.order in words))
+    ]
     return same[0] if len(same) == 1 else None
