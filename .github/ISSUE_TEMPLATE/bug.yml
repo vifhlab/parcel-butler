@@ -1,0 +1,15 @@
+name: Bug
+description: Something does not work, including a carrier that does not answer
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes: {label: What happens, and what you expected, description: For a carrier, give its name but not your tracking number}
+    validations: {required: true}
+  - type: input
+    id: versions
+    attributes: {label: Parcel Butler and Home Assistant versions}
+    validations: {required: true}
+  - type: textarea
+    id: diagnostics
+    attributes: {label: Diagnostics, description: "Settings, Devices & services, Parcel Butler, Download diagnostics. It holds no number, address or mail subject."}

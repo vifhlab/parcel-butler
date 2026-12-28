@@ -24,8 +24,17 @@ jobs:
         run: |
           folder=custom_components/parcel_butler
           version="$(jq -r .version "$folder/manifest.json")"
-          awk -v v="$version" '/^## /{on=index($0, "[" v "]")>0; next} on' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
-          grep -q . "$RUNNER_TEMP/notes.md" || { echo "::error::CHANGELOG.md has no section $version"; exit 1; }
-          git archive --format=zip --output="$RUNNER_TEMP/parcel_butler.zip" "HEAD:$folder"
-          gh release create "$version" --draft --title "$version" --target "$GITHUB_SHA" \
-            --notes-file "$RUNNER_TEMP/notes.md" "$RUNNER_TEMP/parcel_butler.zip"
+          # The first line of the notes says which version they were written for.
+          [ "$(head -n 1 .github/release_notes.md)" = "<!-- $version -->" ] || { echo "::error::Release notes are not for $version"; exit 1; }
+          grep -qF "## [$version] - " CHANGELOG.md || { echo "::error::CHANGELOG.md has no section $version"; exit 1; }
+          tail -n +2 .github/release_notes.md > "$RUNNER_TEMP/notes.md"
+          zip="$RUNNER_TEMP/parcel_butler.zip"
+          git archive --format=zip --output="$zip" "HEAD:$folder"
+          # A version with a dash, such as 0.1.0-beta.1, is a pre-release.
+          case "$version" in *-*) beta=true ;; *) beta=false ;; esac
+          options=(--draft --title "$version" --target "$GITHUB_SHA" --notes-file "$RUNNER_TEMP/notes.md" --prerelease="$beta")
+          case "$(gh release view "$version" --json isDraft --jq .isDraft 2>/dev/null || echo none)" in
+            false) echo "::error::Version $version is already published"; exit 1 ;;
+            true) gh release edit "$version" "${options[@]}"; gh release upload "$version" "$zip" --clobber ;;
+            *) gh release create "$version" "${options[@]}" "$zip" ;;
+          esac

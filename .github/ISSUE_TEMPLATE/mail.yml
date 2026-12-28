@@ -1,0 +1,27 @@
+name: Mail missed or misread
+description: A shipping mail was ignored, or its parcel is wrong
+labels: [mail]
+body:
+  - type: markdown
+    attributes:
+      value: "**Remove personal data first**: name, address, phone, order and tracking numbers. Replace digits with others of the same length."
+  - type: input
+    id: sender
+    attributes: {label: Shop or carrier and sender domain, placeholder: "Example Shop, example.com"}
+    validations: {required: true}
+  - type: input
+    id: subject
+    attributes: {label: Mail subject}
+    validations: {required: true}
+  - type: textarea
+    id: text
+    attributes: {label: Relevant text of the mail, description: The sentences about the shipment and around the number}
+    validations: {required: true}
+  - type: textarea
+    id: result
+    attributes: {label: What Parcel Butler did, and what you expected}
+    validations: {required: true}
+  - type: input
+    id: version
+    attributes: {label: Parcel Butler version}
+    validations: {required: true}
