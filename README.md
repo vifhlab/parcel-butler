@@ -117,13 +117,19 @@ Proton Mail and Tuta have no direct IMAP access: redirect your delivery mails to
 
 An [app password](https://myaccount.google.com/apppasswords) is the quickest way. Signing in with Google does the same without any password, but Google only allows it for an open-source app if each user creates their own key. It is free, and done once:
 
-1. On https://console.cloud.google.com, create a project and select it.
-2. Search for **Gmail API** and enable it.
-3. Open **Google Auth Platform**, then **Branding**: give any name and your address, and choose the **External** audience.
-4. In **Audience**, select **Publish app**. Otherwise Google signs you out every 7 days. You do not need to have the app verified for your own use.
-5. In **Clients**, create a client of type **Web application**. Under **Authorized redirect URIs**, add the address that Parcel Butler shows, usually `https://my.home-assistant.io/redirect/oauth`.
-6. Copy the client ID and the client secret into Parcel Butler. Google shows the secret only once.
-7. Google's page opens. It warns that the app is not verified, since it is your own: select **Advanced**, then continue.
+1. [Create a project](https://console.cloud.google.com/projectcreate) with any name, then check that it is the one selected at the top of the page.
+2. Open the [Gmail API](https://console.cloud.google.com/apis/library/gmail.googleapis.com) and select **Enable**.
+3. Open [Google Auth Platform](https://console.cloud.google.com/auth/overview) and select **Get started**. Enter any app name and your address, choose **External** under **Audience**, enter your address again under **Contact Information**, accept Google's policy, then select **Create**.
+4. Open [Branding](https://console.cloud.google.com/auth/branding) and fill in these fields, without which Google does not let you publish the app. Leave the logo empty, as it would require a verification. Then select **Save**.
+   - **Application home page**: `https://github.com/vifhlab/parcel-butler`
+   - **Application privacy policy link**: `https://github.com/vifhlab/parcel-butler#your-data`
+   - **Authorized domains**: select **Add domain** and enter `github.com`
+5. Open [Audience](https://console.cloud.google.com/auth/audience), select **Publish app** and confirm. The status becomes **In production**. If it stays on **Testing**, Google signs you out every 7 days. Google mentions a verification: you do not need it for your own use.
+6. Open [Clients](https://console.cloud.google.com/auth/clients), select **Create client**, then the type **Web application**. Under **Authorized redirect URIs**, not under JavaScript origins, select **Add URI** and enter the address that Parcel Butler shows, usually `https://my.home-assistant.io/redirect/oauth`. Select **Create**.
+7. Copy the client ID and the client secret into Parcel Butler before you close the window: Google does not show the secret again. If you lose it, open the client and add a new one.
+8. Google's sign-in page opens. It warns that the app is not verified, since it is your own: select **Advanced**, then continue.
+
+If Google refuses the redirect address (`redirect_uri_mismatch`), compare it with the one Parcel Butler shows. A new key can also take from 5 minutes to a few hours to work.
 
 If the browser comes back to the wrong Home Assistant, correct its address on https://my.home-assistant.io. Over IMAP, Google only offers access to the whole mailbox: Parcel Butler opens it read-only. The key and the access stay in your Home Assistant, and you can withdraw the access in [your Google account](https://myaccount.google.com/connections). Changing your Google password also ends it: then edit the mailbox to sign in again.
 

@@ -4,6 +4,10 @@ Notable changes of each version. The format follows [Keep a Changelog](https://k
 
 ## [Unreleased]
 
+### Changed
+
+- The guide to create your own Google key follows Google's current pages, with a link to each one. It was missing the home page and privacy policy link, without which Google does not let you publish the app.
+
 ## [0.1.0-beta.4] - 2026-12-28
 
 ### Added

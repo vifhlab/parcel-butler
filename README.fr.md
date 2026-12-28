@@ -115,13 +115,19 @@ Proton Mail et Tuta n'ont pas d'accès IMAP direct : redirige tes mails de livra
 
 Un [mot de passe d'application](https://myaccount.google.com/apppasswords) est le plus rapide. Se connecter avec Google donne le même résultat sans mot de passe, mais Google ne le permet à une application libre que si chacun crée sa propre clé. C'est gratuit, et à faire une seule fois :
 
-1. Sur https://console.cloud.google.com, crée un projet et sélectionne-le.
-2. Cherche **Gmail API** et active-la.
-3. Ouvre **Google Auth Platform**, puis **Branding** : donne un nom quelconque et ton adresse, et choisis l'audience **Externe**.
-4. Dans **Audience**, clique sur **Publier l'application**. Sinon, Google te déconnecte tous les 7 jours. Pour ton propre usage, tu n'as pas besoin de la faire valider.
-5. Dans **Clients**, crée un client de type **Application Web**. Dans **URI de redirection autorisés**, ajoute l'adresse que Parcel Butler affiche, en général `https://my.home-assistant.io/redirect/oauth`.
-6. Copie l'ID client et le code secret dans Parcel Butler. Google ne montre le code secret qu'une fois.
-7. La page de Google s'ouvre. Elle prévient que l'application n'est pas validée, puisque c'est la tienne : clique sur **Paramètres avancés**, puis continue.
+1. [Crée un projet](https://console.cloud.google.com/projectcreate) avec un nom quelconque, puis vérifie que c'est bien lui qui est sélectionné en haut de la page.
+2. Ouvre la [Gmail API](https://console.cloud.google.com/apis/library/gmail.googleapis.com) et clique sur **Activer**.
+3. Ouvre [Google Auth Platform](https://console.cloud.google.com/auth/overview) et clique sur **Premiers pas**. Donne un nom d'application quelconque et ton adresse, choisis **Externe** dans **Cible**, redonne ton adresse dans **Coordonnées**, accepte le règlement de Google, puis clique sur **Créer**.
+4. Ouvre [Branding](https://console.cloud.google.com/auth/branding) et remplis ces champs, sans lesquels Google ne laisse pas publier l'application. Laisse le logo vide, car il obligerait à une validation. Clique ensuite sur **Enregistrer**.
+   - **Page d'accueil de l'application** : `https://github.com/vifhlab/parcel-butler`
+   - **Lien vers les règles de confidentialité de l'application** : `https://github.com/vifhlab/parcel-butler#your-data`
+   - **Domaines autorisés** : clique sur **Ajouter un domaine** et saisis `github.com`
+5. Ouvre [Audience](https://console.cloud.google.com/auth/audience), clique sur **Publier l'application** et confirme. L'état devient **En production**. S'il reste sur **Test**, Google te déconnecte tous les 7 jours. Google parle d'une validation : tu n'en as pas besoin pour ton propre usage.
+6. Ouvre [Clients](https://console.cloud.google.com/auth/clients), clique sur **Créer un client**, puis choisis le type **Application Web**. Dans **URI de redirection autorisés**, et non dans les origines JavaScript, clique sur **Ajouter un URI** et saisis l'adresse que Parcel Butler affiche, en général `https://my.home-assistant.io/redirect/oauth`. Clique sur **Créer**.
+7. Copie l'ID client et le code secret dans Parcel Butler avant de fermer la fenêtre : Google ne remontre pas le code secret. Si tu le perds, ouvre le client et ajoutes-en un nouveau.
+8. La page de connexion de Google s'ouvre. Elle prévient que l'application n'est pas validée, puisque c'est la tienne : clique sur **Paramètres avancés**, puis continue.
+
+Si Google refuse l'adresse de redirection (`redirect_uri_mismatch`), compare-la avec celle que Parcel Butler affiche. Une nouvelle clé peut aussi mettre de 5 minutes à quelques heures à fonctionner.
 
 Si le navigateur revient sur le mauvais Home Assistant, corrige son adresse sur https://my.home-assistant.io. En IMAP, Google ne propose que l'accès à toute la boîte : Parcel Butler l'ouvre en lecture seule. La clé et l'accès restent dans ton Home Assistant, et tu peux retirer l'accès dans [ton compte Google](https://myaccount.google.com/connections). Changer ton mot de passe Google y met fin aussi : modifie alors la boîte mail pour te reconnecter.
 
