@@ -1,0 +1,339 @@
+"""The setup: the engine, then as many mailboxes as wanted."""
+
+from __future__ import annotations
+
+import asyncio
+from collections.abc import Mapping
+from typing import Any
+
+import voluptuous as vol
+
+from homeassistant.config_entries import (
+    SOURCE_RECONFIGURE,
+    ConfigEntry,
+    ConfigFlow,
+    ConfigFlowResult,
+    ConfigSubentryFlow,
+    OptionsFlow,
+    SubentryFlowResult,
+)
+from homeassistant.const import CONF_EMAIL, CONF_PASSWORD, CONF_PORT
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.hassio import is_hassio
+from homeassistant.helpers.selector import (
+    NumberSelector,
+    NumberSelectorConfig,
+    NumberSelectorMode,
+    SelectOptionDict,
+    SelectSelector,
+    SelectSelectorConfig,
+    SelectSelectorMode,
+    TextSelector,
+    TextSelectorConfig,
+    TextSelectorType,
+)
+
+from .const import (
+    CONF_CLIENT_ID,
+    CONF_ENGINE_TOKEN,
+    CONF_ENGINE_URL,
+    CONF_FOLDERS,
+    CONF_KEEP_DAYS,
+    CONF_LOOKBACK_DAYS,
+    CONF_POSTCODE,
+    CONF_PROVIDER,
+    CONF_SCAN_MINUTES,
+    CONF_TENANT,
+    CONF_TOKEN,
+    DEFAULT_KEEP_DAYS,
+    DEFAULT_LOOKBACK_DAYS,
+    DEFAULT_SCAN_MINUTES,
+    DOMAIN,
+    ENGINE_PORT,
+    ENGINE_SLUG_SUFFIX,
+    SUBENTRY_MAILBOX,
+)
+from .engine import Engine, EngineAuthError, EngineError
+from .mail.imap import MailAuthError, MailError, MailFolderError, check
+from .mail.providers import PROVIDERS
+from .manager import account_from
+from .microsoft import Code, Microsoft, MicrosoftError
+
+_PASSWORD = TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD))
+_EMAIL = TextSelector(TextSelectorConfig(type=TextSelectorType.EMAIL, autocomplete="email"))
+_FOLDERS = TextSelector(TextSelectorConfig(multiple=True))
+
+
+def _count(least: int, most: int, unit: str) -> NumberSelector:
+    return NumberSelector(
+        NumberSelectorConfig(min=least, max=most, step=1, mode=NumberSelectorMode.BOX, unit_of_measurement=unit)
+    )
+
+
+def find_engine(hass: HomeAssistant) -> str:
+    """The address of the "Parcel Engine" app, if installed."""
+    if is_hassio(hass):
+        from homeassistant.components.hassio import (  # noqa: PLC0415
+            get_addons_info,
+            hostname_from_addon_slug,
+        )
+
+        for slug in get_addons_info(hass) or {}:
+            if slug.endswith(ENGINE_SLUG_SUFFIX):
+                return f"http://{hostname_from_addon_slug(slug)}:{ENGINE_PORT}"
+    return f"http://localhost:{ENGINE_PORT}"
+
+
+async def _engine_errors(hass: HomeAssistant, data: Mapping[str, Any]) -> dict[str, str]:
+    if not str(data[CONF_ENGINE_URL]).startswith(("http://", "https://")):
+        return {CONF_ENGINE_URL: "invalid_url"}
+    engine = Engine(async_get_clientsession(hass), data[CONF_ENGINE_URL], data.get(CONF_ENGINE_TOKEN, ""))
+    try:
+        await engine.check()
+    except EngineAuthError:
+        return {CONF_ENGINE_TOKEN: "engine_auth"}
+    except EngineError:
+        return {"base": "engine_unreachable"}
+    return {}
+
+
+_ENGINE_SCHEMA = {vol.Required(CONF_ENGINE_URL): str, vol.Optional(CONF_ENGINE_TOKEN): _PASSWORD}
+
+
+class ParcelButlerConfigFlow(ConfigFlow, domain=DOMAIN):
+    """The tracking engine."""
+
+    VERSION = 1
+
+    @staticmethod
+    @callback
+    def async_get_options_flow(config_entry: ConfigEntry) -> OptionsFlow:
+        return ParcelButlerOptionsFlow()
+
+    @classmethod
+    @callback
+    def async_get_supported_subentry_types(cls, config_entry: ConfigEntry) -> dict[str, type[ConfigSubentryFlow]]:
+        return {SUBENTRY_MAILBOX: MailboxFlow}
+
+    async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        errors: dict[str, str] = {}
+        if user_input is not None and not (errors := await _engine_errors(self.hass, user_input)):
+            options = {CONF_POSTCODE: user_input.pop(CONF_POSTCODE, "").strip()}
+            return self.async_create_entry(title="Parcel Butler", data=user_input, options=options)
+        schema = vol.Schema({**_ENGINE_SCHEMA, vol.Optional(CONF_POSTCODE): str})
+        return self.async_show_form(
+            step_id="user", errors=errors,
+            data_schema=self.add_suggested_values_to_schema(
+                schema, user_input or {CONF_ENGINE_URL: find_engine(self.hass)}
+            ),
+        )
+
+    async def async_step_reconfigure(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        entry = self._get_reconfigure_entry()
+        errors: dict[str, str] = {}
+        if user_input is not None and not (errors := await _engine_errors(self.hass, user_input)):
+            return self.async_update_and_abort(entry, data=user_input)
+        return self.async_show_form(
+            step_id="reconfigure", errors=errors,
+            data_schema=self.add_suggested_values_to_schema(vol.Schema(_ENGINE_SCHEMA), user_input or entry.data),
+        )
+
+
+class ParcelButlerOptionsFlow(OptionsFlow):
+    """The settings."""
+
+    async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        if user_input is not None:
+            for key in (CONF_KEEP_DAYS, CONF_SCAN_MINUTES, CONF_LOOKBACK_DAYS):
+                user_input[key] = int(user_input[key])
+            return self.async_create_entry(data={CONF_POSTCODE: "", **user_input})
+        schema = vol.Schema({
+            vol.Optional(CONF_POSTCODE): str,
+            vol.Required(CONF_SCAN_MINUTES, default=DEFAULT_SCAN_MINUTES): _count(5, 240, "min"),
+            vol.Required(CONF_KEEP_DAYS, default=DEFAULT_KEEP_DAYS): _count(1, 60, "j"),
+            vol.Required(CONF_LOOKBACK_DAYS, default=DEFAULT_LOOKBACK_DAYS): _count(1, 60, "j"),
+        })
+        return self.async_show_form(
+            step_id="init", data_schema=self.add_suggested_values_to_schema(schema, self.config_entry.options)
+        )
+
+
+class MailboxFlow(ConfigSubentryFlow):
+    """A mailbox."""
+
+    def __init__(self) -> None:
+        self._data: dict[str, Any] = {}
+        self._code: Code | None = None
+        self._waiting: asyncio.Task[dict[str, Any]] | None = None
+
+    async def async_step_user(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        """Which provider?"""
+        if user_input is not None:
+            self._data = {CONF_PROVIDER: user_input[CONF_PROVIDER]}
+            return await self._async_ask()
+        options = [SelectOptionDict(value=key, label=p.name) for key, p in PROVIDERS.items()]
+        return self.async_show_form(
+            step_id="user",
+            data_schema=vol.Schema({
+                vol.Required(CONF_PROVIDER): SelectSelector(
+                    SelectSelectorConfig(options=options, mode=SelectSelectorMode.DROPDOWN)
+                )
+            }),
+        )
+
+    async def async_step_reconfigure(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        """New password, new sign-in or other folders."""
+        self._data = dict(self._get_reconfigure_subentry().data)
+        return await self._async_ask()
+
+    async def _async_ask(self) -> SubentryFlowResult:
+        provider = self._data[CONF_PROVIDER]
+        if provider == "custom":
+            return await self.async_step_custom()
+        self._data["server"] = PROVIDERS[provider].server
+        return await (self.async_step_microsoft() if PROVIDERS[provider].oauth else self.async_step_password())
+
+    def _known(self, address: str) -> bool:
+        """Is this address already read?"""
+        if self.source == SOURCE_RECONFIGURE:
+            return False
+        return any(s.unique_id == address for s in self._get_entry().subentries.values())
+
+    async def _async_check(self, access_token: str = "") -> dict[str, str]:
+        try:
+            await self.hass.async_add_executor_job(check, account_from(self._data, access_token))
+        except MailAuthError:
+            return {"base": "mail_auth"}
+        except MailFolderError:
+            return {CONF_FOLDERS: "mail_folder"}
+        except MailError:
+            return {"base": "mail_unreachable"}
+        return {}
+
+    @callback
+    def _async_done(self) -> SubentryFlowResult:
+        address = self._data[CONF_EMAIL]
+        if self.source == SOURCE_RECONFIGURE:
+            return self.async_update_and_abort(
+                self._get_entry(), self._get_reconfigure_subentry(), data=self._data, title=address, unique_id=address
+            )
+        return self.async_create_entry(title=address, data=self._data, unique_id=address)
+
+    async def _async_form(
+        self, step: str, schema: dict[Any, Any], user_input: dict[str, Any] | None
+    ) -> SubentryFlowResult:
+        """Providers with a password: check before saving."""
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            user_input[CONF_EMAIL] = user_input[CONF_EMAIL].strip().lower()
+            if CONF_PORT in user_input:
+                user_input[CONF_PORT] = int(user_input[CONF_PORT])
+            if self._data[CONF_PROVIDER] == "gmail":
+                # Google shows it in four groups; it is used without spaces.
+                user_input[CONF_PASSWORD] = user_input[CONF_PASSWORD].replace(" ", "")
+            self._data.pop("username", None)
+            self._data.update(user_input)
+            if self._known(self._data[CONF_EMAIL]):
+                return self.async_abort(reason="already_configured")
+            if "@" not in self._data[CONF_EMAIL]:
+                errors[CONF_EMAIL] = "invalid_email"
+            elif not (errors := await self._async_check()):
+                return self._async_done()
+        shown = {k: v for k, v in self._data.items() if k != CONF_PASSWORD}
+        return self.async_show_form(
+            step_id=step, errors=errors,
+            data_schema=self.add_suggested_values_to_schema(vol.Schema(schema), {CONF_FOLDERS: ["INBOX"], **shown}),
+            description_placeholders={
+                "provider": PROVIDERS[self._data[CONF_PROVIDER]].name,
+                "help_url": PROVIDERS[self._data[CONF_PROVIDER]].help_url,
+            },
+        )
+
+    async def async_step_password(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        """Address and password, an app password when the provider requires one."""
+        schema = {
+            vol.Required(CONF_EMAIL): _EMAIL, vol.Required(CONF_PASSWORD): _PASSWORD, vol.Optional(CONF_FOLDERS): _FOLDERS,
+        }
+        step = "app_password" if PROVIDERS[self._data[CONF_PROVIDER]].help_url else "password"
+        return await self._async_form(step, schema, user_input)
+
+    async_step_app_password = async_step_password
+
+    async def async_step_custom(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        schema = {
+            vol.Required(CONF_EMAIL): _EMAIL,
+            vol.Required("server"): str,
+            vol.Required(CONF_PORT, default=993): NumberSelector(
+                NumberSelectorConfig(min=1, max=65535, mode=NumberSelectorMode.BOX)
+            ),
+            vol.Optional("username"): str,
+            vol.Required(CONF_PASSWORD): _PASSWORD,
+            vol.Optional(CONF_FOLDERS): _FOLDERS,
+        }
+        return await self._async_form("custom", schema, user_input)
+
+    async def async_step_microsoft(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        """The app registration, then the code to enter at Microsoft."""
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            user_input[CONF_EMAIL] = user_input[CONF_EMAIL].strip().lower()
+            user_input[CONF_CLIENT_ID] = user_input[CONF_CLIENT_ID].strip()
+            user_input[CONF_TENANT] = user_input.get(CONF_TENANT, "").strip() or "common"
+            self._data.update(user_input)
+            if self._known(self._data[CONF_EMAIL]):
+                return self.async_abort(reason="already_configured")
+            if not all(c.isalnum() or c in ".-" for c in self._data[CONF_TENANT]):
+                errors[CONF_TENANT] = "invalid_tenant"
+            else:
+                microsoft = Microsoft(
+                    async_get_clientsession(self.hass), self._data[CONF_CLIENT_ID], self._data[CONF_TENANT]
+                )
+                try:
+                    self._code = await microsoft.code()
+                except MicrosoftError as err:
+                    errors["base"] = str(err)
+                else:
+                    self._waiting = self.hass.async_create_task(microsoft.wait(self._code))
+                    return await self.async_step_microsoft_code()
+        shown = {k: v for k, v in self._data.items() if k != CONF_TOKEN}
+        return self.async_show_form(
+            step_id="microsoft", errors=errors,
+            data_schema=self.add_suggested_values_to_schema(
+                vol.Schema({
+                    vol.Required(CONF_EMAIL): _EMAIL, vol.Required(CONF_CLIENT_ID): str, vol.Optional(CONF_TENANT): str,
+                    vol.Optional(CONF_FOLDERS): _FOLDERS,
+                }),
+                {CONF_FOLDERS: ["INBOX"], CONF_TENANT: "common", **shown},
+            ),
+            description_placeholders={
+                "portal": "https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade"
+            },
+        )
+
+    async def async_step_microsoft_code(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        assert self._code and self._waiting
+        if self._waiting.done():
+            return self.async_show_progress_done(next_step_id="microsoft_signed_in")
+        return self.async_show_progress(
+            step_id="microsoft_code", progress_action="microsoft_code", progress_task=self._waiting,
+            description_placeholders={"url": self._code.url, "code": self._code.user_code},
+        )
+
+    async def async_step_microsoft_signed_in(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        assert self._waiting
+        try:
+            token = await self._waiting
+        except MicrosoftError as err:
+            return self.async_abort(reason=str(err))
+        errors = await self._async_check(token["access_token"])
+        if errors:
+            return self.async_abort(reason=next(iter(errors.values())))
+        # `signed_in` changes at every sign-in: that tells the integration to reload.
+        self._data.update({CONF_TOKEN: token, "signed_in": token["expires_at"]})
+        return self._async_done()
+
+    @callback
+    def async_remove(self) -> None:
+        if self._waiting and not self._waiting.done():
+            self._waiting.cancel()

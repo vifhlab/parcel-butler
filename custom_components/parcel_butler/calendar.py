@@ -1,0 +1,49 @@
+"""The calendar of expected deliveries."""
+
+from __future__ import annotations
+
+from datetime import datetime, timedelta
+
+from homeassistant.components.calendar import CalendarEntity, CalendarEvent
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+from homeassistant.util import dt as dt_util
+
+from .const import READY
+from .entity import ParcelEntity
+from .manager import ParcelButlerEntry
+from .sensor import day_of
+
+
+async def async_setup_entry(
+    hass: HomeAssistant, entry: ParcelButlerEntry, async_add_entities: AddConfigEntryEntitiesCallback
+) -> None:
+    async_add_entities([DeliveryCalendar(entry.runtime_data, "deliveries")])
+
+
+class DeliveryCalendar(ParcelEntity, CalendarEntity):
+    def _events(self) -> list[CalendarEvent]:
+        events = []
+        for parcel in self.manager.parcels.values():
+            day = day_of(parcel.delivered) if parcel.final else day_of(parcel.expected)
+            if not day or parcel.stage == READY:
+                continue
+            carrier = self.manager.carrier_name(parcel.carrier)
+            events.append(
+                CalendarEvent(
+                    start=day, end=day + timedelta(days=1), summary=parcel.title,
+                    description=" ".join(filter(None, (carrier, parcel.number, parcel.status))), uid=parcel.id,
+                )
+            )
+        return sorted(events, key=lambda e: e.start)
+
+    @property
+    def event(self) -> CalendarEvent | None:
+        today = dt_util.now().date()
+        return next((e for e in self._events() if e.end > today), None)
+
+    async def async_get_events(
+        self, hass: HomeAssistant, start_date: datetime, end_date: datetime
+    ) -> list[CalendarEvent]:
+        first, last = dt_util.as_local(start_date).date(), dt_util.as_local(end_date).date()
+        return [e for e in self._events() if e.end > first and e.start <= last]

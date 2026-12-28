@@ -1,0 +1,728 @@
+"""The core: reads mailboxes, tracks parcels, reports changes."""
+
+from __future__ import annotations
+
+import asyncio
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta
+import logging
+import re
+from typing import Any
+
+from homeassistant.config_entries import ConfigEntry, ConfigSubentry
+from homeassistant.const import CONF_EMAIL, CONF_PASSWORD, CONF_PORT
+from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
+from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.dispatcher import async_dispatcher_send
+from homeassistant.helpers.event import async_track_time_interval
+from homeassistant.helpers.storage import Store
+from homeassistant.util import dt as dt_util
+
+from .const import (
+    CONF_CLIENT_ID,
+    CONF_ENGINE_TOKEN,
+    CONF_ENGINE_URL,
+    CONF_FOLDERS,
+    CONF_KEEP_DAYS,
+    CONF_LOOKBACK_DAYS,
+    CONF_POSTCODE,
+    CONF_PROVIDER,
+    CONF_SCAN_MINUTES,
+    CONF_TENANT,
+    CONF_TOKEN,
+    DEFAULT_KEEP_DAYS,
+    DEFAULT_LOOKBACK_DAYS,
+    DEFAULT_SCAN_MINUTES,
+    DELIVERED,
+    DOMAIN,
+    EVENT_PARCEL,
+    OUT_FOR_DELIVERY,
+    PENDING,
+    PROBLEMS,
+    READY,
+    SHIPPED,
+    SUBENTRY_MAILBOX,
+)
+from .engine import (
+    Engine,
+    EngineAuthError,
+    EngineError,
+    EngineUnreachable,
+    InputRequired,
+    InvalidNumber,
+    NotFound,
+)
+from .mail.imap import Account, MailAuthError, MailError, Scan, scan
+from .mail.parse import LABEL, LINK, PATTERN, SCHEMA, Mail, Reading, read_mail
+from .mail.providers import PROVIDERS, usernames
+from .microsoft import Microsoft, MicrosoftAuthError, MicrosoftError
+from .parcels import MAX_EVENTS, Parcel, find_twin, interval
+
+_LOGGER = logging.getLogger(__name__)
+
+SAVE_DELAY = 5
+SEEN_MAX = 3000
+IGNORED_MAX = 1000
+NOT_FOUND_DAYS = 45
+RETRY = timedelta(minutes=30)
+
+
+@dataclass
+class Mailbox:
+    """The state of a mailbox."""
+
+    subentry: ConfigSubentry
+    last_scan: datetime | None = None
+    error: str = ""
+    found: int = 0
+    lock: asyncio.Lock = field(default_factory=asyncio.Lock)
+
+
+@dataclass(frozen=True)
+class Found:
+    number: str
+    carrier: str | None
+    choices: tuple[str, ...]
+    url: str = ""
+
+
+type ParcelButlerEntry = ConfigEntry[Manager]
+
+
+def account_from(data: dict[str, Any], access_token: str = "") -> Account:
+    """The settings of a mailbox, ready to read it."""
+    return Account(
+        server=data["server"],
+        port=data.get(CONF_PORT, 993),
+        usernames=[data["username"]] if data.get("username") else usernames(data[CONF_PROVIDER], data[CONF_EMAIL]),
+        password=data.get(CONF_PASSWORD, ""),
+        access_token=access_token,
+        folders=list(data.get(CONF_FOLDERS) or ["INBOX"]),
+    )
+
+
+class Manager:
+    """One instance per installation."""
+
+    def __init__(self, hass: HomeAssistant, entry: ParcelButlerEntry) -> None:
+        self.hass = hass
+        self.entry = entry
+        self.signal = f"{DOMAIN}_{entry.entry_id}"
+        self.parcels: dict[str, Parcel] = {}
+        self.carriers: dict[str, dict[str, Any]] = {}
+        self.engine_ok = True
+        self.mailboxes = {
+            s.subentry_id: Mailbox(s) for s in entry.subentries.values() if s.subentry_type == SUBENTRY_MAILBOX
+        }
+        self._settings = {**entry.data, **entry.options}
+        self._store: Store[dict[str, Any]] = Store(hass, 1, f"{DOMAIN}.{entry.entry_id}")
+        self._cursors: dict[str, dict[str, dict[str, int]]] = {}
+        self._seen: dict[str, None] = {}
+        self._ignored: dict[str, None] = {}
+        self._unsubs: list[CALLBACK_TYPE] = []
+        self._tracking = asyncio.Lock()
+        self._reading = asyncio.Lock()
+        self.engine = self._engine()
+
+    def _engine(self) -> Engine:
+        return Engine(
+            async_get_clientsession(self.hass), self._settings[CONF_ENGINE_URL], self._settings.get(CONF_ENGINE_TOKEN, "")
+        )
+
+    # --- Lifecycle ---
+
+    async def async_load(self) -> None:
+        data = await self._store.async_load() or {}
+        self.parcels = {p["id"]: Parcel.load(p) for p in data.get("parcels", [])}
+        self._cursors = data.get("cursors", {})
+        self._seen = dict.fromkeys(data.get("seen", []))
+        self._ignored = dict.fromkeys(data.get("ignored", []))
+        self.carriers = data.get("carriers", {})
+
+    @callback
+    def async_start(self) -> None:
+        minutes = int(self._settings.get(CONF_SCAN_MINUTES, DEFAULT_SCAN_MINUTES))
+        self._unsubs = [
+            async_track_time_interval(self.hass, self._async_track_tick, timedelta(minutes=1)),
+            async_track_time_interval(self.hass, self._async_scan_tick, timedelta(minutes=minutes)),
+        ]
+        self.entry.async_create_background_task(self.hass, self._async_first_run(), f"{DOMAIN}_first_run")
+
+    async def async_stop(self) -> None:
+        for unsub in self._unsubs:
+            unsub()
+        await self._store.async_save(self._data())
+
+    async def _async_first_run(self) -> None:
+        await self._async_load_carriers()
+        await self.async_scan()
+        await self.async_track_due()
+
+    async def _async_load_carriers(self) -> None:
+        try:
+            self.carriers = await self.engine.carriers()
+            self._engine_state(True)
+        except EngineError as err:
+            self._engine_state(False, err)
+
+    async def _async_track_tick(self, _: datetime) -> None:
+        if not self._tracking.locked():
+            await self.async_track_due()
+
+    async def _async_scan_tick(self, _: datetime) -> None:
+        if not self._reading.locked():
+            await self.async_scan()
+
+    def _data(self) -> dict[str, Any]:
+        return {
+            "parcels": [p.dump() for p in self.parcels.values()],
+            "cursors": self._cursors,
+            "seen": list(self._seen)[-SEEN_MAX:],
+            "ignored": list(self._ignored)[-IGNORED_MAX:],
+            "carriers": self.carriers,
+        }
+
+    @callback
+    def _changed(self) -> None:
+        self._store.async_delay_save(self._data, SAVE_DELAY)
+        async_dispatcher_send(self.hass, self.signal)
+
+    @callback
+    def _engine_state(self, ok: bool, err: EngineError | None = None) -> None:
+        if ok:
+            ir.async_delete_issue(self.hass, DOMAIN, "engine_unreachable")
+        elif self.engine_ok:
+            _LOGGER.warning("The tracking engine does not answer: %s", err)
+            ir.async_create_issue(
+                self.hass, DOMAIN, "engine_unreachable", is_fixable=False, severity=ir.IssueSeverity.ERROR,
+                translation_key="engine_unreachable", translation_placeholders={"url": self._settings[CONF_ENGINE_URL]},
+            )
+        if ok != self.engine_ok:
+            self.engine_ok = ok
+            async_dispatcher_send(self.hass, self.signal)
+
+    # --- Reading mailboxes ---
+
+    async def async_scan(self) -> None:
+        """Read every mailbox, one after the other."""
+        async with self._reading:
+            for box in self.mailboxes.values():
+                try:
+                    await self._async_scan_box(box)
+                except Exception:  # one broken mailbox must not stop the others
+                    _LOGGER.exception("Could not read %s", box.subentry.title)
+                    box.error = "unknown"
+                async_dispatcher_send(self.hass, self.signal)
+
+    async def _async_access_token(self, box: Mailbox) -> str:
+        data = box.subentry.data
+        if CONF_TOKEN not in data:
+            return ""
+        microsoft = Microsoft(async_get_clientsession(self.hass), data[CONF_CLIENT_ID], data.get(CONF_TENANT, "common"))
+        token = await microsoft.refresh(data[CONF_TOKEN])
+        if token != data[CONF_TOKEN]:
+            # Microsoft rotates the refresh token: the old one eventually stops working.
+            self.hass.config_entries.async_update_subentry(
+                self.entry, box.subentry, data={**data, CONF_TOKEN: token}
+            )
+            box.subentry = self.entry.subentries[box.subentry.subentry_id]
+        return token["access_token"]
+
+    async def _async_scan_box(self, box: Mailbox) -> None:
+        key = box.subentry.subentry_id
+        issue = f"mailbox_auth_{key}"
+        lookback = int(self._settings.get(CONF_LOOKBACK_DAYS, DEFAULT_LOOKBACK_DAYS))
+        since = (dt_util.now() - timedelta(days=lookback)).date()
+        while True:
+            cursors = self._cursors.get(key, {})
+            try:
+                account = account_from(dict(box.subentry.data), await self._async_access_token(box))
+                scans = await self.hass.async_add_executor_job(scan, account, cursors, since)
+            except (MailAuthError, MicrosoftAuthError) as err:
+                box.error = "auth"
+                _LOGGER.warning("%s refuses the sign-in: %s", box.subentry.title, err)
+                ir.async_create_issue(
+                    self.hass, DOMAIN, issue, is_fixable=False, severity=ir.IssueSeverity.ERROR,
+                    translation_key="mailbox_auth", translation_placeholders={"mailbox": box.subentry.title},
+                )
+                return
+            except (MailError, MicrosoftError) as err:
+                box.error = "unreachable"
+                _LOGGER.info("%s could not be read: %s", box.subentry.title, err)
+                return
+            ir.async_delete_issue(self.hass, DOMAIN, issue)
+            try:
+                await self._async_read(scans, box)
+            except EngineError as err:
+                # The cursor stays put: these mails are read again once the engine answers.
+                self._engine_state(False, err)
+                box.error = "engine"
+                return
+            self._cursors[key] = {folder: result.cursor for folder, result in scans.items()}
+            box.error, box.last_scan = "", dt_util.utcnow()
+            self._changed()
+            if not any(result.more for result in scans.values()):
+                return
+
+    async def _async_read(self, scans: dict[str, Scan], box: Mailbox) -> None:
+        mails = [mail for result in scans.values() for mail in result.mails]
+        oldest = datetime.min.replace(tzinfo=dt_util.UTC)
+        for mail in sorted(mails, key=lambda m: dt_util.as_utc(m.when) if m.when else oldest):
+            if mail.message_id and mail.message_id in self._seen:
+                continue
+            reading = await self.hass.async_add_executor_job(read_mail, mail)
+            if reading:
+                await self.async_apply(mail, reading, box.subentry.title)
+                box.found += 1
+            if mail.message_id:
+                self._seen[mail.message_id] = None
+
+    async def _async_numbers(self, reading: Reading) -> list[Found]:
+        """Have the engine confirm the possible numbers."""
+        found: dict[str, Found] = {}
+        for candidate in reading.candidates:
+            if len(found) >= 6:
+                break
+            seen = await self.engine.detect(candidate.text)
+            number = seen.number if candidate.kind == LINK or seen.number else candidate.text
+            if not number or number in found:
+                continue
+            choices = seen.candidates
+            carrier = seen.carrier if seen.sure else None
+            if not carrier and reading.carrier and (reading.carrier in choices):
+                carrier = reading.carrier
+            if candidate.kind == LINK:
+                # A carrier link carries its number. A help or home page link gives none.
+                if not seen.from_link or not seen.sure:
+                    continue
+            elif candidate.kind == PATTERN:
+                # A bare number can be anything: only a certain one, or one shaped like its sender's, counts.
+                if not seen.sure and not (reading.from_carrier and carrier):
+                    continue
+                if not seen.sure and found:
+                    continue
+            elif candidate.kind == LABEL and not carrier and not choices:
+                if any(number in other or other in number for other in found):
+                    continue
+                carrier = reading.carrier
+            elif candidate.kind == SCHEMA and not carrier and not choices:
+                carrier = reading.carrier
+            if candidate.kind in (LABEL, PATTERN) and any(
+                number != other and (number in other or other in number) for other in found
+            ):
+                continue
+            if not carrier and len(choices) == 1:
+                carrier = choices[0]
+            found[number] = Found(number, carrier, choices if not carrier else (), seen.url)
+        return list(found.values())
+
+    async def async_apply(self, mail: Mail, reading: Reading, mailbox: str) -> None:
+        """File what a mail says."""
+        numbers = await self._async_numbers(reading)
+        now = dt_util.utcnow()
+        when = dt_util.as_utc(mail.when) if mail.when and mail.when.tzinfo else now
+        when = min(when, now)
+        text = f"{mail.subject} {mail.text[:3000]}"
+        items = list(self.parcels.values())
+
+        for index, found in enumerate(numbers):
+            if found.number in self._ignored:
+                continue
+            parcel = next((p for p in items if p.number == found.number), None)
+            if parcel is None:
+                twin = None
+                if index == 0:
+                    twin = find_twin(
+                        items, order=reading.order, shop=reading.shop, text=text,
+                        from_carrier=reading.from_carrier, now=when, numbered=False,
+                    )
+                if reading.stage == DELIVERED:
+                    # Delivered before we ever knew about it: nothing to track.
+                    if twin:
+                        twin.number = found.number
+                        self._mail_stage(twin, reading, when)
+                    self._ignored[found.number] = None
+                    continue
+                if twin:
+                    parcel = twin
+                    parcel.number, parcel.carrier, parcel.choices = found.number, found.carrier, list(found.choices)
+                    parcel.needs, parcel.next_check = "", None
+                else:
+                    parcel = self._new(mail, reading, mailbox, when)
+                    parcel.number, parcel.carrier, parcel.choices = found.number, found.carrier, list(found.choices)
+                    self.parcels[parcel.id] = parcel
+                    items.append(parcel)
+                    self._event("added", parcel)
+            parcel.shop = parcel.shop or reading.shop
+            parcel.order = parcel.order or reading.order
+            parcel.url = parcel.url or found.url
+            self._mail_stage(parcel, reading, when)
+        if numbers or reading.stage is None:
+            return
+
+        # No number: either a parcel we know, or one to complete by hand.
+        parcel = find_twin(
+            items, order=reading.order, shop=reading.shop, text=text, from_carrier=reading.from_carrier, now=when,
+            numbered=None,
+        )
+        if parcel:
+            self._mail_stage(parcel, reading, when)
+            return
+        if reading.stage == DELIVERED or self._ignored_key(reading) in self._ignored:
+            return
+        parcel = self._new(mail, reading, mailbox, when)
+        parcel.carrier, parcel.needs = reading.carrier, "number"
+        parcel.url = reading.track_url
+        self._mail_stage(parcel, reading, when)
+        self.parcels[parcel.id] = parcel
+        self._event("number_missing", parcel)
+
+    @staticmethod
+    def _ignored_key(reading: Reading | Parcel) -> str:
+        return f"{reading.shop}|{reading.order}" if reading.order else ""
+
+    @staticmethod
+    def _new(mail: Mail, reading: Reading, mailbox: str, when: datetime) -> Parcel:
+        return Parcel(
+            shop=reading.shop, order=reading.order, mailbox=mailbox, subject=mail.subject[:160],
+            mail_date=when.isoformat(), added=when.isoformat(),
+            expected=reading.expected.isoformat() if reading.expected else None,
+        )
+
+    @callback
+    def _mail_stage(self, parcel: Parcel, reading: Reading, when: datetime) -> None:
+        """A mail moves a parcel its carrier says nothing about, or announces the next step first."""
+        if reading.expected and not (parcel.number and parcel.expected):
+            parcel.expected = reading.expected.isoformat()
+        if parcel.advance(reading.stage, when):
+            self._stage_event(parcel)
+        parcel.mail_date = max(parcel.mail_date or "", when.isoformat())
+
+    # --- Tracking ---
+
+    async def async_track_due(self) -> None:
+        """Query carriers for the parcels that are due."""
+        async with self._tracking:
+            self._clean()
+            now = dt_util.utcnow().isoformat()
+            for parcel in list(self.parcels.values()):
+                if parcel.final or not parcel.number or parcel.needs or (parcel.next_check or "") > now:
+                    continue
+                await self._async_track(parcel)
+
+    async def _async_track(self, parcel: Parcel) -> None:
+        now = dt_util.utcnow()
+        was_known = bool(parcel.events)
+        try:
+            if not parcel.carrier and not await self._async_choose(parcel):
+                self._plan(parcel, now, None)
+                self._changed()
+                return
+            extra = dict(parcel.extra)
+            extra.setdefault("postcode", self._settings.get(CONF_POSTCODE, ""))
+            data = await self.engine.track(parcel.number, parcel.carrier, self.hass.config.language, extra)
+        except InputRequired as err:
+            parcel.needs, parcel.carrier, parcel.error = err.needed, err.carrier or parcel.carrier, ""
+            self._engine_state(True)
+            self._event("problem", parcel)
+        except NotFound as err:
+            parcel.error = "not_found"
+            self._engine_state(True)
+            self._plan(parcel, now, err.retry)
+        except InvalidNumber:
+            parcel.error, parcel.needs = "invalid_number", "carrier"
+            self._engine_state(True)
+        except (EngineUnreachable, EngineAuthError) as err:
+            self._engine_state(False, err)
+            parcel.next_check = (now + timedelta(minutes=5)).isoformat()
+        except EngineError as err:
+            _LOGGER.debug("Tracking %s: %s", parcel.id, err.reason)
+            self._engine_state(True)
+            parcel.error = "carrier_unavailable"
+            parcel.failures += 1
+            wait = max(err.retry or 0, RETRY.total_seconds() * min(parcel.failures, 8))
+            self._plan(parcel, now, wait)
+        else:
+            self._engine_state(True)
+            self._result(parcel, data, now, was_known)
+            self._plan(parcel, now, None)
+        if parcel.id in self.parcels:
+            self._changed()
+
+    async def _async_choose(self, parcel: Parcel) -> bool:
+        """Find the carrier of a number that fits several."""
+        seen = await self.engine.detect(parcel.number)
+        if seen.sure and seen.carrier:
+            parcel.carrier = seen.carrier
+        elif len(seen.candidates) == 1:
+            parcel.carrier = seen.candidates[0]
+        else:
+            carrier, choices = await self.engine.recognize(parcel.number)
+            parcel.carrier = carrier
+            parcel.choices = choices or list(seen.candidates)
+        if not parcel.carrier:
+            parcel.failures += 1
+            if len(parcel.choices) > 1 or parcel.failures >= 6:
+                parcel.needs = "carrier"
+        return bool(parcel.carrier)
+
+    @callback
+    def _plan(self, parcel: Parcel, now: datetime, wait: float | None) -> None:
+        delay = max(interval(parcel, now), timedelta(seconds=wait or 0))
+        parcel.checked, parcel.next_check = now.isoformat(), (now + delay).isoformat()
+
+    @callback
+    def _result(self, parcel: Parcel, data: dict[str, Any], now: datetime, was_known: bool) -> None:
+        result = data.get("result") or {}
+        parcel.failures, parcel.error, parcel.choices = 0, "", []
+        parcel.carrier = data.get("carrier") or parcel.carrier
+        before = parcel.stage
+        stage = result.get("current_stage") or before
+        events = [
+            {
+                "time": e.get("instant") or e.get("time"),
+                "text": str(e.get("description") or "")[:300],
+                "place": str(e.get("location") or "")[:120],
+                "stage": e.get("stage"),
+            }
+            for e in result.get("events") or []
+            if isinstance(e, dict)
+        ]
+        dated = [e for e in events if e["time"]]
+        events = sorted(dated, key=lambda e: str(e["time"]), reverse=True) or events
+        parcel.events = events[:MAX_EVENTS]
+        parcel.status = str(result.get("last_status_text") or (events[0]["text"] if events else ""))[:300]
+        parcel.updated = result.get("last_update") or (events[0]["time"] if events else None) or parcel.updated
+        if result.get("expected_delivery"):
+            parcel.expected = str(result["expected_delivery"])
+        elif result.get("expected_delivery_withdrawn"):
+            parcel.expected = None
+        # A mail newer than the last scan ("out for delivery today") beats a mere "announced".
+        if stage not in (PENDING, "registered") or before in (PENDING, SHIPPED, "registered"):
+            parcel.stage = SHIPPED if stage in (PENDING, "registered") and before == SHIPPED else stage
+        if parcel.stage == DELIVERED and before != DELIVERED:
+            parcel.delivered = parcel.updated or now.isoformat()
+            if not was_known and self._expired(parcel, now):
+                # An old parcel found in the mails: not worth announcing.
+                self._forget(parcel)
+                return
+        if parcel.stage != before:
+            self._stage_event(parcel)
+
+    @callback
+    def _expired(self, parcel: Parcel, now: datetime) -> bool:
+        keep = timedelta(days=int(self._settings.get(CONF_KEEP_DAYS, DEFAULT_KEEP_DAYS)))
+        when = _parse(parcel.delivered or parcel.updated)
+        return bool(when) and now - when > keep
+
+    @callback
+    def _clean(self) -> None:
+        """Drop parcels finished long enough ago, and those nothing was ever heard about."""
+        now = dt_util.utcnow()
+        for parcel in list(self.parcels.values()):
+            silent = _parse(parcel.updated or parcel.mail_date or parcel.added)
+            if (parcel.final and self._expired(parcel, now)) or (
+                silent and now - silent > timedelta(days=NOT_FOUND_DAYS)
+            ):
+                self._forget(parcel)
+                self._changed()
+
+    @callback
+    def _forget(self, parcel: Parcel) -> None:
+        self.parcels.pop(parcel.id, None)
+        if parcel.number:
+            self._ignored[parcel.number] = None
+        if key := self._ignored_key(parcel):
+            self._ignored[key] = None
+
+    # --- Events ---
+
+    @callback
+    def _stage_event(self, parcel: Parcel) -> None:
+        kind = {
+            OUT_FOR_DELIVERY: "out_for_delivery", READY: "ready_for_pickup", DELIVERED: "delivered",
+        }.get(parcel.stage, "problem" if parcel.stage in PROBLEMS else "status_changed")
+        if parcel.id in self.parcels:
+            self._event(kind, parcel)
+
+    @callback
+    def _event(self, kind: str, parcel: Parcel) -> None:
+        data = {"type": kind, **self.summary(parcel)}
+        self.hass.bus.async_fire(EVENT_PARCEL, data)
+        async_dispatcher_send(self.hass, f"{self.signal}_event", kind, data)
+
+    def carrier_name(self, carrier: str | None) -> str:
+        return self.carriers.get(carrier or "", {}).get("name", carrier or "")
+
+    def tracking_url(self, parcel: Parcel) -> str:
+        template = self.carriers.get(parcel.carrier or "", {}).get("url", "")
+        if parcel.number and template and re.findall(r"{(\w+)}", template) == ["trackingNumber"]:
+            return template.replace("{trackingNumber}", parcel.number)
+        return parcel.url if parcel.url.startswith("https://") else ""
+
+    def summary(self, parcel: Parcel) -> dict[str, Any]:
+        """A parcel as cards and automations see it."""
+        return {
+            "id": parcel.id,
+            "title": parcel.title,
+            "number": parcel.number,
+            "carrier": parcel.carrier,
+            "carrier_name": self.carrier_name(parcel.carrier),
+            "shop": parcel.shop,
+            "order": parcel.order,
+            "stage": parcel.stage,
+            "status": parcel.status,
+            "expected": parcel.expected,
+            "updated": parcel.updated,
+            "delivered": parcel.delivered,
+            "place": parcel.events[0]["place"] if parcel.events else "",
+            "needs": parcel.needs,
+            "choices": [{"id": c, "name": self.carrier_name(c)} for c in parcel.choices],
+            "error": parcel.error,
+            "mailbox": parcel.mailbox,
+            "subject": parcel.subject,
+            "url": self.tracking_url(parcel),
+        }
+
+    # --- User actions ---
+
+    def get(self, key: str) -> Parcel:
+        """A parcel, by its identifier or number."""
+        wanted = _number(key)
+        for parcel in self.parcels.values():
+            if parcel.id == key.strip() or (parcel.number and parcel.number == wanted):
+                return parcel
+        raise ServiceValidationError(translation_domain=DOMAIN, translation_key="unknown_parcel")
+
+    def _check_carrier(self, carrier: str | None) -> str | None:
+        """Accept a carrier's identifier or name."""
+        if not carrier:
+            return None
+        if carrier in self.carriers:
+            return carrier
+        for key, value in self.carriers.items():
+            if value["name"].lower() == carrier.strip().lower():
+                return key
+        raise ServiceValidationError(translation_domain=DOMAIN, translation_key="unknown_carrier")
+
+    async def _async_input(self, text: str) -> tuple[str, str | None, list[str], str]:
+        """A number or link given by the user."""
+        try:
+            seen = await self.engine.detect(text)
+        except EngineError as err:
+            self._engine_state(False, err)
+            if "/" in text:
+                raise HomeAssistantError(translation_domain=DOMAIN, translation_key="engine_unreachable") from err
+            return _number(text), None, [], ""
+        self._engine_state(True)
+        number = seen.number or ("" if "/" in text else _number(text))
+        if not 4 <= len(number) <= 80:
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="no_number")
+        carrier = seen.carrier if seen.sure else (seen.candidates[0] if len(seen.candidates) == 1 else None)
+        return number, carrier, list(seen.candidates), seen.url
+
+    async def async_add(
+        self, text: str, name: str = "", carrier: str | None = None, postcode: str = ""
+    ) -> Parcel:
+        number, detected, choices, url = await self._async_input(text)
+        carrier = self._check_carrier(carrier)
+        if any(p.number == number for p in self.parcels.values()):
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="already_tracked")
+        self._ignored.pop(number, None)
+        parcel = Parcel(
+            number=number, carrier=carrier or detected, choices=[] if carrier or detected else choices, name=name.strip(),
+            url=url, added=dt_util.utcnow().isoformat(), extra={"postcode": postcode} if postcode else {},
+        )
+        self.parcels[parcel.id] = parcel
+        self._event("added", parcel)
+        self._changed()
+        self._track_soon()
+        return parcel
+
+    async def async_update(
+        self, key: str, *, number: str | None = None, name: str | None = None, carrier: str | None = None,
+        extra: dict[str, str] | None = None,
+    ) -> Parcel:
+        parcel = self.get(key)
+        recheck = False
+        chosen = self._check_carrier(carrier)
+        if number:
+            value, detected, choices, url = await self._async_input(number)
+            twin = next((p for p in self.parcels.values() if p.number == value and p is not parcel), None)
+            if twin:
+                # The carrier had already written too: these are not two parcels.
+                twin.shop, twin.order = parcel.shop or twin.shop, parcel.order or twin.order
+                twin.name = twin.name or parcel.name
+                self.parcels.pop(parcel.id, None)
+                parcel = twin
+            else:
+                self._ignored.pop(value, None)
+                if not detected and parcel.carrier in choices:
+                    detected = parcel.carrier  # the one the mail named
+                parcel.number, parcel.carrier = value, detected
+                parcel.choices, parcel.url = [] if detected else choices, url or parcel.url
+                parcel.events, parcel.status = [], ""
+                recheck = True
+        if chosen:
+            parcel.carrier, parcel.choices, recheck = chosen, [], True
+        if name is not None:
+            parcel.name = name.strip()
+        if extra:
+            parcel.extra.update(extra)
+            recheck = True
+        if recheck and parcel.number:
+            parcel.needs, parcel.error, parcel.failures, parcel.next_check = "", "", 0, None
+            self._track_soon()
+        self._changed()
+        return parcel
+
+    @callback
+    def async_remove(self, key: str) -> None:
+        """Remove a parcel. A mail mentioning it again will not bring it back."""
+        self._forget(self.get(key))
+        self._changed()
+
+    @callback
+    def async_mark_delivered(self, key: str) -> None:
+        parcel, now = self.get(key), dt_util.utcnow()
+        parcel.needs = "" if parcel.number else parcel.needs
+        if parcel.advance(DELIVERED, now):
+            self._stage_event(parcel)
+        self._changed()
+
+    @callback
+    def _track_soon(self) -> None:
+        self.entry.async_create_background_task(self.hass, self.async_track_due(), f"{DOMAIN}_track")
+
+    async def async_refresh(self) -> None:
+        """Read mailboxes and ask again about every parcel."""
+        for parcel in self.parcels.values():
+            parcel.next_check = None
+        await self.async_scan()
+        await self.async_track_due()
+
+    @callback
+    def async_listen(self, update: Callable[[], None]) -> CALLBACK_TYPE:
+        from homeassistant.helpers.dispatcher import async_dispatcher_connect  # noqa: PLC0415
+
+        return async_dispatcher_connect(self.hass, self.signal, update)
+
+
+def _number(text: str) -> str:
+    return re.sub(r"[\s.\-]", "", text).upper()
+
+
+def _parse(value: str | None) -> datetime | None:
+    if not value:
+        return None
+    if parsed := dt_util.parse_datetime(value):
+        return dt_util.as_utc(parsed)
+    if day := dt_util.parse_date(value[:10]):
+        return dt_util.as_utc(dt_util.start_of_local_day(day))
+    return None
+
+
+__all__ = ["PROVIDERS", "Manager", "ParcelButlerEntry", "account_from"]

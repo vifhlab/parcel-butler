@@ -1,0 +1,25 @@
+{
+  "entity": {
+    "button": {"refresh": {"default": "mdi:refresh"}},
+    "calendar": {"deliveries": {"default": "mdi:truck-delivery"}},
+    "event": {"parcel": {"default": "mdi:package-variant"}},
+    "sensor": {
+      "in_progress": {"default": "mdi:package-variant-closed"},
+      "today": {"default": "mdi:truck-delivery"},
+      "to_collect": {"default": "mdi:store-marker"},
+      "to_complete": {"default": "mdi:package-variant-closed-plus"},
+      "problems": {"default": "mdi:package-variant-closed-remove"},
+      "delivered": {"default": "mdi:package-variant-closed-check"},
+      "next_delivery": {"default": "mdi:calendar-clock"},
+      "mailbox": {"default": "mdi:email-search"}
+    }
+  },
+  "services": {
+    "add_parcel": {"service": "mdi:package-variant-closed-plus"},
+    "update_parcel": {"service": "mdi:pencil"},
+    "remove_parcel": {"service": "mdi:delete"},
+    "mark_delivered": {"service": "mdi:check"},
+    "refresh": {"service": "mdi:refresh"},
+    "get_parcels": {"service": "mdi:format-list-bulleted"}
+  }
+}

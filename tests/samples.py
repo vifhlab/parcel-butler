@@ -1,0 +1,73 @@
+"""Sample mails, written by hand in the style of the shops. They are not real mails."""
+
+from email.message import EmailMessage
+from email.utils import format_datetime
+from datetime import datetime, UTC
+
+NOW = datetime.now(UTC).replace(microsecond=0)
+
+
+def raw(sender, subject, text="", html="", when=None, ident=None):
+    m = EmailMessage()
+    m["From"], m["Subject"], m["To"] = sender, subject, "test@example.org"
+    m["Date"] = format_datetime(when or NOW)
+    m["Message-ID"] = ident or f"<{abs(hash((sender, subject, text, html)))}@test>"
+    m.set_content(text or "HTML version")
+    if html:
+        m.add_alternative(html, subtype="html")
+    return m.as_bytes()
+
+
+UPS = "1Z999AA10123456784"
+
+# (name, sender, subject, text, html, expected stage, expected number or None if to be completed, expected shop)
+GOOD = [
+    ("amazon shipped", "Amazon.fr <confirmation-commande@amazon.fr>", "Expédié : « Câble USB-C »",
+     "", '<p>Votre colis a été expédié !</p><p>Commande nº 171-1234567-1234567</p><p>Livraison prévue : demain</p>'
+     '<a href="https://www.amazon.fr/progress-tracker/package/ref=x?orderId=171-1234567-1234567">Suivre votre colis</a>',
+     "shipped", None, "Amazon"),
+    ("amazon out", "Amazon.fr <shipment-tracking@amazon.fr>", "En cours de livraison : « Câble USB-C »",
+     "Votre colis arrive aujourd'hui. Commande 171-1234567-1234567", "", "out_for_delivery", None, "Amazon"),
+    ("amazon delivered", "Amazon.fr <shipment-tracking@amazon.fr>", "Livré : « Câble USB-C »",
+     "Votre colis a été livré. Commande 171-1234567-1234567", "", "delivered", None, "Amazon"),
+    ("cdiscount ups", "Cdiscount <infos@service.cdiscount.com>", "Votre commande a été expédiée",
+     f"Bonjour, votre commande n° 2512281234ABCDE est en route. Transporteur : UPS. Numéro de suivi : {UPS}", "",
+     "shipped", UPS, "Cdiscount"),
+    ("fnac link", "Fnac.com <no-reply@fnac.com>", "Ta commande est expédiée", "",
+     f'<p>Votre colis a été expédié par UPS.</p><a href="https://www.ups.com/track?tracknum={UPS}">Suivre mon colis</a>',
+     "shipped", UPS, "Fnac"),
+    ("vinted no number", "Vinted <no-reply@vinted.fr>", "Ton colis est en route !",
+     "Le vendeur a envoyé ton article. Tu recevras une notification dès que ton colis sera livré.", "",
+     "shipped", None, "Vinted"),
+    ("zalando", "Zalando <info@service-mail.zalando.fr>", "Ton colis est en chemin",
+     "Ta commande 10105123456789 vient d'être expédiée.", "", "shipped", None, "Zalando"),
+    ("ebay en", "eBay <ebay@ebay.com>", "Your order has shipped",
+     f"Good news, your package is on its way. Tracking number: {UPS}. Estimated delivery: January 4", "",
+     "shipped", UPS, "eBay"),
+    ("schema", "Petite Boutique <hello@petite-boutique.fr>", "Votre commande est en route", "",
+     '<script type="application/ld+json">{"@type":"ParcelDelivery","trackingNumber":"' + UPS + '"}</script><p>Merci !</p>',
+     "shipped", UPS, "Petite Boutique"),
+    ("german", "OTTO <service@otto.de>", "Deine Bestellung wurde versandt",
+     f"Deine Sendung ist unterwegs. Sendungsnummer: {UPS}", "", "shipped", UPS, "Otto"),
+    ("spanish", "El Corte Ingles <info@elcorteingles.es>", "Tu pedido ha sido enviado",
+     f"Número de seguimiento: {UPS}", "", "shipped", UPS, None),
+    ("italian", "Zalando <info@service-mail.zalando.it>", "Il tuo ordine è stato spedito",
+     f"Codice di tracciamento: {UPS}", "", "shipped", UPS, "Zalando"),
+    ("chronopost", "Chronopost <chronopost@notification.chronopost.fr>", "Votre colis sera livré aujourd'hui",
+     "Votre colis XY123456789FR est en cours de livraison. Expédié par Sephora.", "",
+     "out_for_delivery", "XY123456789FR", "Sephora"),
+    ("mondial relay", "Mondial Relay <noreply@mondialrelay.fr>", "Votre colis est disponible en Point Relais",
+     "Votre colis n° 12345678 est disponible au point relais Tabac du centre.", "", "ready_for_pickup", "12345678", None),
+]
+
+BAD = [
+    ("invoice", "Amazon.fr <auto@amazon.fr>", "Votre facture est disponible", "Commande 171-1234567-1234567"),
+    ("promo", "Cdiscount <promo@cdiscount.com>", "Livraison offerte ce week-end", "Votre colis est expédié en 24h"),
+    ("return", "Zalando <info@zalando.fr>", "Ton retour a été livré", "Nous avons reçu ton colis"),
+    ("sale", "Vinted <no-reply@vinted.fr>", "Ton bordereau d'envoi", "Tu as vendu un article"),
+    ("order received", "Fnac <no-reply@fnac.com>", "Confirmation de votre commande",
+     "Merci ! Vous recevrez un mail dès que votre commande sera expédiée."),
+    ("personal", "Paul <paul@example.org>", "Dîner samedi", "On se voit samedi ? Mon numéro 0612345678"),
+    ("review", "Darty <x@darty.com>", "Donnez votre avis sur votre livraison", "Votre colis a été livré"),
+    ("cancelled", "Temu <x@temu.com>", "Votre commande a été annulée", "Le colis expédié..."),
+]

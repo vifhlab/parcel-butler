@@ -1,0 +1,31 @@
+"""Diagnostics to attach to a bug report: no number, address or mail subject."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from homeassistant.core import HomeAssistant
+
+from .manager import ParcelButlerEntry
+
+
+async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: ParcelButlerEntry) -> dict[str, Any]:
+    manager = entry.runtime_data
+    return {
+        "engine_ok": manager.engine_ok,
+        "carriers": len(manager.carriers),
+        "mailboxes": [
+            {
+                "provider": b.subentry.data.get("provider"), "error": b.error, "found": b.found,
+                "last_scan": b.last_scan.isoformat() if b.last_scan else None,
+            }
+            for b in manager.mailboxes.values()
+        ],
+        "parcels": [
+            {
+                "carrier": p.carrier, "stage": p.stage, "needs": p.needs, "error": p.error, "failures": p.failures,
+                "events": len(p.events), "from_mail": bool(p.mailbox), "next_check": p.next_check,
+            }
+            for p in manager.parcels.values()
+        ],
+    }

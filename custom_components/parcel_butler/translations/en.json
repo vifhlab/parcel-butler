@@ -1,0 +1,317 @@
+{
+  "title": "Parcel Butler",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Tracking engine",
+        "description": "The engine queries carriers from your home. Install and start the \"Parcel Engine\" app first: its address is then filled in for you.",
+        "data": {
+          "engine_url": "Engine address",
+          "engine_token": "Engine token",
+          "postcode": "Your postcode"
+        },
+        "data_description": {
+          "engine_token": "Only if you protected the engine with a token.",
+          "postcode": "Some carriers, such as Mondial Relay, need it to show a parcel. It is only sent to the carrier."
+        }
+      },
+      "reconfigure": {
+        "title": "Tracking engine",
+        "data": {
+          "engine_url": "Engine address",
+          "engine_token": "Engine token"
+        }
+      }
+    },
+    "error": {
+      "engine_unreachable": "The engine does not answer at this address. Is the \"Parcel Engine\" app started?",
+      "engine_auth": "The engine refuses this token.",
+      "invalid_url": "The address must start with http:// or https://"
+    },
+    "abort": {
+      "single_instance_allowed": "Parcel Butler is already set up.",
+      "reconfigure_successful": "Engine updated."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Settings",
+        "data": {
+          "postcode": "Your postcode",
+          "scan_minutes": "Read mailboxes every",
+          "keep_days": "Keep delivered parcels for",
+          "lookback_days": "When a mailbox is added, look back"
+        }
+      }
+    }
+  },
+  "config_subentries": {
+    "mailbox": {
+      "initiate_flow": {
+        "user": "Add a mailbox",
+        "reconfigure": "Edit the mailbox"
+      },
+      "entry_type": "Mailbox",
+      "step": {
+        "user": {
+          "title": "Your mail provider",
+          "description": "Your Home Assistant reads the mails, read-only: nothing is changed, deleted or marked as read.",
+          "data": {
+            "provider": "Provider"
+          }
+        },
+        "app_password": {
+          "title": "{provider}",
+          "description": "{provider} needs an app password, not your usual one. Two-step verification must be on. [Create an app password]({help_url})",
+          "data": {
+            "email": "Email address",
+            "password": "App password",
+            "folders": "Folders to read"
+          },
+          "data_description": {
+            "folders": "INBOX is the main folder. Add another one if delivery mails are sorted elsewhere."
+          }
+        },
+        "password": {
+          "title": "{provider}",
+          "description": "If your usual password is refused, look in the {provider} settings for IMAP access or an app password.",
+          "data": {
+            "email": "Email address",
+            "password": "Password",
+            "folders": "Folders to read"
+          },
+          "data_description": {
+            "folders": "INBOX is the main folder. Add another one if delivery mails are sorted elsewhere."
+          }
+        },
+        "custom": {
+          "title": "Other provider",
+          "description": "An IMAP server with an encrypted connection (SSL/TLS) is required.",
+          "data": {
+            "email": "Email address",
+            "server": "IMAP server",
+            "port": "Port",
+            "username": "Username",
+            "password": "Password",
+            "folders": "Folders to read"
+          },
+          "data_description": {
+            "username": "Only if it differs from the email address."
+          }
+        },
+        "microsoft": {
+          "title": "Outlook, Hotmail, Live, Microsoft 365",
+          "description": "Microsoft no longer accepts passwords: you need your own app registration, done once, in the [Entra portal]({portal}). A personal account must first open an Azure directory. Easier: create an Outlook rule that redirects delivery mails to another mailbox read here.\n\n1. New registration, accounts in any directory and personal accounts.\n2. Authentication: allow public client flows.\n3. Copy the application (client) ID here.\n\nThe guide shipped with the integration details each step.",
+          "data": {
+            "email": "Email address",
+            "client_id": "Application (client) ID",
+            "tenant": "Directory",
+            "folders": "Folders to read"
+          },
+          "data_description": {
+            "tenant": "Keep \"common\", unless your registration is limited to your organization."
+          }
+        }
+      },
+      "progress": {
+        "microsoft_code": "Open {url} and enter the code **{code}**. This window then moves on by itself."
+      },
+      "error": {
+        "invalid_email": "This address is not valid.",
+        "mail_auth": "Sign-in refused. Check the address and password, and that IMAP access is allowed.",
+        "mail_folder": "One of these folders does not exist.",
+        "mail_unreachable": "The mail server does not answer.",
+        "invalid_tenant": "This directory is not valid.",
+        "microsoft_refused": "Microsoft refuses this application ID. Check that public client flows are allowed.",
+        "microsoft_unreachable": "Microsoft does not answer."
+      },
+      "abort": {
+        "already_configured": "This mailbox is already read.",
+        "reconfigure_successful": "Mailbox updated.",
+        "mail_auth": "Microsoft signed you in, but the mailbox refuses IMAP. Turn it on in the Outlook settings, and check that the address is the one you signed in with.",
+        "mail_folder": "One of these folders does not exist.",
+        "mail_unreachable": "The mail server does not answer.",
+        "microsoft_declined": "You declined the sign-in at Microsoft.",
+        "microsoft_expired": "The code expired before it was entered. Try again.",
+        "microsoft_refused": "Microsoft refused the sign-in."
+      }
+    }
+  },
+  "entity": {
+    "button": {
+      "refresh": {
+        "name": "Refresh"
+      }
+    },
+    "calendar": {
+      "deliveries": {
+        "name": "Deliveries"
+      }
+    },
+    "event": {
+      "parcel": {
+        "name": "Parcel",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "added": "Added",
+              "number_missing": "Number missing",
+              "status_changed": "New step",
+              "out_for_delivery": "Out for delivery",
+              "ready_for_pickup": "Ready for pickup",
+              "delivered": "Delivered",
+              "problem": "Problem"
+            }
+          }
+        }
+      }
+    },
+    "sensor": {
+      "in_progress": {
+        "name": "In progress"
+      },
+      "today": {
+        "name": "Arriving today"
+      },
+      "to_collect": {
+        "name": "To collect"
+      },
+      "to_complete": {
+        "name": "To complete"
+      },
+      "problems": {
+        "name": "Problems"
+      },
+      "delivered": {
+        "name": "Recently delivered"
+      },
+      "next_delivery": {
+        "name": "Next delivery"
+      },
+      "mailbox": {
+        "name": "Last read"
+      }
+    }
+  },
+  "services": {
+    "add_parcel": {
+      "name": "Add a parcel",
+      "description": "Tracks a new parcel.",
+      "fields": {
+        "number": {
+          "name": "Number",
+          "description": "Tracking number or link."
+        },
+        "name": {
+          "name": "Name",
+          "description": "What is in the parcel."
+        },
+        "carrier": {
+          "name": "Carrier",
+          "description": "Name or identifier, if the number is not enough."
+        },
+        "postcode": {
+          "name": "Postcode",
+          "description": "If it differs from the one in the settings."
+        }
+      }
+    },
+    "update_parcel": {
+      "name": "Complete a parcel",
+      "description": "Gives the missing number, the carrier or another name.",
+      "fields": {
+        "parcel": {
+          "name": "Parcel",
+          "description": "Identifier or number of the parcel."
+        },
+        "number": {
+          "name": "Number",
+          "description": "Tracking number or link."
+        },
+        "name": {
+          "name": "Name",
+          "description": "What is in the parcel."
+        },
+        "carrier": {
+          "name": "Carrier",
+          "description": "Name or identifier."
+        },
+        "postcode": {
+          "name": "Postcode",
+          "description": "Required by some carriers."
+        },
+        "phone_digits": {
+          "name": "End of phone number",
+          "description": "Required by some carriers."
+        },
+        "house_number": {
+          "name": "House number",
+          "description": "Required by some carriers."
+        },
+        "tracking_url": {
+          "name": "Tracking link",
+          "description": "Required by some carriers."
+        }
+      }
+    },
+    "remove_parcel": {
+      "name": "Remove a parcel",
+      "description": "Stops tracking this parcel, even if a mail mentions it again.",
+      "fields": {
+        "parcel": {
+          "name": "Parcel",
+          "description": "Identifier or number of the parcel."
+        }
+      }
+    },
+    "mark_delivered": {
+      "name": "Mark as delivered",
+      "description": "Files a parcel as delivered.",
+      "fields": {
+        "parcel": {
+          "name": "Parcel",
+          "description": "Identifier or number of the parcel."
+        }
+      }
+    },
+    "refresh": {
+      "name": "Refresh",
+      "description": "Reads mailboxes and queries carriers now."
+    },
+    "get_parcels": {
+      "name": "List parcels",
+      "description": "Returns all parcels and their history."
+    }
+  },
+  "exceptions": {
+    "not_loaded": {
+      "message": "Parcel Butler is not running."
+    },
+    "unknown_parcel": {
+      "message": "This parcel is not tracked."
+    },
+    "unknown_carrier": {
+      "message": "The engine does not know this carrier."
+    },
+    "engine_unreachable": {
+      "message": "The tracking engine does not answer."
+    },
+    "no_number": {
+      "message": "No tracking number found in there."
+    },
+    "already_tracked": {
+      "message": "This parcel is already tracked."
+    }
+  },
+  "issues": {
+    "engine_unreachable": {
+      "title": "The tracking engine does not answer",
+      "description": "No answer from {url}. Check that the \"Parcel Engine\" app is started. Parcels will resume by themselves."
+    },
+    "mailbox_auth": {
+      "title": "{mailbox} refuses the sign-in",
+      "description": "The password or authorization is no longer accepted. In Parcel Butler, edit this mailbox to sign in again."
+    }
+  }
+}

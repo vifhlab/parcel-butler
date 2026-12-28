@@ -1,0 +1,22 @@
+{
+  "domain": "parcel_butler",
+  "name": "Parcel Butler",
+  "after_dependencies": [
+    "hassio"
+  ],
+  "codeowners": [
+    "@vifhlab"
+  ],
+  "config_flow": true,
+  "dependencies": [
+    "frontend",
+    "http"
+  ],
+  "documentation": "https://github.com/vifhlab/parcel-butler",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/vifhlab/parcel-butler/issues",
+  "requirements": [],
+  "single_config_entry": true,
+  "version": "0.1.0"
+}

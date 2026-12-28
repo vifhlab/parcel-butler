@@ -1,0 +1,317 @@
+{
+  "title": "Parcel Butler",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Moteur de suivi",
+        "description": "Le moteur interroge les transporteurs depuis chez toi. Installe et démarre d'abord l'application « Parcel Engine » : son adresse est alors remplie toute seule.",
+        "data": {
+          "engine_url": "Adresse du moteur",
+          "engine_token": "Jeton du moteur",
+          "postcode": "Ton code postal"
+        },
+        "data_description": {
+          "engine_token": "Seulement si tu as protégé le moteur par un jeton.",
+          "postcode": "Certains transporteurs, comme Mondial Relay, le demandent pour montrer un suivi. Il n'est envoyé qu'au transporteur."
+        }
+      },
+      "reconfigure": {
+        "title": "Moteur de suivi",
+        "data": {
+          "engine_url": "Adresse du moteur",
+          "engine_token": "Jeton du moteur"
+        }
+      }
+    },
+    "error": {
+      "engine_unreachable": "Le moteur ne répond pas à cette adresse. L'application « Parcel Engine » est-elle démarrée ?",
+      "engine_auth": "Le moteur refuse ce jeton.",
+      "invalid_url": "L'adresse doit commencer par http:// ou https://"
+    },
+    "abort": {
+      "single_instance_allowed": "Parcel Butler est déjà installé.",
+      "reconfigure_successful": "Moteur mis à jour."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Réglages",
+        "data": {
+          "postcode": "Ton code postal",
+          "scan_minutes": "Relever les boîtes mail toutes les",
+          "keep_days": "Garder les colis livrés pendant",
+          "lookback_days": "À l'ajout d'une boîte, remonter sur"
+        }
+      }
+    }
+  },
+  "config_subentries": {
+    "mailbox": {
+      "initiate_flow": {
+        "user": "Ajouter une boîte mail",
+        "reconfigure": "Modifier la boîte mail"
+      },
+      "entry_type": "Boîte mail",
+      "step": {
+        "user": {
+          "title": "Ta messagerie",
+          "description": "Les mails sont lus par ton Home Assistant, en lecture seule : rien n'est modifié, supprimé ni marqué comme lu.",
+          "data": {
+            "provider": "Fournisseur"
+          }
+        },
+        "app_password": {
+          "title": "{provider}",
+          "description": "{provider} demande un mot de passe d'application, différent de ton mot de passe habituel. La validation en deux étapes doit être active. [Créer un mot de passe d'application]({help_url})",
+          "data": {
+            "email": "Adresse mail",
+            "password": "Mot de passe d'application",
+            "folders": "Dossiers à lire"
+          },
+          "data_description": {
+            "folders": "INBOX est la boîte de réception. Ajoute un dossier si tes mails de livraison sont triés ailleurs."
+          }
+        },
+        "password": {
+          "title": "{provider}",
+          "description": "Si ton mot de passe habituel est refusé, cherche dans les réglages de {provider} l'activation de l'accès IMAP ou un mot de passe d'application.",
+          "data": {
+            "email": "Adresse mail",
+            "password": "Mot de passe",
+            "folders": "Dossiers à lire"
+          },
+          "data_description": {
+            "folders": "INBOX est la boîte de réception. Ajoute un dossier si tes mails de livraison sont triés ailleurs."
+          }
+        },
+        "custom": {
+          "title": "Autre messagerie",
+          "description": "Il faut un serveur IMAP avec connexion chiffrée (SSL/TLS).",
+          "data": {
+            "email": "Adresse mail",
+            "server": "Serveur IMAP",
+            "port": "Port",
+            "username": "Identifiant",
+            "password": "Mot de passe",
+            "folders": "Dossiers à lire"
+          },
+          "data_description": {
+            "username": "Seulement s'il diffère de l'adresse mail."
+          }
+        },
+        "microsoft": {
+          "title": "Outlook, Hotmail, Live, Microsoft 365",
+          "description": "Microsoft n'accepte plus les mots de passe : il faut ta propre inscription d'application, à faire une seule fois dans le [portail Entra]({portal}). Un compte personnel doit pour cela ouvrir d'abord un annuaire Azure. Plus simple : crée dans Outlook une règle qui redirige tes mails de livraison vers une autre boîte suivie ici.\n\n1. Nouvelle inscription, comptes de n'importe quel annuaire et comptes personnels.\n2. Authentification : autorise les flux de clients publics.\n3. Copie ici l'ID d'application (client).\n\nLe guide fourni avec l'intégration détaille chaque étape.",
+          "data": {
+            "email": "Adresse mail",
+            "client_id": "ID d'application (client)",
+            "tenant": "Annuaire",
+            "folders": "Dossiers à lire"
+          },
+          "data_description": {
+            "tenant": "Laisse « common », sauf si ton inscription est réservée à ton organisation."
+          }
+        }
+      },
+      "progress": {
+        "microsoft_code": "Ouvre {url} et saisis le code **{code}**. Cette fenêtre avance toute seule ensuite."
+      },
+      "error": {
+        "invalid_email": "Cette adresse n'est pas valable.",
+        "mail_auth": "Connexion refusée. Vérifie l'adresse et le mot de passe, et que l'accès IMAP est autorisé.",
+        "mail_folder": "Un de ces dossiers n'existe pas.",
+        "mail_unreachable": "Le serveur de messagerie ne répond pas.",
+        "invalid_tenant": "Cet annuaire n'est pas valable.",
+        "microsoft_refused": "Microsoft refuse cet ID d'application. Vérifie que les flux de clients publics sont autorisés.",
+        "microsoft_unreachable": "Microsoft ne répond pas."
+      },
+      "abort": {
+        "already_configured": "Cette boîte est déjà suivie.",
+        "reconfigure_successful": "Boîte mise à jour.",
+        "mail_auth": "Microsoft t'a bien connecté, mais la boîte refuse l'accès IMAP. Active-le dans les réglages d'Outlook, et vérifie que l'adresse est celle du compte connecté.",
+        "mail_folder": "Un de ces dossiers n'existe pas.",
+        "mail_unreachable": "Le serveur de messagerie ne répond pas.",
+        "microsoft_declined": "Tu as refusé la connexion chez Microsoft.",
+        "microsoft_expired": "Le code a expiré avant d'être saisi. Recommence.",
+        "microsoft_refused": "Microsoft a refusé la connexion."
+      }
+    }
+  },
+  "entity": {
+    "button": {
+      "refresh": {
+        "name": "Actualiser"
+      }
+    },
+    "calendar": {
+      "deliveries": {
+        "name": "Livraisons"
+      }
+    },
+    "event": {
+      "parcel": {
+        "name": "Colis",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "added": "Ajouté",
+              "number_missing": "Numéro manquant",
+              "status_changed": "Nouvelle étape",
+              "out_for_delivery": "En livraison",
+              "ready_for_pickup": "À retirer",
+              "delivered": "Livré",
+              "problem": "Problème"
+            }
+          }
+        }
+      }
+    },
+    "sensor": {
+      "in_progress": {
+        "name": "En cours"
+      },
+      "today": {
+        "name": "Attendus aujourd'hui"
+      },
+      "to_collect": {
+        "name": "À retirer"
+      },
+      "to_complete": {
+        "name": "À compléter"
+      },
+      "problems": {
+        "name": "Problèmes"
+      },
+      "delivered": {
+        "name": "Livrés récemment"
+      },
+      "next_delivery": {
+        "name": "Prochaine livraison"
+      },
+      "mailbox": {
+        "name": "Dernière relève"
+      }
+    }
+  },
+  "services": {
+    "add_parcel": {
+      "name": "Ajouter un colis",
+      "description": "Suit un nouveau colis.",
+      "fields": {
+        "number": {
+          "name": "Numéro",
+          "description": "Numéro ou lien de suivi."
+        },
+        "name": {
+          "name": "Nom",
+          "description": "Ce que contient le colis."
+        },
+        "carrier": {
+          "name": "Transporteur",
+          "description": "Nom ou identifiant, si le numéro ne suffit pas à le trouver."
+        },
+        "postcode": {
+          "name": "Code postal",
+          "description": "S'il diffère de celui des réglages."
+        }
+      }
+    },
+    "update_parcel": {
+      "name": "Compléter un colis",
+      "description": "Donne le numéro manquant, le transporteur ou un autre nom.",
+      "fields": {
+        "parcel": {
+          "name": "Colis",
+          "description": "Identifiant ou numéro du colis."
+        },
+        "number": {
+          "name": "Numéro",
+          "description": "Numéro ou lien de suivi."
+        },
+        "name": {
+          "name": "Nom",
+          "description": "Ce que contient le colis."
+        },
+        "carrier": {
+          "name": "Transporteur",
+          "description": "Nom ou identifiant."
+        },
+        "postcode": {
+          "name": "Code postal",
+          "description": "Demandé par certains transporteurs."
+        },
+        "phone_digits": {
+          "name": "Fin du téléphone",
+          "description": "Demandé par certains transporteurs."
+        },
+        "house_number": {
+          "name": "Numéro de rue",
+          "description": "Demandé par certains transporteurs."
+        },
+        "tracking_url": {
+          "name": "Lien de suivi",
+          "description": "Demandé par certains transporteurs."
+        }
+      }
+    },
+    "remove_parcel": {
+      "name": "Retirer un colis",
+      "description": "Ne suit plus ce colis, même si un mail en reparle.",
+      "fields": {
+        "parcel": {
+          "name": "Colis",
+          "description": "Identifiant ou numéro du colis."
+        }
+      }
+    },
+    "mark_delivered": {
+      "name": "Marquer livré",
+      "description": "Classe un colis comme livré.",
+      "fields": {
+        "parcel": {
+          "name": "Colis",
+          "description": "Identifiant ou numéro du colis."
+        }
+      }
+    },
+    "refresh": {
+      "name": "Actualiser",
+      "description": "Relève les boîtes mail et interroge les transporteurs maintenant."
+    },
+    "get_parcels": {
+      "name": "Lister les colis",
+      "description": "Renvoie tous les colis et leur historique."
+    }
+  },
+  "exceptions": {
+    "not_loaded": {
+      "message": "Parcel Butler n'est pas démarré."
+    },
+    "unknown_parcel": {
+      "message": "Ce colis n'est pas suivi."
+    },
+    "unknown_carrier": {
+      "message": "Ce transporteur n'est pas connu du moteur."
+    },
+    "engine_unreachable": {
+      "message": "Le moteur de suivi ne répond pas."
+    },
+    "no_number": {
+      "message": "Aucun numéro de suivi trouvé là-dedans."
+    },
+    "already_tracked": {
+      "message": "Ce colis est déjà suivi."
+    }
+  },
+  "issues": {
+    "engine_unreachable": {
+      "title": "Le moteur de suivi ne répond pas",
+      "description": "Aucune réponse à {url}. Vérifie que l'application « Parcel Engine » est démarrée. Les colis reprendront tout seuls ensuite."
+    },
+    "mailbox_auth": {
+      "title": "{mailbox} refuse la connexion",
+      "description": "Le mot de passe ou l'autorisation n'est plus accepté. Dans Parcel Butler, modifie cette boîte mail pour te reconnecter."
+    }
+  }
+}

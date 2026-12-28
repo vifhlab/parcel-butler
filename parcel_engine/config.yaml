@@ -1,0 +1,21 @@
+name: Parcel Engine
+version: "0.1841.6"
+slug: parcel_engine
+description: Queries carriers from your home, for the Parcel Butler integration
+url: https://github.com/vifhlab/parcel-butler
+image: ghcr.io/plhery/universal-parcel-scraper
+arch:
+  - amd64
+  - aarch64
+init: false
+startup: services
+boot: auto
+tmpfs: true
+watchdog: "http://[HOST]:[PORT:8080]/health"
+# The port is not opened on your network: Home Assistant reaches the app directly.
+ports:
+  8080/tcp: null
+ports_description:
+  8080/tcp: Engine API (not needed by Parcel Butler)
+environment:
+  SCRAPER_RATE_LIMIT: "300"

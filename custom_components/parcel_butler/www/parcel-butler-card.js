@@ -1,0 +1,407 @@
+// Parcel Butler card. Anything from a mail or a carrier is set with textContent, never as HTML.
+
+const TEXT = {
+  fr: {
+    title: "Mes colis", add: "Ajouter un colis", number: "Numéro ou lien de suivi", name: "Nom (facultatif)",
+    ok: "Ajouter", save: "Valider", none: "Aucun colis en cours", missing: "Intégration Parcel Butler introuvable",
+    complete: "À compléter", active: "En cours", delivered: "Livrés récemment", today: "aujourd'hui", tomorrow: "demain", expected: "Prévu",
+    open: "Suivre sur le site", done: "Marquer livré", remove: "Retirer", sure: "Confirmer ?", refresh: "Actualiser",
+    order: "Commande", mail: "Mail", noEvents: "Pas encore de détail du transporteur", delivered_on: "Livré",
+    needs: {
+      number: "Expédié, mais le mail ne donne pas de numéro", carrier: "Quel transporteur ?",
+      postcode: "Le transporteur demande ton code postal", phoneDigits: "Le transporteur demande la fin de ton téléphone",
+      houseNumber: "Le transporteur demande ton numéro de rue", trackingUrl: "Colle le lien de suivi",
+    },
+    hint: {
+      number: "Numéro ou lien de suivi", carrier: "Nom du transporteur", postcode: "Code postal",
+      phoneDigits: "Derniers chiffres", houseNumber: "Numéro de rue", trackingUrl: "https://…",
+    },
+    errors: {
+      not_found: "Pas encore connu du transporteur", carrier_unavailable: "Transporteur injoignable, nouvel essai prévu",
+      invalid_number: "Numéro refusé par ce transporteur",
+    },
+    stage: {
+      pending: "En attente", registered: "Annoncé", shipped: "Expédié", accepted: "Pris en charge",
+      in_transit: "En route", customs: "En douane", exception: "Incident", failed_attempt: "Passage manqué",
+      out_for_delivery: "En livraison", ready_for_pickup: "À retirer", delivered: "Livré", returned: "Renvoyé",
+    },
+    form: { title: "Titre", show_delivered: "Montrer les colis livrés", show_add: "Montrer le bouton d'ajout" },
+  },
+  en: {
+    title: "My parcels", add: "Add a parcel", number: "Tracking number or link", name: "Name (optional)",
+    ok: "Add", save: "Save", none: "No parcel on its way", missing: "Parcel Butler integration not found",
+    complete: "To complete", active: "In progress", delivered: "Recently delivered", today: "today", tomorrow: "tomorrow", expected: "Expected",
+    open: "Track on website", done: "Mark delivered", remove: "Remove", sure: "Confirm?", refresh: "Refresh",
+    order: "Order", mail: "Mail", noEvents: "No details from the carrier yet", delivered_on: "Delivered",
+    needs: {
+      number: "Shipped, but the mail has no tracking number", carrier: "Which carrier?",
+      postcode: "The carrier asks for your postcode", phoneDigits: "The carrier asks for the end of your phone number",
+      houseNumber: "The carrier asks for your house number", trackingUrl: "Paste the tracking link",
+    },
+    hint: {
+      number: "Tracking number or link", carrier: "Carrier name", postcode: "Postcode",
+      phoneDigits: "Last digits", houseNumber: "House number", trackingUrl: "https://…",
+    },
+    errors: {
+      not_found: "Not known by the carrier yet", carrier_unavailable: "Carrier unreachable, will retry",
+      invalid_number: "Number refused by this carrier",
+    },
+    stage: {
+      pending: "Pending", registered: "Announced", shipped: "Shipped", accepted: "Accepted",
+      in_transit: "On its way", customs: "In customs", exception: "Problem", failed_attempt: "Delivery missed",
+      out_for_delivery: "Out for delivery", ready_for_pickup: "Ready for pickup", delivered: "Delivered", returned: "Returned",
+    },
+    form: { title: "Title", show_delivered: "Show delivered parcels", show_add: "Show the add button" },
+  },
+};
+
+const ICONS = {
+  pending: "mdi:package-variant-closed", registered: "mdi:package-variant-closed", shipped: "mdi:package-variant-closed",
+  accepted: "mdi:package-variant-closed", in_transit: "mdi:truck", customs: "mdi:passport", exception: "mdi:alert",
+  failed_attempt: "mdi:home-alert", out_for_delivery: "mdi:truck-delivery", ready_for_pickup: "mdi:store-marker",
+  delivered: "mdi:package-variant-closed-check", returned: "mdi:keyboard-return",
+};
+const STEP = {
+  registered: 1, shipped: 1, accepted: 1, in_transit: 2, customs: 2, exception: 2, failed_attempt: 3, out_for_delivery: 3,
+  ready_for_pickup: 3, delivered: 4, returned: 4,
+};
+const BAD = new Set(["customs", "exception", "failed_attempt", "returned"]);
+const FIELD = {
+  number: "number", carrier: "carrier", postcode: "postcode", phoneDigits: "phone_digits", houseNumber: "house_number",
+  trackingUrl: "tracking_url",
+};
+
+const CSS = `
+  .head { display: flex; align-items: center; padding: 16px 8px 4px 16px; }
+  .head h2 { flex: 1; margin: 0; font-size: var(--ha-card-header-font-size, 22px); font-weight: 400; }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+  button:focus-visible, input:focus-visible, a:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 1px; }
+  .icon { width: 44px; height: 44px; border-radius: 50%; color: var(--secondary-text-color); }
+  .body { padding: 0 16px 16px; }
+  h3 { margin: 16px 0 4px; font-size: 14px; font-weight: 500; color: var(--secondary-text-color); }
+  .parcel { border-top: 1px solid var(--divider-color); }
+  .parcel:first-of-type { border-top: 0; }
+  .row { display: flex; gap: 12px; align-items: center; width: 100%; padding: 12px 0; text-align: start; }
+  .row ha-icon { color: var(--state-icon-color, var(--primary-color)); flex: none; }
+  .bad ha-icon, .bad .stage { color: var(--error-color); }
+  .main { flex: 1; min-width: 0; }
+  .name { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sub { color: var(--secondary-text-color); font-size: 13px; overflow-wrap: anywhere; }
+  .side { text-align: end; font-size: 13px; flex: none; max-width: 40%; }
+  .stage { font-weight: 500; }
+  .bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin: 6px 0 2px; }
+  .bar i { height: 4px; border-radius: 2px; background: var(--divider-color); }
+  .bar i.on { background: var(--primary-color); }
+  .bad .bar i.on { background: var(--error-color); }
+  .more { padding: 0 0 12px 36px; }
+  ol { list-style: none; margin: 0; padding: 0; }
+  li { padding: 4px 0; font-size: 13px; }
+  li span { display: block; color: var(--secondary-text-color); font-size: 12px; }
+  .actions, form, .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; align-items: center; }
+  .btn { min-height: 40px; padding: 0 14px; border-radius: 20px; color: var(--primary-color);
+         border: 1px solid var(--divider-color); display: inline-flex; align-items: center; text-decoration: none; font-size: 14px; }
+  .btn.main-btn { background: var(--primary-color); color: var(--text-primary-color); border-color: transparent; }
+  .btn.warn { color: var(--error-color); }
+  .btn:disabled { opacity: .5; }
+  input { font: inherit; font-size: 16px; min-height: 40px; box-sizing: border-box; flex: 1 1 160px; min-width: 0; padding: 0 12px;
+          border-radius: 8px; border: 1px solid var(--divider-color); color: var(--primary-text-color);
+          background: var(--input-fill-color, var(--secondary-background-color)); }
+  .error { color: var(--error-color); font-size: 13px; margin-top: 8px; }
+  .empty { padding: 16px 0 8px; color: var(--secondary-text-color); }
+  [hidden] { display: none !important; }
+`;
+
+function el(tag, props = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [key, value] of Object.entries(props)) {
+    if (key.startsWith("on")) node.addEventListener(key.slice(2), value);
+    else if (key === "text") node.textContent = value;
+    else if (value === true) node.setAttribute(key, "");
+    else if (value !== false && value != null) node.setAttribute(key, value);
+  }
+  node.append(...children.filter(Boolean));
+  return node;
+}
+
+class ParcelButlerCard extends HTMLElement {
+  static getStubConfig() {
+    return {};
+  }
+
+  static getConfigForm() {
+    const text = TEXT[(document.documentElement.lang || "fr").slice(0, 2)] || TEXT.en;
+    return {
+      schema: [
+        { name: "title", selector: { text: {} } },
+        { name: "show_delivered", default: true, selector: { boolean: {} } },
+        { name: "show_add", default: true, selector: { boolean: {} } },
+      ],
+      computeLabel: (field) => text.form[field.name],
+    };
+  }
+
+  setConfig(config) {
+    this._config = { show_delivered: true, show_add: true, ...config };
+    this._shown = null;
+    if (this._hass) this._update();
+  }
+
+  getCardSize() {
+    return 4;
+  }
+
+  getGridOptions() {
+    return { columns: 12, min_columns: 6 };
+  }
+
+  set hass(hass) {
+    this._hass = hass;
+    this._t = TEXT[(hass.locale?.language || hass.language || "fr").slice(0, 2)] || TEXT.en;
+    this._update();
+  }
+
+  _sensor(key) {
+    const { entities, states } = this._hass;
+    const id = Object.keys(entities).find((e) => entities[e].platform === "parcel_butler" && entities[e].translation_key === key);
+    return id && states[id];
+  }
+
+  _update() {
+    const lists = ["in_progress", "delivered"].map((key) => this._sensor(key)?.attributes.parcels);
+    const now = JSON.stringify([lists, this._hass.locale?.language, new Date().toDateString()]);
+    if (now === this._shown) return;
+    if (!this._list) this._build();
+    // Never wipe what is being typed: the list updates afterwards.
+    const active = this.shadowRoot.activeElement;
+    if (this._shown && active?.tagName === "INPUT" && this._list.contains(active) && active.value) {
+      active.addEventListener("blur", () => setTimeout(() => this._update(), 300), { once: true });
+      return;
+    }
+    this._shown = now;
+    this._fill(...lists);
+  }
+
+  _build() {
+    const t = this._t;
+    this.attachShadow({ mode: "open" });
+    this._list = el("div");
+    this._error = el("div", { class: "error", role: "alert", hidden: true });
+    const number = el("input", { placeholder: t.number, "aria-label": t.number, autocomplete: "off", required: true });
+    const name = el("input", { placeholder: t.name, "aria-label": t.name, autocomplete: "off" });
+    const form = el(
+      "form",
+      {
+        hidden: true,
+        onsubmit: async (event) => {
+          event.preventDefault();
+          const data = { number: number.value, ...(name.value.trim() && { name: name.value }) };
+          if (await this._call("add_parcel", data, form)) {
+            form.reset();
+            form.hidden = true;
+          }
+        },
+      },
+      number,
+      name,
+      el("button", { class: "btn main-btn", type: "submit", text: t.ok }),
+    );
+    this._title = el("h2");
+    const button = (icon, label, action) =>
+      el("button", { class: "icon", type: "button", title: label, "aria-label": label, onclick: action }, el("ha-icon", { icon }));
+    this._add = button("mdi:plus", t.add, () => {
+      form.hidden = !form.hidden;
+      if (!form.hidden) number.focus();
+    });
+    const refresh = button("mdi:refresh", t.refresh, () => this._call("refresh", {}, refresh));
+    this.shadowRoot.append(
+      el("style", { text: CSS }),
+      el(
+        "ha-card", {},
+        el("div", { class: "head" }, this._title, this._add, refresh),
+        el("div", { class: "body" }, form, this._error, this._list),
+      ),
+    );
+  }
+
+  async _call(service, data, busy) {
+    const buttons = busy.matches("button") ? [busy] : [...busy.querySelectorAll("button")];
+    buttons.forEach((b) => (b.disabled = true));
+    this._error.hidden = true;
+    try {
+      await this._hass.callService("parcel_butler", service, data, undefined, false);
+      return true;
+    } catch (err) {
+      this._error.textContent = await this._message(err);
+      this._error.hidden = false;
+      return false;
+    } finally {
+      buttons.forEach((b) => (b.disabled = false));
+    }
+  }
+
+  /** The error message in the user's language. */
+  async _message(err) {
+    if (err.translation_key) {
+      const localize = await this._hass.loadBackendTranslation?.("exceptions", err.translation_domain);
+      const text = localize?.(
+        `component.${err.translation_domain}.exceptions.${err.translation_key}.message`, err.translation_placeholders,
+      );
+      if (text) return text;
+    }
+    return err.message || String(err);
+  }
+
+  _fill(active, delivered) {
+    const t = this._t;
+    this._open ||= new Set();
+    this._title.textContent = this._config.title || t.title;
+    this._add.hidden = !this._config.show_add;
+    if (!active) {
+      this._list.replaceChildren(el("div", { class: "empty", text: t.missing }));
+      return;
+    }
+    const todo = active.filter((p) => p.needs);
+    const rest = active.filter((p) => !p.needs);
+    const done = this._config.show_delivered ? delivered || [] : [];
+    const section = (title, parcels) =>
+      parcels.length ? [title && el("h3", { text: title }), ...parcels.map((p) => this._parcel(p))] : [];
+    this._list.replaceChildren(
+      ...[
+        ...section(t.complete, todo),
+        ...section(todo.length ? t.active : "", rest),
+        !active.length && el("div", { class: "empty", text: t.none }),
+        ...section(t.delivered, done),
+      ].filter(Boolean),
+    );
+  }
+
+  _day(value) {
+    if (!value) return "";
+    const plain = /^\d{4}-\d{2}-\d{2}/.test(value) && (value.length === 10 || !/(Z|[+-]\d{2}:?\d{2})$/.test(value));
+    const date = plain ? new Date(`${value.slice(0, 10)}T12:00:00`) : new Date(value);
+    if (Number.isNaN(date.getTime())) return "";
+    const days = Math.round((new Date(date).setHours(12, 0, 0, 0) - new Date().setHours(12, 0, 0, 0)) / 864e5);
+    if (days === 0) return this._t.today;
+    if (days === 1) return this._t.tomorrow;
+    return date.toLocaleDateString(this._hass.locale?.language, { weekday: "short", day: "numeric", month: "short" });
+  }
+
+  _time(value) {
+    const date = new Date(value);
+    if (!value || Number.isNaN(date.getTime())) return value || "";
+    const time = String(value).length > 10 ? { hour: "2-digit", minute: "2-digit" } : {};
+    return date.toLocaleString(this._hass.locale?.language, { weekday: "short", day: "numeric", month: "short", ...time });
+  }
+
+  _parcel(p) {
+    const t = this._t;
+    const final = p.stage === "delivered" || p.stage === "returned";
+    const when = final ? this._day(p.delivered || p.updated) : this._day(p.expected);
+    const needs = final ? "" : p.needs;
+    const sub = needs === "number" ? p.subject : [p.title !== p.shop && p.shop, p.carrier_name, p.title !== p.number && p.number].filter(Boolean).join(", ");
+    const latest = needs ? t.needs[needs] || needs : t.errors[p.error] || p.status;
+    const more = el("div", { class: "more", id: `d-${p.id}`, hidden: !this._open.has(p.id) });
+    const row = el(
+      "button",
+      {
+        class: "row", type: "button", "aria-expanded": String(this._open.has(p.id)), "aria-controls": more.id,
+        onclick: () => {
+          more.hidden = !more.hidden;
+          more.hidden ? this._open.delete(p.id) : this._open.add(p.id);
+          row.setAttribute("aria-expanded", String(!more.hidden));
+        },
+      },
+      el("ha-icon", { icon: needs ? "mdi:package-variant-closed-plus" : ICONS[p.stage] || ICONS.pending }),
+      el(
+        "div", { class: "main" },
+        el("div", { class: "name", text: p.title || p.number }),
+        sub && el("div", { class: "sub", text: sub }),
+        !final && el("div", { class: "bar", "aria-hidden": "true" }, ...[1, 2, 3, 4].map((i) => el("i", { class: i <= (STEP[p.stage] || 0) ? "on" : "" }))),
+        latest && el("div", { class: "sub", text: latest }),
+      ),
+      el(
+        "div", { class: "side" },
+        el("div", { class: "stage", text: t.stage[p.stage] || p.stage }),
+        when && el("div", { class: "sub", text: final ? when : `${t.expected} ${when}` }),
+      ),
+    );
+    more.append(...this._details(p, final));
+    return el("div", { class: BAD.has(p.stage) ? "parcel bad" : "parcel" }, row, needs ? this._ask(p) : null, more);
+  }
+
+  /** What is missing to track this parcel. */
+  _ask(p) {
+    const t = this._t;
+    const hint = t.hint[p.needs] || p.needs;
+    const input = el("input", { placeholder: hint, "aria-label": hint, autocomplete: "off", required: true });
+    const send = (value, busy) => {
+      input.blur();
+      return this._call("update_parcel", { parcel: p.id, [FIELD[p.needs]]: value }, busy);
+    };
+    const form = el(
+      "form",
+      {
+        onsubmit: (event) => {
+          event.preventDefault();
+          send(input.value, form);
+        },
+      },
+      input,
+      el("button", { class: "btn main-btn", type: "submit", text: t.save }),
+    );
+    const chips = p.needs === "carrier" && p.choices?.length
+      ? el("div", { class: "chips" }, ...p.choices.slice(0, 8).map((c) => {
+          const chip = el("button", { class: "btn", type: "button", text: c.name, onclick: () => send(c.id, chip) });
+          return chip;
+        }))
+      : null;
+    return el("div", { class: "more" }, chips, form);
+  }
+
+  _details(p, final) {
+    const t = this._t;
+    const events = p.events || [];
+    const facts = [p.order && `${t.order} ${p.order}`, p.subject && `${t.mail} : ${p.subject}`].filter(Boolean);
+    const act = (label, service, extra = "") => {
+      let armed = false;
+      const button = el("button", {
+        class: `btn ${extra}`, type: "button", text: label,
+        onclick: () => {
+          if (extra && !armed) {
+            armed = true;
+            button.textContent = t.sure;
+            setTimeout(() => {
+              armed = false;
+              button.textContent = label;
+            }, 4000);
+            return;
+          }
+          this._call(service, { parcel: p.id }, button);
+        },
+      });
+      return button;
+    };
+    return [
+      ...facts.map((text) => el("div", { class: "sub", text })),
+      events.length
+        ? el("ol", {}, ...events.map((e) =>
+            el("li", { text: e.text }, el("span", { text: [this._time(e.time), e.place].filter(Boolean).join(", ") }))))
+        : p.number && el("div", { class: "sub", text: t.noEvents }),
+      el(
+        "div", { class: "actions" },
+        p.url?.startsWith("https://") && el("a", { class: "btn", href: p.url, target: "_blank", rel: "noopener noreferrer", text: t.open }),
+        !final && act(t.done, "mark_delivered"),
+        act(t.remove, "remove_parcel", "warn"),
+      ),
+    ].filter(Boolean);
+  }
+}
+
+if (!customElements.get("parcel-butler-card")) {
+  customElements.define("parcel-butler-card", ParcelButlerCard);
+  window.customCards = window.customCards || [];
+  window.customCards.push({
+    type: "parcel-butler-card", name: "Parcel Butler", preview: true,
+    description: "All your parcels, and those missing a tracking number.",
+  });
+}

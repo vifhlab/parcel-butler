@@ -1,0 +1,199 @@
+"""Read a mailbox over IMAP, read-only. Call it outside the event loop."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from datetime import date
+import imaplib
+import re
+import ssl
+
+from .parse import Mail, open_mail, worth_opening
+
+TIMEOUT = 40
+MAX_SIZE = 1_500_000
+BATCH = 100
+MAX_OPENED = 60
+
+_UID = re.compile(rb"UID (\d+)")
+_SIZE = re.compile(rb"RFC822\.SIZE (\d+)")
+_MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+
+
+class MailError(Exception):
+    """The mailbox could not be read."""
+
+
+class MailAuthError(MailError):
+    """Username, password or token refused."""
+
+
+class MailFolderError(MailError):
+    """The folder does not exist."""
+
+
+@dataclass
+class Account:
+    server: str
+    port: int
+    usernames: list[str]
+    password: str = ""
+    access_token: str = ""
+    folders: list[str] = field(default_factory=lambda: ["INBOX"])
+
+
+@dataclass
+class Scan:
+    """The mails to read in a folder, and where to resume next time."""
+
+    mails: list[Mail]
+    cursor: dict[str, int]
+    more: bool = False
+
+
+def _connect(account: Account) -> imaplib.IMAP4_SSL:
+    try:
+        return imaplib.IMAP4_SSL(
+            account.server, account.port, ssl_context=ssl.create_default_context(), timeout=TIMEOUT
+        )
+    except (OSError, imaplib.IMAP4.error) as err:
+        raise MailError(f"{account.server}: {err}") from err
+
+
+def _login(account: Account) -> imaplib.IMAP4_SSL:
+    error: Exception | None = None
+    for username in account.usernames:
+        client = _connect(account)
+        try:
+            if account.access_token:
+                auth = f"user={username}\x01auth=Bearer {account.access_token}\x01\x01".encode()
+                sent = False
+
+                def answer(_: bytes, auth: bytes = auth) -> bytes:
+                    # After a refusal, the server sends its reason and waits for an empty answer.
+                    nonlocal sent
+                    if sent:
+                        return b""
+                    sent = True
+                    return auth
+
+                client.authenticate("XOAUTH2", answer)
+            else:
+                client.login(username, account.password)
+            return client
+        except imaplib.IMAP4.abort as err:
+            _close(client)
+            raise MailError(str(err)) from err
+        except (imaplib.IMAP4.error, UnicodeEncodeError) as err:
+            error = err
+            _close(client)
+        except OSError as err:
+            _close(client)
+            raise MailError(str(err)) from err
+    raise MailAuthError(str(error))
+
+
+def _close(client: imaplib.IMAP4_SSL) -> None:
+    try:
+        client.logout()
+    except (OSError, imaplib.IMAP4.error):
+        pass
+
+
+def _select(client: imaplib.IMAP4_SSL, folder: str) -> int:
+    """Open a folder read-only: no mail is marked as read. Returns its UIDVALIDITY."""
+    encoded = _utf7(folder).replace("\\", "\\\\").replace('"', '\\"')
+    status, _ = client.select(f'"{encoded}"', readonly=True)
+    if status != "OK":
+        raise MailFolderError(folder)
+    _, data = client.response("UIDVALIDITY")
+    return int(data[0]) if data and data[0] else 0
+
+
+def _utf7(name: str) -> str:
+    """Folder names with accents are written in modified UTF-7 (RFC 3501)."""
+    out, extra = [], ""
+
+    def flush() -> None:
+        nonlocal extra
+        if extra:
+            out.append("&" + extra.encode("utf-7").decode()[1:].rstrip("-").replace("/", ",") + "-")
+            extra = ""
+
+    for char in name:
+        if " " <= char <= "~":
+            flush()
+            out.append("&-" if char == "&" else char)
+        else:
+            extra += char
+    flush()
+    return "".join(out)
+
+
+def check(account: Account) -> None:
+    """Check the connection and the folders."""
+    client = _login(account)
+    try:
+        for folder in account.folders:
+            _select(client, folder)
+    except (OSError, imaplib.IMAP4.error) as err:
+        raise MailError(str(err)) from err
+    finally:
+        _close(client)
+
+
+def scan(account: Account, cursors: dict[str, dict[str, int]], since: date) -> dict[str, Scan]:
+    """The new mails of each folder that may be about a parcel."""
+    client = _login(account)
+    try:
+        return {folder: _scan(client, folder, cursors.get(folder, {}), since) for folder in account.folders}
+    except (OSError, imaplib.IMAP4.error) as err:
+        raise MailError(str(err)) from err
+    finally:
+        _close(client)
+
+
+def _scan(client: imaplib.IMAP4_SSL, folder: str, cursor: dict[str, int], since: date) -> Scan:
+    validity = _select(client, folder)
+    last = cursor.get("uid", 0) if cursor.get("validity") == validity else 0
+    day = f"{since.day:02d}-{_MONTHS[since.month - 1]}-{since.year}"
+    query = f"UID {last + 1}:*" if last else f"SINCE {day}"
+    status, data = client.uid("SEARCH", query)
+    if status != "OK":
+        raise MailError(f"SEARCH {folder}")
+    # "n:*" always returns the last mail, even when already read.
+    uids = sorted(u for u in map(int, (data[0] or b"").split()) if u > last)
+
+    mails: list[Mail] = []
+    for start in range(0, len(uids), BATCH):
+        batch = uids[start : start + BATCH]
+        for uid in _wanted(client, batch):
+            _, body = client.uid("FETCH", str(uid), "(BODY.PEEK[])")
+            raw = next((part[1] for part in body or [] if isinstance(part, tuple)), None)
+            if raw:
+                mails.append(open_mail(raw))
+        last = batch[-1]
+        if len(mails) >= MAX_OPENED and start + BATCH < len(uids):
+            return Scan(mails, {"validity": validity, "uid": last}, more=True)
+    return Scan(mails, {"validity": validity, "uid": last})
+
+
+def _wanted(client: imaplib.IMAP4_SSL, uids: list[int]) -> list[int]:
+    """Sort by sender and subject, without downloading the content of other mails."""
+    status, data = client.uid(
+        "FETCH", ",".join(map(str, uids)), "(UID RFC822.SIZE BODY.PEEK[HEADER.FIELDS (FROM SUBJECT)])"
+    )
+    if status != "OK":
+        raise MailError("FETCH")
+    wanted = []
+    for index, part in enumerate(data):
+        if not isinstance(part, tuple):
+            continue
+        # Some servers give the UID after the content.
+        after = data[index + 1] if index + 1 < len(data) and isinstance(data[index + 1], bytes) else b""
+        uid, size = _UID.search(part[0]) or _UID.search(after), _SIZE.search(part[0]) or _SIZE.search(after)
+        if not uid or (size and int(size[1]) > MAX_SIZE):
+            continue
+        if worth_opening(open_mail(part[1])):
+            wanted.append(int(uid[1]))
+    return sorted(wanted)

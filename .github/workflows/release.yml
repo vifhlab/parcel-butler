@@ -1,0 +1,31 @@
+name: Draft a release
+
+# Started by hand on main. It drafts a release with the zip that the Marketplace and HACS install.
+# Nothing is published: someone reviews the draft, then clicks "Publish release".
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  draft:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          folder=custom_components/parcel_butler
+          version="$(jq -r .version "$folder/manifest.json")"
+          awk -v v="$version" '/^## /{on=index($0, "[" v "]")>0; next} on' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          grep -q . "$RUNNER_TEMP/notes.md" || { echo "::error::CHANGELOG.md has no section $version"; exit 1; }
+          git archive --format=zip --output="$RUNNER_TEMP/parcel_butler.zip" "HEAD:$folder"
+          gh release create "$version" --draft --title "$version" --target "$GITHUB_SHA" \
+            --notes-file "$RUNNER_TEMP/notes.md" "$RUNNER_TEMP/parcel_butler.zip"

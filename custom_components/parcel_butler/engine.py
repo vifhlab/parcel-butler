@@ -1,0 +1,134 @@
+"""The tracking engine: Universal Parcel Scraper, which runs at home and queries carriers."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Any
+
+from aiohttp import ClientError, ClientSession, ClientTimeout
+
+TRACK_SECONDS = 100
+
+
+class EngineError(Exception):
+    """The engine could not answer. `retry`: seconds to wait, if the engine said so."""
+
+    def __init__(self, reason: str, retry: float | None = None) -> None:
+        super().__init__(reason)
+        self.reason = reason
+        self.retry = retry
+
+
+class EngineUnreachable(EngineError):
+    """The engine is stopped or its address is wrong."""
+
+
+class EngineAuthError(EngineError):
+    """Token refused."""
+
+
+class NotFound(EngineError):
+    """The carrier does not know this number (yet)."""
+
+
+class InvalidNumber(EngineError):
+    """This number does not have the shape the carrier expects."""
+
+
+class InputRequired(EngineError):
+    """The carrier asks for something more: postcode, phone..."""
+
+    def __init__(self, needed: str, carrier: str | None) -> None:
+        super().__init__(f"input_required:{needed}")
+        self.needed = needed
+        self.carrier = carrier
+
+
+@dataclass(frozen=True)
+class Detection:
+    number: str
+    carrier: str | None
+    sure: bool
+    candidates: tuple[str, ...]
+    from_link: bool
+    url: str
+
+
+class Engine:
+    """HTTP client of the engine."""
+
+    def __init__(self, session: ClientSession, url: str, token: str = "") -> None:
+        self._session = session
+        self._url = url.rstrip("/")
+        self._headers = {"Authorization": f"Bearer {token}"} if token else {}
+
+    async def _request(self, method: str, path: str, body: dict[str, Any] | None = None, seconds: float = 20) -> Any:
+        try:
+            async with self._session.request(
+                method, f"{self._url}{path}", json=body, headers=self._headers, timeout=ClientTimeout(total=seconds)
+            ) as response:
+                if response.status in (401, 403):
+                    raise EngineAuthError("unauthorized")
+                data = await response.json(content_type=None)
+                if response.status == 200:
+                    return data
+                retry = response.headers.get("Retry-After", "")
+        except (ClientError, TimeoutError, ValueError) as err:
+            raise EngineUnreachable(str(err) or type(err).__name__) from err
+        data = data if isinstance(data, dict) else {}
+        hint = data.get("hint") or {}
+        needed = data.get("field") or hint.get("field")
+        if needed and needed not in ("number", "carrier"):
+            raise InputRequired(needed, data.get("carrier") or hint.get("carrier"))
+        if response.status == 400:
+            raise InvalidNumber(str(data.get("error", "invalid")))
+        wait = float(retry) if retry.isdigit() else None
+        if wait is None and isinstance(hint.get("retryAfterMs"), (int, float)):
+            wait = hint["retryAfterMs"] / 1000
+        if response.status == 404:
+            raise NotFound("not_found", wait)
+        raise EngineError(str(hint.get("kind") or data.get("error") or response.status), wait)
+
+    async def check(self) -> None:
+        """The engine answers and accepts the token."""
+        health = await self._request("GET", "/health")
+        if not isinstance(health, dict) or not health.get("ok"):
+            raise EngineUnreachable("health")
+        await self.detect("1Z999AA10123456784")
+
+    async def carriers(self) -> dict[str, dict[str, Any]]:
+        """The catalog, cut down to what the integration uses."""
+        data = await self._request("GET", "/v1/carriers", seconds=60)
+        return {
+            key: {
+                "name": value.get("displayName", key),
+                "color": value.get("color", ""),
+                "url": value.get("trackingUrlTemplate", ""),
+            }
+            for key, value in data.items()
+            if value.get("selectable", True)
+        }
+
+    async def detect(self, text: str) -> Detection:
+        data = await self._request("POST", "/v1/detect", {"text": text[:16000]})
+        carrier = data.get("carrier")
+        return Detection(
+            number=data.get("trackingNumber") or "",
+            carrier=None if carrier in (None, "", "unknown") else carrier,
+            sure=data.get("confidence") == "high",
+            candidates=tuple(data.get("preferred") or ()) or tuple(data.get("candidates") or ()),
+            from_link=data.get("source") == "link",
+            url=data.get("trackingUrl") or "",
+        )
+
+    async def recognize(self, number: str) -> tuple[str | None, list[str]]:
+        """Ask the possible carriers which one knows this number."""
+        data = await self._request("POST", "/v1/recognize", {"number": number, "budgetMs": 60000}, seconds=80)
+        return data.get("carrier"), list(data.get("choices") or [])
+
+    async def track(self, number: str, carrier: str | None, language: str, extra: dict[str, str]) -> dict[str, Any]:
+        body: dict[str, Any] = {"number": number, "language": language, "budgetMs": 90000}
+        if carrier:
+            body["carrier"] = carrier
+        body.update({key: value for key, value in extra.items() if value})
+        return await self._request("POST", "/v1/track", body, seconds=TRACK_SECONDS)

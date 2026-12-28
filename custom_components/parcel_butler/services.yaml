@@ -1,0 +1,24 @@
+add_parcel:
+  fields:
+    number: {required: true, example: "6A12345678901", selector: {text: }}
+    name: {selector: {text: }}
+    carrier: {example: la-poste, selector: {text: }}
+    postcode: {selector: {text: }}
+update_parcel:
+  fields:
+    parcel: {required: true, selector: {text: }}
+    number: {selector: {text: }}
+    name: {selector: {text: }}
+    carrier: {selector: {text: }}
+    postcode: {selector: {text: }}
+    phone_digits: {selector: {text: }}
+    house_number: {selector: {text: }}
+    tracking_url: {selector: {text: }}
+remove_parcel:
+  fields:
+    parcel: {required: true, selector: {text: }}
+mark_delivered:
+  fields:
+    parcel: {required: true, selector: {text: }}
+refresh:
+get_parcels:
