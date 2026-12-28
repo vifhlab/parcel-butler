@@ -19,5 +19,7 @@ First public beta.
 
 ### Known
 
-- Tested with a simulated mailbox and simulated carrier answers only. Real carriers and real shop mails still have to be confirmed.
-- The Parcel Engine app has not been installed through Home Assistant yet.
+- Mail reading was tested with a simulated mailbox only. Real shop mails still have to be confirmed.
+- Real tracking was confirmed for La Poste (Colissimo) and Chronopost only.
+- Mondial Relay and DPD France do not work yet: their sites only answer a browser service that the Parcel Engine app does not include.
+- DHL refused the test request. Other carriers have not been tried.
