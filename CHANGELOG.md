@@ -9,6 +9,7 @@ Notable changes of each version. The format follows [Keep a Changelog](https://k
 ### Changed
 
 - New icon: the box is seen from the front, and its tape is the shirt of the butler.
+- Engine 0.1941.0: eleven more carriers, among them J&T Malaysia and Peru, ShipBob and Temu orders, and corrections to many others.
 
 ## [0.1.0-beta.3] - 2026-12-28
 

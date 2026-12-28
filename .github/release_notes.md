@@ -1,5 +1,8 @@
 <!-- 0.1.0-beta.4 -->
-This version changes the icon: the box is seen from the front, and its tape is the shirt of the butler.
+This version updates the engine and changes the icon.
+
+- **Engine 0.1941.0**: eleven more carriers and corrections to many others. The integration updates it by itself after the restart, which can take a few minutes.
+- **New icon**: the box is seen from the front, and its tape is the shirt of the butler.
 
 Coming from beta 2 or earlier? See the [notes of beta 3](https://github.com/vifhlab/parcel-butler/releases/tag/0.1.0-beta.3), and press **Read mails again** on your mailbox after the update.
 

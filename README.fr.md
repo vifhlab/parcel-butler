@@ -93,7 +93,7 @@ Cette liste vient de la documentation du moteur. Ces transporteurs n'ont pas enc
 
 ### Sans applications
 
-Avec Home Assistant Container, lance `ghcr.io/plhery/universal-parcel-scraper:0.1841.6` avec Docker sur ton réseau local, et saisis son adresse à l'ajout de l'intégration. Les mises à jour sont alors à ta charge. Pour les transporteurs qui exigent un navigateur, lance aussi `ghcr.io/germondai/trawl:2.0.1` et donne son adresse au moteur, dans `FLARESOLVERR_URL`. Mets `SCRAPER_PROVIDERS` à une valeur vide si tu ne veux pas que l'Union postale universelle soit interrogée. N'expose pas le moteur sur Internet.
+Avec Home Assistant Container, lance `ghcr.io/plhery/universal-parcel-scraper:0.1941.0` avec Docker sur ton réseau local, et saisis son adresse à l'ajout de l'intégration. Les mises à jour sont alors à ta charge. Pour les transporteurs qui exigent un navigateur, lance aussi `ghcr.io/germondai/trawl:2.0.1` et donne son adresse au moteur, dans `FLARESOLVERR_URL`. Mets `SCRAPER_PROVIDERS` à une valeur vide si tu ne veux pas que l'Union postale universelle soit interrogée. N'expose pas le moteur sur Internet.
 
 ## Messageries
 

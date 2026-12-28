@@ -95,7 +95,7 @@ This list comes from the documentation of the engine. These carriers have not be
 
 ### Without apps
 
-On Home Assistant Container, run `ghcr.io/plhery/universal-parcel-scraper:0.1841.6` with Docker on your local network, and enter its address when you add the integration. Updating it is then up to you. For the carriers that require a browser, also run `ghcr.io/germondai/trawl:2.0.1` and give its address to the engine, in `FLARESOLVERR_URL`. Set `SCRAPER_PROVIDERS` to an empty value if you do not want the Universal Postal Union to be asked. Do not expose the engine to the Internet.
+On Home Assistant Container, run `ghcr.io/plhery/universal-parcel-scraper:0.1941.0` with Docker on your local network, and enter its address when you add the integration. Updating it is then up to you. For the carriers that require a browser, also run `ghcr.io/germondai/trawl:2.0.1` and give its address to the engine, in `FLARESOLVERR_URL`. Set `SCRAPER_PROVIDERS` to an empty value if you do not want the Universal Postal Union to be asked. Do not expose the engine to the Internet.
 
 ## Mail providers
 
