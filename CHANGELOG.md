@@ -8,6 +8,10 @@ Notable changes of each version. The format follows [Keep a Changelog](https://k
 
 - The README says that DHL refuses the request even with the browser.
 
+### Fixed
+
+- "Open the mail" is no longer shown for Gmail on phones and tablets, where the Gmail app opened the inbox instead of the mail.
+
 ## [0.1.0-beta.5] - 2026-12-29
 
 ### Changed

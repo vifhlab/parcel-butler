@@ -490,9 +490,14 @@ class ParcelButlerCard extends HTMLElement {
   }
 }
 
-/** message: links open Apple's Mail app: only Apple devices know them. */
+/**
+ * Whether the link leads to the mail on this device. message: links open Apple's Mail app: only Apple devices know them.
+ * On a phone, the Gmail app takes over the links to its site, and only shows the inbox.
+ */
 const canOpenMail = (url) =>
-  url?.startsWith("https://") || (url?.startsWith("message:") && /Macintosh|iPhone|iPad/.test(navigator.userAgent));
+  url?.startsWith("message:")
+    ? /Macintosh|iPhone|iPad/.test(navigator.userAgent)
+    : url?.startsWith("https://") && !(url.startsWith("https://mail.google.com/") && /Android|iPhone|iPad/.test(navigator.userAgent));
 
 /** The page in the sidebar: the same card, full page. */
 class ParcelButlerPanel extends HTMLElement {
