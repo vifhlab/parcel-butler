@@ -10,7 +10,7 @@ import re
 
 CARRIERS: dict[str, tuple[str, ...]] = {
     # France
-    "la-poste": ("laposte.fr", "laposte.info", "colissimo.fr"),
+    "la-poste": ("laposte.fr", "laposte.info", "notif-colissimo-laposte.info", "colissimo.fr"),
     "chronopost": ("chronopost.fr", "chronopost.com", "chronoshop2shop.fr"),
     "mondial-relay": ("mondialrelay.fr", "mondialrelay.com", "mondialrelay.be"),
     "relais-colis": ("relaiscolis.com",),

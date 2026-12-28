@@ -15,6 +15,12 @@ Notable changes of each version. The format follows [Keep a Changelog](https://k
 - When a mail folder does not exist, the form names it and lists the folders of the mailbox. Gmail, for instance, translates its folder names.
 - When the language of Home Assistant is unknown, the card is shown in English instead of French.
 
+### Fixed
+
+- Colissimo notification mails are recognized: they give its number to the matching parcel of a shop that does not, such as Amazon.
+- Amazon parcels were all shown as handled by La Poste, because of the return conditions at the bottom of the mail.
+- An expected day given by its name ("Arrive samedi") or as "ce jour" is read, in French and English.
+
 ### Known
 
 - The automatic installation of the engine now worked on a real Home Assistant OS, and reading mails on a first real Gmail mailbox. The other limits of 0.1.0-beta.1 still apply.

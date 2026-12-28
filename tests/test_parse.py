@@ -1,3 +1,5 @@
+from datetime import UTC, date, datetime
+
 import pytest
 
 from custom_components.parcel_butler.mail.parse import open_mail, read_mail
@@ -29,6 +31,18 @@ def test_amazon_order_and_date():
     assert reading.order == "171-1234567-1234567"
     assert reading.expected == NOW.date() + timedelta(days=1)
     assert reading.track_url.startswith("https://www.amazon.fr/")
+
+
+def test_a_weekday_and_no_carrier_from_the_return_conditions():
+    case = next(c for c in GOOD if c[0] == "amazon weekday")
+    reading = read_mail(open_mail(raw(*case[1:5], when=datetime(2026, 1, 7, 12, tzinfo=UTC))))
+    assert (reading.expected, reading.carrier) == (date(2026, 1, 10), None)
+
+
+def test_the_shop_named_by_the_carrier():
+    case = next(c for c in GOOD if c[0] == "colissimo today")
+    reading = read_mail(open_mail(raw(*case[1:5], when=datetime(2026, 1, 7, 12, tzinfo=UTC))))
+    assert (reading.carrier, reading.shop, reading.expected) == ("la-poste", "Amazon", date(2026, 1, 7))
 
 
 @pytest.mark.parametrize(("text", "number"), [

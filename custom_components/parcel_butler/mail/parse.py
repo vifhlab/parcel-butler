@@ -113,7 +113,7 @@ _ORDER = re.compile(
     _F,
 )
 _SENT_BY = re.compile(
-    r"(?i:exp[ée]di[ée]e? par|envoy[ée]e? par|de la part de|commande chez|colis de(?: chez)?|sent by|parcel from|package from|"
+    r"(?i:exp[ée]di[ée]e? par|envoy[ée]e? par|de la part de|commande chez|colis de(?: chez)?|(?:votre|ton) colis|sent by|parcel from|package from|"
     r"order from) (?!notre|votre|nos|our|your|the|la |le |les )([A-Z0-9][\w&'. -]{1,30}?)(?= (?:est|a|sera|va|vous|is|has|will)\b|[.,;:!\n]|$)"
 )
 
@@ -127,6 +127,8 @@ _CARRIER_NAMES = re.compile(
     r"cainiao|yunexpress|gofo|paack)\b",
     _F,
 )
+# Return conditions name carriers too: "ne peut pas être retourné normalement par la poste".
+_ABOUT_RETURNS = re.compile(r"^.*\b(?:retour|return|r[üu]cksend|devol|reso\b|resi\b).*$", _F | re.M)
 _NAME_TO_ID = {
     "colissimo": "la-poste", "la poste": "la-poste", "colis privé": "colis-prive", "colis prive": "colis-prive",
     "mondial relay": "mondial-relay", "relais colis": "relais-colis", "vinted go": "vinted-go",
@@ -157,6 +159,15 @@ _ETA_CUE = re.compile(
 )
 _DAY_MONTH = re.compile(rf"\b(\d{{1,2}})(?:er)?\.? ({_M})\b\.?(?: (\d{{4}}))?", _F)
 _MONTH_DAY = re.compile(rf"\b({_M})\b\.? (\d{{1,2}})(?:st|nd|rd|th)?\b(?:,? (\d{{4}}))?", _F)
+_WEEKDAYS = {
+    name: number
+    for number, names in enumerate((
+        ("lundi", "monday"), ("mardi", "tuesday"), ("mercredi", "wednesday"), ("jeudi", "thursday"),
+        ("vendredi", "friday"), ("samedi", "saturday"), ("dimanche", "sunday"),
+    ))
+    for name in names
+}
+_WEEKDAY = re.compile(rf"\b({'|'.join(_WEEKDAYS)})\b", _F)
 _NUMERIC = re.compile(r"\b(\d{2})/(\d{2})(?:/(\d{4}|\d{2}))?\b")
 
 
@@ -375,7 +386,7 @@ def _expected(text: str, sent: date) -> date | None:
     for cue in _ETA_CUE.finditer(text):
         zone = text[cue.start() : cue.end() + 60]
         after = zone.lower()
-        if "aujourd'hui" in after or "today" in after:
+        if "aujourd'hui" in after or "ce jour" in after or "today" in after:
             return sent
         if "demain" in after or "tomorrow" in after:
             return sent + timedelta(days=1)
@@ -385,6 +396,8 @@ def _expected(text: str, sent: date) -> date | None:
             day, month, year = int(m[2]), _MONTHS[m[1].lower()], m[3]
         elif m := _NUMERIC.search(zone):
             day, month, year = int(m[1]), int(m[2]), m[3]
+        elif m := _WEEKDAY.search(zone):
+            return sent + timedelta(days=(_WEEKDAYS[m[1].lower()] - sent.weekday()) % 7)
         else:
             continue
         number = int(year) + (2000 if year and len(year) == 2 else 0) if year else sent.year
@@ -440,13 +453,14 @@ def read_mail(mail: Mail) -> Reading | None:
             known.add(value)
 
     named = {
-        _NAME_TO_ID.get(name.lower(), name.lower()) for name in _CARRIER_NAMES.findall(whole)
+        _NAME_TO_ID.get(name.lower(), name.lower())
+        for name in _CARRIER_NAMES.findall(_ABOUT_RETURNS.sub("", whole))
     }
     carrier = sender_carrier or (named.pop() if len(named) == 1 else None)
 
     if sender_carrier:
-        by = _SENT_BY.search(whole)
-        shop = by[1].strip() if by else ""
+        senders = (by[1].strip() for by in _SENT_BY.finditer(whole))
+        shop = next((s for s in senders if not _CARRIER_NAMES.fullmatch(s) and not _has_digits(s)), "")
     else:
         shop = shop_name(mail.sender, mail.display)
     sent = mail.when.date() if mail.when else date.today()

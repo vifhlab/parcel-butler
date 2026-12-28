@@ -145,6 +145,22 @@ async def test_a_parcel_without_a_number_moves_with_its_mails(hass, engine, inbo
         assert parcel["stage"] == stage
 
 
+async def test_the_carrier_gives_the_number_the_shop_did_not(hass, engine, inbox, new_entry) -> None:
+    inbox.return_value = mails("amazon weekday")
+    await new_entry(MAILBOX)
+    (parcel,) = await parcels(hass)
+    assert (parcel["needs"], parcel["carrier"]) == ("number", None)
+    engine.answer = NotFound("not yet")
+    inbox.return_value = mails("colissimo today")
+    await act(hass, "refresh")
+    (parcel,) = await parcels(hass)
+    assert (parcel["number"], parcel["carrier"], parcel["needs"]) == ("6A12345678901", "la-poste", "")
+    inbox.return_value = mails("colissimo delivered")
+    await act(hass, "refresh")
+    (parcel,) = await parcels(hass)
+    assert parcel["stage"] == "delivered"
+
+
 async def test_complete_by_hand(hass, engine, inbox, new_entry) -> None:
     inbox.return_value = mails("vinted no number")
     await new_entry(MAILBOX)

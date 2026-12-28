@@ -30,6 +30,18 @@ GOOD = [
      "Votre colis arrive aujourd'hui. Commande 171-1234567-1234567", "", "out_for_delivery", None, "Amazon"),
     ("amazon delivered", "Amazon.fr <shipment-tracking@amazon.fr>", "Livré : « Câble USB-C »",
      "Votre colis a été livré. Commande 171-1234567-1234567", "", "delivered", None, "Amazon"),
+    ("amazon weekday", "Amazon.fr <confirmation-commande@amazon.fr>", 'Expédié : "Bottes pour..."',
+     "Votre colis a été expédié.\nArrive le samedi\nN° de commande\n171-1234567-7654321\n"
+     "Les coûts sont plus élevés si le produit ne peut pas être retourné normalement par la poste.", "",
+     "shipped", None, "Amazon"),
+    ("colissimo today", "La Poste-Colissimo <noreply@notif-colissimo-laposte.info>",
+     "Précisions sur la livraison de votre colis…", "",
+     "<p>N° du colis \ufeff<a href='http://t.notif-colissimo-laposte.info/x'>6A12345678901</a></p>"
+     "<p>Votre colis <b>Amazon</b> sera livré ce jour.</p>", None, "6A12345678901", "Amazon"),
+    ("colissimo delivered", "La Poste-Colissimo <noreply@notif-colissimo-laposte.info>",
+     "Votre colis a bien été livré !", "",
+     "<p>N° du colis \ufeff<a href='http://t.notif-colissimo-laposte.info/x'>6A12345678901</a></p>"
+     "<p>Votre colis <b>Amazon</b> a été livré dans votre boite aux lettres.</p>", "delivered", "6A12345678901", "Amazon"),
     ("cdiscount ups", "Cdiscount <infos@service.cdiscount.com>", "Votre commande a été expédiée",
      f"Bonjour, votre commande n° 2512281234ABCDE est en route. Transporteur : UPS. Numéro de suivi : {UPS}", "",
      "shipped", UPS, "Cdiscount"),
