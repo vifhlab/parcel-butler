@@ -371,10 +371,6 @@ class Manager:
         when = min(when, now)
         text = f"{mail.subject} {mail.text[:3000]}"
         items = list(self.parcels.values())
-        if reading.expected:
-            day = reading.expected.isoformat()
-        else:
-            day = dt_util.as_local(when).date().isoformat() if reading.stage in (OUT_FOR_DELIVERY, DELIVERED) else ""
 
         for index, found in enumerate(numbers):
             if found.number in self._ignored:
@@ -385,7 +381,7 @@ class Manager:
                 if index == 0:
                     twin = find_twin(
                         items, order=reading.order, shop=reading.shop, text=text,
-                        from_carrier=reading.from_carrier, now=when, numbered=False, day=day,
+                        from_carrier=reading.from_carrier, now=when, numbered=False,
                     )
                 if reading.stage == DELIVERED:
                     # Delivered before we ever knew about it: nothing to track.
@@ -415,7 +411,7 @@ class Manager:
         # No number: either a parcel we know, or one to complete by hand.
         parcel = next((p for p in items if p.message_id and p.message_id == mail.message_id), None) or find_twin(
             items, order=reading.order, shop=reading.shop, text=text, from_carrier=reading.from_carrier, now=when,
-            numbered=None, day=day,
+            numbered=None,
         )
         if parcel:
             if not parcel.number and parcel.added == when.isoformat():

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import asdict, dataclass, field, fields
 from datetime import datetime, timedelta
+import re
 from typing import Any
 import uuid
 
@@ -90,31 +91,25 @@ def interval(parcel: Parcel, now: datetime) -> timedelta:
 
 
 def find_twin(
-    parcels: list[Parcel], *, order: str, shop: str, text: str, from_carrier: bool, now: datetime, numbered: bool | None,
-    day: str = "",
+    parcels: list[Parcel], *, order: str, shop: str, text: str, from_carrier: bool, now: datetime, numbered: bool | None
 ) -> Parcel | None:
-    """The parcel a mail is about, when its number is not enough to tell.
+    """The parcel a mail is surely about, when its number does not tell. When in doubt: none.
 
-    The order first. Else the shop, but only if a single parcel fits: when in doubt, nothing is merged.
+    The order number tells, in the mail of a shop as in the one of any carrier. The name of the shop in the mail of a
+    carrier does not, even with a single parcel on its way: it may be about another one, whose mail we never saw.
     `numbered`: only look among those with (True) or without (False) a number, or all of them (None).
-    `day`: the delivery day given by the mail, to tell apart several parcels of the same shop.
     """
     pool = [p for p in parcels if numbered is None or bool(p.number) == numbered]
-    if order:
-        for parcel in pool:
-            if parcel.order == order:
-                return parcel
-    # An old mail read again cannot be about a parcel announced after it.
-    recent = [
-        p for p in pool
-        if not p.final and datetime.fromisoformat(p.added) <= now
-        and now - datetime.fromisoformat(p.mail_date or p.added) < timedelta(days=10)
-    ]
-    if from_carrier:
-        lowered = text.lower()
-        same = [p for p in recent if len(p.shop) >= 3 and p.shop.lower() in lowered]
+    if order or from_carrier:
+        words = set(re.findall(r"[A-Z0-9][A-Z0-9_/-]*[A-Z0-9]", text.upper())) if from_carrier else set()
+        same = [p for p in pool if p.order and (p.order == order or (len(p.order) >= 8 and p.order in words))]
     else:
-        same = [p for p in recent if p.shop and p.shop == shop and not (order and p.order)]
-    if len(same) > 1 and from_carrier and day:
-        same = [p for p in same if (p.expected or "")[:10] == day]
+        # A shop that never gives an order number, such as Vinted, and a single parcel from it.
+        # An old mail read again cannot be about a parcel announced after it.
+        same = [
+            p for p in pool
+            if p.shop and p.shop == shop and not p.order and not p.final
+            and datetime.fromisoformat(p.added) <= now
+            and now - datetime.fromisoformat(p.mail_date or p.added) < timedelta(days=10)
+        ]
     return same[0] if len(same) == 1 else None

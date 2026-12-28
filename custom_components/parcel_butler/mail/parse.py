@@ -125,6 +125,11 @@ _LABEL = re.compile(
     _F,
 )
 _AFTER_LABEL = re.compile(r"[\s:：#°()\-–>]*(?:(?:est|is|ist|es|le|the|n°)\b[\s:：]*)?([A-Z0-9][A-Z0-9 .\-]{5,48})(?![a-zà-ÿ])")
+# In the mail of a carrier: "votre colis AMAZON 520 011 114 705", without the words "tracking number".
+_IN_GROUPS = re.compile(
+    r"\b(?:colis|parcel|package|paket|sendung|paquete|env[íi]o|pacco|pakket)\b(?: [\w.&'-]{2,20}){0,2}? "
+    r"(\d{2,5}(?: \d{2,5}){1,7})(?![\w/€$£%:]| ?(?:€|eur\b))", _F
+)
 _TOKEN = re.compile(r"(?<![\w@/.=%&+-])[A-Z0-9]{8,35}(?![\w@/=%&-])")
 _PHONE = re.compile(r"^(?:0[1-9]\d{8}|(?:0033|33)[1-9]\d{8})$")
 _AMAZON_ORDER = re.compile(r"\b\d{3}-\d{7}-\d{7}\b")
@@ -469,6 +474,9 @@ def read_mail(mail: Mail) -> Reading | None:
         if carrier_link and (tracks or _TRACK_PATH.search(url)):
             candidates.append(Candidate(url, LINK))
     candidates += [Candidate(v, LABEL) for v in _labelled(whole) if v not in compact_orders]
+    if sender_carrier:
+        grouped = (m.replace(" ", "") for m in _IN_GROUPS.findall(whole))
+        candidates += [Candidate(v, PATTERN) for v in grouped if 10 <= len(v) <= 30 and not _PHONE.match(v)]
     known = {c.text for c in candidates}
     for value in _TOKEN.findall(whole):
         if value not in known and value not in compact_orders and _has_digits(value, 6) and not _PHONE.match(value):

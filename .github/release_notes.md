@@ -2,7 +2,8 @@
 This version corrects how shop mails are read.
 
 - **Parcels wrongly shown as delivered**: the progress bar of Amazon's mails names every step up to "Delivered", and an order confirmation could mark a parcel as delivered. It is now ignored.
-- **Amazon parcels that stayed "Shipped"**: Amazon does not always send a mail on delivery. The mails of the carrier are now matched by delivery day, and a parcel without a number leaves the list 3 days after its delivery day.
+- **Amazon parcels that stayed "Shipped"**: Amazon does not always send a mail on delivery. A parcel without a number now leaves the list 3 days after its delivery day.
+- **No more guessing**: the mail of a carrier completes the parcel of a shop only if it gives its order number. When in doubt, nothing is changed.
 - **Order confirmations**: they no longer add a parcel. It appears once the shop says it has shipped.
 
 After the update, press **Read mails again** on your mailbox: it corrects the parcels already listed.

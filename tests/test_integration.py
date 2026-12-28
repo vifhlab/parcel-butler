@@ -147,20 +147,28 @@ async def test_a_parcel_without_a_number_moves_with_its_mails(hass, engine, inbo
         assert parcel["stage"] == stage
 
 
-async def test_the_carrier_gives_the_number_the_shop_did_not(hass, engine, inbox, new_entry) -> None:
+@pytest.mark.parametrize("sender", [
+    "La Poste-Colissimo <noreply@notif-colissimo-laposte.info>", "DHL <noreply@dhl.de>", "Royal Mail <no-reply@royalmail.com>",
+])
+async def test_the_carrier_completes_the_parcel_of_its_order(hass, engine, inbox, new_entry, sender) -> None:
     inbox.return_value = mails("amazon weekday")
     await new_entry(MAILBOX)
-    (parcel,) = await parcels(hass)
-    assert (parcel["needs"], parcel["carrier"]) == ("number", None)
     engine.answer = NotFound("not yet")
-    inbox.return_value = mails("colissimo today")
+    text = f"Your parcel is on its way.\nTracking number: {UPS}\nReference: 171-1234567-7654321"
+    inbox.return_value = {"INBOX": Scan([open_mail(raw(sender, "Your parcel is on its way", text))], {"validity": 1, "uid": 2})}
     await act(hass, "refresh")
     (parcel,) = await parcels(hass)
-    assert (parcel["number"], parcel["carrier"], parcel["needs"]) == ("6A12345678901", "la-poste", "")
+    assert (parcel["shop"], parcel["number"], parcel["needs"]) == ("Amazon", UPS, "")
+
+
+async def test_the_name_of_the_shop_is_not_enough(hass, engine, inbox, new_entry) -> None:
+    """A carrier that only names Amazon may be about another parcel, even with a single one on its way."""
+    inbox.return_value = mails("amazon weekday")
+    await new_entry(MAILBOX)
     inbox.return_value = mails("colissimo delivered")
     await act(hass, "refresh")
     (parcel,) = await parcels(hass)
-    assert parcel["stage"] == "delivered"
+    assert (parcel["stage"], parcel["number"]) == ("shipped", "")
 
 
 async def test_complete_by_hand(hass, engine, inbox, new_entry) -> None:
@@ -348,29 +356,21 @@ def shop_mail(order: str, day, ident: str, days_ago: int):
     ))
 
 
-async def test_the_mail_of_the_carrier_finds_the_parcel_by_its_day(hass, engine, inbox, new_entry) -> None:
-    today = dt_util.now().date()
-    colissimo = SAMPLES["colissimo delivered"]
-    found = [
-        shop_mail("171-0000000-0000001", today, "a", 2),
-        shop_mail("171-0000000-0000002", today + timedelta(days=2), "b", 1),
-        open_mail(raw(*colissimo, ident="<c@test>", when=dt_util.utcnow())),
-    ]
-    inbox.return_value = {"INBOX": Scan(found, {"validity": 1, "uid": 3})}
-    entry = await new_entry(MAILBOX)
-    stages = {p.order[-1]: p.stage for p in entry.runtime_data.parcels.values()}
-    assert stages == {"1": "delivered", "2": "shipped"}
-
-
 async def test_an_old_mail_is_not_about_a_newer_parcel(hass, engine, inbox, new_entry) -> None:
-    new = shop_mail("171-0000000-0000001", dt_util.now().date() + timedelta(days=1), "a", 0)
+    def vinted(subject: str, days_ago: int):
+        when = dt_util.utcnow() - timedelta(days=days_ago)
+        return open_mail(raw("Vinted <no-reply@vinted.fr>", subject, "Bonjour", when=when, ident=f"<{days_ago}@test>"))
+
+    new, old, latest = vinted("Ton colis est en route !", 1), vinted("Ton colis a été livré", 9), vinted("Ton colis a été livré", 0)
     inbox.return_value = {"INBOX": Scan([new], {"validity": 1, "uid": 1})}
     entry = await new_entry(MAILBOX)
-    old = open_mail(raw(*SAMPLES["colissimo delivered"], ident="<c@test>", when=dt_util.utcnow() - timedelta(days=9)))
     inbox.return_value = {"INBOX": Scan([old, new], {"validity": 1, "uid": 2})}
     await press_reread(hass)
     (parcel,) = entry.runtime_data.parcels.values()
-    assert (parcel.stage, parcel.number) == ("shipped", "")
+    assert parcel.stage == "shipped"
+    inbox.return_value = {"INBOX": Scan([latest], {"validity": 1, "uid": 3})}
+    await act(hass, "refresh")
+    assert parcel.stage == "delivered"
 
 
 async def test_a_parcel_past_its_day_leaves_the_list(hass, engine, inbox, new_entry) -> None:

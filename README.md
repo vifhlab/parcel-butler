@@ -70,6 +70,8 @@ These settings can be changed later on the integration page:
 
 Each mailbox has a **Read mails again** button. It goes back as far as the last setting says, completes or corrects the parcels already listed and adds those that were missed. Parcels you removed do not come back.
 
+A mail only updates a parcel already listed when both have the same tracking number or the same order number. This applies to every shop and carrier. The one exception is a shop that never gives an order number: its next mail updates its parcel if there is only one on its way. When in doubt, nothing is changed.
+
 In the card, open a parcel to see its history. **Open the mail** leads to the mail it comes from, with Gmail, Fastmail and iCloud. For iCloud, the button only shows on an iPhone, iPad or Mac, and opens the Mail app, where the account must be set up. No link to a given mail is known for the other providers.
 
 The interface and the card follow the language of your Home Assistant: English, French, German, Spanish or Italian, and English for any other. The last three have not been reviewed by native speakers yet: corrections are welcome.

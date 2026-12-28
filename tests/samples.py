@@ -48,6 +48,9 @@ GOOD = [
      "Votre colis a bien été livré !", "",
      "<p>N° du colis \ufeff<a href='http://t.notif-colissimo-laposte.info/x'>6A12345678901</a></p>"
      "<p>Votre colis <b>Amazon</b> a été livré dans votre boite aux lettres.</p>", "delivered", "6A12345678901", "Amazon"),
+    ("number in groups", "Colis Prive <livraison@notification.colisprive.com>", "Votre colis est en cours de livraison",
+     "Votre livreur a pris en charge votre colis AMAZON 500 000 000 001. Il vous sera livré aujourd'hui.", "",
+     "out_for_delivery", "500000000001", None),
     ("cdiscount ups", "Cdiscount <infos@service.cdiscount.com>", "Votre commande a été expédiée",
      f"Bonjour, votre commande n° 2512281234ABCDE est en route. Transporteur : UPS. Numéro de suivi : {UPS}", "",
      "shipped", UPS, "Cdiscount"),
