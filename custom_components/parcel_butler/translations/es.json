@@ -141,7 +141,7 @@
       "error": {
         "invalid_email": "Esta dirección no es válida.",
         "mail_auth": "Inicio de sesión rechazado. Comprueba la dirección y la contraseña, y que el acceso IMAP esté permitido.",
-        "mail_folder": "Una de estas carpetas no existe.",
+        "mail_folder": "La carpeta «{folder}» no existe. Elige una de la lista: los nombres dependen del proveedor y del idioma del buzón.",
         "mail_unreachable": "El servidor de correo no responde.",
         "invalid_tenant": "Este directorio no es válido.",
         "microsoft_refused": "Microsoft rechaza este identificador de aplicación. Comprueba que los flujos de cliente públicos estén permitidos.",

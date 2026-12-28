@@ -17,6 +17,8 @@ MAX_OPENED = 60
 
 _UID = re.compile(rb"UID (\d+)")
 _SIZE = re.compile(rb"RFC822\.SIZE (\d+)")
+# (\HasNoChildren \Trash) "/" "[Gmail]/Trash"
+_LISTED = re.compile(rb'\((?P<flags>[^)]*)\) (?:"(?:\\.|[^"])*"|NIL) (?P<name>.+)', re.S)
 _MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 
 
@@ -29,7 +31,12 @@ class MailAuthError(MailError):
 
 
 class MailFolderError(MailError):
-    """The folder does not exist."""
+    """The folder does not exist. Many servers translate folder names, so it comes with the ones that exist."""
+
+    def __init__(self, folder: str, available: list[str] | None = None) -> None:
+        super().__init__(folder)
+        self.folder = folder
+        self.available = available or []
 
 
 @dataclass
@@ -130,12 +137,43 @@ def _utf7(name: str) -> str:
     return "".join(out)
 
 
+def _plain(name: str) -> str:
+    """The reverse of _utf7."""
+
+    def decode(match: re.Match[str]) -> str:
+        return ("+" + match[1].replace(",", "/") + "-").encode().decode("utf-7") if match[1] else "&"
+
+    return re.sub(r"&([^-]*)-", decode, name)
+
+
+def _folders(client: imaplib.IMAP4_SSL) -> list[str]:
+    """The folders that can be read, as the user sees them."""
+    status, lines = client.list()
+    names = []
+    for line in lines if status == "OK" else []:
+        # A name with special characters may come apart from the rest of its line.
+        listed = _LISTED.match(line[0] if isinstance(line, tuple) else line or b"")
+        if not listed or b"\\noselect" in listed["flags"].lower():
+            continue
+        name = line[1] if isinstance(line, tuple) else listed["name"].strip()
+        if not isinstance(line, tuple) and name.startswith(b'"'):
+            name = re.sub(rb"\\(.)", rb"\1", name[1:-1])
+        try:
+            names.append(_plain(name.decode()))
+        except UnicodeDecodeError:
+            continue
+    return sorted(names, key=lambda name: (name.upper() != "INBOX", name.casefold()))
+
+
 def check(account: Account) -> None:
     """Check the connection and the folders."""
     client = _login(account)
     try:
         for folder in account.folders:
-            _select(client, folder)
+            try:
+                _select(client, folder)
+            except MailFolderError:
+                raise MailFolderError(folder, _folders(client)) from None
     except (OSError, imaplib.IMAP4.error) as err:
         raise MailError(str(err)) from err
     finally:

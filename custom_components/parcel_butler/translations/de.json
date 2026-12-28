@@ -141,7 +141,7 @@
       "error": {
         "invalid_email": "Diese Adresse ist ungültig.",
         "mail_auth": "Anmeldung abgelehnt. Prüfe Adresse und Passwort und ob der IMAP-Zugriff erlaubt ist.",
-        "mail_folder": "Einer dieser Ordner existiert nicht.",
+        "mail_folder": "Der Ordner „{folder}“ existiert nicht. Wähle einen aus der Liste: Die Ordnernamen hängen vom Anbieter und von der Sprache des Postfachs ab.",
         "mail_unreachable": "Der Mailserver antwortet nicht.",
         "invalid_tenant": "Dieses Verzeichnis ist ungültig.",
         "microsoft_refused": "Microsoft lehnt diese Anwendungs-ID ab. Prüfe, ob öffentliche Clientflows zugelassen sind.",

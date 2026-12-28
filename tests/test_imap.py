@@ -32,6 +32,13 @@ class Server:
         assert readonly
         return ("OK" if folder in ('"INBOX"', '"Envoy&AOk-s"') else "NO"), []
 
+    def list(self):
+        return "OK", [
+            rb'(\HasChildren \Noselect) "/" "[Gmail]"', rb'(\HasNoChildren \Trash) "/" "[Gmail]/Corbeille"',
+            rb'(\HasNoChildren) "/" "Envoy&AOk-s &- re&AOc-us"', rb'(\HasNoChildren) "/" INBOX',
+            (rb'(\HasNoChildren) "/" {8}', b'Say "hi"'), b"",
+        ]
+
     def response(self, _):
         return "", [self.validity]
 
@@ -75,8 +82,10 @@ def test_a_rebuilt_mailbox_is_read_again(server) -> None:
 def test_errors(server) -> None:
     with pytest.raises(imap.MailAuthError):
         imap.check(imap.Account("x", 993, ["test"], "wrong"))
-    with pytest.raises(imap.MailFolderError):
-        imap.check(imap.Account("x", 993, ["test"], "right", folders=["Nope"]))
+    with pytest.raises(imap.MailFolderError) as error:
+        imap.check(imap.Account("x", 993, ["test"], "right", folders=["INBOX", "TRASH"]))
+    assert error.value.folder == "TRASH"
+    assert error.value.available == ["INBOX", "[Gmail]/Corbeille", "Envoyés & reçus", 'Say "hi"']
 
 
 def test_folder_with_an_accent(server) -> None:

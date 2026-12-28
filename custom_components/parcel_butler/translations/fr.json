@@ -141,7 +141,7 @@
       "error": {
         "invalid_email": "Cette adresse n'est pas valable.",
         "mail_auth": "Connexion refusée. Vérifie l'adresse et le mot de passe, et que l'accès IMAP est autorisé.",
-        "mail_folder": "Un de ces dossiers n'existe pas.",
+        "mail_folder": "Le dossier « {folder} » n'existe pas. Choisis-en un dans la liste : les noms dépendent du fournisseur et de la langue de la boîte mail.",
         "mail_unreachable": "Le serveur de messagerie ne répond pas.",
         "invalid_tenant": "Cet annuaire n'est pas valable.",
         "microsoft_refused": "Microsoft refuse cet ID d'application. Vérifie que les flux de clients publics sont autorisés.",

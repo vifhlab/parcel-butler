@@ -206,6 +206,8 @@ class MailboxFlow(ConfigSubentryFlow):
     def __init__(self) -> None:
         self._data: dict[str, Any] = {}
         self._code: Code | None = None
+        self._folders: list[str] = []
+        self._missing = ""
         self._waiting: asyncio.Task[dict[str, Any]] | None = None
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
@@ -246,7 +248,8 @@ class MailboxFlow(ConfigSubentryFlow):
             await self.hass.async_add_executor_job(check, account_from(self._data, access_token))
         except MailAuthError:
             return {"base": "mail_auth"}
-        except MailFolderError:
+        except MailFolderError as err:
+            self._folders, self._missing = err.available, err.folder
             return {CONF_FOLDERS: "mail_folder"}
         except MailError:
             return {"base": "mail_unreachable"}
@@ -282,12 +285,19 @@ class MailboxFlow(ConfigSubentryFlow):
             elif not (errors := await self._async_check()):
                 return self._async_done()
         shown = {k: v for k, v in self._data.items() if k != CONF_PASSWORD}
+        if self._folders:
+            # Let the user pick a real folder instead of guessing its name.
+            schema = {**schema, vol.Optional(CONF_FOLDERS): SelectSelector(
+                SelectSelectorConfig(options=self._folders, multiple=True, custom_value=True, mode=SelectSelectorMode.DROPDOWN)
+            )}
+            shown[CONF_FOLDERS] = [f for f in shown.get(CONF_FOLDERS, []) if f in self._folders]
         return self.async_show_form(
             step_id=step, errors=errors,
             data_schema=self.add_suggested_values_to_schema(vol.Schema(schema), {CONF_FOLDERS: ["INBOX"], **shown}),
             description_placeholders={
                 "provider": PROVIDERS[self._data[CONF_PROVIDER]].name,
                 "help_url": PROVIDERS[self._data[CONF_PROVIDER]].help_url,
+                "folder": self._missing,
             },
         )
 

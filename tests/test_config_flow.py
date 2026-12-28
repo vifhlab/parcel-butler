@@ -135,7 +135,7 @@ async def test_add_a_mailbox(hass, engine, inbox, new_entry) -> None:
     with patch(f"{FLOW}.check") as check:
         for failure, errors in (
             (MailAuthError(), {"base": "mail_auth"}),
-            (MailFolderError(), {"folders": "mail_folder"}),
+            (MailFolderError("TRASH"), {"folders": "mail_folder"}),
             (MailError(), {"base": "mail_unreachable"}),
         ):
             check.side_effect = failure
@@ -146,6 +146,24 @@ async def test_add_a_mailbox(hass, engine, inbox, new_entry) -> None:
     assert result["type"] is FlowResultType.CREATE_ENTRY
     (box,) = entry.subentries.values()
     assert (box.title, box.data["password"]) == ("test@example.org", "abcdefghijklmnop")
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+
+async def test_a_missing_folder_is_replaced_from_a_list(hass, engine, inbox, new_entry) -> None:
+    entry = await new_entry()
+    result = await add_mailbox(hass, entry, "gmail")
+    answer = {"email": "test@example.org", "password": "x", "folders": ["INBOX", "TRASH"]}
+    with patch(f"{FLOW}.check", side_effect=MailFolderError("TRASH", ["INBOX", "[Gmail]/Corbeille"])):
+        result = await hass.config_entries.subentries.async_configure(result["flow_id"], dict(answer))
+    assert result["description_placeholders"]["folder"] == "TRASH"
+    field = next(key for key in result["data_schema"].schema if key == "folders")
+    assert field.description == {"suggested_value": ["INBOX"]}
+    assert result["data_schema"].schema[field].config["options"] == ["INBOX", "[Gmail]/Corbeille"]
+    answer["folders"] = ["INBOX", "[Gmail]/Corbeille"]
+    with patch(f"{FLOW}.check"):
+        result = await hass.config_entries.subentries.async_configure(result["flow_id"], answer)
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert next(iter(entry.subentries.values())).data["folders"] == answer["folders"]
     await hass.async_block_till_done(wait_background_tasks=True)
 
 

@@ -141,7 +141,7 @@
       "error": {
         "invalid_email": "This address is not valid.",
         "mail_auth": "Sign-in refused. Check the address and password, and that IMAP access is allowed.",
-        "mail_folder": "One of these folders does not exist.",
+        "mail_folder": "The folder \"{folder}\" does not exist. Pick one from the list: folder names depend on the provider and the language of the mailbox.",
         "mail_unreachable": "The mail server does not answer.",
         "invalid_tenant": "This directory is not valid.",
         "microsoft_refused": "Microsoft refuses this application ID. Check that public client flows are allowed.",

@@ -12,7 +12,12 @@ Notable changes of each version. The format follows [Keep a Changelog](https://k
 
 ### Changed
 
+- When a mail folder does not exist, the form names it and lists the folders of the mailbox. Gmail, for instance, translates its folder names.
 - When the language of Home Assistant is unknown, the card is shown in English instead of French.
+
+### Known
+
+- The automatic installation of the engine now worked on a real Home Assistant OS, and reading mails on a first real Gmail mailbox. The other limits of 0.1.0-beta.1 still apply.
 
 ## [0.1.0-beta.1] - 2026-12-28
 

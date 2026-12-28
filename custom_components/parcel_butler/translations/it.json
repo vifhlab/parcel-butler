@@ -141,7 +141,7 @@
       "error": {
         "invalid_email": "Questo indirizzo non è valido.",
         "mail_auth": "Accesso rifiutato. Controlla l'indirizzo e la password, e che l'accesso IMAP sia consentito.",
-        "mail_folder": "Una di queste cartelle non esiste.",
+        "mail_folder": "La cartella \"{folder}\" non esiste. Scegline una dall'elenco: i nomi dipendono dal provider e dalla lingua della casella.",
         "mail_unreachable": "Il server di posta non risponde.",
         "invalid_tenant": "Questa directory non è valida.",
         "microsoft_refused": "Microsoft rifiuta questo ID applicazione. Controlla che i flussi client pubblici siano consentiti.",
