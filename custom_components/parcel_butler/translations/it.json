@@ -58,15 +58,13 @@
           "postcode": "Il tuo codice postale",
           "browser": "Usare un browser per i corrieri che lo richiedono",
           "postal_union": "Chiedere all'Unione postale universale come ultima risorsa",
-          "show_unnumbered": "Mostrare i pacchi senza numero di tracciamento",
           "scan_minutes": "Leggere le caselle ogni",
           "keep_days": "Conservare i pacchi consegnati per",
           "lookback_days": "Quando si aggiunge o si rilegge una casella, guardare indietro di"
         },
         "data_description": {
           "browser": "Necessario per Mondial Relay e DPD Francia, i cui siti rifiutano tutto il resto. Aiuta anche quando DHL, UPS o Chronopost rifiuta una richiesta. Installa l'app \"Parcel Browser\", circa 3,5 GB, con fino a 1 GB di memoria durante la lettura di una pagina. Un sito può comunque rifiutarlo.",
-          "postal_union": "Quando un corriere non ha risposte, il numero del pacco viene inviato anche all'Unione postale universale, l'organizzazione dei servizi postali del mondo. Utile per le spedizioni internazionali.",
-          "show_unnumbered": "Un negozio non indica sempre il numero nella sua e-mail. Se questa impostazione è disattivata, il pacco viene tenuto da parte, senza notifica, e appare non appena un'e-mail con lo stesso numero d'ordine lo indica."
+          "postal_union": "Quando un corriere non ha risposte, il numero del pacco viene inviato anche all'Unione postale universale, l'organizzazione dei servizi postali del mondo. Utile per le spedizioni internazionali."
         }
       }
     }

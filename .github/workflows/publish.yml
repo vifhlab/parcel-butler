@@ -1,0 +1,43 @@
+name: Bring main to the published version
+
+# Home Assistant reads the apps from main, and would offer an update as soon as their version changes there. Work is
+# therefore done on dev, and main only moves when a release is published: the apps and the integration stay together.
+
+on:
+  release:
+    types: [published]
+  # To try again if the run above failed.
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Published version
+        required: true
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  main:
+    name: Move main
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ inputs.version || github.event.release.tag_name }}
+        run: |
+          # Refuses a draft, which has no tag yet.
+          commit="$(gh api "repos/$GH_REPO/commits/tags/$VERSION" --jq .sha)"
+          status="$(gh api "repos/$GH_REPO/compare/main...$commit" --jq .status)"
+          case "$status" in
+            ahead) gh api --method PATCH "repos/$GH_REPO/git/refs/heads/main" -f "sha=$commit" -F force=false > /dev/null ;;
+            behind | identical) ;;
+            *) echo "::error::main has changes that $VERSION does not: merge main into dev, then release again."; exit 1 ;;
+          esac
+          echo "main is at version $VERSION, or a later one." >> "$GITHUB_STEP_SUMMARY"

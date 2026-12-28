@@ -10,7 +10,7 @@
 All your parcels in Home Assistant, tracked from your own home, with no account and no server in between.
 
 - **Your mailboxes** are read by your Home Assistant, read-only. Tracking numbers are found and added for you.
-- **A parcel shipped without a number in the mail** is kept aside until another mail gives it. If you prefer to see it, turn on "Show parcels without a tracking number" in the settings: it shows up under "To complete", where you paste the number or link.
+- **A parcel shipped without a number in the mail** shows up under "To complete": paste the number or link in the card.
 - **Carriers** are queried directly from your home by an engine that the integration installs for you.
 
 > Early version. Mail recognition was built on hand-written samples in French, English, German, Spanish and Italian. If a mail is missed or misread, please open an issue, without any personal data.
@@ -64,14 +64,11 @@ These settings can be changed later on the integration page:
 | Your postcode | empty | Some carriers need it to show a parcel |
 | Use a browser for carriers that require one | off | Installs the Parcel Browser app, for [these carriers](#carriers-that-require-a-browser) |
 | Ask the Universal Postal Union as a last resort | on | Also sends it the number of a parcel that a carrier has no answer for. Useful for international post |
-| Show parcels without a tracking number | off | Off, those known from a mail that does not give their number are kept aside: page, card, sensors, calendar and events leave them out. They show once a mail with the same order number gives it. Some shops, such as Amazon, rarely give it |
 | Read mailboxes every | 10 min | |
-| Keep delivered parcels for | 3 days | Also how long a parcel without a number stays after its delivery day, as some shops never say it was delivered |
+| Keep delivered parcels for | 3 days | |
 | When a mailbox is added or read again, look back | 14 days | |
 
-Each mailbox has a **Read mails again** button. It goes back as far as the last setting says, completes or corrects the parcels already listed and adds those that were missed. Parcels you removed do not come back.
-
-What several mails say about the same parcel is combined, whichever comes first and whichever mailbox it is in: the shop, the order, the number, the delivery day. This is only done when they give the same tracking number or the same order number, for every shop and carrier. When in doubt, for example when an order comes in several parcels, nothing is changed: a shop that never gives an order number can then have several lines for the same parcel.
+Each mailbox has a **Read mails again** button. It goes back as far as the last setting says, completes the parcels already listed and adds those that were missed. Parcels you removed do not come back.
 
 In the card, open a parcel to see its history. **Open the mail** leads to the mail it comes from, with Gmail, Fastmail and iCloud. For iCloud, the button only shows on an iPhone, iPad or Mac, and opens the Mail app, where the account must be set up. No link to a given mail is known for the other providers.
 
@@ -128,11 +125,11 @@ Mails from any shop are read when they announce a shipment. These are recognized
 
 The engine's catalog lists more than 5,500 carriers, including La Poste and Colissimo, Chronopost, Mondial Relay, Colis Privé, DPD, GLS, DHL, UPS, FedEx, USPS, Royal Mail, Evri, bpost, Correos, InPost, YunExpress, 4PX and SF Express. Being listed does not mean it works yet: see [the limits of this beta](CHANGELOG.md). Some, such as Mondial Relay and DPD France, [require a browser](#carriers-that-require-a-browser). A carrier can change its site or block requests for a while: the card says so and Parcel Butler tries again.
 
-**Parcels without a number**, as is common with Amazon, are only shown if you turn that setting on. They still move forward from the mails themselves: shipped, out for delivery, delivered.
+**Parcels without a number**, as is common with Amazon, still move forward from the mails themselves: shipped, out for delivery, delivered.
 
 ## Automations
 
-The "Parcel" event entity changes at every step: `added`, `number_missing`, `status_changed`, `out_for_delivery`, `ready_for_pickup`, `delivered`, `problem`. The same data is fired as a `parcel_butler_event` event. `number_missing`, as in this example, needs the setting "Show parcels without a tracking number".
+The "Parcel" event entity changes at every step: `added`, `number_missing`, `status_changed`, `out_for_delivery`, `ready_for_pickup`, `delivered`, `problem`. The same data is fired as a `parcel_butler_event` event.
 
 ```yaml
 triggers:
@@ -151,7 +148,7 @@ Actions: `parcel_butler.add_parcel`, `update_parcel`, `remove_parcel`, `mark_del
 
 ## Your data
 
-Home Assistant stores passwords and tokens in its configuration, as for any integration: protect your backups. For mails that announce a parcel, only the subject, date, mail identifier, shop, order number and tracking details are kept, with fingerprints of the references in the mails of carriers, to recognize an order number later. The tracking number, and the postcode if you give it, are only sent to the tracking sites the engine queries. When a carrier has no answer, the number alone is also sent to the Universal Postal Union, the organization of the world's postal services, unless you turn that setting off. No commercial tracking service is used. When it starts, the optional browser asks a public service, such as ipify.org, for your public IP address, to set its time zone.
+Home Assistant stores passwords and tokens in its configuration, as for any integration: protect your backups. For mails that announce a parcel, only the subject, date, mail identifier, shop, order number and tracking details are kept. The tracking number, and the postcode if you give it, are only sent to the tracking sites the engine queries. When a carrier has no answer, the number alone is also sent to the Universal Postal Union, the organization of the world's postal services, unless you turn that setting off. No commercial tracking service is used. When it starts, the optional browser asks a public service, such as ipify.org, for your public IP address, to set its time zone.
 
 The integration itself is downloaded from GitHub, which publicly shows how many times each version was downloaded, without saying by whom.
 

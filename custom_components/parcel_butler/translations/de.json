@@ -58,15 +58,13 @@
           "postcode": "Deine Postleitzahl",
           "browser": "Einen Browser für Paketdienste verwenden, die ihn verlangen",
           "postal_union": "Den Weltpostverein als letzte Möglichkeit fragen",
-          "show_unnumbered": "Pakete ohne Sendungsnummer anzeigen",
           "scan_minutes": "Postfächer lesen alle",
           "keep_days": "Zugestellte Pakete behalten für",
           "lookback_days": "Beim Hinzufügen oder erneuten Lesen eines Postfachs zurückblicken"
         },
         "data_description": {
           "browser": "Nötig für Mondial Relay und DPD Frankreich, deren Websites alles andere ablehnen. Hilft auch, wenn DHL, UPS oder Chronopost eine Anfrage ablehnt. Installiert die App „Parcel Browser“, etwa 3,5 GB, mit bis zu 1 GB Arbeitsspeicher beim Lesen einer Seite. Eine Website kann ihn trotzdem ablehnen.",
-          "postal_union": "Wenn ein Paketdienst keine Antwort hat, wird die Paketnummer auch an den Weltpostverein gesendet, die Organisation der Postdienste der Welt. Nützlich für internationale Sendungen.",
-          "show_unnumbered": "Ein Shop nennt die Nummer nicht immer in seiner E-Mail. Ist diese Einstellung aus, wird ein solches Paket ohne Benachrichtigung zurückgestellt und erscheint, sobald eine E-Mail mit derselben Bestellnummer sie nennt."
+          "postal_union": "Wenn ein Paketdienst keine Antwort hat, wird die Paketnummer auch an den Weltpostverein gesendet, die Organisation der Postdienste der Welt. Nützlich für internationale Sendungen."
         }
       }
     }

@@ -1,8 +1,8 @@
 name: Draft a release
 
-# Started by hand on main. It prepares a draft release, with its notes and the zip that the Marketplace and HACS
+# Started by hand on dev. It prepares a draft release, with its notes and the zip that the Marketplace and HACS
 # install. Nothing is published: only people who can edit the repository see a draft, and one of them clicks
-# "Publish release".
+# "Publish release". The workflow "Bring main to the published version" then moves main.
 
 on:
   workflow_dispatch:
@@ -16,6 +16,7 @@ concurrency:
 jobs:
   draft:
     name: Draft with the zip
+    if: github.ref == 'refs/heads/dev'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

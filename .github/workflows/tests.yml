@@ -2,7 +2,7 @@ name: Tests
 
 on:
   push:
-    branches: [main]
+    branches: [dev, main]
   pull_request:
   # Every night, on the latest stable Home Assistant and on its beta if there is one: a new version can break the
   # integration without any change to the code.

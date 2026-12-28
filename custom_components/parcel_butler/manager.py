@@ -31,7 +31,6 @@ from .const import (
     CONF_FOLDERS,
     CONF_KEEP_DAYS,
     CONF_LOOKBACK_DAYS,
-    CONF_SHOW_UNNUMBERED,
     CONF_POSTCODE,
     CONF_PROVIDER,
     CONF_SCAN_MINUTES,
@@ -46,7 +45,6 @@ from .const import (
     OUT_FOR_DELIVERY,
     PENDING,
     PROBLEMS,
-    RANK,
     READY,
     SHIPPED,
     SUBENTRY_MAILBOX,
@@ -64,7 +62,7 @@ from .mail.imap import Account, MailAuthError, MailError, Scan, scan
 from .mail.parse import LABEL, LINK, PATTERN, SCHEMA, Mail, Reading, read_mail
 from .mail.providers import PROVIDERS, mail_url, usernames
 from .microsoft import Microsoft, MicrosoftAuthError, MicrosoftError
-from .parcels import MAX_EVENTS, Parcel, interval, references, same_order
+from .parcels import MAX_EVENTS, Parcel, find_twin, interval
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -131,10 +129,6 @@ class Manager:
         self._cursors: dict[str, dict[str, dict[str, int]]] = {}
         self._seen: dict[str, None] = {}
         self._ignored: dict[str, None] = {}
-        self._redone: dict[str, tuple[str, str | None]] = {}
-        """While mails are read again: where each parcel concerned was, and when it was delivered."""
-        self._confirmed: set[str] = set()
-        """The parcels that a mail of this reading is about."""
         self._unsubs: list[CALLBACK_TYPE] = []
         self._tracking = asyncio.Lock()
         self._reading = asyncio.Lock()
@@ -283,25 +277,6 @@ class Manager:
 
     async def _async_read(self, scans: dict[str, Scan], box: Mailbox) -> None:
         mails = [mail for result in scans.values() for mail in result.mails]
-        if box.again:
-            self._start_over({mail.message_id for mail in mails})
-        try:
-            await self._async_read_mails(mails, box)
-        except EngineError:
-            for key, (stage, delivered) in self._redone.items():
-                if parcel := self.parcels.get(key):
-                    parcel.stage, parcel.delivered = stage, delivered
-            raise
-        else:
-            # Mails read again that say nothing about a parcel on its way after all.
-            for key in self._redone:
-                parcel = self.parcels.get(key)
-                if parcel and key not in self._confirmed and not parcel.name:
-                    del self.parcels[key]
-        finally:
-            self._redone = {}
-
-    async def _async_read_mails(self, mails: list[Mail], box: Mailbox) -> None:
         oldest = datetime.min.replace(tzinfo=dt_util.UTC)
         for mail in sorted(mails, key=lambda m: dt_util.as_utc(m.when) if m.when else oldest):
             if mail.message_id and mail.message_id in self._seen and not box.again:
@@ -312,18 +287,6 @@ class Manager:
                 box.found += 1
             if mail.message_id:
                 self._seen[mail.message_id] = None
-
-    def _start_over(self, message_ids: set[str]) -> None:
-        """Let the mails read again say where a parcel is, as a mail never moves one backwards.
-
-        Not when a carrier follows it, nor when the user marked it as delivered.
-        """
-        self._confirmed = set()
-        for parcel in self.parcels.values():
-            by_hand = parcel.delivered and parcel.delivered > (parcel.mail_date or "")
-            if parcel.message_id and parcel.message_id in message_ids and not parcel.number and not by_hand:
-                self._redone[parcel.id] = (parcel.stage, parcel.delivered)
-                parcel.stage, parcel.delivered = PENDING, None
 
     async def _async_numbers(self, reading: Reading) -> list[Found]:
         """Have the engine confirm the possible numbers."""
@@ -370,21 +333,20 @@ class Manager:
         now = dt_util.utcnow()
         when = dt_util.as_utc(mail.when) if mail.when and mail.when.tzinfo else now
         when = min(when, now)
-        words = references(f"{mail.subject} {mail.text[:3000]}") if reading.from_carrier else set()
-        related = same_order(self.parcels.values(), reading.order, words)
-        incomplete = [p for p in related if not p.number]
+        text = f"{mail.subject} {mail.text[:3000]}"
+        items = list(self.parcels.values())
 
         for index, found in enumerate(numbers):
-            twin = incomplete[0] if index == 0 and len(incomplete) == 1 else None
             if found.number in self._ignored:
-                if twin:
-                    # It was this one all along: finished, or removed by the user.
-                    self.parcels.pop(twin.id, None)
                 continue
-            parcel = next((p for p in self.parcels.values() if p.number == found.number), None)
-            if parcel and twin:
-                self._combine(parcel, twin, when)
-            elif parcel is None:
+            parcel = next((p for p in items if p.number == found.number), None)
+            if parcel is None:
+                twin = None
+                if index == 0:
+                    twin = find_twin(
+                        items, order=reading.order, shop=reading.shop, text=text,
+                        from_carrier=reading.from_carrier, now=when, numbered=False,
+                    )
                 if reading.stage == DELIVERED:
                     # Delivered before we ever knew about it: nothing to track.
                     if twin:
@@ -396,14 +358,14 @@ class Manager:
                     parcel = twin
                     parcel.number, parcel.carrier, parcel.choices = found.number, found.carrier, list(found.choices)
                     parcel.needs, parcel.next_check = "", None
-                    if not self._show_unnumbered:
-                        self._event("added", parcel)  # nobody has heard of it until now
                 else:
                     parcel = self._new(mail, reading, mailbox, when)
                     parcel.number, parcel.carrier, parcel.choices = found.number, found.carrier, list(found.choices)
                     self.parcels[parcel.id] = parcel
+                    items.append(parcel)
                     self._event("added", parcel)
-            self._complete(parcel, reading, words)
+            parcel.shop = parcel.shop or reading.shop
+            parcel.order = parcel.order or reading.order
             parcel.url = parcel.url or found.url
             self._mail_link(parcel, mail, mailbox)
             self._mail_stage(parcel, reading, when)
@@ -411,45 +373,25 @@ class Manager:
             return
 
         # No number: either a parcel we know, or one to complete by hand.
-        same_mail = [p for p in self.parcels.values() if p.message_id and p.message_id == mail.message_id]
-        known = same_mail or related
-        if len(known) > 1:
-            return  # an order in several parcels: nothing says which one this is about
-        if known:
-            parcel = known[0]
+        parcel = find_twin(
+            items, order=reading.order, shop=reading.shop, text=text, from_carrier=reading.from_carrier, now=when,
+            numbered=None,
+        )
+        if parcel:
             if not parcel.number and parcel.added == when.isoformat():
                 # The mail this parcel comes from, read again: the carrier may be better known now.
                 parcel.carrier = reading.carrier
-            self._complete(parcel, reading, words)
             self._mail_link(parcel, mail, mailbox)
             self._mail_stage(parcel, reading, when)
             return
         if reading.stage == DELIVERED or self._ignored_key(reading) in self._ignored or mail.message_id in self._ignored:
             return
         parcel = self._new(mail, reading, mailbox, when)
-        if self._overdue(parcel, now):
-            return
         parcel.carrier, parcel.needs = reading.carrier, "number"
         parcel.url = reading.track_url
-        parcel.note(words)
         self._mail_stage(parcel, reading, when)
         self.parcels[parcel.id] = parcel
         self._event("number_missing", parcel)
-
-    @staticmethod
-    def _complete(parcel: Parcel, reading: Reading, words: set[str]) -> None:
-        """Whatever a mail adds, to be found by the next one."""
-        parcel.shop = parcel.shop or reading.shop
-        parcel.order = parcel.order or reading.order
-        parcel.note(words)
-
-    @callback
-    def _combine(self, parcel: Parcel, other: Parcel, when: datetime) -> None:
-        """Two entries turn out to be the same parcel: keep the first, with all that is known."""
-        self.parcels.pop(other.id, None)
-        self._confirmed.add(parcel.id)
-        if parcel.absorb(other, when):
-            self._stage_event(parcel)
 
     @staticmethod
     def _ignored_key(reading: Reading | Parcel) -> str:
@@ -474,9 +416,7 @@ class Manager:
         """A mail moves a parcel its carrier says nothing about, or announces the next step first."""
         if reading.expected and not (parcel.number and parcel.expected):
             parcel.expected = reading.expected.isoformat()
-        self._confirmed.add(parcel.id)
-        known = RANK.get(self._redone[parcel.id][0], 0) if parcel.id in self._redone else -1
-        if parcel.advance(reading.stage, when) and RANK.get(parcel.stage, 0) > known:
+        if parcel.advance(reading.stage, when):
             self._stage_event(parcel)
         parcel.mail_date = max(parcel.mail_date or "", when.isoformat())
 
@@ -606,26 +546,13 @@ class Manager:
         when = _parse(parcel.delivered or parcel.updated)
         return bool(when) and now - when > keep
 
-    def _overdue(self, parcel: Parcel, now: datetime) -> bool:
-        """Without a number and past its day for as long as a delivered parcel is kept.
-
-        Some shops, such as Amazon, may never say that a parcel was delivered.
-        """
-        keep = timedelta(days=int(self._settings.get(CONF_KEEP_DAYS, DEFAULT_KEEP_DAYS)))
-        day = dt_util.parse_date((parcel.expected or "")[:10])
-        return bool(day) and not parcel.number and not parcel.final and dt_util.as_local(now).date() - day > keep
-
     @callback
     def _clean(self) -> None:
-        """Drop parcels finished long enough ago, those past their day, and those nothing was ever heard about."""
+        """Drop parcels finished long enough ago, and those nothing was ever heard about."""
         now = dt_util.utcnow()
         for parcel in list(self.parcels.values()):
             silent = _parse(parcel.updated or parcel.mail_date or parcel.added)
-            if self._overdue(parcel, now):
-                # Not forgotten: if it is only late, the next mail of the shop brings it back.
-                del self.parcels[parcel.id]
-                self._changed()
-            elif (parcel.final and self._expired(parcel, now)) or (
+            if (parcel.final and self._expired(parcel, now)) or (
                 silent and now - silent > timedelta(days=NOT_FOUND_DAYS)
             ):
                 self._forget(parcel)
@@ -641,20 +568,6 @@ class Manager:
         if parcel.message_id and not parcel.number:
             self._ignored[parcel.message_id] = None
 
-    # --- What the user sees ---
-
-    @property
-    def _show_unnumbered(self) -> bool:
-        return bool(self._settings.get(CONF_SHOW_UNNUMBERED, False))
-
-    def _is_shown(self, parcel: Parcel) -> bool:
-        return bool(parcel.number) or self._show_unnumbered
-
-    @property
-    def shown(self) -> list[Parcel]:
-        """The parcels to show. Those without a number are left out unless asked for: they stay known, and show with their number."""
-        return [p for p in self.parcels.values() if self._is_shown(p)]
-
     # --- Events ---
 
     @callback
@@ -667,8 +580,6 @@ class Manager:
 
     @callback
     def _event(self, kind: str, parcel: Parcel) -> None:
-        if not self._is_shown(parcel):
-            return
         data = {"type": kind, **self.summary(parcel)}
         self.hass.bus.async_fire(EVENT_PARCEL, data)
         async_dispatcher_send(self.hass, f"{self.signal}_event", kind, data)
@@ -782,7 +693,9 @@ class Manager:
             twin = next((p for p in self.parcels.values() if p.number == value and p is not parcel), None)
             if twin:
                 # The carrier had already written too: these are not two parcels.
-                self._combine(twin, parcel, dt_util.utcnow())
+                twin.shop, twin.order = parcel.shop or twin.shop, parcel.order or twin.order
+                twin.name = twin.name or parcel.name
+                self.parcels.pop(parcel.id, None)
                 parcel = twin
             else:
                 self._ignored.pop(value, None)

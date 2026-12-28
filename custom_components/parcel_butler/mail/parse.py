@@ -89,28 +89,6 @@ _STAGES: tuple[tuple[str, re.Pattern[str]], ...] = (
         r"is (?:verzonden|onderweg)|foi enviad[oa]|est[áa] a caminho|zosta[łl]a (?:wys[łl]ana|nadana)", _F | re.M)),
 )
 
-# The progress bar of a shop names every step, whatever the parcel is at: "Commandé, Expédié, En cours de livraison, Livré".
-_STEP = (
-    r"(?:command[ée]e?|commande (?:pass[ée]e|re[çc]ue|confirm[ée]e|valid[ée]e)|(?:en )?pr[ée]paration|pr[ée]par[ée]e?|"
-    r"exp[ée]di[ée]e?|en (?:transit|route|livraison|cours de livraison)|livr[ée]e?|"
-    r"ordered|order (?:placed|received|confirmed)|processing|preparing|packed|shipped|dispatched|in transit|"
-    r"out for delivery|delivered|"
-    r"bestellt|in bearbeitung|versandt|verschickt|unterwegs|in zustellung|zugestellt|geliefert|"
-    r"pedido|preparado|enviado|en (?:camino|reparto)|entregado|"
-    r"ordinato|spedito|in (?:transito|consegna)|consegnato)"
-)
-_STEPS = re.compile(rf"(?<!\w){_STEP}(?:\W+{_STEP}){{2,}}(?!\w)", _F)
-# An order confirmation: nothing has left yet, whatever its text says about what comes next.
-_ORDERED = re.compile(
-    r"^\W*(?:command[ée]e?|ordered|bestellt|pedido|ordinato)\s*:|"
-    r"\b(?:commande|order|bestellung|pedido|ordine)\b[^.!?\n]{0,40}\b(?:re[çc]ue|enregistr[ée]e|confirm[ée]e|valid[ée]e|"
-    r"received|confirmed|best[äa]tigt|eingegangen|confirmado|recibido|confermato|ricevuto)\b|"
-    r"confirmation (?:de |d')(?:votre |ta |la )?commande|merci (?:pour|de) (?:votre|ta) commande|order confirmation|"
-    r"thank(?:s| you) for your order|bestellbest[äa]tigung|confirmaci[óo]n de(?:l| tu| su) pedido|conferma (?:dell')?ordine",
-    _F,
-)
-_MOVES = re.compile(r"exp[ée]di|livr|ship|dispatch|deliver|versand|versend|zustell|liefer|envi|entreg|sped|consegn", _F)
-
 # --- Numbers ---
 
 _LABEL = re.compile(
@@ -125,11 +103,6 @@ _LABEL = re.compile(
     _F,
 )
 _AFTER_LABEL = re.compile(r"[\s:：#°()\-–>]*(?:(?:est|is|ist|es|le|the|n°)\b[\s:：]*)?([A-Z0-9][A-Z0-9 .\-]{5,48})(?![a-zà-ÿ])")
-# In the mail of a carrier: "votre colis AMAZON 520 011 114 705", without the words "tracking number".
-_IN_GROUPS = re.compile(
-    r"\b(?:colis|parcel|package|paket|sendung|paquete|env[íi]o|pacco|pakket)\b(?: [\w.&'-]{2,20}){0,2}? "
-    r"(\d{2,5}(?: \d{2,5}){1,7})(?![\w/€$£%:]| ?(?:€|eur\b))", _F
-)
 _TOKEN = re.compile(r"(?<![\w@/.=%&+-])[A-Z0-9]{8,35}(?![\w@/=%&-])")
 _PHONE = re.compile(r"^(?:0[1-9]\d{8}|(?:0033|33)[1-9]\d{8})$")
 _AMAZON_ORDER = re.compile(r"\b\d{3}-\d{7}-\d{7}\b")
@@ -368,9 +341,8 @@ def worth_opening(mail: Mail) -> bool:
 
 def _stage(mail: Mail) -> str | None:
     """The subject first, as it says the essential. Then the start of the text."""
-    ordered = _ORDERED.search(mail.subject) and not _MOVES.search(mail.subject)
-    for text in (mail.subject,) if ordered else (mail.subject, mail.text[:1500]):
-        text = _NOT_YET.sub(" ", _STEPS.sub(" ", text))
+    for text in (mail.subject, mail.text[:1500]):
+        text = _NOT_YET.sub(" ", text)
         for stage, pattern in _STAGES:
             if pattern.search(text):
                 return stage
@@ -474,9 +446,6 @@ def read_mail(mail: Mail) -> Reading | None:
         if carrier_link and (tracks or _TRACK_PATH.search(url)):
             candidates.append(Candidate(url, LINK))
     candidates += [Candidate(v, LABEL) for v in _labelled(whole) if v not in compact_orders]
-    if sender_carrier:
-        grouped = (m.replace(" ", "") for m in _IN_GROUPS.findall(whole))
-        candidates += [Candidate(v, PATTERN) for v in grouped if 10 <= len(v) <= 30 and not _PHONE.match(v)]
     known = {c.text for c in candidates}
     for value in _TOKEN.findall(whole):
         if value not in known and value not in compact_orders and _has_digits(value, 6) and not _PHONE.match(value):

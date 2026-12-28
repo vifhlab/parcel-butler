@@ -147,28 +147,20 @@ async def test_a_parcel_without_a_number_moves_with_its_mails(hass, engine, inbo
         assert parcel["stage"] == stage
 
 
-@pytest.mark.parametrize("sender", [
-    "La Poste-Colissimo <noreply@notif-colissimo-laposte.info>", "DHL <noreply@dhl.de>", "Royal Mail <no-reply@royalmail.com>",
-])
-async def test_the_carrier_completes_the_parcel_of_its_order(hass, engine, inbox, new_entry, sender) -> None:
+async def test_the_carrier_gives_the_number_the_shop_did_not(hass, engine, inbox, new_entry) -> None:
     inbox.return_value = mails("amazon weekday")
     await new_entry(MAILBOX)
+    (parcel,) = await parcels(hass)
+    assert (parcel["needs"], parcel["carrier"]) == ("number", None)
     engine.answer = NotFound("not yet")
-    text = f"Your parcel is on its way.\nTracking number: {UPS}\nReference: 171-1234567-7654321"
-    inbox.return_value = {"INBOX": Scan([open_mail(raw(sender, "Your parcel is on its way", text))], {"validity": 1, "uid": 2})}
+    inbox.return_value = mails("colissimo today")
     await act(hass, "refresh")
     (parcel,) = await parcels(hass)
-    assert (parcel["shop"], parcel["number"], parcel["needs"]) == ("Amazon", UPS, "")
-
-
-async def test_the_name_of_the_shop_is_not_enough(hass, engine, inbox, new_entry) -> None:
-    """A carrier that only names Amazon may be about another parcel, even with a single one on its way."""
-    inbox.return_value = mails("amazon weekday")
-    await new_entry(MAILBOX)
+    assert (parcel["number"], parcel["carrier"], parcel["needs"]) == ("6A12345678901", "la-poste", "")
     inbox.return_value = mails("colissimo delivered")
     await act(hass, "refresh")
     (parcel,) = await parcels(hass)
-    assert (parcel["stage"], parcel["number"]) == ("shipped", "")
+    assert parcel["stage"] == "delivered"
 
 
 async def test_complete_by_hand(hass, engine, inbox, new_entry) -> None:
@@ -251,29 +243,6 @@ async def test_reading_mails_again(hass, engine, inbox, new_entry) -> None:
     assert inbox.call_args.args[1] != {}
 
 
-async def test_reading_again_corrects_a_wrong_stage(hass, engine, inbox, new_entry) -> None:
-    inbox.return_value = mails("amazon steps", "vinted no number", "zalando")
-    entry = await new_entry(MAILBOX)
-    by_shop = {p.shop: p for p in entry.runtime_data.parcels.values()}
-    # Misread by an earlier version, and a mail that was no parcel at all.
-    wrong, by_hand, none = by_shop["Amazon"], by_shop["Vinted"], by_shop["Zalando"]
-    wrong.stage, wrong.delivered = "delivered", (dt_util.utcnow() - timedelta(days=1)).isoformat()
-    await act(hass, "mark_delivered", parcel=by_hand.id)
-    order = raw("Zalando <info@service-mail.zalando.fr>", "Votre commande est confirmée", ident=none.message_id)
-    (folder,) = inbox.return_value.values()
-    folder.mails[2] = open_mail(order)
-    events = async_capture_events(hass, "parcel_butler_event")
-
-    engine.down = EngineUnreachable("refused")
-    await press_reread(hass)
-    engine.down = None
-    await press_reread(hass)
-    assert sorted((p.shop, p.stage) for p in entry.runtime_data.parcels.values()) == [
-        ("Amazon", "shipped"), ("Vinted", "delivered")
-    ]
-    assert not events
-
-
 async def test_reading_again_waits_for_the_engine(hass, engine, inbox, new_entry) -> None:
     entry = await new_entry(MAILBOX)
     inbox.return_value = mails("cdiscount ups")
@@ -346,130 +315,3 @@ async def test_the_page_in_the_sidebar(hass, engine, new_entry, language, title)
     assert panel.config["_panel_custom"]["module_url"].startswith("/parcel_butler/parcel-butler-card.js?v=")
     await hass.config_entries.async_unload(entry.entry_id)
     assert "parcel-butler" not in hass.data[DATA_PANELS]
-
-
-def shop_mail(order: str, day, ident: str, days_ago: int):
-    text = f"Votre colis a été expédié.\nLivraison prévue : {day:%d/%m/%Y}\nN° de commande\n{order}"
-    return open_mail(raw(
-        "Amazon.fr <confirmation-commande@amazon.fr>", 'Expédié : "Article..."', text, ident=f"<{ident}@test>",
-        when=dt_util.utcnow() - timedelta(days=days_ago),
-    ))
-
-
-async def test_a_shop_without_order_numbers(hass, engine, inbox, new_entry) -> None:
-    def vinted(subject: str, days_ago: int):
-        when = dt_util.utcnow() - timedelta(days=days_ago)
-        return open_mail(raw("Vinted <no-reply@vinted.fr>", subject, "Bonjour", when=when, ident=f"<{days_ago}@test>"))
-
-    inbox.return_value = {"INBOX": Scan([vinted("Ton colis est en route !", 1)], {"validity": 1, "uid": 1})}
-    entry = await new_entry(MAILBOX)
-    # The only parcel of this shop, but without an order number nothing says that this mail is about it.
-    inbox.return_value = {"INBOX": Scan([vinted("Ton colis a été livré", 0)], {"validity": 1, "uid": 2})}
-    await act(hass, "refresh")
-    (parcel,) = entry.runtime_data.parcels.values()
-    assert parcel.stage == "shipped"
-
-
-async def test_parcels_without_a_number_are_kept_aside(hass, engine, inbox, new_entry) -> None:
-    today, order = dt_util.now().date(), "171-0000000-0000001"
-    first = shop_mail(order, today, "a", 1)
-    inbox.return_value = {"INBOX": Scan([first], {"validity": 1, "uid": 1})}
-    events = async_capture_events(hass, "parcel_butler_event")
-    entry = await new_entry(MAILBOX, show_unnumbered=False)
-    assert len(entry.runtime_data.parcels) == 1  # known, but not shown
-    assert not await parcels(hass)
-    assert not events
-    assert hass.states.get("calendar.parcel_butler_delivery_calendar").state == "off"
-    assert {s.state for s in hass.states.async_all("sensor") if "parcels" in s.attributes} == {"0"}
-
-    text = f"Votre colis a été expédié.\nN° de commande\n{order}\nNuméro de suivi : {UPS}"
-    second = open_mail(raw("Amazon.fr <confirmation-commande@amazon.fr>", "Expédié : votre colis", text, ident="<b@test>"))
-    inbox.return_value = {"INBOX": Scan([second], {"validity": 1, "uid": 2})}
-    await act(hass, "refresh")
-    (parcel,) = await parcels(hass)
-    assert (parcel["number"], parcel["order"]) == (UPS, order)
-    assert events[0].data["type"] == "added"
-
-
-ORDER = "171-0000000-0000001"
-
-
-@pytest.mark.parametrize("order_of_arrival", [(0, 1, 2), (2, 1, 0), (1, 0, 2), (1, 2, 0), (0, 2, 1), (2, 0, 1)])
-async def test_what_is_known_is_combined(hass, engine, inbox, new_entry, order_of_arrival) -> None:
-    """A shop without the number, a carrier with both, a shop that says more: one parcel, in any order, from two mailboxes."""
-    day = dt_util.now().date() + timedelta(days=1)
-    carrier = f"Votre colis {UPS} est en cours de livraison. Référence : {ORDER}"
-    known = [
-        shop_mail(ORDER, day, "shop", 3),
-        open_mail(raw("UPS <no-reply@ups.com>", "Votre colis est en cours de livraison", carrier, ident="<ups@test>")),
-        shop_mail(ORDER, day, "again", 2),
-    ]
-    inbox.return_value = {}
-    other = {**MAILBOX, "email": "other@example.com"}
-    entry = await new_entry(MAILBOX, other)
-    boxes = list(entry.runtime_data.mailboxes.values())
-    for position, index in enumerate(order_of_arrival):
-        scans = {"INBOX": Scan([known[index]], {"validity": 1, "uid": position + 1})}
-        await entry.runtime_data._async_read(scans, boxes[position % 2])
-    (parcel,) = entry.runtime_data.parcels.values()
-    assert (parcel.number, parcel.shop, parcel.order) == (UPS, "Amazon", ORDER)
-    assert parcel.expected
-    assert ORDER not in str(parcel.references)
-
-
-async def test_a_number_known_before_its_order(hass, engine, inbox, new_entry) -> None:
-    """The carrier gave the number, the shop the order, then a mail gives both."""
-    texts = [
-        ("UPS <no-reply@ups.com>", f"Votre colis {UPS} a été expédié."),
-        ("Amazon.fr <confirmation-commande@amazon.fr>", f"Votre colis a été expédié.\nN° de commande\n{ORDER}"),
-        ("Amazon.fr <confirmation-commande@amazon.fr>",
-         f"Votre colis a été expédié.\nN° de commande\n{ORDER}\nNuméro de suivi : {UPS}"),
-    ]
-    entry = None
-    for index, (sender, text) in enumerate(texts):
-        mail = open_mail(raw(sender, "Votre colis a été expédié", text, ident=f"<{index}@test>"))
-        inbox.return_value = {"INBOX": Scan([mail], {"validity": 1, "uid": index + 1})}
-        if entry is None:
-            entry = await new_entry(MAILBOX)
-        else:
-            await act(hass, "refresh")
-        assert len(entry.runtime_data.parcels) == (1, 2, 1)[index]
-    (parcel,) = entry.runtime_data.parcels.values()
-    assert (parcel.number, parcel.shop, parcel.order) == (UPS, "Amazon", ORDER)
-
-
-async def test_an_order_in_several_parcels(hass, engine, inbox, new_entry) -> None:
-    """A mail that only gives the order cannot tell which one it is about."""
-    numbers = (UPS, "1Z12345E0205271688")
-    found = [
-        open_mail(raw(
-            "Amazon.fr <confirmation-commande@amazon.fr>", "Votre colis a été expédié",
-            f"Votre colis a été expédié.\nN° de commande\n{ORDER}\nNuméro de suivi : {number}", ident=f"<{number}@test>",
-        ))
-        for number in numbers
-    ]
-    inbox.return_value = {"INBOX": Scan(found, {"validity": 1, "uid": 2})}
-    entry = await new_entry(MAILBOX)
-    assert {p.number for p in entry.runtime_data.parcels.values()} == set(numbers)
-    before = [(p.stage, p.expected) for p in entry.runtime_data.parcels.values()]
-    late = shop_mail(ORDER, dt_util.now().date(), "late", 0)
-    inbox.return_value = {"INBOX": Scan([late], {"validity": 1, "uid": 3})}
-    await act(hass, "refresh")
-    assert [(p.stage, p.expected) for p in entry.runtime_data.parcels.values()] == before
-
-
-async def test_a_parcel_past_its_day_leaves_the_list(hass, engine, inbox, new_entry) -> None:
-    today = dt_util.now().date()
-    found = [
-        shop_mail("171-0000000-0000001", today - timedelta(days=4), "a", 6),
-        shop_mail("171-0000000-0000002", today - timedelta(days=3), "b", 5),
-    ]
-    inbox.return_value = {"INBOX": Scan(found, {"validity": 1, "uid": 2})}
-    events = async_capture_events(hass, "parcel_butler_event")
-    entry = await new_entry(MAILBOX)
-    (parcel,) = entry.runtime_data.parcels.values()
-    assert parcel.order.endswith("2")
-    assert len(events) == 1
-    parcel.expected = (today - timedelta(days=4)).isoformat()
-    await act(hass, "refresh")
-    assert not entry.runtime_data.parcels

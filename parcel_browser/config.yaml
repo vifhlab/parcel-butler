@@ -1,5 +1,5 @@
 name: Parcel Browser
-version: "2.0.1.1"
+version: "2.0.1"
 slug: parcel_browser
 description: Opens the sites of carriers that only answer a real browser, for the Parcel Butler integration
 url: https://github.com/vifhlab/parcel-butler

@@ -44,7 +44,6 @@ from .const import (
     CONF_FOLDERS,
     CONF_KEEP_DAYS,
     CONF_LOOKBACK_DAYS,
-    CONF_SHOW_UNNUMBERED,
     CONF_POSTAL_UNION,
     CONF_POSTCODE,
     CONF_PROVIDER,
@@ -202,7 +201,6 @@ class ParcelButlerOptionsFlow(OptionsFlow):
             **({
                 vol.Required(CONF_BROWSER, default=False): bool, vol.Required(CONF_POSTAL_UNION, default=True): bool,
             } if managed else {}),
-            vol.Required(CONF_SHOW_UNNUMBERED, default=False): bool,
             vol.Required(CONF_SCAN_MINUTES, default=DEFAULT_SCAN_MINUTES): _count(5, 240, "min"),
             vol.Required(CONF_KEEP_DAYS, default=DEFAULT_KEEP_DAYS): _count(1, 60, "j"),
             vol.Required(CONF_LOOKBACK_DAYS, default=DEFAULT_LOOKBACK_DAYS): _count(1, 60, "j"),

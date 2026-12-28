@@ -97,12 +97,11 @@ def inbox():
 
 @pytest.fixture
 def new_entry(hass):
-    """Adds the integration, with the given mailboxes and options. Parcels without a number are shown."""
+    """Adds the integration, with the given mailboxes and options."""
 
     async def add(*mailboxes: dict[str, Any], data: dict[str, Any] | None = None, **options: Any) -> MockConfigEntry:
         entry = MockConfigEntry(
-            domain=DOMAIN, title="Parcel Butler", data={"engine_url": URL, **(data or {})},
-            options={"show_unnumbered": True, **options},
+            domain=DOMAIN, title="Parcel Butler", data={"engine_url": URL, **(data or {})}, options=options,
             subentries_data=[
                 {"data": box, "subentry_type": "mailbox", "title": box["email"], "unique_id": box["email"]}
                 for box in mailboxes

@@ -13,7 +13,6 @@ CONF_POSTCODE = "postcode"
 CONF_KEEP_DAYS = "keep_days"
 CONF_LOOKBACK_DAYS = "lookback_days"
 CONF_SCAN_MINUTES = "scan_minutes"
-CONF_SHOW_UNNUMBERED = "show_unnumbered"
 
 CONF_PROVIDER = "provider"
 CONF_FOLDERS = "folders"
@@ -33,14 +32,14 @@ CONF_ENGINE_APP = "engine_app"
 CONF_ENGINE_WATCHDOG = "engine_watchdog"  # turned on once; the user can then turn it off
 # The version this integration was made for: an older app is updated.
 # Its first three numbers are the engine's own, a fourth one counts our changes to the app.
-ENGINE_VERSION = "0.1841.6.2"
+ENGINE_VERSION = "0.1841.6.1"
 CONF_POSTAL_UNION = "postal_union"
 ENGINE_PORT = 8080
 
 # The optional app with a real browser, for carriers that refuse anything else.
 CONF_BROWSER = "browser"
 BROWSER_APP_SLUG = f"{ENGINE_REPOSITORY_SLUG}_parcel_browser"
-BROWSER_VERSION = "2.0.1.1"
+BROWSER_VERSION = "2.0.1"
 BROWSER_PORT = 8191
 # Carriers that never answer without a browser, and that this one is enough for, according to the engine's documentation.
 BROWSER_CARRIERS = frozenset({
