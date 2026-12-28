@@ -124,7 +124,7 @@ Un [mot de passe d'application](https://myaccount.google.com/apppasswords) est l
    - **Domaines autorisés** : clique sur **Ajouter un domaine** et saisis `github.com`
 5. Ouvre [Audience](https://console.cloud.google.com/auth/audience), clique sur **Publier l'application** et confirme. L'état devient **En production**. S'il reste sur **Test**, Google te déconnecte tous les 7 jours. Google parle d'une validation : tu n'en as pas besoin pour ton propre usage.
 6. Ouvre [Clients](https://console.cloud.google.com/auth/clients), clique sur **Créer un client**, puis choisis le type **Application Web**. Dans **URI de redirection autorisés**, et non dans les origines JavaScript, clique sur **Ajouter un URI** et saisis l'adresse que Parcel Butler affiche, en général `https://my.home-assistant.io/redirect/oauth`. Clique sur **Créer**.
-7. Copie l'ID client et le code secret dans Parcel Butler avant de fermer la fenêtre : Google ne remontre pas le code secret. Si tu le perds, ouvre le client et ajoutes-en un nouveau.
+7. Copie l'ID client et le code secret dans Parcel Butler avant de fermer la fenêtre : Google ne remontre pas le code secret. Si tu le perds, ouvre le client dans **Clients**, puis son panneau d'informations (le **i** en haut à droite sur un petit écran), et clique sur **Add secret**, que Google n'a pas traduit.
 8. La page de connexion de Google s'ouvre. Elle prévient que l'application n'est pas validée, puisque c'est la tienne : clique sur **Paramètres avancés**, puis continue.
 
 Si Google refuse l'adresse de redirection (`redirect_uri_mismatch`), compare-la avec celle que Parcel Butler affiche. Une nouvelle clé peut aussi mettre de 5 minutes à quelques heures à fonctionner.

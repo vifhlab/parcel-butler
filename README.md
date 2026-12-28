@@ -126,7 +126,7 @@ An [app password](https://myaccount.google.com/apppasswords) is the quickest way
    - **Authorized domains**: select **Add domain** and enter `github.com`
 5. Open [Audience](https://console.cloud.google.com/auth/audience), select **Publish app** and confirm. The status becomes **In production**. If it stays on **Testing**, Google signs you out every 7 days. Google mentions a verification: you do not need it for your own use.
 6. Open [Clients](https://console.cloud.google.com/auth/clients), select **Create client**, then the type **Web application**. Under **Authorized redirect URIs**, not under JavaScript origins, select **Add URI** and enter the address that Parcel Butler shows, usually `https://my.home-assistant.io/redirect/oauth`. Select **Create**.
-7. Copy the client ID and the client secret into Parcel Butler before you close the window: Google does not show the secret again. If you lose it, open the client and add a new one.
+7. Copy the client ID and the client secret into Parcel Butler before you close the window: Google does not show the secret again. If you lose it, open the client in **Clients**, then its information panel (the **i** at the top right on a small screen), and select **Add secret**.
 8. Google's sign-in page opens. It warns that the app is not verified, since it is your own: select **Advanced**, then continue.
 
 If Google refuses the redirect address (`redirect_uri_mismatch`), compare it with the one Parcel Butler shows. A new key can also take from 5 minutes to a few hours to work.
