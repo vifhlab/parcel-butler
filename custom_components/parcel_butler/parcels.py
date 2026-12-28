@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import asdict, dataclass, field, fields
 from datetime import datetime, timedelta
+import hashlib
 import re
 from typing import Any
 import uuid
@@ -11,6 +13,8 @@ import uuid
 from .const import DELIVERED, FINAL, OUT_FOR_DELIVERY, PENDING, RANK, READY, SHIPPED
 
 MAX_EVENTS = 40
+MAX_REFERENCES = 100
+MIN_REFERENCE = 8  # shorter, it could be anything
 
 
 @dataclass
@@ -25,6 +29,8 @@ class Parcel:
     name: str = ""
     shop: str = ""
     order: str = ""
+    references: list[str] = field(default_factory=list)
+    """Fingerprints of the references in the mails of its carrier: one may be the order number of a mail still to come."""
     stage: str = PENDING
     status: str = ""
     expected: str | None = None
@@ -65,6 +71,25 @@ class Parcel:
     def title(self) -> str:
         return self.name or self.shop or self.number or self.subject
 
+    def note(self, words: set[str]) -> None:
+        """Keep the references of a carrier's mail."""
+        new = sorted(fingerprint(w) for w in words if w != self.number)
+        self.references = list(dict.fromkeys([*self.references, *new]))[-MAX_REFERENCES:]
+
+    def absorb(self, other: Parcel, now: datetime) -> bool:
+        """Take what `other`, surely the same parcel, knows more. Returns whether the stage moved."""
+        self.name = self.name or other.name
+        self.shop, self.order = other.shop or self.shop, other.order or self.order
+        self.carrier = self.carrier or other.carrier
+        self.expected, self.url = self.expected or other.expected, self.url or other.url
+        self.extra = {**other.extra, **self.extra}
+        self.references = list(dict.fromkeys([*self.references, *other.references]))[-MAX_REFERENCES:]
+        self.added = min(self.added, other.added)
+        self.mail_date = max(self.mail_date or "", other.mail_date or "") or None
+        if not self.message_id:
+            self.message_id, self.mailbox, self.subject = other.message_id, other.mailbox, other.subject
+        return self.advance(other.stage, now)
+
     def advance(self, stage: str | None, now: datetime) -> bool:
         """Move the parcel forward from a mail. A mail never moves it backwards."""
         if not stage or RANK.get(stage, 0) <= RANK.get(self.stage, 0):
@@ -90,19 +115,26 @@ def interval(parcel: Parcel, now: datetime) -> timedelta:
     return timedelta(hours=1)
 
 
-def find_twin(
-    parcels: list[Parcel], *, order: str, text: str, from_carrier: bool, numbered: bool | None
-) -> Parcel | None:
-    """The parcel a mail is surely about, when its tracking number does not tell. When in doubt: none.
+def references(text: str) -> set[str]:
+    """What could be an order number in the mail of a carrier, which does not say what its references are."""
+    words = re.findall(r"[A-Z0-9][A-Z0-9_/-]*[A-Z0-9]", text.upper())
+    return {w for w in words if len(w) >= MIN_REFERENCE and any(c.isdigit() for c in w)}
 
-    Only the order number tells, in the mail of a shop as in the one of any carrier. The name of the shop does not, even
-    with a single parcel on its way: the mail may be about another one, that we never saw.
-    `numbered`: only look among those with (True) or without (False) a number, or all of them (None).
+
+def fingerprint(reference: str) -> str:
+    """Enough to recognize a reference later, without keeping it."""
+    return hashlib.sha256(reference.upper().encode()).hexdigest()[:16]
+
+
+def same_order(parcels: Iterable[Parcel], order: str, words: set[str]) -> list[Parcel]:
+    """The parcels of the order a mail is about.
+
+    Only the order number tells, in the mail of a shop as in the one of any carrier, whichever came first. The name of
+    the shop does not, even with a single parcel on its way: the mail may be about another one, that we never saw.
+    `words`: the references in the mail, when a carrier wrote it.
     """
-    words = set(re.findall(r"[A-Z0-9][A-Z0-9_/-]*[A-Z0-9]", text.upper())) if from_carrier else set()
-    same = [
+    mark = fingerprint(order) if len(order) >= MIN_REFERENCE else ""
+    return [
         p for p in parcels
-        if p.order and (numbered is None or bool(p.number) == numbered)
-        and (p.order == order or (len(p.order) >= 8 and p.order in words))
+        if (p.order and (p.order == order or p.order.upper() in words)) or (mark and mark in p.references)
     ]
-    return same[0] if len(same) == 1 else None

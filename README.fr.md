@@ -69,7 +69,7 @@ Ces réglages se changent ensuite sur la page de l'intégration :
 
 Chaque boîte mail a un bouton **Relire les mails**. Il remonte sur la durée du dernier réglage, complète ou corrige les colis déjà listés et ajoute ceux qui ont été manqués. Les colis que tu as retirés ne reviennent pas.
 
-Un mail ne met à jour un colis déjà listé que si les deux ont le même numéro de suivi ou le même numéro de commande. C'est valable pour toutes les boutiques et tous les transporteurs. Dans le doute, le colis n'est pas modifié : une boutique qui ne donne jamais de numéro de commande peut alors avoir plusieurs lignes pour le même colis.
+Ce que plusieurs mails disent du même colis est combiné, quel que soit leur ordre d'arrivée et la boîte où ils se trouvent : la boutique, la commande, le numéro, le jour de livraison. Cela n'est fait que s'ils donnent le même numéro de suivi ou le même numéro de commande, pour toutes les boutiques et tous les transporteurs. Dans le doute, par exemple quand une commande arrive en plusieurs colis, rien n'est modifié : une boutique qui ne donne jamais de numéro de commande peut alors avoir plusieurs lignes pour le même colis.
 
 Dans la carte, ouvre un colis pour voir son historique. **Ouvrir le mail** mène au mail d'où il vient, avec Gmail, Fastmail et iCloud. Pour iCloud, le bouton n'apparaît que sur iPhone, iPad ou Mac, et ouvre l'app Mail, où le compte doit être configuré. Pour les autres messageries, aucun lien vers un mail précis n'est connu.
 
@@ -149,7 +149,7 @@ Actions : `parcel_butler.add_parcel`, `update_parcel`, `remove_parcel`, `mark_de
 
 ## Tes données
 
-Home Assistant garde les mots de passe et les jetons dans sa configuration, comme pour toute intégration : protège tes sauvegardes. Pour les mails qui annoncent un colis, seuls l'objet, la date, l'identifiant du mail, la boutique, le numéro de commande et les informations de suivi sont gardés. Le numéro de suivi, et le code postal si tu le donnes, ne sont envoyés qu'aux sites de suivi que le moteur interroge. Quand un transporteur n'a pas de réponse, le numéro seul est aussi envoyé à l'Union postale universelle, l'organisme des services postaux du monde, sauf si tu désactives ce réglage. Aucun service de suivi commercial n'est utilisé. À son démarrage, le navigateur facultatif demande ton adresse IP publique à un service public, comme ipify.org, pour régler son fuseau horaire.
+Home Assistant garde les mots de passe et les jetons dans sa configuration, comme pour toute intégration : protège tes sauvegardes. Pour les mails qui annoncent un colis, seuls l'objet, la date, l'identifiant du mail, la boutique, le numéro de commande et les informations de suivi sont gardés, avec des empreintes des références citées dans les mails des transporteurs, pour reconnaître plus tard un numéro de commande. Le numéro de suivi, et le code postal si tu le donnes, ne sont envoyés qu'aux sites de suivi que le moteur interroge. Quand un transporteur n'a pas de réponse, le numéro seul est aussi envoyé à l'Union postale universelle, l'organisme des services postaux du monde, sauf si tu désactives ce réglage. Aucun service de suivi commercial n'est utilisé. À son démarrage, le navigateur facultatif demande ton adresse IP publique à un service public, comme ipify.org, pour régler son fuseau horaire.
 
 L'intégration elle-même est téléchargée depuis GitHub, qui montre publiquement combien de fois chaque version a été téléchargée, sans dire par qui.
 

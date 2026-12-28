@@ -64,7 +64,7 @@ from .mail.imap import Account, MailAuthError, MailError, Scan, scan
 from .mail.parse import LABEL, LINK, PATTERN, SCHEMA, Mail, Reading, read_mail
 from .mail.providers import PROVIDERS, mail_url, usernames
 from .microsoft import Microsoft, MicrosoftAuthError, MicrosoftError
-from .parcels import MAX_EVENTS, Parcel, find_twin, interval
+from .parcels import MAX_EVENTS, Parcel, interval, references, same_order
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -370,19 +370,21 @@ class Manager:
         now = dt_util.utcnow()
         when = dt_util.as_utc(mail.when) if mail.when and mail.when.tzinfo else now
         when = min(when, now)
-        text = f"{mail.subject} {mail.text[:3000]}"
-        items = list(self.parcels.values())
+        words = references(f"{mail.subject} {mail.text[:3000]}") if reading.from_carrier else set()
+        related = same_order(self.parcels.values(), reading.order, words)
+        incomplete = [p for p in related if not p.number]
 
         for index, found in enumerate(numbers):
+            twin = incomplete[0] if index == 0 and len(incomplete) == 1 else None
             if found.number in self._ignored:
+                if twin:
+                    # It was this one all along: finished, or removed by the user.
+                    self.parcels.pop(twin.id, None)
                 continue
-            parcel = next((p for p in items if p.number == found.number), None)
-            if parcel is None:
-                twin = None
-                if index == 0:
-                    twin = find_twin(
-                        items, order=reading.order, text=text, from_carrier=reading.from_carrier, numbered=False
-                    )
+            parcel = next((p for p in self.parcels.values() if p.number == found.number), None)
+            if parcel and twin:
+                self._combine(parcel, twin, when)
+            elif parcel is None:
                 if reading.stage == DELIVERED:
                     # Delivered before we ever knew about it: nothing to track.
                     if twin:
@@ -400,10 +402,8 @@ class Manager:
                     parcel = self._new(mail, reading, mailbox, when)
                     parcel.number, parcel.carrier, parcel.choices = found.number, found.carrier, list(found.choices)
                     self.parcels[parcel.id] = parcel
-                    items.append(parcel)
                     self._event("added", parcel)
-            parcel.shop = parcel.shop or reading.shop
-            parcel.order = parcel.order or reading.order
+            self._complete(parcel, reading, words)
             parcel.url = parcel.url or found.url
             self._mail_link(parcel, mail, mailbox)
             self._mail_stage(parcel, reading, when)
@@ -411,13 +411,16 @@ class Manager:
             return
 
         # No number: either a parcel we know, or one to complete by hand.
-        parcel = next((p for p in items if p.message_id and p.message_id == mail.message_id), None) or find_twin(
-            items, order=reading.order, text=text, from_carrier=reading.from_carrier, numbered=None
-        )
-        if parcel:
+        same_mail = [p for p in self.parcels.values() if p.message_id and p.message_id == mail.message_id]
+        known = same_mail or related
+        if len(known) > 1:
+            return  # an order in several parcels: nothing says which one this is about
+        if known:
+            parcel = known[0]
             if not parcel.number and parcel.added == when.isoformat():
                 # The mail this parcel comes from, read again: the carrier may be better known now.
                 parcel.carrier = reading.carrier
+            self._complete(parcel, reading, words)
             self._mail_link(parcel, mail, mailbox)
             self._mail_stage(parcel, reading, when)
             return
@@ -428,9 +431,25 @@ class Manager:
             return
         parcel.carrier, parcel.needs = reading.carrier, "number"
         parcel.url = reading.track_url
+        parcel.note(words)
         self._mail_stage(parcel, reading, when)
         self.parcels[parcel.id] = parcel
         self._event("number_missing", parcel)
+
+    @staticmethod
+    def _complete(parcel: Parcel, reading: Reading, words: set[str]) -> None:
+        """Whatever a mail adds, to be found by the next one."""
+        parcel.shop = parcel.shop or reading.shop
+        parcel.order = parcel.order or reading.order
+        parcel.note(words)
+
+    @callback
+    def _combine(self, parcel: Parcel, other: Parcel, when: datetime) -> None:
+        """Two entries turn out to be the same parcel: keep the first, with all that is known."""
+        self.parcels.pop(other.id, None)
+        self._confirmed.add(parcel.id)
+        if parcel.absorb(other, when):
+            self._stage_event(parcel)
 
     @staticmethod
     def _ignored_key(reading: Reading | Parcel) -> str:
@@ -763,9 +782,7 @@ class Manager:
             twin = next((p for p in self.parcels.values() if p.number == value and p is not parcel), None)
             if twin:
                 # The carrier had already written too: these are not two parcels.
-                twin.shop, twin.order = parcel.shop or twin.shop, parcel.order or twin.order
-                twin.name = twin.name or parcel.name
-                self.parcels.pop(parcel.id, None)
+                self._combine(twin, parcel, dt_util.utcnow())
                 parcel = twin
             else:
                 self._ignored.pop(value, None)

@@ -4,6 +4,7 @@ This version corrects how shop mails are read, and adds a setting.
 - **Parcels wrongly shown as delivered**: the progress bar of Amazon's mails names every step up to "Delivered", and an order confirmation could mark a parcel as delivered. It is now ignored.
 - **Amazon parcels that stayed "Shipped"**: Amazon does not always send a mail on delivery. A parcel without a number now leaves the list 3 days after its delivery day.
 - **No more guessing**: a mail updates a parcel only if it gives the same tracking number or order number. A shop that never gives an order number can then have several lines for one parcel.
+- **Everything known is combined**: several mails about the same parcel, in any order and from any of your mailboxes, make one line.
 - **Parcels without a tracking number are no longer shown by default**. They show once a mail with the same order number gives it. Some shops, such as Amazon, rarely do: to see their parcels, turn on "Show parcels without a tracking number" in the settings.
 - **Security**: both apps now have their own security profile, which limits what they can read and write.
 - **Order confirmations**: they no longer add a parcel. It appears once the shop says it has shipped.

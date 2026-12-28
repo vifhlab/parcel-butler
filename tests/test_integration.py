@@ -391,6 +391,73 @@ async def test_parcels_without_a_number_are_kept_aside(hass, engine, inbox, new_
     assert events[0].data["type"] == "added"
 
 
+ORDER = "171-0000000-0000001"
+
+
+@pytest.mark.parametrize("order_of_arrival", [(0, 1, 2), (2, 1, 0), (1, 0, 2), (1, 2, 0), (0, 2, 1), (2, 0, 1)])
+async def test_what_is_known_is_combined(hass, engine, inbox, new_entry, order_of_arrival) -> None:
+    """A shop without the number, a carrier with both, a shop that says more: one parcel, in any order, from two mailboxes."""
+    day = dt_util.now().date() + timedelta(days=1)
+    carrier = f"Votre colis {UPS} est en cours de livraison. Référence : {ORDER}"
+    known = [
+        shop_mail(ORDER, day, "shop", 3),
+        open_mail(raw("UPS <no-reply@ups.com>", "Votre colis est en cours de livraison", carrier, ident="<ups@test>")),
+        shop_mail(ORDER, day, "again", 2),
+    ]
+    inbox.return_value = {}
+    other = {**MAILBOX, "email": "other@example.com"}
+    entry = await new_entry(MAILBOX, other)
+    boxes = list(entry.runtime_data.mailboxes.values())
+    for position, index in enumerate(order_of_arrival):
+        scans = {"INBOX": Scan([known[index]], {"validity": 1, "uid": position + 1})}
+        await entry.runtime_data._async_read(scans, boxes[position % 2])
+    (parcel,) = entry.runtime_data.parcels.values()
+    assert (parcel.number, parcel.shop, parcel.order) == (UPS, "Amazon", ORDER)
+    assert parcel.expected
+    assert ORDER not in str(parcel.references)
+
+
+async def test_a_number_known_before_its_order(hass, engine, inbox, new_entry) -> None:
+    """The carrier gave the number, the shop the order, then a mail gives both."""
+    texts = [
+        ("UPS <no-reply@ups.com>", f"Votre colis {UPS} a été expédié."),
+        ("Amazon.fr <confirmation-commande@amazon.fr>", f"Votre colis a été expédié.\nN° de commande\n{ORDER}"),
+        ("Amazon.fr <confirmation-commande@amazon.fr>",
+         f"Votre colis a été expédié.\nN° de commande\n{ORDER}\nNuméro de suivi : {UPS}"),
+    ]
+    entry = None
+    for index, (sender, text) in enumerate(texts):
+        mail = open_mail(raw(sender, "Votre colis a été expédié", text, ident=f"<{index}@test>"))
+        inbox.return_value = {"INBOX": Scan([mail], {"validity": 1, "uid": index + 1})}
+        if entry is None:
+            entry = await new_entry(MAILBOX)
+        else:
+            await act(hass, "refresh")
+        assert len(entry.runtime_data.parcels) == (1, 2, 1)[index]
+    (parcel,) = entry.runtime_data.parcels.values()
+    assert (parcel.number, parcel.shop, parcel.order) == (UPS, "Amazon", ORDER)
+
+
+async def test_an_order_in_several_parcels(hass, engine, inbox, new_entry) -> None:
+    """A mail that only gives the order cannot tell which one it is about."""
+    numbers = (UPS, "1Z12345E0205271688")
+    found = [
+        open_mail(raw(
+            "Amazon.fr <confirmation-commande@amazon.fr>", "Votre colis a été expédié",
+            f"Votre colis a été expédié.\nN° de commande\n{ORDER}\nNuméro de suivi : {number}", ident=f"<{number}@test>",
+        ))
+        for number in numbers
+    ]
+    inbox.return_value = {"INBOX": Scan(found, {"validity": 1, "uid": 2})}
+    entry = await new_entry(MAILBOX)
+    assert {p.number for p in entry.runtime_data.parcels.values()} == set(numbers)
+    before = [(p.stage, p.expected) for p in entry.runtime_data.parcels.values()]
+    late = shop_mail(ORDER, dt_util.now().date(), "late", 0)
+    inbox.return_value = {"INBOX": Scan([late], {"validity": 1, "uid": 3})}
+    await act(hass, "refresh")
+    assert [(p.stage, p.expected) for p in entry.runtime_data.parcels.values()] == before
+
+
 async def test_a_parcel_past_its_day_leaves_the_list(hass, engine, inbox, new_entry) -> None:
     today = dt_util.now().date()
     found = [
