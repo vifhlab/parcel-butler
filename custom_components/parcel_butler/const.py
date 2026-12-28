@@ -27,6 +27,7 @@ ENGINE_REPOSITORY = "https://github.com/vifhlab/parcel-butler"
 ENGINE_REPOSITORY_SLUG = "7bb59d6c"
 ENGINE_APP_SLUG = f"{ENGINE_REPOSITORY_SLUG}_parcel_engine"
 CONF_ENGINE_APP = "engine_app"
+CONF_ENGINE_WATCHDOG = "engine_watchdog"  # turned on once; the user can then turn it off
 # The version this integration was made for: an older app is updated.
 ENGINE_VERSION = "0.1841.6"
 CONF_POSTAL_UNION = "postal_union"

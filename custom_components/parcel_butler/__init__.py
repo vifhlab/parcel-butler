@@ -15,7 +15,7 @@ from homeassistant.helpers import config_validation as cv, issue_registry as ir
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.typing import ConfigType
 
-from .const import CONF_ENGINE_APP, CONF_POSTAL_UNION, CONF_TOKEN, DOMAIN
+from .const import CONF_ENGINE_APP, CONF_ENGINE_WATCHDOG, CONF_POSTAL_UNION, CONF_TOKEN, DOMAIN
 from .manager import Manager, ParcelButlerEntry
 from .services import async_setup_services
 
@@ -38,12 +38,13 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
 
 def _settings(entry: ParcelButlerEntry) -> dict[str, Any]:
-    """What requires a reload when it changes: everything but the tokens Microsoft renews."""
+    """What requires a reload when it changes: not the tokens Microsoft renews, nor the note about the watchdog."""
     boxes = {
         key: {k: v for k, v in sub.data.items() if k != CONF_TOKEN} | {"_signed_in": sub.data.get("signed_in")}
         for key, sub in entry.subentries.items()
     }
-    return {"data": dict(entry.data), "options": dict(entry.options), "boxes": boxes}
+    data = {k: v for k, v in entry.data.items() if k != CONF_ENGINE_WATCHDOG}
+    return {"data": data, "options": dict(entry.options), "boxes": boxes}
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ParcelButlerEntry) -> bool:
@@ -59,20 +60,25 @@ async def async_setup_entry(hass: HomeAssistant, entry: ParcelButlerEntry) -> bo
     entry.async_on_unload(entry.add_update_listener(updated))
     manager.async_start()
     if entry.data.get(CONF_ENGINE_APP):
-        entry.async_create_background_task(hass, _async_ensure_engine(hass, entry.options.get(CONF_POSTAL_UNION, True)), "parcel_butler_engine")
+        entry.async_create_background_task(hass, _async_ensure_engine(hass, entry), "parcel_butler_engine")
     return True
 
 
-async def _async_ensure_engine(hass: HomeAssistant, postal_union: bool) -> None:
+async def _async_ensure_engine(hass: HomeAssistant, entry: ParcelButlerEntry) -> None:
     """The engine is required: put it back if it was stopped or removed, and up to date."""
     from homeassistant.components.hassio import AddonError  # noqa: PLC0415
 
     from .engine_app import async_ensure  # noqa: PLC0415
 
     try:
-        await async_ensure(hass, postal_union)
+        await async_ensure(
+            hass, entry.options.get(CONF_POSTAL_UNION, True), watchdog=not entry.data.get(CONF_ENGINE_WATCHDOG)
+        )
     except AddonError as err:
         _LOGGER.error("%s", err)
+        return
+    if not entry.data.get(CONF_ENGINE_WATCHDOG):
+        hass.config_entries.async_update_entry(entry, data={**entry.data, CONF_ENGINE_WATCHDOG: True})
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ParcelButlerEntry) -> bool:

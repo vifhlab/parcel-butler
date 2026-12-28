@@ -37,6 +37,7 @@ from homeassistant.helpers.selector import (
 from .const import (
     CONF_CLIENT_ID,
     CONF_ENGINE_APP,
+    CONF_ENGINE_WATCHDOG,
     CONF_ENGINE_TOKEN,
     CONF_ENGINE_URL,
     CONF_FOLDERS,
@@ -122,10 +123,14 @@ class ParcelButlerConfigFlow(ConfigFlow, domain=DOMAIN):
         from .engine_app import async_ensure  # noqa: PLC0415
 
         if self._installing is None:
-            postal_union = True
+            postal_union = watchdog = True
             if self.source == SOURCE_RECONFIGURE:
-                postal_union = self._get_reconfigure_entry().options.get(CONF_POSTAL_UNION, True)
-            self._installing = self.hass.async_create_task(async_ensure(self.hass, postal_union), eager_start=False)
+                entry = self._get_reconfigure_entry()
+                postal_union = entry.options.get(CONF_POSTAL_UNION, True)
+                watchdog = not entry.data.get(CONF_ENGINE_WATCHDOG)
+            self._installing = self.hass.async_create_task(
+                async_ensure(self.hass, postal_union, watchdog=watchdog), eager_start=False
+            )
         if not self._installing.done():
             return self.async_show_progress(
                 step_id="engine", progress_action="engine", progress_task=self._installing
@@ -146,7 +151,7 @@ class ParcelButlerConfigFlow(ConfigFlow, domain=DOMAIN):
 
     async def async_step_engine_ready(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         assert self._installing
-        data = {CONF_ENGINE_URL: self._installing.result(), CONF_ENGINE_APP: True}
+        data = {CONF_ENGINE_URL: self._installing.result(), CONF_ENGINE_APP: True, CONF_ENGINE_WATCHDOG: True}
         if self.source == SOURCE_RECONFIGURE:
             return self.async_update_and_abort(self._get_reconfigure_entry(), data=data)
         return self.async_create_entry(title="Parcel Butler", data=data, options=self._options)

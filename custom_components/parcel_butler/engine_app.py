@@ -6,7 +6,7 @@ import asyncio
 import logging
 
 from aiohasupervisor import SupervisorError
-from aiohasupervisor.models import StoreAddRepository
+from aiohasupervisor.models import AddonsOptions, StoreAddRepository
 from awesomeversion import AwesomeVersion
 
 from homeassistant.components.hassio import (
@@ -75,16 +75,30 @@ async def _async_update(hass: HomeAssistant, info: AddonInfo) -> None:
         _LOGGER.warning("Parcel Engine could not be updated to %s: %s", ENGINE_VERSION, err)
 
 
-async def async_ensure(hass: HomeAssistant, postal_union: bool = True) -> str:
-    """Install, update, set and start the engine as needed. Returns its address once it answers."""
+async def _async_watch(hass: HomeAssistant) -> None:
+    """Have the Supervisor start the engine again when it crashes. The engine works without that."""
+    try:
+        await get_supervisor_client(hass).addons.set_addon_options(ENGINE_APP_SLUG, AddonsOptions(watchdog=True))
+    except SupervisorError as err:
+        _LOGGER.warning("The watchdog of Parcel Engine could not be turned on: %s", err)
+
+
+async def async_ensure(hass: HomeAssistant, postal_union: bool = True, watchdog: bool = False) -> str:
+    """Install, update, set and start the engine as needed. Returns its address once it answers.
+
+    The watchdog is turned on with a new engine, or if asked. Otherwise the user's choice is kept.
+    """
     manager = _manager(hass)
     # First, because older Supervisor clients cannot describe an app whose repository is unknown.
     await _async_add_repository(hass)
     info = await manager.async_get_addon_info()
     if info.state is AddonState.NOT_INSTALLED:
         await manager.async_schedule_install_addon()
+        watchdog = True
     else:
         await _async_update(hass, info)
+    if watchdog:
+        await _async_watch(hass)
     info = await manager.async_get_addon_info()
     if info.options.get(CONF_POSTAL_UNION, True) != postal_union:
         await manager.async_configure_addon({CONF_POSTAL_UNION: postal_union})

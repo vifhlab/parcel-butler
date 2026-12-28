@@ -65,7 +65,7 @@ The interface and the card follow the language of your Home Assistant: English, 
 
 ## The engine
 
-Parcel Butler needs the **Parcel Engine** app, which queries the carriers. You do not have to look after it: the integration adds this repository to your app store, installs the app, starts it again if it was stopped when Home Assistant starts, and updates it when a new version of Parcel Butler needs it. The app stays visible in your app list. Deleting the integration removes the app and the repository.
+Parcel Butler needs the **Parcel Engine** app, which queries the carriers. You do not have to look after it: the integration adds this repository to your app store, installs the app, starts it again if it was stopped when Home Assistant starts, and updates it when a new version of Parcel Butler needs it. It also turns on the app's watchdog, so that Home Assistant starts the engine again if it crashes: you can turn it off on the app's page. The app stays visible in your app list. Deleting the integration removes the app and the repository.
 
 ### Without apps
 

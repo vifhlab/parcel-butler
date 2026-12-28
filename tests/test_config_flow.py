@@ -44,7 +44,7 @@ async def test_the_engine_is_installed(hass, engine, supervisor) -> None:
     assert (result["type"], result["step_id"]) == (FlowResultType.FORM, "user")
     result = await go_on(hass, result, {"postcode": " 75001 "})
     assert result["type"] is FlowResultType.CREATE_ENTRY
-    assert result["data"] == {"engine_url": URL, "engine_app": True}
+    assert result["data"] == {"engine_url": URL, "engine_app": True, "engine_watchdog": True}
     assert result["options"] == {"postcode": "75001"}
 
 
@@ -91,6 +91,18 @@ async def test_reconfigure_repairs_the_engine(hass, engine, supervisor, new_entr
     assert entry.data["engine_url"] == "http://moved:8080"
     # The setting that was turned off stays off.
     assert supervisor.await_args_list[0].args == (hass, False)
+    # So does the watchdog, which was already turned on once.
+    assert supervisor.await_args_list[0].kwargs == {"watchdog": False}
+
+
+async def test_the_watchdog_is_turned_on_once(hass, engine, supervisor, new_entry) -> None:
+    entry = await new_entry(data={"engine_app": True})
+    assert supervisor.await_args.kwargs == {"watchdog": True}
+    assert entry.data["engine_watchdog"] is True
+    supervisor.assert_awaited_once()  # noting it does not reload the integration
+    await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert supervisor.await_args.kwargs == {"watchdog": False}
 
 
 async def test_postal_union_setting(hass, engine, supervisor, new_entry) -> None:

@@ -12,6 +12,7 @@ Notable changes of each version. The format follows [Keep a Changelog](https://k
 
 ### Changed
 
+- The watchdog of the Parcel Engine app is turned on, once: Home Assistant starts the engine again if it crashes.
 - When a mail folder does not exist, the form names it and lists the folders of the mailbox. Gmail, for instance, translates its folder names.
 - When the language of Home Assistant is unknown, the card is shown in English instead of French.
 

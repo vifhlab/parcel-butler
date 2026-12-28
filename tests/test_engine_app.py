@@ -30,6 +30,7 @@ class Supervisor:
         self.version = installed
         self.latest = installed or ENGINE_VERSION
         self.running = running
+        self.watchdog = False
         self.options = {"postal_union": True}
         self.calls: list[str] = []
         self.fail: set[str] = set()
@@ -82,6 +83,11 @@ class Supervisor:
         self.version = self.latest
 
     async def set_addon_options(self, slug, options):
+        if options.watchdog is not None:
+            assert options.to_dict() == {"watchdog": True}  # and the app keeps its settings
+            self._do("watchdog")
+            self.watchdog = True
+            return
         self._do("options")
         self.options = dict(options.config)
 
@@ -120,7 +126,7 @@ def use(monkeypatch):
 async def test_first_install(hass, use) -> None:
     supervisor = use(Supervisor())
     assert await engine_app.async_ensure(hass) == "http://engine-host:8080"
-    assert supervisor.calls == ["add_repository", "install", "start"]
+    assert supervisor.calls == ["add_repository", "install", "watchdog", "start"]
 
 
 @pytest.mark.parametrize(
@@ -141,6 +147,18 @@ async def test_already_installed(hass, use, version, running, calls) -> None:
 async def test_a_failed_update_keeps_the_old_engine(hass, use) -> None:
     supervisor = use(Supervisor(installed="0.1000.0", running=True))
     supervisor.fail = {"update"}
+    assert await engine_app.async_ensure(hass) == "http://engine-host:8080"
+
+
+async def test_watchdog_of_an_engine_already_there(hass, use) -> None:
+    supervisor = use(Supervisor(installed=ENGINE_VERSION, running=True))
+    await engine_app.async_ensure(hass, watchdog=True)
+    assert supervisor.calls == ["watchdog"]
+
+
+async def test_the_engine_starts_without_its_watchdog(hass, use) -> None:
+    supervisor = use(Supervisor())
+    supervisor.fail = {"watchdog"}
     assert await engine_app.async_ensure(hass) == "http://engine-host:8080"
 
 
