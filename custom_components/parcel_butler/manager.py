@@ -371,6 +371,10 @@ class Manager:
         when = min(when, now)
         text = f"{mail.subject} {mail.text[:3000]}"
         items = list(self.parcels.values())
+        if reading.expected:
+            day = reading.expected.isoformat()
+        else:
+            day = dt_util.as_local(when).date().isoformat() if reading.stage in (OUT_FOR_DELIVERY, DELIVERED) else ""
 
         for index, found in enumerate(numbers):
             if found.number in self._ignored:
@@ -381,7 +385,7 @@ class Manager:
                 if index == 0:
                     twin = find_twin(
                         items, order=reading.order, shop=reading.shop, text=text,
-                        from_carrier=reading.from_carrier, now=when, numbered=False,
+                        from_carrier=reading.from_carrier, now=when, numbered=False, day=day,
                     )
                 if reading.stage == DELIVERED:
                     # Delivered before we ever knew about it: nothing to track.
@@ -411,7 +415,7 @@ class Manager:
         # No number: either a parcel we know, or one to complete by hand.
         parcel = next((p for p in items if p.message_id and p.message_id == mail.message_id), None) or find_twin(
             items, order=reading.order, shop=reading.shop, text=text, from_carrier=reading.from_carrier, now=when,
-            numbered=None,
+            numbered=None, day=day,
         )
         if parcel:
             if not parcel.number and parcel.added == when.isoformat():
@@ -423,6 +427,8 @@ class Manager:
         if reading.stage == DELIVERED or self._ignored_key(reading) in self._ignored or mail.message_id in self._ignored:
             return
         parcel = self._new(mail, reading, mailbox, when)
+        if self._overdue(parcel, now):
+            return
         parcel.carrier, parcel.needs = reading.carrier, "number"
         parcel.url = reading.track_url
         self._mail_stage(parcel, reading, when)
@@ -584,13 +590,26 @@ class Manager:
         when = _parse(parcel.delivered or parcel.updated)
         return bool(when) and now - when > keep
 
+    def _overdue(self, parcel: Parcel, now: datetime) -> bool:
+        """Without a number and past its day for as long as a delivered parcel is kept.
+
+        Some shops, such as Amazon, may never say that a parcel was delivered.
+        """
+        keep = timedelta(days=int(self._settings.get(CONF_KEEP_DAYS, DEFAULT_KEEP_DAYS)))
+        day = dt_util.parse_date((parcel.expected or "")[:10])
+        return bool(day) and not parcel.number and not parcel.final and dt_util.as_local(now).date() - day > keep
+
     @callback
     def _clean(self) -> None:
-        """Drop parcels finished long enough ago, and those nothing was ever heard about."""
+        """Drop parcels finished long enough ago, those past their day, and those nothing was ever heard about."""
         now = dt_util.utcnow()
         for parcel in list(self.parcels.values()):
             silent = _parse(parcel.updated or parcel.mail_date or parcel.added)
-            if (parcel.final and self._expired(parcel, now)) or (
+            if self._overdue(parcel, now):
+                # Not forgotten: if it is only late, the next mail of the shop brings it back.
+                del self.parcels[parcel.id]
+                self._changed()
+            elif (parcel.final and self._expired(parcel, now)) or (
                 silent and now - silent > timedelta(days=NOT_FOUND_DAYS)
             ):
                 self._forget(parcel)

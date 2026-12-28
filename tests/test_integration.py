@@ -338,3 +338,53 @@ async def test_the_page_in_the_sidebar(hass, engine, new_entry, language, title)
     assert panel.config["_panel_custom"]["module_url"].startswith("/parcel_butler/parcel-butler-card.js?v=")
     await hass.config_entries.async_unload(entry.entry_id)
     assert "parcel-butler" not in hass.data[DATA_PANELS]
+
+
+def shop_mail(order: str, day, ident: str, days_ago: int):
+    text = f"Votre colis a été expédié.\nLivraison prévue : {day:%d/%m/%Y}\nN° de commande\n{order}"
+    return open_mail(raw(
+        "Amazon.fr <confirmation-commande@amazon.fr>", 'Expédié : "Article..."', text, ident=f"<{ident}@test>",
+        when=dt_util.utcnow() - timedelta(days=days_ago),
+    ))
+
+
+async def test_the_mail_of_the_carrier_finds_the_parcel_by_its_day(hass, engine, inbox, new_entry) -> None:
+    today = dt_util.now().date()
+    colissimo = SAMPLES["colissimo delivered"]
+    found = [
+        shop_mail("171-0000000-0000001", today, "a", 2),
+        shop_mail("171-0000000-0000002", today + timedelta(days=2), "b", 1),
+        open_mail(raw(*colissimo, ident="<c@test>", when=dt_util.utcnow())),
+    ]
+    inbox.return_value = {"INBOX": Scan(found, {"validity": 1, "uid": 3})}
+    entry = await new_entry(MAILBOX)
+    stages = {p.order[-1]: p.stage for p in entry.runtime_data.parcels.values()}
+    assert stages == {"1": "delivered", "2": "shipped"}
+
+
+async def test_an_old_mail_is_not_about_a_newer_parcel(hass, engine, inbox, new_entry) -> None:
+    new = shop_mail("171-0000000-0000001", dt_util.now().date() + timedelta(days=1), "a", 0)
+    inbox.return_value = {"INBOX": Scan([new], {"validity": 1, "uid": 1})}
+    entry = await new_entry(MAILBOX)
+    old = open_mail(raw(*SAMPLES["colissimo delivered"], ident="<c@test>", when=dt_util.utcnow() - timedelta(days=9)))
+    inbox.return_value = {"INBOX": Scan([old, new], {"validity": 1, "uid": 2})}
+    await press_reread(hass)
+    (parcel,) = entry.runtime_data.parcels.values()
+    assert (parcel.stage, parcel.number) == ("shipped", "")
+
+
+async def test_a_parcel_past_its_day_leaves_the_list(hass, engine, inbox, new_entry) -> None:
+    today = dt_util.now().date()
+    found = [
+        shop_mail("171-0000000-0000001", today - timedelta(days=4), "a", 6),
+        shop_mail("171-0000000-0000002", today - timedelta(days=3), "b", 5),
+    ]
+    inbox.return_value = {"INBOX": Scan(found, {"validity": 1, "uid": 2})}
+    events = async_capture_events(hass, "parcel_butler_event")
+    entry = await new_entry(MAILBOX)
+    (parcel,) = entry.runtime_data.parcels.values()
+    assert parcel.order.endswith("2")
+    assert len(events) == 1
+    parcel.expected = (today - timedelta(days=4)).isoformat()
+    await act(hass, "refresh")
+    assert not entry.runtime_data.parcels

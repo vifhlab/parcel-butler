@@ -90,22 +90,31 @@ def interval(parcel: Parcel, now: datetime) -> timedelta:
 
 
 def find_twin(
-    parcels: list[Parcel], *, order: str, shop: str, text: str, from_carrier: bool, now: datetime, numbered: bool | None
+    parcels: list[Parcel], *, order: str, shop: str, text: str, from_carrier: bool, now: datetime, numbered: bool | None,
+    day: str = "",
 ) -> Parcel | None:
     """The parcel a mail is about, when its number is not enough to tell.
 
     The order first. Else the shop, but only if a single parcel fits: when in doubt, nothing is merged.
     `numbered`: only look among those with (True) or without (False) a number, or all of them (None).
+    `day`: the delivery day given by the mail, to tell apart several parcels of the same shop.
     """
     pool = [p for p in parcels if numbered is None or bool(p.number) == numbered]
     if order:
         for parcel in pool:
             if parcel.order == order:
                 return parcel
-    recent = [p for p in pool if not p.final and now - datetime.fromisoformat(p.mail_date or p.added) < timedelta(days=10)]
+    # An old mail read again cannot be about a parcel announced after it.
+    recent = [
+        p for p in pool
+        if not p.final and datetime.fromisoformat(p.added) <= now
+        and now - datetime.fromisoformat(p.mail_date or p.added) < timedelta(days=10)
+    ]
     if from_carrier:
         lowered = text.lower()
         same = [p for p in recent if len(p.shop) >= 3 and p.shop.lower() in lowered]
     else:
         same = [p for p in recent if p.shop and p.shop == shop and not (order and p.order)]
+    if len(same) > 1 and from_carrier and day:
+        same = [p for p in same if (p.expected or "")[:10] == day]
     return same[0] if len(same) == 1 else None

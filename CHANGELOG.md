@@ -11,6 +11,9 @@ Notable changes of each version. The format follows [Keep a Changelog](https://k
 - An order confirmation from Amazon could mark a parcel as delivered, because its progress bar names every step up to "Delivered". Progress bars are now ignored.
 - An order confirmation no longer adds a parcel: it appears once the shop says it has shipped.
 - "Read mails again" also corrects a wrong status of a parcel without a number, removes those that no mail says have shipped, and no longer lists twice a parcel already delivered.
+- Amazon does not always send a mail once a parcel is delivered. When several parcels of a shop are on their way, the mails of the carrier (La Poste, Colis Privé...) now find the right one from its delivery day.
+- A parcel without a number leaves the list once its delivery day is past for as long as delivered parcels are kept (3 days by default), instead of staying "Shipped" for weeks.
+- An old mail read again could be attached to a newer parcel of the same shop.
 
 ## [0.1.0-beta.2] - 2026-12-28
 

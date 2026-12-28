@@ -65,7 +65,7 @@ These settings can be changed later on the integration page:
 | Use a browser for carriers that require one | off | Installs the Parcel Browser app, for [these carriers](#carriers-that-require-a-browser) |
 | Ask the Universal Postal Union as a last resort | on | Also sends it the number of a parcel that a carrier has no answer for. Useful for international post |
 | Read mailboxes every | 10 min | |
-| Keep delivered parcels for | 3 days | |
+| Keep delivered parcels for | 3 days | Also how long a parcel without a number stays after its delivery day, as some shops never say it was delivered |
 | When a mailbox is added or read again, look back | 14 days | |
 
 Each mailbox has a **Read mails again** button. It goes back as far as the last setting says, completes or corrects the parcels already listed and adds those that were missed. Parcels you removed do not come back.

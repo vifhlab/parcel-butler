@@ -63,7 +63,7 @@ Ces réglages se changent ensuite sur la page de l'intégration :
 | Utiliser un navigateur pour les transporteurs qui l'exigent | désactivé | Installe l'application Parcel Browser, pour [ces transporteurs](#les-transporteurs-qui-exigent-un-navigateur) |
 | Interroger l'Union postale universelle en dernier recours | activé | Lui envoie aussi le numéro d'un colis pour lequel un transporteur n'a pas de réponse. Utile pour le courrier international |
 | Relever les boîtes mail toutes les | 10 min | |
-| Garder les colis livrés pendant | 3 jours | |
+| Garder les colis livrés pendant | 3 jours | Aussi la durée pendant laquelle un colis sans numéro reste après son jour de livraison, car certaines boutiques ne disent jamais qu'il est livré |
 | À l'ajout ou à la relecture d'une boîte, remonter sur | 14 jours | |
 
 Chaque boîte mail a un bouton **Relire les mails**. Il remonte sur la durée du dernier réglage, complète ou corrige les colis déjà listés et ajoute ceux qui ont été manqués. Les colis que tu as retirés ne reviennent pas.
