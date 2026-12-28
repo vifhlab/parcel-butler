@@ -172,7 +172,11 @@
     },
     "calendar": {
       "deliveries": {
-        "name": "Livraisons"
+        "name": "Calendrier des livraisons",
+        "state": {
+          "on": "Livraison aujourd'hui",
+          "off": "Rien aujourd'hui"
+        }
       }
     },
     "event": {

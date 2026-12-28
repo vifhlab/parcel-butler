@@ -172,7 +172,11 @@
     },
     "calendar": {
       "deliveries": {
-        "name": "Lieferungen"
+        "name": "Lieferkalender",
+        "state": {
+          "on": "Lieferung heute",
+          "off": "Heute nichts"
+        }
       }
     },
     "event": {
