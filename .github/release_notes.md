@@ -4,7 +4,7 @@ Parcel Butler can now use a real browser for carriers that require one, reads ma
 - **My parcels**: your parcels now have their own page in the sidebar, there as soon as the integration is added. The dashboard card is optional.
 - **Mondial Relay and DPD France**: turn on "Use a browser for carriers that require one" in the settings. It installs a second app, about 3.5 GB. The [README](https://github.com/vifhlab/parcel-butler#carriers-that-require-a-browser) lists the other carriers concerned.
 - **Read mails again**: each mailbox has a button for it. It goes back as far as your settings say, and corrects or completes the parcels already listed.
-- **Open the mail**: with Gmail, the card links to the mail a parcel comes from.
+- **Open the mail**: the card links to the mail a parcel comes from, with Gmail, Fastmail, and iCloud on Apple devices.
 - **Colissimo and Amazon**: Colissimo mails are now recognized and complete the matching Amazon parcel. Amazon parcels are no longer wrongly shown as handled by La Poste. After the update, press "Read mails again" to correct those already listed.
 - **Languages**: German, Spanish and Italian, on top of English and French. These three have not been reviewed by native speakers yet: if something sounds wrong, please [tell us](https://github.com/vifhlab/parcel-butler/issues). The README also exists in French.
 - **Engine**: its watchdog is now turned on, so Home Assistant starts it again if it crashes.

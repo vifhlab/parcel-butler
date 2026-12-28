@@ -12,7 +12,7 @@ Notable changes of each version. The format follows [Keep a Changelog](https://k
 - "My parcels" page in the sidebar, there as soon as the integration is added. Adding the card to a dashboard is now optional.
 - Optional browser, off by default, for carriers whose sites refuse anything else, such as Mondial Relay and DPD France. The integration installs and removes its app, Parcel Browser. The card says when a carrier requires it.
 - "Read mails again" button on each mailbox. It goes back as far as the settings say, completes the parcels already listed and adds those that were missed.
-- "Open the mail" in the card, for Gmail.
+- "Open the mail" in the card, for Gmail, Fastmail, and iCloud on Apple devices.
 - Version, author and engine on the service information of the integration and of each mailbox.
 - French version of the README.
 

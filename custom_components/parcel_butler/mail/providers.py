@@ -23,7 +23,9 @@ class Provider:
     help_url: str = ""
     """Where to create the app password."""
     mail_url: str = ""
-    """Opens a mail on the provider's site, from its Message-ID. Few providers have such an address."""
+    """Opens a mail from its Message-ID, on the provider's site or in Apple's Mail app (message:).
+
+    Only addresses that lead to that very mail: no search by subject or sender."""
 
 
 PROVIDERS: dict[str, Provider] = {
@@ -39,6 +41,7 @@ PROVIDERS: dict[str, Provider] = {
     "icloud": Provider(
         "iCloud Mail", "imap.mail.me.com", ("icloud.com", "me.com", "mac.com"), local_part=True,
         help_url="https://account.apple.com/account/manage",
+        mail_url="message:%3C{message_id}%3E",  # the website has no such address
     ),
     "yahoo": Provider(
         "Yahoo Mail", "imap.mail.yahoo.com", ("yahoo.com", "yahoo.fr", "ymail.com", "rocketmail.com"),
@@ -64,6 +67,7 @@ PROVIDERS: dict[str, Provider] = {
     "fastmail": Provider(
         "Fastmail", "imap.fastmail.com", ("fastmail.com", "fastmail.fm"),
         help_url="https://app.fastmail.com/settings/security",
+        mail_url="https://app.fastmail.com/mail/search:msgid:%3C{message_id}%3E",
     ),  # doc
     "yandex": Provider("Yandex", "imap.yandex.com", ("yandex.com", "yandex.ru")),
     "mailru": Provider("Mail.ru", "imap.mail.ru", ("mail.ru", "inbox.ru", "list.ru", "bk.ru")),

@@ -480,13 +480,17 @@ class ParcelButlerCard extends HTMLElement {
       el(
         "div", { class: "actions" },
         p.url?.startsWith("https://") && el("a", { class: "btn", href: p.url, target: "_blank", rel: "noopener noreferrer", text: t.open }),
-        p.mail_url?.startsWith("https://") && el("a", { class: "btn", href: p.mail_url, target: "_blank", rel: "noopener noreferrer", text: t.openMail }),
+        canOpenMail(p.mail_url) && el("a", { class: "btn", href: p.mail_url, target: "_blank", rel: "noopener noreferrer", text: t.openMail }),
         !final && act(t.done, "mark_delivered"),
         act(t.remove, "remove_parcel", "warn"),
       ),
     ].filter(Boolean);
   }
 }
+
+/** message: links open Apple's Mail app: only Apple devices know them. */
+const canOpenMail = (url) =>
+  url?.startsWith("https://") || (url?.startsWith("message:") && /Macintosh|iPhone|iPad/.test(navigator.userAgent));
 
 /** The page in the sidebar: the same card, full page. */
 class ParcelButlerPanel extends HTMLElement {

@@ -255,13 +255,16 @@ async def test_reading_again_waits_for_the_engine(hass, engine, inbox, new_entry
     assert [p["number"] for p in await parcels(hass)] == [UPS]
 
 
-async def test_link_to_the_mail(hass, engine, inbox, new_entry) -> None:
+@pytest.mark.parametrize(("provider", "url"), [
+    ("gmail", "https://mail.google.com/mail/u/?authuser=test%40example.org#search/rfc822msgid%3Acdiscount-ups%40test"),
+    ("fastmail", "https://app.fastmail.com/mail/search:msgid:%3Ccdiscount-ups%40test%3E"),
+    ("icloud", "message:%3Ccdiscount-ups%40test%3E"),
+])
+async def test_link_to_the_mail(hass, engine, inbox, new_entry, provider, url) -> None:
     inbox.return_value = mails("cdiscount ups")
-    await new_entry(MAILBOX)
+    await new_entry({**MAILBOX, "provider": provider})
     (parcel,) = await parcels(hass)
-    assert parcel["mail_url"] == (
-        "https://mail.google.com/mail/u/?authuser=test%40example.org#search/rfc822msgid%3Acdiscount-ups%40test"
-    )
+    assert parcel["mail_url"] == url
 
 
 async def test_no_link_when_the_provider_has_none(hass, engine, inbox, new_entry) -> None:

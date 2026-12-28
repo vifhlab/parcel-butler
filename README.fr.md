@@ -68,7 +68,7 @@ Ces réglages se changent ensuite sur la page de l'intégration :
 
 Chaque boîte mail a un bouton **Relire les mails**. Il remonte sur la durée du dernier réglage, complète les colis déjà listés et ajoute ceux qui ont été manqués. Les colis que tu as retirés ne reviennent pas.
 
-Dans la carte, ouvre un colis pour voir son historique. Avec Gmail, **Ouvrir le mail** mène au mail d'où il vient. Les autres messageries n'ont pas d'adresse qui ouvre un mail précis.
+Dans la carte, ouvre un colis pour voir son historique. **Ouvrir le mail** mène au mail d'où il vient, avec Gmail, Fastmail et iCloud. Pour iCloud, le bouton n'apparaît que sur iPhone, iPad ou Mac, et ouvre l'app Mail, où le compte doit être configuré. Pour les autres messageries, aucun lien vers un mail précis n'est connu.
 
 L'interface et la carte suivent la langue de ton Home Assistant : anglais, français, allemand, espagnol ou italien, et anglais pour toute autre langue. Les trois dernières n'ont pas encore été relues par des natifs : les corrections sont bienvenues.
 
