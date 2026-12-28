@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 from pathlib import Path
 from typing import Any
 
@@ -14,9 +15,11 @@ from homeassistant.helpers import config_validation as cv, issue_registry as ir
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.typing import ConfigType
 
-from .const import CONF_TOKEN, DOMAIN
+from .const import CONF_ENGINE_APP, CONF_POSTAL_UNION, CONF_TOKEN, DOMAIN
 from .manager import Manager, ParcelButlerEntry
 from .services import async_setup_services
+
+_LOGGER = logging.getLogger(__name__)
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 PLATFORMS = [Platform.BUTTON, Platform.CALENDAR, Platform.EVENT, Platform.SENSOR]
@@ -55,7 +58,21 @@ async def async_setup_entry(hass: HomeAssistant, entry: ParcelButlerEntry) -> bo
 
     entry.async_on_unload(entry.add_update_listener(updated))
     manager.async_start()
+    if entry.data.get(CONF_ENGINE_APP):
+        entry.async_create_background_task(hass, _async_ensure_engine(hass, entry.options.get(CONF_POSTAL_UNION, True)), "parcel_butler_engine")
     return True
+
+
+async def _async_ensure_engine(hass: HomeAssistant, postal_union: bool) -> None:
+    """The engine is required: put it back if it was stopped or removed, and up to date."""
+    from homeassistant.components.hassio import AddonError  # noqa: PLC0415
+
+    from .engine_app import async_ensure  # noqa: PLC0415
+
+    try:
+        await async_ensure(hass, postal_union)
+    except AddonError as err:
+        _LOGGER.error("%s", err)
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ParcelButlerEntry) -> bool:
@@ -66,7 +83,11 @@ async def async_unload_entry(hass: HomeAssistant, entry: ParcelButlerEntry) -> b
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: ParcelButlerEntry) -> None:
-    """Delete the parcel list and the repair issues."""
+    """Delete the parcel list, the repair issues and the engine that was installed for us."""
+    if entry.data.get(CONF_ENGINE_APP):
+        from .engine_app import async_remove  # noqa: PLC0415
+
+        await async_remove(hass)
     await Store(hass, 1, f"{DOMAIN}.{entry.entry_id}").async_remove()
     for domain, issue in list(ir.async_get(hass).issues):
         if domain == DOMAIN:

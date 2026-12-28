@@ -1,15 +1,64 @@
 name: Bug
-description: Something does not work, including a carrier that does not answer
-labels: [bug]
+description: The integration or its engine does not install, does not start, crashes, or a carrier does not answer.
+labels: ["bug"]
 body:
+  - type: markdown
+    attributes:
+      value: |
+        For a mail that was missed or misread, use the "Mail missed or misread" template instead.
+        This issue is public. Remove names, addresses, tracking numbers and tokens before pasting a log.
   - type: textarea
-    id: what
-    attributes: {label: What happens, and what you expected, description: For a carrier, give its name but not your tracking number}
-    validations: {required: true}
+    id: problem
+    attributes:
+      label: The problem
+      description: What happens, and what you expected. For a carrier, give its name but not your tracking number.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to reproduce it
+      placeholder: |
+        1. …
+        2. …
+    validations:
+      required: true
   - type: input
-    id: versions
-    attributes: {label: Parcel Butler and Home Assistant versions}
-    validations: {required: true}
+    id: version
+    attributes:
+      label: Version of the integration
+      placeholder: 0.1.0-beta.1
+    validations:
+      required: true
+  - type: input
+    id: homeassistant
+    attributes:
+      label: Version of Home Assistant
+      placeholder: 2026.12.3
+    validations:
+      required: true
+  - type: dropdown
+    id: installation
+    attributes:
+      label: Type of installation
+      options:
+        - Home Assistant OS
+        - Home Assistant Container
+        - Other
+    validations:
+      required: true
   - type: textarea
     id: diagnostics
-    attributes: {label: Diagnostics, description: "Settings, Devices & services, Parcel Butler, Download diagnostics. It holds no number, address or mail subject."}
+    attributes:
+      label: Diagnostics
+      description: >-
+        Settings, Devices & services, Parcel Butler, "Download diagnostics", then drop the file here. It holds no tracking
+        number, address or mail subject, but Home Assistant adds your time zone and the list of your custom integrations.
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: >-
+        The lines of the Home Assistant log about `parcel_butler` (Settings, System, Logs) and, if the engine is involved,
+        the log of the "Parcel Engine" app.
+      render: text

@@ -36,11 +36,13 @@ from homeassistant.helpers.selector import (
 
 from .const import (
     CONF_CLIENT_ID,
+    CONF_ENGINE_APP,
     CONF_ENGINE_TOKEN,
     CONF_ENGINE_URL,
     CONF_FOLDERS,
     CONF_KEEP_DAYS,
     CONF_LOOKBACK_DAYS,
+    CONF_POSTAL_UNION,
     CONF_POSTCODE,
     CONF_PROVIDER,
     CONF_SCAN_MINUTES,
@@ -51,7 +53,6 @@ from .const import (
     DEFAULT_SCAN_MINUTES,
     DOMAIN,
     ENGINE_PORT,
-    ENGINE_SLUG_SUFFIX,
     SUBENTRY_MAILBOX,
 )
 from .engine import Engine, EngineAuthError, EngineError
@@ -69,20 +70,6 @@ def _count(least: int, most: int, unit: str) -> NumberSelector:
     return NumberSelector(
         NumberSelectorConfig(min=least, max=most, step=1, mode=NumberSelectorMode.BOX, unit_of_measurement=unit)
     )
-
-
-def find_engine(hass: HomeAssistant) -> str:
-    """The address of the "Parcel Engine" app, if installed."""
-    if is_hassio(hass):
-        from homeassistant.components.hassio import (  # noqa: PLC0415
-            get_addons_info,
-            hostname_from_addon_slug,
-        )
-
-        for slug in get_addons_info(hass) or {}:
-            if slug.endswith(ENGINE_SLUG_SUFFIX):
-                return f"http://{hostname_from_addon_slug(slug)}:{ENGINE_PORT}"
-    return f"http://localhost:{ENGINE_PORT}"
 
 
 async def _engine_errors(hass: HomeAssistant, data: Mapping[str, Any]) -> dict[str, str]:
@@ -116,21 +103,72 @@ class ParcelButlerConfigFlow(ConfigFlow, domain=DOMAIN):
     def async_get_supported_subentry_types(cls, config_entry: ConfigEntry) -> dict[str, type[ConfigSubentryFlow]]:
         return {SUBENTRY_MAILBOX: MailboxFlow}
 
+    def __init__(self) -> None:
+        self._options: dict[str, Any] = {}
+        self._installing: asyncio.Task[str] | None = None
+        self._failure = ""
+
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """With the Supervisor, the engine is installed for the user. Without it, they run it themselves."""
+        if not is_hassio(self.hass):
+            return await self.async_step_manual()
+        if user_input is not None:
+            self._options = {CONF_POSTCODE: user_input.get(CONF_POSTCODE, "").strip()}
+            return await self.async_step_engine()
+        return self.async_show_form(step_id="user", data_schema=vol.Schema({vol.Optional(CONF_POSTCODE): str}))
+
+    async def async_step_engine(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Install and start the engine: a few minutes the first time."""
+        from .engine_app import async_ensure  # noqa: PLC0415
+
+        if self._installing is None:
+            postal_union = True
+            if self.source == SOURCE_RECONFIGURE:
+                postal_union = self._get_reconfigure_entry().options.get(CONF_POSTAL_UNION, True)
+            self._installing = self.hass.async_create_task(async_ensure(self.hass, postal_union), eager_start=False)
+        if not self._installing.done():
+            return self.async_show_progress(
+                step_id="engine", progress_action="engine", progress_task=self._installing
+            )
+        if err := self._installing.exception():
+            self._failure = str(err)
+            self._installing = None
+            return self.async_show_progress_done(next_step_id="engine_failed")
+        return self.async_show_progress_done(next_step_id="engine_ready")
+
+    async def async_step_engine_failed(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Say why, and offer to try again."""
+        if user_input is not None:
+            return await self.async_step_engine()
+        return self.async_show_form(
+            step_id="engine_failed", data_schema=vol.Schema({}), description_placeholders={"error": self._failure}
+        )
+
+    async def async_step_engine_ready(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        assert self._installing
+        data = {CONF_ENGINE_URL: self._installing.result(), CONF_ENGINE_APP: True}
+        if self.source == SOURCE_RECONFIGURE:
+            return self.async_update_and_abort(self._get_reconfigure_entry(), data=data)
+        return self.async_create_entry(title="Parcel Butler", data=data, options=self._options)
+
+    async def async_step_manual(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """An engine that the user runs with Docker."""
         errors: dict[str, str] = {}
         if user_input is not None and not (errors := await _engine_errors(self.hass, user_input)):
             options = {CONF_POSTCODE: user_input.pop(CONF_POSTCODE, "").strip()}
             return self.async_create_entry(title="Parcel Butler", data=user_input, options=options)
         schema = vol.Schema({**_ENGINE_SCHEMA, vol.Optional(CONF_POSTCODE): str})
         return self.async_show_form(
-            step_id="user", errors=errors,
+            step_id="manual", errors=errors,
             data_schema=self.add_suggested_values_to_schema(
-                schema, user_input or {CONF_ENGINE_URL: find_engine(self.hass)}
+                schema, user_input or {CONF_ENGINE_URL: f"http://localhost:{ENGINE_PORT}"}
             ),
         )
 
     async def async_step_reconfigure(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         entry = self._get_reconfigure_entry()
+        if entry.data.get(CONF_ENGINE_APP):
+            return await self.async_step_engine()
         errors: dict[str, str] = {}
         if user_input is not None and not (errors := await _engine_errors(self.hass, user_input)):
             return self.async_update_and_abort(entry, data=user_input)
@@ -148,8 +186,11 @@ class ParcelButlerOptionsFlow(OptionsFlow):
             for key in (CONF_KEEP_DAYS, CONF_SCAN_MINUTES, CONF_LOOKBACK_DAYS):
                 user_input[key] = int(user_input[key])
             return self.async_create_entry(data={CONF_POSTCODE: "", **user_input})
+        # An engine run with Docker has this setting in its own environment.
+        managed = self.config_entry.data.get(CONF_ENGINE_APP)
         schema = vol.Schema({
             vol.Optional(CONF_POSTCODE): str,
+            **({vol.Required(CONF_POSTAL_UNION, default=True): bool} if managed else {}),
             vol.Required(CONF_SCAN_MINUTES, default=DEFAULT_SCAN_MINUTES): _count(5, 240, "min"),
             vol.Required(CONF_KEEP_DAYS, default=DEFAULT_KEEP_DAYS): _count(1, 60, "j"),
             vol.Required(CONF_LOOKBACK_DAYS, default=DEFAULT_LOOKBACK_DAYS): _count(1, 60, "j"),

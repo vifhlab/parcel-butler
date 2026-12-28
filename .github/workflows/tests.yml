@@ -1,0 +1,97 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  # Every night, on the latest stable Home Assistant and on its beta if there is one: a new version can break the
+  # integration without any change to the code.
+  schedule:
+    - cron: "23 3 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  versions:
+    name: Home Assistant versions to test
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      list: ${{ steps.choice.outputs.list }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The choice is explained at the top of the script.
+      - name: Choose the versions
+        id: choice
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/pypi.json" https://pypi.org/pypi/pytest-homeassistant/json
+          list="$(python3 .github/scripts/ha_versions.py "$GITHUB_EVENT_NAME" < "$RUNNER_TEMP/pypi.json")"
+          echo "$list"
+          echo "list=$list" >> "$GITHUB_OUTPUT"
+
+  pytest:
+    name: pytest (Home Assistant ${{ matrix.homeassistant }})
+    needs: versions
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.versions.outputs.list) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+      # The test plugin installs the wanted Home Assistant version. Its other dependencies are only pinned by the
+      # constraints file of that same version.
+      - name: Install Home Assistant and the test tools
+        env:
+          HA_VERSION: ${{ matrix.version }}
+          PLUGIN: ${{ matrix.plugin }}
+        run: |
+          echo "::notice::Home Assistant $HA_VERSION"
+          sed "s/^pytest-homeassistant==.*/$PLUGIN/" requirements_test.txt > "$RUNNER_TEMP/requirements.txt"
+          # Downloaded separately: curl tries again when GitHub refuses for a moment (429), pip does not.
+          curl -fsSL --retry 6 --retry-max-time 180 -o "$RUNNER_TEMP/constraints.txt" \
+            "https://raw.githubusercontent.com/home-assistant/core/$HA_VERSION/homeassistant/package_constraints.txt"
+          # aiodns 3.5 does not work with pycares 5, which Home Assistant only pinned from 2025.12.3 on.
+          if grep -q "^aiodns==3\.5" "$RUNNER_TEMP/constraints.txt" && ! grep -q "^pycares" "$RUNNER_TEMP/constraints.txt"; then
+            echo "pycares==4.11.0" >> "$RUNNER_TEMP/constraints.txt"
+          fi
+          pip install -r "$RUNNER_TEMP/requirements.txt" -c "$RUNNER_TEMP/constraints.txt"
+      - name: Check the code (ruff)
+        run: ruff check .
+      - name: Run the tests
+        run: pytest -q
+      # On the latest stable version only: what a beta announces can still change.
+      # Only the nightly run fails. Before a release it is just a notice: nothing is broken yet.
+      - name: Find what is about to be removed
+        if: matrix.homeassistant == 'latest'
+        continue-on-error: ${{ github.event_name != 'schedule' }}
+        run: python -m pytest -q -p tests.deprecations
+
+  engine:
+    name: Engine app (starts, and follows its setting)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: bash .github/scripts/try_engine.sh

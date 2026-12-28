@@ -1,0 +1,28 @@
+# Weekly update proposals for the GitHub actions, the test tools and the engine.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+
+  # Only the pinned tools are followed.
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: weekly
+    allow:
+      - dependency-name: pytest-homeassistant
+      - dependency-name: ruff
+    groups:
+      test-tools:
+        patterns: ["*"]
+
+  # The engine's version is also in parcel_engine/config.yaml, const.py and README.md: a test fails until they agree.
+  - package-ecosystem: docker
+    directory: /parcel_engine
+    schedule:
+      interval: weekly

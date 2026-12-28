@@ -1,0 +1,53 @@
+# Contributing
+
+Thank you for your interest in the project. It is made in spare time: answers can take a few days. Discussions follow the [code of conduct](CODE_OF_CONDUCT.md).
+
+## Report a problem
+
+Open an issue from the [Issues](https://github.com/vifhlab/parcel-butler/issues) tab, with the template that fits:
+
+- **Mail missed or misread**: a shipping mail was ignored, or its parcel is wrong;
+- **Bug**: installation, engine, carrier that does not answer, crash;
+- **Idea or request**: missing shop, carrier or mail provider, improvement.
+
+Do not report a security flaw in a public issue: see [SECURITY.md](SECURITY.md).
+
+**Privacy.** Issues are public. Replace names, addresses, phone numbers, order numbers and tracking numbers before pasting a mail or a log. Keep the same number of digits: the shape of a number matters.
+
+## What belongs where
+
+- This repository holds the integration: reading mails, the parcel list, the entities, the card, and the app that starts the engine.
+- The engine that queries the carriers is a separate project, [universal-parcel-scraper](https://github.com/plhery/universal-parcel-scraper). A carrier it cannot read has to be fixed there. If in doubt, open the issue here.
+
+## Propose a change
+
+1. For more than a small fix, open an issue first to talk about it.
+2. Start from the `main` branch, in a separate branch.
+3. Install the test environment (Python 3.14):
+
+   ```bash
+   pip install -r requirements_test.txt -c https://raw.githubusercontent.com/home-assistant/core/2026.12.3/homeassistant/package_constraints.txt
+   ```
+
+   The constraints file must be the one of the Home Assistant version that `pytest-homeassistant` installs (the number is the same).
+4. Check before sending:
+
+   ```bash
+   ruff check .
+   pytest -q
+   ```
+
+5. Add a test for what changes, and update the README and [CHANGELOG.md](CHANGELOG.md) if the behavior changes.
+
+A few rules:
+
+- Code, comments and documentation are in English. The interface is in English and French: a new text goes in both files of `translations/`.
+- No personal data in the code, tests or examples. The mails in `tests/samples.py` are written by hand, with made-up numbers.
+- Mailboxes are only ever read: nothing marks, moves or deletes a mail.
+- When in doubt, a parcel is shown as "to complete" rather than given a wrong number.
+- Only carriers and the Universal Postal Union get a tracking number. No commercial tracking service.
+- `mail/parse.py`, `mail/senders.py` and `parcels.py` do not depend on Home Assistant and must stay that way.
+- The engine's version is written in `parcel_engine/Dockerfile`, `parcel_engine/config.yaml`, `const.py` and the README. A test compares the first three. Never copy the engine's code here: its license does not allow commercial use.
+- To release a version, write the notes in `.github/release_notes.md`, then run "Draft a release": it creates a draft with `parcel_butler.zip`, which the Marketplace and HACS install. Nobody could install a release published without that file.
+
+Contributions are published under the project's license (MIT).

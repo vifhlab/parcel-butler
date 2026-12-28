@@ -1,24 +1,73 @@
 # Parcel Butler
 
+[![Tests](https://github.com/vifhlab/parcel-butler/actions/workflows/tests.yml/badge.svg)](https://github.com/vifhlab/parcel-butler/actions/workflows/tests.yml)
+[![Validation](https://github.com/vifhlab/parcel-butler/actions/workflows/validate.yml/badge.svg)](https://github.com/vifhlab/parcel-butler/actions/workflows/validate.yml)
+[![MIT license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Support on Ko-fi](https://img.shields.io/badge/Ko--fi-support-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/vifhlab)
+
 All your parcels in Home Assistant, tracked from your own home, with no account and no server in between.
 
 - **Your mailboxes** are read by your Home Assistant, read-only. Tracking numbers are found and added for you.
 - **A parcel shipped without a number in the mail** shows up under "To complete": paste the number or link in the card.
-- **Carriers** are queried directly from your home by the Parcel Engine app.
+- **Carriers** are queried directly from your home by an engine that the integration installs for you.
 
 > Early version. Mail recognition was built on hand-written samples in French, English, German, Spanish and Italian. If a mail is missed or misread, please open an issue, without any personal data.
 
+<!-- ha-marketplace:exclude-start -->
 ## Install
 
-You need Home Assistant 2026.12 or newer, with apps (Home Assistant OS), on amd64 or aarch64.
+You need Home Assistant 2025.12 or newer. With Home Assistant OS, on amd64 or aarch64, the tracking engine is installed for you and takes about 2 GB. Elsewhere, see [Without apps](#without-apps).
 
-1. In the app store, add this repository, install **Parcel Engine** (about 2 GB) and start it.
-2. In the Marketplace or HACS, add this repository as a custom integration repository, install **Parcel Butler** and restart Home Assistant.
-3. Settings, Devices & services, Add integration: **Parcel Butler**. The engine address is already filled in.
-4. On the integration page, use **Add a mailbox**, once per mailbox.
-5. Add the **Parcel Butler** card to your dashboard. If it is not listed, reload the page.
+### From the Marketplace (Home Assistant 2026.11 or newer)
 
-Without apps, run `ghcr.io/plhery/universal-parcel-scraper:0.1841.6` with Docker on your local network and enter its address in step 3. Do not expose it to the Internet.
+[![Open this repository in the Marketplace of your Home Assistant.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=vifhlab&repository=parcel-butler&category=integration)
+
+This button opens the repository in the Marketplace of your Home Assistant. Install **Parcel Butler**, then restart Home Assistant. Until the first stable version, allow pre-release versions for this repository. Without the button:
+
+1. Settings, Marketplace, ⋮ menu, Custom repositories.
+2. Add `https://github.com/vifhlab/parcel-butler`, type "Integration".
+3. Install "Parcel Butler" and restart Home Assistant.
+
+### From HACS (Home Assistant 2025.12 to 2026.10)
+
+[![Open this repository in HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=vifhlab&repository=parcel-butler&category=integration)
+
+Before 2026.11, the Marketplace is not part of Home Assistant: you need [HACS](https://www.hacs.xyz/). This button opens the repository there. Otherwise: HACS, ⋮ menu, Custom repositories, add the same address, type "Integration", then install "Parcel Butler" and restart Home Assistant.
+
+Up to 2026.2, the integration has no icon.
+
+### By hand
+
+1. Download `parcel_butler.zip` from the [releases](https://github.com/vifhlab/parcel-butler/releases).
+2. In the Home Assistant configuration, empty or create the folder `custom_components/parcel_butler` and extract the zip there: `manifest.json` must sit directly inside.
+3. Restart Home Assistant.
+<!-- ha-marketplace:exclude-end -->
+
+## Set up
+
+[![Open your Home Assistant and start setting up the integration.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=parcel_butler)
+
+1. Settings, Devices & services, Add integration: **Parcel Butler**. It installs and starts its engine, which can take several minutes the first time.
+2. On the integration page, use **Add a mailbox**, once per mailbox.
+3. Add the **Parcel Butler** card to your dashboard. If it is not listed, reload the page.
+
+These settings can be changed later on the integration page:
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| Your postcode | empty | Some carriers need it to show a parcel |
+| Ask the Universal Postal Union as a last resort | on | Also sends it the number of a parcel that a carrier has no answer for. Useful for international post |
+| Read mailboxes every | 10 min | |
+| Keep delivered parcels for | 3 days | |
+| When a mailbox is added, look back | 14 days | |
+
+## The engine
+
+Parcel Butler needs the **Parcel Engine** app, which queries the carriers. You do not have to look after it: the integration adds this repository to your app store, installs the app, starts it again if it was stopped when Home Assistant starts, and updates it when a new version of Parcel Butler needs it. The app stays visible in your app list. Deleting the integration removes the app and the repository.
+
+### Without apps
+
+On Home Assistant Container, run `ghcr.io/plhery/universal-parcel-scraper:0.1841.6` with Docker on your local network, and enter its address when you add the integration. Updating it is then up to you. Set `SCRAPER_PROVIDERS` to an empty value if you do not want the Universal Postal Union to be asked. Do not expose the engine to the Internet.
 
 ## Mail providers
 
@@ -74,8 +123,32 @@ Actions: `parcel_butler.add_parcel`, `update_parcel`, `remove_parcel`, `mark_del
 
 ## Your data
 
-Home Assistant stores passwords and tokens in its configuration, as for any integration: protect your backups. For mails that announce a parcel, only the subject, date, shop, order number and tracking details are kept. The tracking number, and the postcode if you give it, are only sent to the tracking sites the engine queries.
+Home Assistant stores passwords and tokens in its configuration, as for any integration: protect your backups. For mails that announce a parcel, only the subject, date, shop, order number and tracking details are kept. The tracking number, and the postcode if you give it, are only sent to the tracking sites the engine queries. When a carrier has no answer, the number alone is also sent to the Universal Postal Union, the organization of the world's postal services, unless you turn that setting off. No commercial tracking service is used.
 
-## Licenses
+The integration itself is downloaded from GitHub, which publicly shows how many times each version was downloaded, without saying by whom.
 
-Parcel Butler is released under the [MIT license](LICENSE). The engine, [universal-parcel-scraper](https://github.com/plhery/universal-parcel-scraper), is a separate project under PolyForm Noncommercial 1.0.0: personal use is allowed, commercial use is not.
+## Development
+
+You need Python 3.14 (3.13 to test with Home Assistant 2025.12 to 2026.2). The tests use the official plugin `pytest-homeassistant`, which has the number of the Home Assistant version it installs; the constraints file is the one of that same version:
+
+```bash
+pip install -r requirements_test.txt -c https://raw.githubusercontent.com/home-assistant/core/2026.12.3/homeassistant/package_constraints.txt
+ruff check .
+pytest -q
+```
+
+To propose a change or report a problem, see [CONTRIBUTING.md](CONTRIBUTING.md). The changes of each version are in [CHANGELOG.md](CHANGELOG.md), and how to report a flaw in [SECURITY.md](SECURITY.md).
+
+## License and sources
+
+Code under the [MIT license](LICENSE), © 2026 vifhlab.
+
+The engine, [universal-parcel-scraper](https://github.com/plhery/universal-parcel-scraper), is a separate project under PolyForm Noncommercial 1.0.0: personal use is allowed, commercial use is not.
+
+This project is not affiliated with Home Assistant, Nabu Casa, Peek, or any shop or carrier.
+
+## Support the project
+
+This project is made in spare time. To encourage what comes next: [Ko-fi](https://ko-fi.com/vifhlab).
+
+You can also help for free, by letting Home Assistant count installations: Settings, System, Analytics, turn on "Basic analytics" then "Usage". Home Assistant then sends, anonymously, the list of integrations in use, and the total is [public](https://analytics.home-assistant.io/custom_integrations.json). The integration itself sends nothing.

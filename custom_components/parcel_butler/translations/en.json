@@ -3,8 +3,22 @@
   "config": {
     "step": {
       "user": {
+        "title": "Parcel Butler",
+        "description": "Parcel Butler installs and starts its tracking engine for you: the \"Parcel Engine\" app, about 2 GB. It queries carriers from your home, and is removed if you delete the integration.\n\nThe engine is a separate project, free for noncommercial use only.",
+        "data": {
+          "postcode": "Your postcode"
+        },
+        "data_description": {
+          "postcode": "Some carriers, such as Mondial Relay, need it to show a parcel. It is only sent to the carrier."
+        }
+      },
+      "engine_failed": {
+        "title": "The engine is not ready",
+        "description": "{error}\n\nSubmit to try again."
+      },
+      "manual": {
         "title": "Tracking engine",
-        "description": "The engine queries carriers from your home. Install and start the \"Parcel Engine\" app first: its address is then filled in for you.",
+        "description": "The engine queries carriers from your home. Run it with Docker as described in the documentation, then enter its address.",
         "data": {
           "engine_url": "Engine address",
           "engine_token": "Engine token",
@@ -24,13 +38,16 @@
       }
     },
     "error": {
-      "engine_unreachable": "The engine does not answer at this address. Is the \"Parcel Engine\" app started?",
+      "engine_unreachable": "The engine does not answer at this address. Is it started?",
       "engine_auth": "The engine refuses this token.",
       "invalid_url": "The address must start with http:// or https://"
     },
     "abort": {
       "single_instance_allowed": "Parcel Butler is already set up.",
       "reconfigure_successful": "Engine updated."
+    },
+    "progress": {
+      "engine": "Installing and starting the tracking engine. The first time, this can take several minutes."
     }
   },
   "options": {
@@ -39,9 +56,13 @@
         "title": "Settings",
         "data": {
           "postcode": "Your postcode",
+          "postal_union": "Ask the Universal Postal Union as a last resort",
           "scan_minutes": "Read mailboxes every",
           "keep_days": "Keep delivered parcels for",
           "lookback_days": "When a mailbox is added, look back"
+        },
+        "data_description": {
+          "postal_union": "When a carrier has no answer, the parcel number is also sent to the Universal Postal Union, the organization of the world's postal services. Useful for international post."
         }
       }
     }

@@ -1,0 +1,7 @@
+# The official test plugin has the number of the Home Assistant version it installs.
+# Install it with the constraints of that same version (see CONTRIBUTING.md).
+pytest-homeassistant==2026.12.3
+# Dependency of Home Assistant's Supervisor integration, which installs the engine.
+aiohasupervisor
+# Code checks.
+ruff==0.17.8

@@ -1,0 +1,158 @@
+"""Adding the integration, its settings and its mailboxes."""
+
+from unittest.mock import AsyncMock, patch
+
+import pytest
+
+from custom_components.parcel_butler.const import DOMAIN
+from custom_components.parcel_butler.engine import EngineAuthError, EngineUnreachable
+from custom_components.parcel_butler.mail.imap import MailAuthError, MailError, MailFolderError
+from homeassistant.components.hassio import AddonError
+from homeassistant.data_entry_flow import FlowResultType
+
+from .conftest import MAILBOX, URL
+
+FLOW = "custom_components.parcel_butler.config_flow"
+
+
+@pytest.fixture
+def supervisor():
+    """An installation with apps: returns what installs the engine."""
+    ensure = AsyncMock(return_value=URL)
+    with (
+        patch(f"{FLOW}.is_hassio", return_value=True),
+        patch("custom_components.parcel_butler.engine_app.async_ensure", ensure),
+        patch("custom_components.parcel_butler.engine_app.async_remove") as ensure.remove,
+    ):
+        yield ensure
+
+
+async def start(hass):
+    return await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
+
+
+async def go_on(hass, result, answer=None):
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], answer)
+    if result["type"] is FlowResultType.SHOW_PROGRESS:
+        await hass.async_block_till_done()
+        result = await hass.config_entries.flow.async_configure(result["flow_id"])
+    return result
+
+
+async def test_the_engine_is_installed(hass, engine, supervisor) -> None:
+    result = await start(hass)
+    assert (result["type"], result["step_id"]) == (FlowResultType.FORM, "user")
+    result = await go_on(hass, result, {"postcode": " 75001 "})
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["data"] == {"engine_url": URL, "engine_app": True}
+    assert result["options"] == {"postcode": "75001"}
+
+
+async def test_a_failed_installation_can_be_tried_again(hass, engine, supervisor) -> None:
+    supervisor.side_effect = AddonError("no space left")
+    result = await go_on(hass, await start(hass), {})
+    assert result["step_id"] == "engine_failed"
+    assert result["description_placeholders"] == {"error": "no space left"}
+    supervisor.side_effect = None
+    result = await go_on(hass, result, {})
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+
+
+async def test_without_apps(hass, engine) -> None:
+    result = await start(hass)
+    assert result["step_id"] == "manual"
+    for url, down, errors in (
+        ("engine:8080", None, {"engine_url": "invalid_url"}),
+        (URL, EngineUnreachable("x"), {"base": "engine_unreachable"}),
+        (URL, EngineAuthError("x"), {"engine_token": "engine_auth"}),
+    ):
+        engine.down = down
+        result = await go_on(hass, result, {"engine_url": url})
+        assert result["errors"] == errors
+    engine.down = None
+    result = await go_on(hass, result, {"engine_url": URL})
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["data"] == {"engine_url": URL}
+
+
+async def test_only_once(hass, engine, new_entry) -> None:
+    await new_entry()
+    assert (await start(hass))["reason"] == "single_instance_allowed"
+
+
+async def test_reconfigure_repairs_the_engine(hass, engine, supervisor, new_entry) -> None:
+    entry = await new_entry(data={"engine_app": True}, postal_union=False)
+    supervisor.reset_mock()
+    supervisor.return_value = "http://moved:8080"
+    result = await entry.start_reconfigure_flow(hass)
+    await hass.async_block_till_done()
+    result = await hass.config_entries.flow.async_configure(result["flow_id"])
+    assert result["reason"] == "reconfigure_successful"
+    assert entry.data["engine_url"] == "http://moved:8080"
+    # The setting that was turned off stays off.
+    assert supervisor.await_args_list[0].args == (hass, False)
+
+
+async def test_postal_union_setting(hass, engine, supervisor, new_entry) -> None:
+    entry = await new_entry(data={"engine_app": True})
+    assert supervisor.await_args.args == (hass, True)
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    answer = {"postal_union": False, "scan_minutes": 10, "keep_days": 3, "lookback_days": 14}
+    result = await hass.config_entries.options.async_configure(result["flow_id"], answer)
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert supervisor.await_args.args == (hass, False)
+
+
+async def test_no_postal_union_setting_without_the_app(hass, engine, new_entry) -> None:
+    entry = await new_entry()
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    assert "postal_union" not in result["data_schema"].schema
+
+
+async def test_removal_removes_the_engine(hass, engine, supervisor, new_entry) -> None:
+    entry = await new_entry(data={"engine_app": True})
+    await hass.config_entries.async_remove(entry.entry_id)
+    supervisor.remove.assert_awaited_once()
+
+
+async def test_removal_leaves_a_docker_engine_alone(hass, engine, supervisor, new_entry) -> None:
+    entry = await new_entry()
+    await hass.config_entries.async_remove(entry.entry_id)
+    supervisor.remove.assert_not_awaited()
+
+
+async def add_mailbox(hass, entry, provider):
+    result = await hass.config_entries.subentries.async_init((entry.entry_id, "mailbox"), context={"source": "user"})
+    return await hass.config_entries.subentries.async_configure(result["flow_id"], {"provider": provider})
+
+
+async def test_add_a_mailbox(hass, engine, inbox, new_entry) -> None:
+    entry = await new_entry()
+    result = await add_mailbox(hass, entry, "gmail")
+    assert result["step_id"] == "app_password"
+    answer = {"email": "Test@Example.org", "password": "abcd efgh ijkl mnop", "folders": ["INBOX"]}
+    with patch(f"{FLOW}.check") as check:
+        for failure, errors in (
+            (MailAuthError(), {"base": "mail_auth"}),
+            (MailFolderError(), {"folders": "mail_folder"}),
+            (MailError(), {"base": "mail_unreachable"}),
+        ):
+            check.side_effect = failure
+            result = await hass.config_entries.subentries.async_configure(result["flow_id"], dict(answer))
+            assert result["errors"] == errors
+        check.side_effect = None
+        result = await hass.config_entries.subentries.async_configure(result["flow_id"], dict(answer))
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    (box,) = entry.subentries.values()
+    assert (box.title, box.data["password"]) == ("test@example.org", "abcdefghijklmnop")
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+
+async def test_the_same_mailbox_twice(hass, engine, inbox, new_entry) -> None:
+    entry = await new_entry(MAILBOX)
+    result = await add_mailbox(hass, entry, "gmail")
+    result = await hass.config_entries.subentries.async_configure(
+        result["flow_id"], {"email": MAILBOX["email"], "password": "x"}
+    )
+    assert result["reason"] == "already_configured"

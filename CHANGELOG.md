@@ -13,13 +13,16 @@ First public beta.
 - Mailboxes read over IMAP, read-only: 23 preset providers, any other IMAP server, and Microsoft sign-in for Outlook.
 - Tracking numbers found in shipping mails and confirmed by the local engine.
 - Parcels shipped without a number in the mail, to complete by hand. Until then they move forward from the mails.
-- Tracking through the Parcel Engine app, which queries carriers from your home.
+- Tracking through the Parcel Engine app, which queries carriers from your home. The integration installs, starts, updates and removes it.
+- Setting to ask the Universal Postal Union when a carrier has no answer, on by default.
 - Dashboard card, sensors, delivery calendar, event entity, refresh button and six actions.
 - English and French interface.
+- Works from Home Assistant 2025.12 on.
 
 ### Known
 
 - Mail reading was tested with a simulated mailbox only. Real shop mails still have to be confirmed.
+- The automatic installation of the engine was tested against a simulated Supervisor only.
 - Real tracking was confirmed for La Poste (Colissimo) and Chronopost only.
 - Mondial Relay and DPD France do not work yet: their sites only answer a browser service that the Parcel Engine app does not include.
 - DHL refused the test request. Other carriers have not been tried.

@@ -1,0 +1,83 @@
+"""Reading a mailbox, with a stand-in for the server. It must stay read-only."""
+
+from datetime import date
+import re
+from unittest.mock import patch
+
+import pytest
+
+from custom_components.parcel_butler.mail import imap
+
+from .samples import BAD, GOOD, raw
+
+MAILS = {1: raw(*GOOD[3][1:5]), 2: raw(*BAD[0][1:]), 3: raw(*GOOD[4][1:5])}
+ACCOUNT = imap.Account("imap.example.org", 993, ["test@example.org", "test"], "right")
+
+
+class Server:
+    """The few IMAP commands that are used."""
+
+    def __init__(self) -> None:
+        self.validity = b"7"
+        self.log: list[str] = []
+
+    def login(self, username, password):
+        if password != "right" or username != "test":
+            raise imap.imaplib.IMAP4.error("no")
+
+    def logout(self):
+        self.log.append("logout")
+
+    def select(self, folder, readonly=False):
+        assert readonly
+        return ("OK" if folder in ('"INBOX"', '"Envoy&AOk-s"') else "NO"), []
+
+    def response(self, _):
+        return "", [self.validity]
+
+    def uid(self, command, *args):
+        self.log.append(f"{command} {args[0]}")
+        if command == "SEARCH":
+            resume = re.match(r"UID (\d+)", args[0])
+            uids = [u for u in MAILS if not resume or u >= int(resume[1])] or [max(MAILS)]
+            return "OK", [b" ".join(b"%d" % u for u in uids)]
+        assert "PEEK" in args[1]  # or the mails would be marked as read
+        out = []
+        for uid in map(int, args[0].split(",")):
+            data = MAILS[uid]
+            if "HEADER" in args[1]:
+                data = data.split(b"\n\n")[0] + b"\n\n"
+            out += [(b"1 (UID %d RFC822.SIZE %d BODY {1}" % (uid, len(data)), data), b")"]
+        return "OK", out
+
+
+@pytest.fixture
+def server():
+    fake = Server()
+    with patch.object(imap, "_connect", return_value=fake):
+        yield fake
+
+
+def test_scan_then_resume(server) -> None:
+    scan = imap.scan(ACCOUNT, {}, date(2026, 1, 5))["INBOX"]
+    assert server.log[1] == "SEARCH SINCE 05-Jan-2026"
+    assert len(scan.mails) == 2
+    assert "FETCH 2" not in server.log  # the ordinary mail is never downloaded
+    assert (scan.cursor, scan.more) == ({"validity": 7, "uid": 3}, False)
+    assert imap.scan(ACCOUNT, {"INBOX": scan.cursor}, date(2026, 1, 5))["INBOX"].mails == []
+
+
+def test_a_rebuilt_mailbox_is_read_again(server) -> None:
+    server.validity = b"8"
+    assert len(imap.scan(ACCOUNT, {"INBOX": {"validity": 7, "uid": 3}}, date(2026, 1, 5))["INBOX"].mails) == 2
+
+
+def test_errors(server) -> None:
+    with pytest.raises(imap.MailAuthError):
+        imap.check(imap.Account("x", 993, ["test"], "wrong"))
+    with pytest.raises(imap.MailFolderError):
+        imap.check(imap.Account("x", 993, ["test"], "right", folders=["Nope"]))
+
+
+def test_folder_with_an_accent(server) -> None:
+    imap.check(imap.Account("x", 993, ["test"], "right", folders=["Envoyés"]))

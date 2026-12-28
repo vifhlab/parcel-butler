@@ -1,29 +1,25 @@
-name: Validate
+name: Validation
+
+# The two checks that the catalog of Home Assistant's Marketplace (formerly HACS) asks for.
+# They follow the latest version of their rules on purpose: that is what the catalog applies.
 
 on:
   push:
     branches: [main]
   pull_request:
+  schedule:
+    - cron: "37 4 * * *"
   workflow_dispatch:
 
 permissions: {}
 
-jobs:
-  tests:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      # The tests run in the oldest supported version of Home Assistant.
-      - run: >-
-          docker run --rm -v "$PWD:/w" -w /w -e PYTHONPATH=/w ghcr.io/home-assistant/home-assistant:2026.12.0
-          sh -c "pip install -q pytest && python3 -m pytest -q -p no:cacheprovider tests"
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
+jobs:
   hassfest:
+    name: hassfest (Home Assistant's rules)
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -35,8 +31,7 @@ jobs:
       - uses: home-assistant/actions/hassfest@master
 
   hacs:
-    # The HACS action can only read public repositories.
-    if: ${{ !github.event.repository.private }}
+    name: HACS (the catalog's rules)
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

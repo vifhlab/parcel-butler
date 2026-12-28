@@ -3,8 +3,22 @@
   "config": {
     "step": {
       "user": {
+        "title": "Parcel Butler",
+        "description": "Parcel Butler installe et démarre son moteur de suivi pour toi : l'application « Parcel Engine », environ 2 Go. Il interroge les transporteurs depuis chez toi, et il est retiré si tu supprimes l'intégration.\n\nLe moteur est un projet séparé, gratuit pour un usage non commercial seulement.",
+        "data": {
+          "postcode": "Ton code postal"
+        },
+        "data_description": {
+          "postcode": "Certains transporteurs, comme Mondial Relay, le demandent pour montrer un suivi. Il n'est envoyé qu'au transporteur."
+        }
+      },
+      "engine_failed": {
+        "title": "Le moteur n'est pas prêt",
+        "description": "{error}\n\nValide pour réessayer."
+      },
+      "manual": {
         "title": "Moteur de suivi",
-        "description": "Le moteur interroge les transporteurs depuis chez toi. Installe et démarre d'abord l'application « Parcel Engine » : son adresse est alors remplie toute seule.",
+        "description": "Le moteur interroge les transporteurs depuis chez toi. Lance-le avec Docker comme l'explique la documentation, puis saisis son adresse.",
         "data": {
           "engine_url": "Adresse du moteur",
           "engine_token": "Jeton du moteur",
@@ -24,13 +38,16 @@
       }
     },
     "error": {
-      "engine_unreachable": "Le moteur ne répond pas à cette adresse. L'application « Parcel Engine » est-elle démarrée ?",
+      "engine_unreachable": "Le moteur ne répond pas à cette adresse. Est-il démarré ?",
       "engine_auth": "Le moteur refuse ce jeton.",
       "invalid_url": "L'adresse doit commencer par http:// ou https://"
     },
     "abort": {
       "single_instance_allowed": "Parcel Butler est déjà installé.",
       "reconfigure_successful": "Moteur mis à jour."
+    },
+    "progress": {
+      "engine": "Installation et démarrage du moteur de suivi. La première fois, cela peut prendre plusieurs minutes."
     }
   },
   "options": {
@@ -39,9 +56,13 @@
         "title": "Réglages",
         "data": {
           "postcode": "Ton code postal",
+          "postal_union": "Interroger l'Union postale universelle en dernier recours",
           "scan_minutes": "Relever les boîtes mail toutes les",
           "keep_days": "Garder les colis livrés pendant",
           "lookback_days": "À l'ajout d'une boîte, remonter sur"
+        },
+        "data_description": {
+          "postal_union": "Quand un transporteur n'a pas de réponse, le numéro du colis est aussi envoyé à l'Union postale universelle, l'organisme international des postes. Utile pour les colis postaux étrangers."
         }
       }
     }

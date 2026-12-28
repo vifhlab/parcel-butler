@@ -1,0 +1,193 @@
+"""The integration inside Home Assistant: from mails and carrier answers to entities, events and actions."""
+
+from datetime import timedelta
+import json
+
+import pytest
+from pytest_homeassistant.common import async_capture_events
+
+from custom_components.parcel_butler.const import DOMAIN
+from custom_components.parcel_butler.diagnostics import async_get_config_entry_diagnostics
+from custom_components.parcel_butler.engine import EngineError, EngineUnreachable, InputRequired, NotFound
+from custom_components.parcel_butler.mail.imap import MailAuthError, Scan
+from custom_components.parcel_butler.mail.parse import open_mail
+from homeassistant.exceptions import ServiceValidationError
+from homeassistant.helpers import issue_registry as ir
+from homeassistant.util import dt as dt_util
+
+from .conftest import MAILBOX
+from .samples import GOOD, UPS, raw
+
+SAMPLES = {case[0]: case[1:5] for case in GOOD}
+
+
+def mails(*names: str) -> dict[str, Scan]:
+    return {"INBOX": Scan([open_mail(raw(*SAMPLES[n], ident=f"<{n.replace(" ", "-")}@test>")) for n in names], {"validity": 1, "uid": len(names)})}
+
+
+async def act(hass, action, **data):
+    answers = action in ("add_parcel", "update_parcel", "get_parcels")
+    result = await hass.services.async_call(DOMAIN, action, data, blocking=True, return_response=answers)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    return result
+
+
+async def parcels(hass) -> list[dict]:
+    return (await act(hass, "get_parcels"))["parcels"]
+
+
+def count(hass, key: str) -> int:
+    (state,) = (s for s in hass.states.async_all("sensor") if s.entity_id.endswith(key))
+    return int(state.state)
+
+
+async def test_add_track_deliver_remove(hass, engine, new_entry, frontend) -> None:
+    await new_entry(postcode="75001")
+    assert frontend.call_args.args[1].startswith("/parcel_butler/parcel-butler-card.js?v=")
+    events = async_capture_events(hass, "parcel_butler_event")
+    tomorrow = (dt_util.now() + timedelta(days=1)).date().isoformat()
+    engine.answer = {"carrier": "ups", "result": {
+        "current_stage": "in_transit", "expected_delivery": tomorrow,
+        "events": [{"instant": "2026-01-01T08:00:00Z", "description": "Old"},
+                   {"instant": dt_util.utcnow().isoformat(), "description": "Sorted", "location": "Lyon"}],
+    }}
+    added = await act(hass, "add_parcel", number=UPS, name="Shoes")
+    assert (added["number"], added["carrier_name"]) == (UPS, "UPS")
+    assert engine.asked == [(UPS, "ups", {"postcode": "75001"})]
+    (parcel,) = await parcels(hass)
+    assert (parcel["stage"], parcel["status"], parcel["place"]) == ("in_transit", "Sorted", "Lyon")
+    assert parcel["url"] == f"https://ups.example/{UPS}"
+    assert count(hass, "in_progress") == 1
+    assert next(s for s in hass.states.async_all("sensor") if s.entity_id.endswith("next_delivery")).state == tomorrow
+    (calendar,) = hass.states.async_all("calendar")
+    assert calendar.attributes["message"] == "Shoes"
+
+    with pytest.raises(ServiceValidationError):
+        await act(hass, "add_parcel", number=UPS)
+
+    await act(hass, "mark_delivered", parcel=UPS)
+    assert (count(hass, "in_progress"), count(hass, "delivered")) == (0, 1)
+    assert [e.data["type"] for e in events] == ["added", "status_changed", "delivered"]
+    (entity,) = hass.states.async_all("event")
+    assert entity.attributes["event_type"] == "delivered"
+
+    await act(hass, "remove_parcel", parcel=UPS)
+    assert await parcels(hass) == []
+    with pytest.raises(ServiceValidationError):
+        await act(hass, "remove_parcel", parcel=UPS)
+
+
+@pytest.mark.parametrize(
+    ("answer", "needs", "error"),
+    [
+        (InputRequired("postcode", "ups"), "postcode", ""),
+        (NotFound("not_found", 60), "", "not_found"),
+        (EngineError("challenge", 60), "", "carrier_unavailable"),
+    ],
+)
+async def test_carrier_without_an_answer(hass, engine, new_entry, answer, needs, error) -> None:
+    await new_entry()
+    engine.answer = answer
+    await act(hass, "add_parcel", number=UPS)
+    (parcel,) = await parcels(hass)
+    assert (parcel["needs"], parcel["error"]) == (needs, error)
+    if needs:
+        engine.answer = {"carrier": "ups", "result": {"current_stage": "out_for_delivery"}}
+        await act(hass, "update_parcel", parcel=UPS, postcode="69001")
+        assert engine.asked[-1][2] == {"postcode": "69001"}
+        assert (await parcels(hass))[0]["stage"] == "out_for_delivery"
+
+
+async def test_choose_the_carrier(hass, engine, new_entry) -> None:
+    await new_entry()
+    await act(hass, "add_parcel", number="AMBIGUOUS1")
+    (parcel,) = await parcels(hass)
+    assert (parcel["needs"], [c["name"] for c in parcel["choices"]]) == ("carrier", ["UPS", "La Poste"])
+    with pytest.raises(ServiceValidationError):
+        await act(hass, "update_parcel", parcel=parcel["id"], carrier="nobody")
+    await act(hass, "update_parcel", parcel=parcel["id"], carrier="la poste")
+    assert engine.asked[-1][:2] == ("AMBIGUOUS1", "la-poste")
+
+
+async def test_engine_down_then_back(hass, engine, new_entry) -> None:
+    engine.down = EngineUnreachable("refused")
+    entry = await new_entry()
+    issues = ir.async_get(hass)
+    assert issues.async_get_issue(DOMAIN, "engine_unreachable")
+    engine.down = None
+    await act(hass, "add_parcel", number=UPS)
+    assert not issues.async_get_issue(DOMAIN, "engine_unreachable")
+    assert entry.runtime_data.engine_ok
+
+
+async def test_mails(hass, engine, inbox, new_entry) -> None:
+    inbox.return_value = mails("cdiscount ups", "vinted no number")
+    entry = await new_entry(MAILBOX)
+    found = {p["shop"]: p for p in await parcels(hass)}
+    assert found["Cdiscount"]["number"] == UPS
+    assert (found["Vinted"]["number"], found["Vinted"]["needs"]) == ("", "number")
+    assert (count(hass, "in_progress"), count(hass, "to_complete")) == (2, 1)
+
+    # The same mails again change nothing, and a removed parcel does not come back.
+    await act(hass, "remove_parcel", parcel=UPS)
+    entry.runtime_data._seen.clear()
+    await act(hass, "refresh")
+    assert [p["shop"] for p in await parcels(hass)] == ["Vinted"]
+
+
+async def test_a_parcel_without_a_number_moves_with_its_mails(hass, engine, inbox, new_entry) -> None:
+    inbox.return_value = mails("amazon shipped")
+    await new_entry(MAILBOX)
+    for name, stage in (("amazon out", "out_for_delivery"), ("amazon delivered", "delivered")):
+        inbox.return_value = mails(name)
+        await act(hass, "refresh")
+        (parcel,) = await parcels(hass)
+        assert parcel["stage"] == stage
+
+
+async def test_complete_by_hand(hass, engine, inbox, new_entry) -> None:
+    inbox.return_value = mails("vinted no number")
+    await new_entry(MAILBOX)
+    (parcel,) = await parcels(hass)
+    await act(hass, "update_parcel", parcel=parcel["id"], number=f"https://www.ups.com/track?tracknum={UPS}")
+    (parcel,) = await parcels(hass)
+    assert (parcel["shop"], parcel["number"], parcel["needs"], parcel["stage"]) == ("Vinted", UPS, "", "in_transit")
+
+
+async def test_mails_wait_for_the_engine(hass, engine, inbox, new_entry) -> None:
+    inbox.return_value = mails("cdiscount ups")
+    engine.down = EngineUnreachable("refused")
+    await new_entry(MAILBOX)
+    assert await parcels(hass) == []
+    engine.down = None
+    await act(hass, "refresh")
+    assert [p["number"] for p in await parcels(hass)] == [UPS]
+
+
+async def test_mailbox_refused(hass, engine, inbox, new_entry) -> None:
+    inbox.side_effect = MailAuthError("no")
+    entry = await new_entry(MAILBOX)
+    (key,) = entry.subentries
+    assert ir.async_get(hass).async_get_issue(DOMAIN, f"mailbox_auth_{key}")
+    inbox.side_effect = None
+    await act(hass, "refresh")
+    assert not ir.async_get(hass).async_get_issue(DOMAIN, f"mailbox_auth_{key}")
+
+
+async def test_parcels_survive_a_restart(hass, engine, new_entry, hass_storage) -> None:
+    entry = await new_entry()
+    await act(hass, "add_parcel", number=UPS, name="Shoes")
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert [p["title"] for p in await parcels(hass)] == ["Shoes"]
+    await hass.config_entries.async_remove(entry.entry_id)
+    assert f"{DOMAIN}.{entry.entry_id}" not in hass_storage
+
+
+async def test_diagnostics_hold_nothing_personal(hass, engine, inbox, new_entry) -> None:
+    inbox.return_value = mails("cdiscount ups")
+    entry = await new_entry(MAILBOX)
+    text = json.dumps(await async_get_config_entry_diagnostics(hass, entry))
+    assert '"carrier": "ups"' in text
+    for private in (UPS, MAILBOX["email"], MAILBOX["password"], "Cdiscount"):
+        assert private not in text
