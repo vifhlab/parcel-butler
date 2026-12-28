@@ -61,6 +61,8 @@ These settings can be changed later on the integration page:
 | Keep delivered parcels for | 3 days | |
 | When a mailbox is added, look back | 14 days | |
 
+The interface and the card follow the language of your Home Assistant: English, French, German, Spanish or Italian, and English for any other. The last three have not been reviewed by native speakers yet: corrections are welcome.
+
 ## The engine
 
 Parcel Butler needs the **Parcel Engine** app, which queries the carriers. You do not have to look after it: the integration adds this repository to your app store, installs the app, starts it again if it was stopped when Home Assistant starts, and updates it when a new version of Parcel Butler needs it. The app stays visible in your app list. Deleting the integration removes the app and the repository.

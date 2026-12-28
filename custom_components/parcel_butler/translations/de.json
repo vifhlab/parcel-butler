@@ -1,0 +1,338 @@
+{
+  "title": "Parcel Butler",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Parcel Butler",
+        "description": "Parcel Butler installiert und startet die Tracking-Engine für dich: die App „Parcel Engine“, etwa 2 GB. Sie fragt die Paketdienste von deinem Zuhause aus ab und wird entfernt, wenn du die Integration löschst.\n\nDie Engine ist ein eigenes Projekt und nur für nichtkommerzielle Nutzung kostenlos.",
+        "data": {
+          "postcode": "Deine Postleitzahl"
+        },
+        "data_description": {
+          "postcode": "Einige Paketdienste wie Mondial Relay brauchen sie, um ein Paket anzuzeigen. Sie wird nur an den Paketdienst gesendet."
+        }
+      },
+      "engine_failed": {
+        "title": "Die Engine ist nicht bereit",
+        "description": "{error}\n\nSende das Formular ab, um es erneut zu versuchen."
+      },
+      "manual": {
+        "title": "Tracking-Engine",
+        "description": "Die Engine fragt die Paketdienste von deinem Zuhause aus ab. Starte sie mit Docker, wie in der Dokumentation beschrieben, und gib dann ihre Adresse ein.",
+        "data": {
+          "engine_url": "Adresse der Engine",
+          "engine_token": "Token der Engine",
+          "postcode": "Deine Postleitzahl"
+        },
+        "data_description": {
+          "engine_token": "Nur wenn du die Engine mit einem Token geschützt hast.",
+          "postcode": "Einige Paketdienste wie Mondial Relay brauchen sie, um ein Paket anzuzeigen. Sie wird nur an den Paketdienst gesendet."
+        }
+      },
+      "reconfigure": {
+        "title": "Tracking-Engine",
+        "data": {
+          "engine_url": "Adresse der Engine",
+          "engine_token": "Token der Engine"
+        }
+      }
+    },
+    "error": {
+      "engine_unreachable": "Die Engine antwortet unter dieser Adresse nicht. Ist sie gestartet?",
+      "engine_auth": "Die Engine lehnt dieses Token ab.",
+      "invalid_url": "Die Adresse muss mit http:// oder https:// beginnen"
+    },
+    "abort": {
+      "single_instance_allowed": "Parcel Butler ist bereits eingerichtet.",
+      "reconfigure_successful": "Engine aktualisiert."
+    },
+    "progress": {
+      "engine": "Die Tracking-Engine wird installiert und gestartet. Beim ersten Mal kann das mehrere Minuten dauern."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Einstellungen",
+        "data": {
+          "postcode": "Deine Postleitzahl",
+          "postal_union": "Den Weltpostverein als letzte Möglichkeit fragen",
+          "scan_minutes": "Postfächer lesen alle",
+          "keep_days": "Zugestellte Pakete behalten für",
+          "lookback_days": "Beim Hinzufügen eines Postfachs zurückblicken"
+        },
+        "data_description": {
+          "postal_union": "Wenn ein Paketdienst keine Antwort hat, wird die Paketnummer auch an den Weltpostverein gesendet, die Organisation der Postdienste der Welt. Nützlich für internationale Sendungen."
+        }
+      }
+    }
+  },
+  "config_subentries": {
+    "mailbox": {
+      "initiate_flow": {
+        "user": "Postfach hinzufügen",
+        "reconfigure": "Postfach bearbeiten"
+      },
+      "entry_type": "Postfach",
+      "step": {
+        "user": {
+          "title": "Dein E-Mail-Anbieter",
+          "description": "Dein Home Assistant liest die E-Mails nur: Nichts wird geändert, gelöscht oder als gelesen markiert.",
+          "data": {
+            "provider": "Anbieter"
+          }
+        },
+        "app_password": {
+          "title": "{provider}",
+          "description": "{provider} verlangt ein App-Passwort, nicht dein übliches Passwort. Die Bestätigung in zwei Schritten muss aktiviert sein. [App-Passwort erstellen]({help_url})",
+          "data": {
+            "email": "E-Mail-Adresse",
+            "password": "App-Passwort",
+            "folders": "Zu lesende Ordner"
+          },
+          "data_description": {
+            "folders": "INBOX ist der Posteingang. Füge einen weiteren Ordner hinzu, wenn Versandmails woanders einsortiert werden."
+          }
+        },
+        "password": {
+          "title": "{provider}",
+          "description": "Wenn dein übliches Passwort abgelehnt wird, suche in den Einstellungen von {provider} nach dem IMAP-Zugriff oder einem App-Passwort.",
+          "data": {
+            "email": "E-Mail-Adresse",
+            "password": "Passwort",
+            "folders": "Zu lesende Ordner"
+          },
+          "data_description": {
+            "folders": "INBOX ist der Posteingang. Füge einen weiteren Ordner hinzu, wenn Versandmails woanders einsortiert werden."
+          }
+        },
+        "custom": {
+          "title": "Anderer Anbieter",
+          "description": "Ein IMAP-Server mit verschlüsselter Verbindung (SSL/TLS) ist erforderlich.",
+          "data": {
+            "email": "E-Mail-Adresse",
+            "server": "IMAP-Server",
+            "port": "Port",
+            "username": "Benutzername",
+            "password": "Passwort",
+            "folders": "Zu lesende Ordner"
+          },
+          "data_description": {
+            "username": "Nur wenn er von der E-Mail-Adresse abweicht."
+          }
+        },
+        "microsoft": {
+          "title": "Outlook, Hotmail, Live, Microsoft 365",
+          "description": "Microsoft akzeptiert keine Passwörter mehr: Du brauchst eine eigene App-Registrierung, die du einmalig im [Entra-Portal]({portal}) anlegst. Mit einem persönlichen Konto musst du zuerst ein Azure-Verzeichnis eröffnen. Einfacher: Erstelle in Outlook eine Regel, die Versandmails an ein anderes, hier gelesenes Postfach umleitet.\n\n1. Neue Registrierung, Konten in einem beliebigen Verzeichnis und persönliche Konten.\n2. Authentifizierung: öffentliche Clientflows zulassen.\n3. Kopiere die Anwendungs-ID (Client) hierher.\n\nDie Anleitung der Integration beschreibt jeden Schritt.",
+          "data": {
+            "email": "E-Mail-Adresse",
+            "client_id": "Anwendungs-ID (Client)",
+            "tenant": "Verzeichnis",
+            "folders": "Zu lesende Ordner"
+          },
+          "data_description": {
+            "tenant": "Behalte „common“ bei, außer deine Registrierung ist auf deine Organisation beschränkt."
+          }
+        }
+      },
+      "progress": {
+        "microsoft_code": "Öffne {url} und gib den Code **{code}** ein. Danach geht es in diesem Fenster von selbst weiter."
+      },
+      "error": {
+        "invalid_email": "Diese Adresse ist ungültig.",
+        "mail_auth": "Anmeldung abgelehnt. Prüfe Adresse und Passwort und ob der IMAP-Zugriff erlaubt ist.",
+        "mail_folder": "Einer dieser Ordner existiert nicht.",
+        "mail_unreachable": "Der Mailserver antwortet nicht.",
+        "invalid_tenant": "Dieses Verzeichnis ist ungültig.",
+        "microsoft_refused": "Microsoft lehnt diese Anwendungs-ID ab. Prüfe, ob öffentliche Clientflows zugelassen sind.",
+        "microsoft_unreachable": "Microsoft antwortet nicht."
+      },
+      "abort": {
+        "already_configured": "Dieses Postfach wird bereits gelesen.",
+        "reconfigure_successful": "Postfach aktualisiert.",
+        "mail_auth": "Die Anmeldung bei Microsoft war erfolgreich, aber das Postfach lehnt IMAP ab. Aktiviere es in den Outlook-Einstellungen und prüfe, ob die Adresse die ist, mit der du dich angemeldet hast.",
+        "mail_folder": "Einer dieser Ordner existiert nicht.",
+        "mail_unreachable": "Der Mailserver antwortet nicht.",
+        "microsoft_declined": "Du hast die Anmeldung bei Microsoft abgelehnt.",
+        "microsoft_expired": "Der Code ist abgelaufen, bevor er eingegeben wurde. Versuche es erneut.",
+        "microsoft_refused": "Microsoft hat die Anmeldung abgelehnt."
+      }
+    }
+  },
+  "entity": {
+    "button": {
+      "refresh": {
+        "name": "Aktualisieren"
+      }
+    },
+    "calendar": {
+      "deliveries": {
+        "name": "Lieferungen"
+      }
+    },
+    "event": {
+      "parcel": {
+        "name": "Paket",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "added": "Hinzugefügt",
+              "number_missing": "Nummer fehlt",
+              "status_changed": "Neuer Schritt",
+              "out_for_delivery": "In Zustellung",
+              "ready_for_pickup": "Abholbereit",
+              "delivered": "Zugestellt",
+              "problem": "Problem"
+            }
+          }
+        }
+      }
+    },
+    "sensor": {
+      "in_progress": {
+        "name": "Unterwegs"
+      },
+      "today": {
+        "name": "Ankunft heute"
+      },
+      "to_collect": {
+        "name": "Abzuholen"
+      },
+      "to_complete": {
+        "name": "Zu ergänzen"
+      },
+      "problems": {
+        "name": "Probleme"
+      },
+      "delivered": {
+        "name": "Kürzlich zugestellt"
+      },
+      "next_delivery": {
+        "name": "Nächste Lieferung"
+      },
+      "mailbox": {
+        "name": "Zuletzt gelesen"
+      }
+    }
+  },
+  "services": {
+    "add_parcel": {
+      "name": "Paket hinzufügen",
+      "description": "Verfolgt ein neues Paket.",
+      "fields": {
+        "number": {
+          "name": "Nummer",
+          "description": "Sendungsnummer oder Link."
+        },
+        "name": {
+          "name": "Name",
+          "description": "Was im Paket ist."
+        },
+        "carrier": {
+          "name": "Paketdienst",
+          "description": "Name oder Kennung, falls die Nummer nicht ausreicht."
+        },
+        "postcode": {
+          "name": "Postleitzahl",
+          "description": "Falls sie von der in den Einstellungen abweicht."
+        }
+      }
+    },
+    "update_parcel": {
+      "name": "Paket ergänzen",
+      "description": "Gibt die fehlende Nummer, den Paketdienst oder einen anderen Namen an.",
+      "fields": {
+        "parcel": {
+          "name": "Paket",
+          "description": "Kennung oder Nummer des Pakets."
+        },
+        "number": {
+          "name": "Nummer",
+          "description": "Sendungsnummer oder Link."
+        },
+        "name": {
+          "name": "Name",
+          "description": "Was im Paket ist."
+        },
+        "carrier": {
+          "name": "Paketdienst",
+          "description": "Name oder Kennung."
+        },
+        "postcode": {
+          "name": "Postleitzahl",
+          "description": "Von einigen Paketdiensten verlangt."
+        },
+        "phone_digits": {
+          "name": "Ende der Telefonnummer",
+          "description": "Von einigen Paketdiensten verlangt."
+        },
+        "house_number": {
+          "name": "Hausnummer",
+          "description": "Von einigen Paketdiensten verlangt."
+        },
+        "tracking_url": {
+          "name": "Tracking-Link",
+          "description": "Von einigen Paketdiensten verlangt."
+        }
+      }
+    },
+    "remove_parcel": {
+      "name": "Paket entfernen",
+      "description": "Verfolgt dieses Paket nicht mehr, auch wenn eine E-Mail es wieder erwähnt.",
+      "fields": {
+        "parcel": {
+          "name": "Paket",
+          "description": "Kennung oder Nummer des Pakets."
+        }
+      }
+    },
+    "mark_delivered": {
+      "name": "Als zugestellt markieren",
+      "description": "Legt ein Paket als zugestellt ab.",
+      "fields": {
+        "parcel": {
+          "name": "Paket",
+          "description": "Kennung oder Nummer des Pakets."
+        }
+      }
+    },
+    "refresh": {
+      "name": "Aktualisieren",
+      "description": "Liest jetzt die Postfächer und fragt die Paketdienste ab."
+    },
+    "get_parcels": {
+      "name": "Pakete auflisten",
+      "description": "Gibt alle Pakete und ihren Verlauf zurück."
+    }
+  },
+  "exceptions": {
+    "not_loaded": {
+      "message": "Parcel Butler läuft nicht."
+    },
+    "unknown_parcel": {
+      "message": "Dieses Paket wird nicht verfolgt."
+    },
+    "unknown_carrier": {
+      "message": "Die Engine kennt diesen Paketdienst nicht."
+    },
+    "engine_unreachable": {
+      "message": "Die Tracking-Engine antwortet nicht."
+    },
+    "no_number": {
+      "message": "Darin wurde keine Sendungsnummer gefunden."
+    },
+    "already_tracked": {
+      "message": "Dieses Paket wird bereits verfolgt."
+    }
+  },
+  "issues": {
+    "engine_unreachable": {
+      "title": "Die Tracking-Engine antwortet nicht",
+      "description": "Keine Antwort von {url}. Prüfe, ob die App „Parcel Engine“ gestartet ist. Danach geht die Verfolgung der Pakete von selbst weiter."
+    },
+    "mailbox_auth": {
+      "title": "{mailbox} lehnt die Anmeldung ab",
+      "description": "Das Passwort oder die Autorisierung wird nicht mehr akzeptiert. Bearbeite dieses Postfach in Parcel Butler, um dich neu anzumelden."
+    }
+  }
+}

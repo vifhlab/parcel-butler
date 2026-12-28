@@ -53,6 +53,84 @@ const TEXT = {
     },
     form: { title: "Title", show_delivered: "Show delivered parcels", show_add: "Show the add button" },
   },
+  de: {
+    title: "Meine Pakete", add: "Paket hinzufügen", number: "Sendungsnummer oder Link", name: "Name (optional)",
+    ok: "Hinzufügen", save: "Speichern", none: "Kein Paket unterwegs", missing: "Integration Parcel Butler nicht gefunden",
+    complete: "Zu ergänzen", active: "Unterwegs", delivered: "Kürzlich zugestellt", today: "heute", tomorrow: "morgen", expected: "Erwartet",
+    open: "Auf der Website verfolgen", done: "Als zugestellt markieren", remove: "Entfernen", sure: "Bestätigen?", refresh: "Aktualisieren",
+    order: "Bestellung", mail: "E-Mail", noEvents: "Noch keine Angaben vom Paketdienst", delivered_on: "Zugestellt",
+    needs: {
+      number: "Versandt, aber die E-Mail enthält keine Sendungsnummer", carrier: "Welcher Paketdienst?",
+      postcode: "Der Paketdienst fragt nach deiner Postleitzahl", phoneDigits: "Der Paketdienst fragt nach dem Ende deiner Telefonnummer",
+      houseNumber: "Der Paketdienst fragt nach deiner Hausnummer", trackingUrl: "Füge den Tracking-Link ein",
+    },
+    hint: {
+      number: "Sendungsnummer oder Link", carrier: "Name des Paketdienstes", postcode: "Postleitzahl",
+      phoneDigits: "Letzte Ziffern", houseNumber: "Hausnummer", trackingUrl: "https://…",
+    },
+    errors: {
+      not_found: "Dem Paketdienst noch nicht bekannt", carrier_unavailable: "Paketdienst nicht erreichbar, neuer Versuch folgt",
+      invalid_number: "Nummer von diesem Paketdienst abgelehnt",
+    },
+    stage: {
+      pending: "Ausstehend", registered: "Angekündigt", shipped: "Versandt", accepted: "Angenommen",
+      in_transit: "Unterwegs", customs: "Beim Zoll", exception: "Problem", failed_attempt: "Zustellung verpasst",
+      out_for_delivery: "In Zustellung", ready_for_pickup: "Abholbereit", delivered: "Zugestellt", returned: "Zurückgesandt",
+    },
+    form: { title: "Titel", show_delivered: "Zugestellte Pakete anzeigen", show_add: "Schaltfläche zum Hinzufügen anzeigen" },
+  },
+  es: {
+    title: "Mis paquetes", add: "Añadir un paquete", number: "Número o enlace de seguimiento", name: "Nombre (opcional)",
+    ok: "Añadir", save: "Guardar", none: "Ningún paquete en camino", missing: "No se encuentra la integración Parcel Butler",
+    complete: "Por completar", active: "En curso", delivered: "Entregados recientemente", today: "hoy", tomorrow: "mañana", expected: "Previsto",
+    open: "Seguir en la web", done: "Marcar como entregado", remove: "Quitar", sure: "¿Confirmar?", refresh: "Actualizar",
+    order: "Pedido", mail: "Correo", noEvents: "El transportista aún no da detalles", delivered_on: "Entregado",
+    needs: {
+      number: "Enviado, pero el correo no indica ningún número", carrier: "¿Qué transportista?",
+      postcode: "El transportista pide tu código postal", phoneDigits: "El transportista pide el final de tu teléfono",
+      houseNumber: "El transportista pide el número de tu calle", trackingUrl: "Pega el enlace de seguimiento",
+    },
+    hint: {
+      number: "Número o enlace de seguimiento", carrier: "Nombre del transportista", postcode: "Código postal",
+      phoneDigits: "Últimas cifras", houseNumber: "Número de la calle", trackingUrl: "https://…",
+    },
+    errors: {
+      not_found: "El transportista aún no lo conoce", carrier_unavailable: "Transportista no disponible, se volverá a intentar",
+      invalid_number: "Número rechazado por este transportista",
+    },
+    stage: {
+      pending: "Pendiente", registered: "Anunciado", shipped: "Enviado", accepted: "Admitido",
+      in_transit: "En camino", customs: "En aduanas", exception: "Incidencia", failed_attempt: "Entrega fallida",
+      out_for_delivery: "En reparto", ready_for_pickup: "Listo para recoger", delivered: "Entregado", returned: "Devuelto",
+    },
+    form: { title: "Título", show_delivered: "Mostrar los paquetes entregados", show_add: "Mostrar el botón de añadir" },
+  },
+  it: {
+    title: "I miei pacchi", add: "Aggiungi un pacco", number: "Numero o link di tracciamento", name: "Nome (facoltativo)",
+    ok: "Aggiungi", save: "Salva", none: "Nessun pacco in arrivo", missing: "Integrazione Parcel Butler non trovata",
+    complete: "Da completare", active: "In corso", delivered: "Consegnati di recente", today: "oggi", tomorrow: "domani", expected: "Previsto",
+    open: "Traccia sul sito", done: "Segna come consegnato", remove: "Rimuovi", sure: "Confermi?", refresh: "Aggiorna",
+    order: "Ordine", mail: "Email", noEvents: "Ancora nessun dettaglio dal corriere", delivered_on: "Consegnato",
+    needs: {
+      number: "Spedito, ma l'email non indica il numero", carrier: "Quale corriere?",
+      postcode: "Il corriere chiede il tuo codice postale", phoneDigits: "Il corriere chiede le ultime cifre del tuo telefono",
+      houseNumber: "Il corriere chiede il tuo numero civico", trackingUrl: "Incolla il link di tracciamento",
+    },
+    hint: {
+      number: "Numero o link di tracciamento", carrier: "Nome del corriere", postcode: "Codice postale",
+      phoneDigits: "Ultime cifre", houseNumber: "Numero civico", trackingUrl: "https://…",
+    },
+    errors: {
+      not_found: "Non ancora noto al corriere", carrier_unavailable: "Corriere non raggiungibile, nuovo tentativo previsto",
+      invalid_number: "Numero rifiutato da questo corriere",
+    },
+    stage: {
+      pending: "In attesa", registered: "Annunciato", shipped: "Spedito", accepted: "Preso in carico",
+      in_transit: "In viaggio", customs: "In dogana", exception: "Problema", failed_attempt: "Consegna mancata",
+      out_for_delivery: "In consegna", ready_for_pickup: "Pronto per il ritiro", delivered: "Consegnato", returned: "Restituito",
+    },
+    form: { title: "Titolo", show_delivered: "Mostra i pacchi consegnati", show_add: "Mostra il pulsante per aggiungere" },
+  },
 };
 
 const ICONS = {
@@ -129,7 +207,7 @@ class ParcelButlerCard extends HTMLElement {
   }
 
   static getConfigForm() {
-    const text = TEXT[(document.documentElement.lang || "fr").slice(0, 2)] || TEXT.en;
+    const text = TEXT[(document.documentElement.lang || "en").slice(0, 2)] || TEXT.en;
     return {
       schema: [
         { name: "title", selector: { text: {} } },
@@ -156,7 +234,7 @@ class ParcelButlerCard extends HTMLElement {
 
   set hass(hass) {
     this._hass = hass;
-    this._t = TEXT[(hass.locale?.language || hass.language || "fr").slice(0, 2)] || TEXT.en;
+    this._t = TEXT[(hass.locale?.language || hass.language || "en").slice(0, 2)] || TEXT.en;
     this._update();
   }
 
@@ -361,7 +439,7 @@ class ParcelButlerCard extends HTMLElement {
   _details(p, final) {
     const t = this._t;
     const events = p.events || [];
-    const facts = [p.order && `${t.order} ${p.order}`, p.subject && `${t.mail} : ${p.subject}`].filter(Boolean);
+    const facts = [p.order && `${t.order} ${p.order}`, p.subject && `${t.mail}${t === TEXT.fr ? " :" : ":"} ${p.subject}`].filter(Boolean);
     const act = (label, service, extra = "") => {
       let armed = false;
       const button = el("button", {

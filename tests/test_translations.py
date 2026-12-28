@@ -1,11 +1,15 @@
-"""English and French say the same things, and every key used by the code has a text."""
+"""Every language says the same things, and every key used by the code has a text."""
 
 import json
 from pathlib import Path
 import re
 
+import pytest
+
 FOLDER = Path(__file__).parents[1] / "custom_components" / "parcel_butler"
-EN, FR = (json.loads((FOLDER / "translations" / f"{lang}.json").read_text("utf-8")) for lang in ("en", "fr"))
+TEXTS = {path.stem: json.loads(path.read_text("utf-8")) for path in (FOLDER / "translations").glob("*.json")}
+EN = TEXTS["en"]
+CARD = (FOLDER / "www" / "parcel-butler-card.js").read_text("utf-8")
 
 
 def flat(data: dict, path: str = "") -> dict[str, str]:
@@ -15,14 +19,33 @@ def flat(data: dict, path: str = "") -> dict[str, str]:
     return out
 
 
-def test_same_keys() -> None:
-    assert flat(EN).keys() == flat(FR).keys()
+def card_texts() -> dict[str, dict[str, str]]:
+    """The texts of the card, read from its TEXT constant."""
+    source = re.search(r"const TEXT = ({.*?^});", CARD, re.S | re.M)[1]
+    return {lang: flat(texts) for lang, texts in json.loads(re.sub(r",(\s*})", r"\1", re.sub(r"([{,]\s*)(\w+):", r'\1"\2":', source))).items()}
 
 
-def test_same_placeholders() -> None:
-    english, french = flat(EN), flat(FR)
-    for key, text in english.items():
-        assert set(re.findall(r"{\w+}", text)) == set(re.findall(r"{\w+}", french[key])), key
+def test_languages() -> None:
+    assert TEXTS.keys() == card_texts().keys() == {"de", "en", "es", "fr", "it"}
+
+
+@pytest.mark.parametrize("lang", sorted(TEXTS.keys() - {"en"}))
+def test_same_keys(lang: str) -> None:
+    assert flat(EN).keys() == flat(TEXTS[lang]).keys()
+
+
+@pytest.mark.parametrize("lang", sorted(TEXTS.keys() - {"en"}))
+def test_same_placeholders(lang: str) -> None:
+    other = flat(TEXTS[lang])
+    for key, text in flat(EN).items():
+        assert sorted(re.findall(r"{\w+}", text)) == sorted(re.findall(r"{\w+}", other[key])), key
+
+
+def test_card_same_keys() -> None:
+    texts = card_texts()
+    for lang, other in texts.items():
+        assert other.keys() == texts["en"].keys(), lang
+        assert all(other.values()), lang
 
 
 def test_every_exception_has_a_text() -> None:

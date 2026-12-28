@@ -41,7 +41,7 @@ Do not report a security flaw in a public issue: see [SECURITY.md](SECURITY.md).
 
 A few rules:
 
-- Code, comments and documentation are in English. The interface is in English and French: a new text goes in both files of `translations/`.
+- Code, comments and documentation are in English. The interface is in English, French, German, Spanish and Italian: a new text goes in every file of `translations/`, and a text of the card in every language of `TEXT`, at the top of `www/parcel-butler-card.js`. Corrections from native speakers are welcome.
 - No personal data in the code, tests or examples. The mails in `tests/samples.py` are written by hand, with made-up numbers.
 - Mailboxes are only ever read: nothing marks, moves or deletes a mail.
 - When in doubt, a parcel is shown as "to complete" rather than given a wrong number.

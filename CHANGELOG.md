@@ -4,6 +4,16 @@ Notable changes of each version. The format follows [Keep a Changelog](https://k
 
 ## [Unreleased]
 
+## [0.1.0-beta.2] - 2026-12-28
+
+### Added
+
+- Interface and card in German, Spanish and Italian. These translations have not been reviewed by native speakers yet: corrections are welcome.
+
+### Changed
+
+- When the language of Home Assistant is unknown, the card is shown in English instead of French.
+
 ## [0.1.0-beta.1] - 2026-12-28
 
 First public beta.

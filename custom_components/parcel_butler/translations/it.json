@@ -1,0 +1,338 @@
+{
+  "title": "Parcel Butler",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Parcel Butler",
+        "description": "Parcel Butler installa e avvia per te il suo motore di tracciamento: l'app \"Parcel Engine\", circa 2 GB. Interroga i corrieri da casa tua e viene rimossa se elimini l'integrazione.\n\nIl motore è un progetto separato, gratuito solo per uso non commerciale.",
+        "data": {
+          "postcode": "Il tuo codice postale"
+        },
+        "data_description": {
+          "postcode": "Alcuni corrieri, come Mondial Relay, ne hanno bisogno per mostrare un pacco. Viene inviato solo al corriere."
+        }
+      },
+      "engine_failed": {
+        "title": "Il motore non è pronto",
+        "description": "{error}\n\nInvia il modulo per riprovare."
+      },
+      "manual": {
+        "title": "Motore di tracciamento",
+        "description": "Il motore interroga i corrieri da casa tua. Avvialo con Docker come descritto nella documentazione, poi inserisci il suo indirizzo.",
+        "data": {
+          "engine_url": "Indirizzo del motore",
+          "engine_token": "Token del motore",
+          "postcode": "Il tuo codice postale"
+        },
+        "data_description": {
+          "engine_token": "Solo se hai protetto il motore con un token.",
+          "postcode": "Alcuni corrieri, come Mondial Relay, ne hanno bisogno per mostrare un pacco. Viene inviato solo al corriere."
+        }
+      },
+      "reconfigure": {
+        "title": "Motore di tracciamento",
+        "data": {
+          "engine_url": "Indirizzo del motore",
+          "engine_token": "Token del motore"
+        }
+      }
+    },
+    "error": {
+      "engine_unreachable": "Il motore non risponde a questo indirizzo. È avviato?",
+      "engine_auth": "Il motore rifiuta questo token.",
+      "invalid_url": "L'indirizzo deve iniziare con http:// o https://"
+    },
+    "abort": {
+      "single_instance_allowed": "Parcel Butler è già configurato.",
+      "reconfigure_successful": "Motore aggiornato."
+    },
+    "progress": {
+      "engine": "Installazione e avvio del motore di tracciamento. La prima volta possono volerci diversi minuti."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Impostazioni",
+        "data": {
+          "postcode": "Il tuo codice postale",
+          "postal_union": "Chiedere all'Unione postale universale come ultima risorsa",
+          "scan_minutes": "Leggere le caselle ogni",
+          "keep_days": "Conservare i pacchi consegnati per",
+          "lookback_days": "Quando si aggiunge una casella, guardare indietro di"
+        },
+        "data_description": {
+          "postal_union": "Quando un corriere non ha risposte, il numero del pacco viene inviato anche all'Unione postale universale, l'organizzazione dei servizi postali del mondo. Utile per le spedizioni internazionali."
+        }
+      }
+    }
+  },
+  "config_subentries": {
+    "mailbox": {
+      "initiate_flow": {
+        "user": "Aggiungi una casella",
+        "reconfigure": "Modifica la casella"
+      },
+      "entry_type": "Casella di posta",
+      "step": {
+        "user": {
+          "title": "Il tuo provider di posta",
+          "description": "Il tuo Home Assistant legge le email in sola lettura: nulla viene modificato, eliminato o segnato come letto.",
+          "data": {
+            "provider": "Provider"
+          }
+        },
+        "app_password": {
+          "title": "{provider}",
+          "description": "{provider} richiede una password per le app, non quella abituale. La verifica in due passaggi deve essere attiva. [Crea una password per le app]({help_url})",
+          "data": {
+            "email": "Indirizzo email",
+            "password": "Password per le app",
+            "folders": "Cartelle da leggere"
+          },
+          "data_description": {
+            "folders": "INBOX è la posta in arrivo. Aggiungi un'altra cartella se le email di spedizione vengono smistate altrove."
+          }
+        },
+        "password": {
+          "title": "{provider}",
+          "description": "Se la password abituale viene rifiutata, cerca nelle impostazioni di {provider} l'accesso IMAP o una password per le app.",
+          "data": {
+            "email": "Indirizzo email",
+            "password": "Password",
+            "folders": "Cartelle da leggere"
+          },
+          "data_description": {
+            "folders": "INBOX è la posta in arrivo. Aggiungi un'altra cartella se le email di spedizione vengono smistate altrove."
+          }
+        },
+        "custom": {
+          "title": "Altro provider",
+          "description": "Serve un server IMAP con connessione cifrata (SSL/TLS).",
+          "data": {
+            "email": "Indirizzo email",
+            "server": "Server IMAP",
+            "port": "Porta",
+            "username": "Nome utente",
+            "password": "Password",
+            "folders": "Cartelle da leggere"
+          },
+          "data_description": {
+            "username": "Solo se è diverso dall'indirizzo email."
+          }
+        },
+        "microsoft": {
+          "title": "Outlook, Hotmail, Live, Microsoft 365",
+          "description": "Microsoft non accetta più le password: serve una tua registrazione dell'app, da fare una sola volta nel [portale Entra]({portal}). Con un account personale bisogna prima aprire una directory Azure. Più semplice: crea in Outlook una regola che reindirizza le email di spedizione a un'altra casella letta qui.\n\n1. Nuova registrazione, account in qualsiasi directory e account personali.\n2. Autenticazione: consenti i flussi client pubblici.\n3. Copia qui l'ID applicazione (client).\n\nLa guida dell'integrazione descrive ogni passaggio.",
+          "data": {
+            "email": "Indirizzo email",
+            "client_id": "ID applicazione (client)",
+            "tenant": "Directory",
+            "folders": "Cartelle da leggere"
+          },
+          "data_description": {
+            "tenant": "Lascia \"common\", a meno che la tua registrazione sia limitata alla tua organizzazione."
+          }
+        }
+      },
+      "progress": {
+        "microsoft_code": "Apri {url} e inserisci il codice **{code}**. Poi questa finestra prosegue da sola."
+      },
+      "error": {
+        "invalid_email": "Questo indirizzo non è valido.",
+        "mail_auth": "Accesso rifiutato. Controlla l'indirizzo e la password, e che l'accesso IMAP sia consentito.",
+        "mail_folder": "Una di queste cartelle non esiste.",
+        "mail_unreachable": "Il server di posta non risponde.",
+        "invalid_tenant": "Questa directory non è valida.",
+        "microsoft_refused": "Microsoft rifiuta questo ID applicazione. Controlla che i flussi client pubblici siano consentiti.",
+        "microsoft_unreachable": "Microsoft non risponde."
+      },
+      "abort": {
+        "already_configured": "Questa casella viene già letta.",
+        "reconfigure_successful": "Casella aggiornata.",
+        "mail_auth": "L'accesso a Microsoft è riuscito, ma la casella rifiuta IMAP. Attivalo nelle impostazioni di Outlook e controlla che l'indirizzo sia quello usato per l'accesso.",
+        "mail_folder": "Una di queste cartelle non esiste.",
+        "mail_unreachable": "Il server di posta non risponde.",
+        "microsoft_declined": "Hai rifiutato l'accesso a Microsoft.",
+        "microsoft_expired": "Il codice è scaduto prima di essere inserito. Riprova.",
+        "microsoft_refused": "Microsoft ha rifiutato l'accesso."
+      }
+    }
+  },
+  "entity": {
+    "button": {
+      "refresh": {
+        "name": "Aggiorna"
+      }
+    },
+    "calendar": {
+      "deliveries": {
+        "name": "Consegne"
+      }
+    },
+    "event": {
+      "parcel": {
+        "name": "Pacco",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "added": "Aggiunto",
+              "number_missing": "Numero mancante",
+              "status_changed": "Nuova tappa",
+              "out_for_delivery": "In consegna",
+              "ready_for_pickup": "Pronto per il ritiro",
+              "delivered": "Consegnato",
+              "problem": "Problema"
+            }
+          }
+        }
+      }
+    },
+    "sensor": {
+      "in_progress": {
+        "name": "In corso"
+      },
+      "today": {
+        "name": "In arrivo oggi"
+      },
+      "to_collect": {
+        "name": "Da ritirare"
+      },
+      "to_complete": {
+        "name": "Da completare"
+      },
+      "problems": {
+        "name": "Problemi"
+      },
+      "delivered": {
+        "name": "Consegnati di recente"
+      },
+      "next_delivery": {
+        "name": "Prossima consegna"
+      },
+      "mailbox": {
+        "name": "Ultima lettura"
+      }
+    }
+  },
+  "services": {
+    "add_parcel": {
+      "name": "Aggiungi un pacco",
+      "description": "Traccia un nuovo pacco.",
+      "fields": {
+        "number": {
+          "name": "Numero",
+          "description": "Numero o link di tracciamento."
+        },
+        "name": {
+          "name": "Nome",
+          "description": "Cosa contiene il pacco."
+        },
+        "carrier": {
+          "name": "Corriere",
+          "description": "Nome o identificativo, se il numero non basta."
+        },
+        "postcode": {
+          "name": "Codice postale",
+          "description": "Se è diverso da quello nelle impostazioni."
+        }
+      }
+    },
+    "update_parcel": {
+      "name": "Completa un pacco",
+      "description": "Indica il numero mancante, il corriere o un altro nome.",
+      "fields": {
+        "parcel": {
+          "name": "Pacco",
+          "description": "Identificativo o numero del pacco."
+        },
+        "number": {
+          "name": "Numero",
+          "description": "Numero o link di tracciamento."
+        },
+        "name": {
+          "name": "Nome",
+          "description": "Cosa contiene il pacco."
+        },
+        "carrier": {
+          "name": "Corriere",
+          "description": "Nome o identificativo."
+        },
+        "postcode": {
+          "name": "Codice postale",
+          "description": "Richiesto da alcuni corrieri."
+        },
+        "phone_digits": {
+          "name": "Ultime cifre del telefono",
+          "description": "Richiesto da alcuni corrieri."
+        },
+        "house_number": {
+          "name": "Numero civico",
+          "description": "Richiesto da alcuni corrieri."
+        },
+        "tracking_url": {
+          "name": "Link di tracciamento",
+          "description": "Richiesto da alcuni corrieri."
+        }
+      }
+    },
+    "remove_parcel": {
+      "name": "Rimuovi un pacco",
+      "description": "Smette di tracciare questo pacco, anche se un'email lo menziona di nuovo.",
+      "fields": {
+        "parcel": {
+          "name": "Pacco",
+          "description": "Identificativo o numero del pacco."
+        }
+      }
+    },
+    "mark_delivered": {
+      "name": "Segna come consegnato",
+      "description": "Archivia un pacco come consegnato.",
+      "fields": {
+        "parcel": {
+          "name": "Pacco",
+          "description": "Identificativo o numero del pacco."
+        }
+      }
+    },
+    "refresh": {
+      "name": "Aggiorna",
+      "description": "Legge le caselle e interroga i corrieri adesso."
+    },
+    "get_parcels": {
+      "name": "Elenca i pacchi",
+      "description": "Restituisce tutti i pacchi e la loro cronologia."
+    }
+  },
+  "exceptions": {
+    "not_loaded": {
+      "message": "Parcel Butler non è in esecuzione."
+    },
+    "unknown_parcel": {
+      "message": "Questo pacco non è tracciato."
+    },
+    "unknown_carrier": {
+      "message": "Il motore non conosce questo corriere."
+    },
+    "engine_unreachable": {
+      "message": "Il motore di tracciamento non risponde."
+    },
+    "no_number": {
+      "message": "Nessun numero di tracciamento trovato."
+    },
+    "already_tracked": {
+      "message": "Questo pacco è già tracciato."
+    }
+  },
+  "issues": {
+    "engine_unreachable": {
+      "title": "Il motore di tracciamento non risponde",
+      "description": "Nessuna risposta da {url}. Controlla che l'app \"Parcel Engine\" sia avviata. Il tracciamento riprenderà da solo."
+    },
+    "mailbox_auth": {
+      "title": "{mailbox} rifiuta l'accesso",
+      "description": "La password o l'autorizzazione non è più accettata. In Parcel Butler, modifica questa casella per accedere di nuovo."
+    }
+  }
+}
