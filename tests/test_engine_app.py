@@ -223,6 +223,27 @@ async def test_the_browser_is_installed_when_wanted(hass, use) -> None:
     assert supervisor.calls == []
 
 
+async def test_a_browser_installed_meanwhile_gets_its_watchdog(hass, use) -> None:
+    """A reload during the installation asks for it again, and the Supervisor refuses the second one."""
+    supervisor = use(Supervisor(installed=ENGINE_VERSION, running=True))
+
+    async def install_addon(slug):
+        supervisor.browser.version = BROWSER_VERSION
+        raise SupervisorError("already installed")
+
+    supervisor.install_addon = install_addon
+    await engine_app.async_ensure(hass, browser=True)
+    assert supervisor.calls == ["browser watchdog", "browser start", "options", "restart"]
+    assert not ir.async_get(hass).async_get_issue(DOMAIN, "browser_unavailable")
+
+
+async def test_a_browser_whose_installation_was_interrupted_gets_its_watchdog(hass, use) -> None:
+    supervisor = use(Supervisor(installed=ENGINE_VERSION, running=True))
+    supervisor.browser.version = BROWSER_VERSION  # installed, but Home Assistant restarted before the rest
+    await engine_app.async_ensure(hass, browser=True)
+    assert supervisor.calls == ["browser watchdog", "browser start", "options", "restart"]
+
+
 async def test_the_browser_is_removed_when_no_longer_wanted(hass, use) -> None:
     supervisor = use(Supervisor(installed=ENGINE_VERSION, running=True, browser=True))
     await engine_app.async_ensure(hass)

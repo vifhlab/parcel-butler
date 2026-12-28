@@ -63,6 +63,7 @@ Ces réglages se changent ensuite sur la page de l'intégration :
 | Utiliser un navigateur pour les transporteurs qui l'exigent | désactivé | Installe l'application Parcel Browser, pour [ces transporteurs](#les-transporteurs-qui-exigent-un-navigateur) |
 | Interroger l'Union postale universelle en dernier recours | activé | Lui envoie aussi le numéro d'un colis pour lequel un transporteur n'a pas de réponse. Utile pour le courrier international |
 | Afficher les colis sans numéro de suivi | désactivé | Désactivé, ceux connus par un mail qui ne donne pas leur numéro sont gardés de côté : ils n'apparaissent ni sur la page, ni dans la carte, les capteurs, le calendrier et les événements. Ils s'affichent quand un mail avec le même numéro de commande le donne. Certaines boutiques, comme Amazon, le donnent rarement |
+| Garder les colis dont la livraison n'est pas confirmée | désactivé | Seulement pour les colis sans numéro de suivi, quand ils sont affichés. Activé, ils restent jusqu'à ce qu'un mail confirme la livraison ou que tu les retires, au lieu de quitter la liste tout seuls |
 | Relever les boîtes mail toutes les | 10 min | |
 | Garder les colis livrés pendant | 3 jours | Aussi la durée pendant laquelle un colis sans numéro reste après son jour de livraison, car certaines boutiques ne disent jamais qu'il est livré |
 | À l'ajout ou à la relecture d'une boîte, remonter sur | 14 jours | |
@@ -81,7 +82,7 @@ Parcel Butler a besoin de l'application **Parcel Engine**, qui interroge les tra
 
 ### Les transporteurs qui exigent un navigateur
 
-Certains sites refusent tout ce qui n'est pas un vrai navigateur. Pour eux, active « Utiliser un navigateur pour les transporteurs qui l'exigent » dans les réglages. L'intégration installe alors une seconde application, **Parcel Browser**, et la retire si tu désactives le réglage. Compte environ 3,5 Go de disque, 200 à 400 Mo de mémoire au repos et jusqu'à 1 Go pendant la lecture d'une page.
+Certains sites refusent tout ce qui n'est pas un vrai navigateur. Pour eux, active « Utiliser un navigateur pour les transporteurs qui l'exigent » dans les réglages. L'intégration installe alors une seconde application, **Parcel Browser**, et la retire si tu désactives le réglage. Compte environ 3,5 Go de disque, 200 à 400 Mo de mémoire au repos et jusqu'à 1 Go pendant la lecture d'une page. Son chien de garde est activé aussi.
 
 | | Transporteurs |
 | --- | --- |

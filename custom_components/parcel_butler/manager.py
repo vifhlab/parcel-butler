@@ -30,6 +30,7 @@ from .const import (
     CONF_ENGINE_URL,
     CONF_FOLDERS,
     CONF_KEEP_DAYS,
+    CONF_KEEP_UNCONFIRMED,
     CONF_LOOKBACK_DAYS,
     CONF_SHOW_UNNUMBERED,
     CONF_POSTCODE,
@@ -617,12 +618,22 @@ class Manager:
         day = dt_util.parse_date((parcel.expected or "")[:10])
         return bool(day) and not parcel.number and not parcel.final and dt_util.as_local(now).date() - day > keep
 
+    def _kept_by_choice(self, parcel: Parcel) -> bool:
+        """Nothing says that it was delivered, and the user wants to remove such a parcel themselves.
+
+        Only those that show: nobody could remove the others.
+        """
+        unconfirmed = not parcel.number and not parcel.final
+        return unconfirmed and self._show_unnumbered and bool(self._settings.get(CONF_KEEP_UNCONFIRMED, False))
+
     @callback
     def _clean(self) -> None:
         """Drop parcels finished long enough ago, those past their day, and those nothing was ever heard about."""
         now = dt_util.utcnow()
         for parcel in list(self.parcels.values()):
             silent = _parse(parcel.updated or parcel.mail_date or parcel.added)
+            if self._kept_by_choice(parcel):
+                continue
             if self._overdue(parcel, now):
                 # Not forgotten: if it is only late, the next mail of the shop brings it back.
                 del self.parcels[parcel.id]

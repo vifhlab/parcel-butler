@@ -6,7 +6,7 @@ from typing import Any
 
 from homeassistant.core import HomeAssistant
 
-from .const import CONF_BROWSER, CONF_SHOW_UNNUMBERED
+from .const import CONF_BROWSER, CONF_KEEP_UNCONFIRMED, CONF_SHOW_UNNUMBERED
 from .manager import UNAVAILABLE, ParcelButlerEntry
 
 
@@ -16,6 +16,7 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: ParcelB
         "version": manager.version,
         "browser": entry.options.get(CONF_BROWSER, False),
         "show_unnumbered": entry.options.get(CONF_SHOW_UNNUMBERED, False),
+        "keep_unconfirmed": entry.options.get(CONF_KEEP_UNCONFIRMED, False),
         "engine_ok": manager.engine_ok,
         "carriers": len(manager.carriers),
         "mailboxes": [

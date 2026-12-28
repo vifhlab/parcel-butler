@@ -6,6 +6,14 @@ Notable changes of each version. The format follows [Keep a Changelog](https://k
 
 ## [0.1.0-beta.4] - 2026-12-28
 
+### Added
+
+- Setting "Keep parcels whose delivery is not confirmed", off by default: parcels without a tracking number, when shown, stay after their delivery day until a mail confirms the delivery or you remove them.
+
+### Fixed
+
+- The browser app did not start, and stayed without its watchdog, when the integration was reloaded or Home Assistant restarted during its installation.
+
 ### Changed
 
 - New icon: the box is seen from the front, and its tape is the shirt of the butler.

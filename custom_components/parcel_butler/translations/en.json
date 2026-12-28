@@ -59,6 +59,7 @@
           "browser": "Use a browser for carriers that require one",
           "postal_union": "Ask the Universal Postal Union as a last resort",
           "show_unnumbered": "Show parcels without a tracking number",
+          "keep_unconfirmed": "Keep parcels whose delivery is not confirmed",
           "scan_minutes": "Read mailboxes every",
           "keep_days": "Keep delivered parcels for",
           "lookback_days": "When a mailbox is added or read again, look back"
@@ -66,7 +67,8 @@
         "data_description": {
           "browser": "Needed by Mondial Relay and DPD France, whose sites refuse anything else. Also helps when DHL, UPS or Chronopost refuses a request. Installs the \"Parcel Browser\" app, about 3.5 GB, with up to 1 GB of memory while it reads a page. A site can still refuse it.",
           "postal_union": "When a carrier has no answer, the parcel number is also sent to the Universal Postal Union, the organization of the world's postal services. Useful for international post.",
-          "show_unnumbered": "A shop does not always give the number in its mail. When this is off, such a parcel is kept aside, without a notification, and shows as soon as a mail with the same order number gives it."
+          "show_unnumbered": "A shop does not always give the number in its mail. When this is off, such a parcel is kept aside, without a notification, and shows as soon as a mail with the same order number gives it.",
+          "keep_unconfirmed": "For parcels without a tracking number, when they are shown. Some shops, such as Amazon, may never say that a parcel was delivered. When this is off, it leaves the list some days after its delivery day. When this is on, it stays until a mail confirms the delivery or you remove it."
         }
       }
     }

@@ -122,6 +122,7 @@ async def test_no_engine_settings_without_the_app(hass, engine, new_entry) -> No
     result = await hass.config_entries.options.async_init(entry.entry_id)
     assert not {"postal_union", "browser"} & result["data_schema"].schema.keys()
     assert result["data_schema"]({})["show_unnumbered"] is False
+    assert result["data_schema"]({})["keep_unconfirmed"] is False
 
 
 async def test_removal_removes_the_engine(hass, engine, supervisor, new_entry) -> None:

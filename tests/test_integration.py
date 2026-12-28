@@ -475,3 +475,28 @@ async def test_a_parcel_past_its_day_leaves_the_list(hass, engine, inbox, new_en
     parcel.expected = (today - timedelta(days=4)).isoformat()
     await act(hass, "refresh")
     assert not entry.runtime_data.parcels
+
+
+async def test_a_parcel_past_its_day_stays_if_wanted(hass, engine, inbox, new_entry) -> None:
+    """Until the shop says that it was delivered, or the user removes it."""
+    today = dt_util.now().date()
+    inbox.return_value = {"INBOX": Scan([shop_mail(ORDER, today, "a", 1)], {"validity": 1, "uid": 1})}
+    entry = await new_entry(MAILBOX, keep_unconfirmed=True)
+    (parcel,) = entry.runtime_data.parcels.values()
+    parcel.expected = (today - timedelta(days=60)).isoformat()
+    parcel.updated = parcel.mail_date = parcel.added = (dt_util.utcnow() - timedelta(days=60)).isoformat()
+    await act(hass, "refresh")
+    assert await parcels(hass)
+    parcel.stage, parcel.delivered = "delivered", parcel.updated
+    await act(hass, "refresh")
+    assert not entry.runtime_data.parcels
+
+
+async def test_a_hidden_parcel_past_its_day_is_dropped(hass, engine, inbox, new_entry) -> None:
+    today = dt_util.now().date()
+    inbox.return_value = {"INBOX": Scan([shop_mail(ORDER, today, "a", 1)], {"validity": 1, "uid": 1})}
+    entry = await new_entry(MAILBOX, show_unnumbered=False, keep_unconfirmed=True)
+    (parcel,) = entry.runtime_data.parcels.values()
+    parcel.expected = (today - timedelta(days=4)).isoformat()
+    await act(hass, "refresh")
+    assert not entry.runtime_data.parcels

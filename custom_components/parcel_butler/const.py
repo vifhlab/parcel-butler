@@ -14,6 +14,7 @@ CONF_KEEP_DAYS = "keep_days"
 CONF_LOOKBACK_DAYS = "lookback_days"
 CONF_SCAN_MINUTES = "scan_minutes"
 CONF_SHOW_UNNUMBERED = "show_unnumbered"
+CONF_KEEP_UNCONFIRMED = "keep_unconfirmed"
 
 CONF_PROVIDER = "provider"
 CONF_FOLDERS = "folders"

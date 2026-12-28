@@ -100,7 +100,12 @@ async def _async_install(hass: HomeAssistant, manager: AddonManager, version: st
         if not info.available:
             # Added to the repository since the Supervisor last read it.
             await get_supervisor_client(hass).store.reload()
-        await manager.async_schedule_install_addon()
+        try:
+            await manager.async_schedule_install_addon()
+        except AddonError:
+            # A reload during a long installation asks for it twice: the second one finds the app there.
+            if (await manager.async_get_addon_info()).state is AddonState.NOT_INSTALLED:
+                raise
         watchdog = True
     else:
         await _async_update(hass, manager, info, version)
@@ -109,7 +114,7 @@ async def _async_install(hass: HomeAssistant, manager: AddonManager, version: st
     return await manager.async_get_addon_info()
 
 
-async def _async_browser_url(hass: HomeAssistant, wanted: bool) -> str:
+async def _async_browser_url(hass: HomeAssistant, wanted: bool, watchdog: bool) -> str:
     """Install and start the browser app, or remove it. Returns its address, empty without a browser.
 
     The engine works without it, for fewer carriers: a failure is reported, and tried again at the next start.
@@ -122,7 +127,7 @@ async def _async_browser_url(hass: HomeAssistant, wanted: bool) -> str:
             if (await manager.async_get_addon_info()).state is not AddonState.NOT_INSTALLED:
                 await manager.async_uninstall_addon()
             return ""
-        info = await _async_install(hass, manager, BROWSER_VERSION)
+        info = await _async_install(hass, manager, BROWSER_VERSION, watchdog)
         if info.state is not AddonState.RUNNING:
             await manager.async_schedule_start_addon()
             info = await manager.async_get_addon_info()
@@ -143,13 +148,16 @@ async def async_ensure(
 ) -> str:
     """Install, update, set and start the engine as needed, with its browser if wanted. Returns its address once it answers.
 
-    The watchdog is turned on with a new engine, or if asked. Otherwise the user's choice is kept.
+    The watchdog of each app is turned on when it is new, that of the engine also if asked. Otherwise the user's choice is kept.
     """
     manager = _manager(hass)
     # First, because older Supervisor clients cannot describe an app whose repository is unknown.
     await _async_add_repository(hass)
     info = await _async_install(hass, manager, ENGINE_VERSION, watchdog)
-    wanted = {CONF_POSTAL_UNION: postal_union, OPTION_BROWSER_URL: await _async_browser_url(hass, browser)}
+    # Until the engine knows its browser, that one is new, even if a restart interrupted its installation.
+    new_browser = info.options.get(OPTION_BROWSER_URL) == ""
+    browser_url = await _async_browser_url(hass, browser, new_browser)
+    wanted = {CONF_POSTAL_UNION: postal_union, OPTION_BROWSER_URL: browser_url}
     # An engine that could not be updated does not know the newer settings: leave them out.
     options = {**info.options, **{key: value for key, value in wanted.items() if key in info.options}}
     if options != info.options:

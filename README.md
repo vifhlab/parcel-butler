@@ -65,6 +65,7 @@ These settings can be changed later on the integration page:
 | Use a browser for carriers that require one | off | Installs the Parcel Browser app, for [these carriers](#carriers-that-require-a-browser) |
 | Ask the Universal Postal Union as a last resort | on | Also sends it the number of a parcel that a carrier has no answer for. Useful for international post |
 | Show parcels without a tracking number | off | Off, those known from a mail that does not give their number are kept aside: page, card, sensors, calendar and events leave them out. They show once a mail with the same order number gives it. Some shops, such as Amazon, rarely give it |
+| Keep parcels whose delivery is not confirmed | off | Only for parcels without a tracking number, when they are shown. On, they stay until a mail confirms the delivery or you remove them, instead of leaving the list by themselves |
 | Read mailboxes every | 10 min | |
 | Keep delivered parcels for | 3 days | Also how long a parcel without a number stays after its delivery day, as some shops never say it was delivered |
 | When a mailbox is added or read again, look back | 14 days | |
@@ -83,7 +84,7 @@ Parcel Butler needs the **Parcel Engine** app, which queries the carriers. You d
 
 ### Carriers that require a browser
 
-Some sites refuse anything but a real browser. For them, turn on "Use a browser for carriers that require one" in the settings. The integration then installs a second app, **Parcel Browser**, and removes it when you turn the setting off. Expect about 3.5 GB of disk, 200 to 400 MB of memory when idle and up to 1 GB while it reads a page.
+Some sites refuse anything but a real browser. For them, turn on "Use a browser for carriers that require one" in the settings. The integration then installs a second app, **Parcel Browser**, and removes it when you turn the setting off. Expect about 3.5 GB of disk, 200 to 400 MB of memory when idle and up to 1 GB while it reads a page. Its watchdog is turned on too.
 
 | | Carriers |
 | --- | --- |
