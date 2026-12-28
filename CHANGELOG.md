@@ -4,9 +4,12 @@ Notable changes of each version. The format follows [Keep a Changelog](https://k
 
 ## [Unreleased]
 
+## [0.1.0-beta.5] - 2026-12-29
+
 ### Changed
 
 - The guide to create your own Google key follows Google's current pages, with a link to each one. It was missing the home page and privacy policy link, without which Google does not let you publish the app.
+- The README says which carriers have answered through the browser: Mondial Relay, for one parcel.
 
 ## [0.1.0-beta.4] - 2026-12-28
 
