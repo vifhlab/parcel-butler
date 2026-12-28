@@ -51,7 +51,11 @@ Up to 2026.2, the integration has no icon.
 
 1. Settings, Devices & services, Add integration: **Parcel Butler**. It installs and starts its engine, which can take several minutes the first time.
 2. On the integration page, use **Add a mailbox**, once per mailbox.
-3. Add the **Parcel Butler** card to your dashboard. If it is not listed, reload the page.
+3. Open **My parcels** in the sidebar. The page is there as soon as the integration is added: your parcels show up on it, and you add, complete and refresh them there. If it is missing, reload the page.
+
+Home Assistant does not let an integration show a card on its own page in the settings, hence this page in the sidebar. To remove it from your sidebar, open your profile and edit the sidebar.
+
+**To also see your parcels on a dashboard** (optional), add the card there: open the dashboard, select the pencil, then **Add card**, and search for **Parcel Butler**.
 
 These settings can be changed later on the integration page:
 

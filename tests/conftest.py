@@ -72,7 +72,7 @@ class FakeEngine:
 @pytest.fixture(autouse=True)
 def frontend(hass):
     """The card is served by the frontend, which these tests do not start."""
-    hass.config.components.update({"frontend", "http"})
+    hass.config.components.update({"frontend", "http", "panel_custom"})
     hass.http = Mock(async_register_static_paths=AsyncMock())
     with patch("custom_components.parcel_butler.add_extra_js_url") as add:
         yield add

@@ -49,7 +49,11 @@ Jusqu'à 2026.2, l'intégration n'a pas d'icône.
 
 1. Paramètres, Appareils et services, Ajouter une intégration : **Parcel Butler**. Elle installe et démarre son moteur, ce qui peut prendre plusieurs minutes la première fois.
 2. Sur la page de l'intégration, utilise **Ajouter une boîte mail**, une fois par boîte.
-3. Ajoute la carte **Parcel Butler** à ton tableau de bord. Si elle n'est pas proposée, recharge la page.
+3. Ouvre **Mes colis** dans la barre latérale. La page est là dès que l'intégration est ajoutée : tes colis s'y affichent, et c'est là que tu les ajoutes, les complètes et les actualises. Si elle manque, recharge la page.
+
+Home Assistant ne permet pas à une intégration d'afficher une carte sur sa propre page dans les paramètres, d'où cette page dans la barre latérale. Pour l'enlever, ouvre ton profil et modifie la barre latérale.
+
+**Pour voir aussi tes colis sur un tableau de bord** (facultatif), ajoutes-y la carte : ouvre le tableau de bord, clique sur le crayon, puis sur **Ajouter une carte**, et cherche **Parcel Butler**.
 
 Ces réglages se changent ensuite sur la page de l'intégration :
 

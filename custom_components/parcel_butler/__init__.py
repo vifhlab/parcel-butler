@@ -6,8 +6,9 @@ import logging
 from pathlib import Path
 from typing import Any
 
-from homeassistant.components.frontend import add_extra_js_url
+from homeassistant.components.frontend import add_extra_js_url, async_remove_panel
 from homeassistant.components.http import StaticPathConfig
+from homeassistant.components.panel_custom import async_register_panel
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import config_validation as cv, issue_registry as ir
@@ -15,7 +16,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.helpers.typing import ConfigType
 from homeassistant.loader import async_get_integration
 
-from .const import CONF_BROWSER, CONF_ENGINE_APP, CONF_ENGINE_WATCHDOG, CONF_POSTAL_UNION, CONF_TOKEN, DOMAIN
+from .const import CONF_BROWSER, CONF_ENGINE_APP, CONF_ENGINE_WATCHDOG, CONF_POSTAL_UNION, CONF_TOKEN, DOMAIN, PANEL_URL
 from .manager import Manager, ParcelButlerEntry
 from .services import async_setup_services
 
@@ -24,6 +25,14 @@ _LOGGER = logging.getLogger(__name__)
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 PLATFORMS = [Platform.BUTTON, Platform.CALENDAR, Platform.EVENT, Platform.SENSOR]
 CARD = "parcel-butler-card.js"
+# The name of the page in the sidebar. Home Assistant has no translations for it.
+PANEL_TITLES = {
+    "de": "Meine Pakete",
+    "en": "My parcels",
+    "es": "Mis paquetes",
+    "fr": "Mes colis",
+    "it": "I miei pacchi",
+}
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
@@ -31,10 +40,13 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     async_setup_services(hass)
     folder = Path(__file__).parent
     version = (await async_get_integration(hass, DOMAIN)).version
-    url = f"/{DOMAIN}/{CARD}"
-    await hass.http.async_register_static_paths([StaticPathConfig(url, str(folder / "www" / CARD), True)])
-    add_extra_js_url(hass, f"{url}?v={version}")
+    await hass.http.async_register_static_paths([StaticPathConfig(f"/{DOMAIN}/{CARD}", str(folder / "www" / CARD), True)])
+    add_extra_js_url(hass, _card_url(version))
     return True
+
+
+def _card_url(version: object) -> str:
+    return f"/{DOMAIN}/{CARD}?v={version}"
 
 
 def _settings(entry: ParcelButlerEntry) -> dict[str, Any]:
@@ -59,6 +71,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: ParcelButlerEntry) -> bo
             hass.config_entries.async_schedule_reload(entry.entry_id)
 
     entry.async_on_unload(entry.add_update_listener(updated))
+    # A page of its own, so that the parcels show without adding the card to a dashboard.
+    await async_register_panel(
+        hass, PANEL_URL, "parcel-butler-panel", sidebar_icon="mdi:package-variant-closed",
+        sidebar_title=PANEL_TITLES.get(hass.config.language[:2], PANEL_TITLES["en"]), module_url=_card_url(version),
+    )
+    entry.async_on_unload(lambda: async_remove_panel(hass, PANEL_URL))
     manager.async_start()
     if entry.data.get(CONF_ENGINE_APP):
         entry.async_create_background_task(hass, _async_ensure_engine(hass, entry), "parcel_butler_engine")

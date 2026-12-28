@@ -160,6 +160,8 @@ const FIELD = {
 };
 
 const CSS = `
+  ha-card:not(:defined) { display: block; border-radius: 12px; border: 1px solid var(--divider-color);
+                          background: var(--ha-card-background, var(--card-background-color)); color: var(--primary-text-color); }
   .head { display: flex; align-items: center; padding: 16px 8px 4px 16px; }
   .head h2 { flex: 1; margin: 0; font-size: var(--ha-card-header-font-size, 22px); font-weight: 400; }
   button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
@@ -486,8 +488,51 @@ class ParcelButlerCard extends HTMLElement {
   }
 }
 
+/** The page in the sidebar: the same card, full page. */
+class ParcelButlerPanel extends HTMLElement {
+  set hass(hass) {
+    this._hass = hass;
+    if (!this._card) this._build();
+    this._card.hass = hass;
+    this._menu.title = hass.localize?.("ui.sidebar.sidebar_toggle") || "";
+    this._menu.setAttribute("aria-label", this._menu.title || "Menu");
+  }
+
+  set narrow(narrow) {
+    this._narrow = narrow;
+    if (this._menu) this._menu.hidden = !narrow;
+  }
+
+  _build() {
+    this.attachShadow({ mode: "open" });
+    this._card = document.createElement("parcel-butler-card");
+    this._card.setConfig({});
+    this._menu = el(
+      "button",
+      {
+        type: "button", hidden: !this._narrow,
+        onclick: () => this.dispatchEvent(new Event("hass-toggle-menu", { bubbles: true, composed: true })),
+      },
+      el("ha-icon", { icon: "mdi:menu" }),
+    );
+    this.shadowRoot.append(
+      el("style", { text: `
+        :host { display: block; min-height: 100%; box-sizing: border-box; background: var(--primary-background-color); }
+        header { display: flex; align-items: center; gap: 8px; box-sizing: border-box; min-height: var(--header-height, 56px);
+                 padding: env(safe-area-inset-top) 12px 0; background: var(--app-header-background-color);
+                 color: var(--app-header-text-color); font-size: 20px; }
+        button { width: 44px; height: 44px; color: inherit; background: none; border: 0; cursor: pointer; }
+        [hidden] { display: none; }
+        main { max-width: 640px; margin: 0 auto; padding: 16px 8px calc(16px + env(safe-area-inset-bottom)); }` }),
+      el("header", {}, this._menu, el("div", { text: "Parcel Butler" })),
+      el("main", {}, this._card),
+    );
+  }
+}
+
 if (!customElements.get("parcel-butler-card")) {
   customElements.define("parcel-butler-card", ParcelButlerCard);
+  customElements.define("parcel-butler-panel", ParcelButlerPanel);
   window.customCards = window.customCards || [];
   window.customCards.push({
     type: "parcel-butler-card", name: "Parcel Butler", preview: true,

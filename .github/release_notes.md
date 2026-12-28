@@ -1,6 +1,7 @@
 <!-- 0.1.0-beta.2 -->
 Parcel Butler can now use a real browser for carriers that require one, reads mails better, and speaks five languages.
 
+- **My parcels**: your parcels now have their own page in the sidebar, there as soon as the integration is added. The dashboard card is optional.
 - **Mondial Relay and DPD France**: turn on "Use a browser for carriers that require one" in the settings. It installs a second app, about 3.5 GB. The [README](https://github.com/vifhlab/parcel-butler#carriers-that-require-a-browser) lists the other carriers concerned.
 - **Read mails again**: each mailbox has a button for it. It goes back as far as your settings say, and corrects or completes the parcels already listed.
 - **Open the mail**: with Gmail, the card links to the mail a parcel comes from.

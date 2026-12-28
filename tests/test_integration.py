@@ -12,6 +12,7 @@ from custom_components.parcel_butler.diagnostics import async_get_config_entry_d
 from custom_components.parcel_butler.engine import EngineError, EngineUnreachable, InputRequired, NotFound
 from custom_components.parcel_butler.mail.imap import MailAuthError, Scan
 from custom_components.parcel_butler.mail.parse import open_mail
+from homeassistant.components.frontend import DATA_PANELS
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import device_registry as dr, issue_registry as ir
 from homeassistant.util import dt as dt_util
@@ -273,10 +274,10 @@ async def test_service_information(hass, engine, new_entry) -> None:
     entry = await new_entry(MAILBOX, data={"engine_app": False}, browser=True)
     devices = dr.async_entries_for_config_entry(dr.async_get(hass), entry.entry_id)
     main, box = sorted(devices, key=lambda d: d.name != "Parcel Butler")
+    assert main.configuration_url == "homeassistant://parcel-butler"
     version = entry.runtime_data.version
     assert (main.manufacturer, main.model, main.sw_version) == ("vifhlab", "universal-parcel-scraper", version)
     assert (box.manufacturer, box.model, box.sw_version) == ("vifhlab", "Gmail", version)
-    assert box.via_device_id == main.id
 
 
 async def test_a_better_engine_is_asked_at_once(hass, engine, new_entry) -> None:
@@ -300,3 +301,14 @@ async def test_a_carrier_that_requires_the_browser(hass, engine, new_entry, app,
     with patch("custom_components.parcel_butler.manager.BROWSER_CARRIERS", {"ups"}):
         await act(hass, "add_parcel", number=UPS)
     assert (await parcels(hass))[0]["error"] == error
+
+
+@pytest.mark.parametrize(("language", "title"), [("fr", "Mes colis"), ("nl", "My parcels")])
+async def test_the_page_in_the_sidebar(hass, engine, new_entry, language, title) -> None:
+    hass.config.language = language
+    entry = await new_entry()
+    panel = hass.data[DATA_PANELS]["parcel-butler"]
+    assert panel.sidebar_title == title
+    assert panel.config["_panel_custom"]["module_url"].startswith("/parcel_butler/parcel-butler-card.js?v=")
+    await hass.config_entries.async_unload(entry.entry_id)
+    assert "parcel-butler" not in hass.data[DATA_PANELS]

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 DOMAIN = "parcel_butler"
 MANUFACTURER = "vifhlab"
+PANEL_URL = "parcel-butler"
 SUBENTRY_MAILBOX = "mailbox"
 
 CONF_ENGINE_URL = "engine_url"

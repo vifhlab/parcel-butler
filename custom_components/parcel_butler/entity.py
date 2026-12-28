@@ -5,7 +5,7 @@ from __future__ import annotations
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity import Entity
 
-from .const import BROWSER_VERSION, CONF_BROWSER, CONF_ENGINE_APP, CONF_PROVIDER, DOMAIN, ENGINE_VERSION, MANUFACTURER
+from .const import BROWSER_VERSION, CONF_BROWSER, CONF_ENGINE_APP, CONF_PROVIDER, DOMAIN, ENGINE_VERSION, MANUFACTURER, PANEL_URL
 from .mail.providers import PROVIDERS
 from .manager import Mailbox, Manager
 
@@ -32,6 +32,7 @@ class ParcelEntity(Entity):
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, manager.entry.entry_id)}, name="Parcel Butler", entry_type=DeviceEntryType.SERVICE,
             manufacturer=MANUFACTURER, model=_model(manager), sw_version=manager.version,
+            configuration_url=f"homeassistant://{PANEL_URL}",
         )
 
     async def async_added_to_hass(self) -> None:
@@ -49,5 +50,4 @@ class MailboxEntity(ParcelEntity):
             identifiers={(DOMAIN, box.subentry.subentry_id)}, name=box.subentry.title,
             entry_type=DeviceEntryType.SERVICE, manufacturer=MANUFACTURER,
             model=PROVIDERS[box.subentry.data[CONF_PROVIDER]].name, sw_version=manager.version,
-            via_device=(DOMAIN, manager.entry.entry_id),
         )
