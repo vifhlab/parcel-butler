@@ -22,7 +22,7 @@ Do not report a security flaw in a public issue: see [SECURITY.md](SECURITY.md).
 ## Propose a change
 
 1. For more than a small fix, open an issue first to talk about it.
-2. Start from the `main` branch, in a separate branch.
+2. Start from the `dev` branch, in a separate branch, and open the pull request against `dev`. `main` always holds the last published version: Home Assistant reads the apps there, and it only moves when a release is published.
 3. Install the test environment (Python 3.14):
 
    ```bash

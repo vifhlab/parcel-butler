@@ -79,6 +79,20 @@ GOOD = [
      "out_for_delivery", "XY123456789FR", "Sephora"),
     ("mondial relay", "Mondial Relay <noreply@mondialrelay.fr>", "Votre colis est disponible en Point Relais",
      "Votre colis n° 12345678 est disponible au point relais Tabac du centre.", "", "ready_for_pickup", "12345678", None),
+    ("tracking information", "Maker Shop <no-reply@notify.maker.example>", "Tracking Information for Your Maker Order #7001234567",
+     "Here is the tracking information for Your Order #7001234567:\nShipping Carrier: YanWen\nTracking Number: UL123456785YP", "",
+     "shipped", "UL123456785YP", "Maker Shop"),
+    ("shop through its carrier", "Chronopost via La Petite Boutique <notification@carriers.relay.example>",
+     "Votre colis est en cours de livraison XG123456789JB",
+     "Ref commande : 21412345\nLa livraison est prévue le lundi 21 décembre.", "",
+     "out_for_delivery", "XG123456789JB", "La Petite Boutique"),
+    ("cainiao", "Cainiao France <france-noreply@eu-service.cainiao.com>", "Colis DOFR9001234567890HD – Livraison réussie",
+     "Bonjour, j'ai bien été livré ce jour dans la boîte aux lettres.", "", "delivered", "DOFR9001234567890HD", None),
+    ("gls", "GLS France <no_reply@gls-france.com>", "Votre colis est livré",
+     "Votre colis zooplus SE a été livré à votre adresse.\nNuméro de colis\n00ABC2D3\nExpéditeur\nzooplus SE\nAdresse de livraison", "",
+     "delivered", "00ABC2D3", "zooplus SE"),
+    ("colis privé", "Colis Prive <livraison@notification.colisprive.com>", "Nous avons un colis pour vous !",
+     "Votre colis AMAZON 520 012 345 678 vient d'être pris en charge par nos équipes.", "", "shipped", "520012345678", "Amazon"),
 ]
 
 BAD = [
@@ -97,4 +111,6 @@ BAD = [
      "Commandé\n\nExpédié\n\nEn cours de livraison\n\nLivré\n\nArrive le mercredi\nN° de commande\n171-7654321-1234567"),
     ("order received", "Boutique <info@boutique.example>", "Votre commande sur Boutique a été reçue !",
      "Merci ! Votre colis est expédié sous 48 h."),
+    ("tracking to come", "Maker Shop <no-reply@maker.example>", "Your order #7001234567 has been received",
+     "You will get tracking information for your order by mail."),
 ]

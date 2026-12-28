@@ -45,6 +45,46 @@ def test_the_shop_named_by_the_carrier():
     assert (reading.carrier, reading.shop, reading.expected) == ("la-poste", "Amazon", date(2026, 1, 7))
 
 
+@pytest.mark.parametrize(("text", "orders"), [
+    ("Commande n. : 2212345678 Passée le : 25/12/2026", ["2212345678"]),
+    ("votre commande n°. 2212345678 et", ["2212345678"]),
+    ("Votre commande Auchan n°371234567 a bien été payée", ["371234567"]),
+    ("Votre commande zooplus471234567", ["471234567"]),
+    ("Votre commande du 16/12/2026\nDate de commande :\n16/12/2026", []),
+    ("Order date: 2026-12-16, order 2026/12/16", []),
+    ("merci pour votre commande A6BCDEFGHJ du vendredi", ["A6BCDEFGHJ"]),
+    ("Nº de commande : 21412345Date de commande : 05/12/2026Adresse", ["21412345"]),
+    ("Your order with the reference 921234 has been shipped", ["921234"]),
+    ("Détails de la commande\nCommande : 921234 passée le", ["921234"]),
+    ("Numéro de commande\n40598f23-1234-4e72-b614-8c947ad81c11\nSuivre", ["40598F23-1234-4E72-B614-8C947AD81C11"]),
+    ("Numéro de commande FR612345T46V Statut", ["FR612345T46V"]),
+    ("Une commande #A101234 est en transit", ["A101234"]),
+    ("Ihre Bestellung Nr. 123456789", ["123456789"]),
+    ("N° de commande\n407-1234567-1234567", ["407-1234567-1234567"]),
+    # Not order numbers: a parcel, a carrier's number, plain words.
+    ("Votre commande Colis n° 6A12345678901", []),
+    ("Votre commande DPD n° 12345678901234", []),
+    ("Votre commande est partie, colis n° 6A12345678901", []),
+    ("VOTRE COMMANDE EXPEDIEE", []),
+])
+def test_order_numbers(text, orders):
+    from custom_components.parcel_butler.mail.parse import _orders
+
+    assert _orders(text, "zooplus") == orders
+
+
+def test_a_customer_number_is_not_a_parcel():
+    text = "Votre commande 471234567 est en route.\nCustomer Number:\n51234567\nNuméro de colis:\n00ABC2D3"
+    reading = read_mail(open_mail(raw("Zooplus <service@mail.zooplus.fr>", "Votre colis est en route", text)))
+    assert (reading.order, [c.text for c in reading.candidates]) == ("471234567", ["00ABC2D3"])
+
+
+def test_a_shop_that_writes_through_its_carrier():
+    case = next(c for c in GOOD if c[0] == "shop through its carrier")
+    reading = read_mail(open_mail(raw(*case[1:5], when=datetime(2026, 12, 18, 12, tzinfo=UTC))))
+    assert (reading.carrier, reading.order, reading.expected) == ("chronopost", "21412345", date(2026, 12, 21))
+
+
 @pytest.mark.parametrize(("text", "number"), [
     ("Tracking number: 1Z999AA10123456784. Estimated delivery: January 4", "1Z999AA10123456784"),
     ("Numéro de suivi : 6A 12345 67890 1\nMerci", "6A12345678901"),

@@ -77,7 +77,7 @@ L'interface et la carte suivent la langue de ton Home Assistant : anglais, fran�
 
 ## Le moteur
 
-Parcel Butler a besoin de l'application **Parcel Engine**, qui interroge les transporteurs. Tu n'as pas à t'en occuper : l'intégration ajoute ce dépôt à ta boutique d'applications, installe l'application, la relance si elle était arrêtée au démarrage de Home Assistant, et la met à jour quand une nouvelle version de Parcel Butler en a besoin. Elle active aussi son chien de garde, pour que Home Assistant relance le moteur s'il plante : tu peux le désactiver sur la page de l'application. L'application reste visible dans ta liste. Supprimer l'intégration retire l'application et le dépôt.
+Parcel Butler a besoin de l'application **Parcel Engine**, qui interroge les transporteurs. Tu n'as pas à t'en occuper : l'intégration ajoute ce dépôt à ta boutique d'applications, installe l'application, la relance si elle était arrêtée au démarrage de Home Assistant, et la met à jour quand une nouvelle version de Parcel Butler en a besoin. Quand Home Assistant propose une mise à jour des deux, commence par l'intégration : une fois redémarrée, elle met l'application à jour elle-même. Elle active aussi son chien de garde, pour que Home Assistant relance le moteur s'il plante : tu peux le désactiver sur la page de l'application. L'application reste visible dans ta liste. Supprimer l'intégration retire l'application et le dépôt.
 
 ### Les transporteurs qui exigent un navigateur
 

@@ -3,6 +3,7 @@ version: 2
 updates:
   - package-ecosystem: github-actions
     directory: /
+    target-branch: dev
     schedule:
       interval: weekly
     groups:
@@ -12,6 +13,7 @@ updates:
   # Only the pinned tools are followed.
   - package-ecosystem: pip
     directory: /
+    target-branch: dev
     schedule:
       interval: weekly
     allow:
@@ -25,5 +27,6 @@ updates:
   # a test fails until they agree.
   - package-ecosystem: docker
     directories: [/parcel_engine, /parcel_browser]
+    target-branch: dev
     schedule:
       interval: weekly

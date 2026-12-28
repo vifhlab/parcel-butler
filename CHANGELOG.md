@@ -12,8 +12,14 @@ Notable changes of each version. The format follows [Keep a Changelog](https://k
 - What several mails say about the same parcel is combined in any order and across mailboxes, when they give the same tracking number or order number. Two lines that turn out to be the same parcel become one.
 - Both apps have their own security profile (AppArmor): they can only read their own files and write to their temporary folders.
 
+### Changed
+
+- Updates of the apps are only offered once the version of the integration they belong to is published.
+
 ### Fixed
 
+- Order numbers that were missed: "Commande n. : 123", "commande Auchan n°123", "order with the reference 123", codes made mostly of letters, long identifiers. A date after "commande" is no longer taken for an order number, nor the name of the shop or the next word when they are glued to it.
+- Shipping mails titled "Tracking information for your order", deliveries announced by Cainiao, and the shop's name in the mails of GLS and Colis Privé, or when a shop writes through its carrier ("Chronopost via ...").
 - An order confirmation from Amazon could mark a parcel as delivered, because its progress bar names every step up to "Delivered". Progress bars are now ignored.
 - An order confirmation no longer adds a parcel: it appears once the shop says it has shipped.
 - "Read mails again" also corrects a wrong status of a parcel without a number, removes those that no mail says have shipped, and no longer lists twice a parcel already delivered.

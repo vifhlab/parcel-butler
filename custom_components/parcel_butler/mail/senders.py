@@ -171,8 +171,18 @@ def carrier_of(address: str) -> str | None:
     return None
 
 
+def brand_of(address: str) -> str:
+    """The brand in the sender's address."""
+    return _brand(domain_of(address))
+
+
+def listed_name(name: str) -> str:
+    """A shop's name as the list writes it: "AMAZON" is Amazon. Any other name is left as it is."""
+    return next((shop for shop, brands in SHOPS.items() if name.lower() in (shop.lower(), *brands)), name)
+
+
 def known_shop(address: str) -> str | None:
-    brand = _brand(domain_of(address))
+    brand = brand_of(address)
     for name, brands in SHOPS.items():
         if brand in brands:
             return name
@@ -186,4 +196,4 @@ def shop_name(address: str, display: str) -> str:
     display = _PREFIXES.sub("", display.strip().strip("\"'")).strip()
     if display and "@" not in display and 2 <= len(display) <= 40:
         return display
-    return _brand(domain_of(address)).capitalize()
+    return brand_of(address).capitalize()

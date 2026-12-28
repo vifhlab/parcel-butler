@@ -15,7 +15,7 @@ import json
 import re
 from urllib.parse import urlsplit
 
-from .senders import CARRIERS, carrier_of, known_shop, shop_name
+from .senders import CARRIERS, brand_of, carrier_of, known_shop, listed_name, shop_name
 
 SHIPPED, OUT, READY, DELIVERED = "shipped", "out_for_delivery", "ready_for_pickup", "delivered"
 
@@ -59,7 +59,7 @@ _NOT_YET = re.compile(
 
 _STAGES: tuple[tuple[str, re.Pattern[str]], ...] = (
     (DELIVERED, re.compile(
-        r"(?:a|ont) (?:bien )?[ée]t[ée] (?:livr[ée]|remis(?:e)? (?:[àa]|en main|dans)|distribu[ée]|retir[ée]|r[ée]cup[ée]r[ée])|"
+        r"(?:a|ai|avez|ont) (?:bien )?[ée]t[ée] (?:livr[ée]|remis(?:e)? (?:[àa]|en main|dans)|distribu[ée]|retir[ée]|r[ée]cup[ée]r[ée])|"
         r"(?:est|sont) (?:bien )?(?:livr[ée]|arriv[ée]e?s? (?:chez vous|[àa] destination))|livraison effectu[ée]e|"
         r"^\s*livr[ée]e?s?\b(?! par| en| sous| avant| gratuit)|"
         r"(?:has|have|was|were) (?:been )?(?:successfully )?delivered|^\s*delivered\b|"
@@ -78,11 +78,12 @@ _STAGES: tuple[tuple[str, re.Pattern[str]], ...] = (
         r"in zustellung|kommt heute|wird heute|en reparto|in consegna|wordt vandaag|saiu para entrega", _F)),
     (SHIPPED, re.compile(
         r"(?:a|ont) (?:bien )?[ée]t[ée] (?:exp[ée]di|envoy|confi|remise? (?:au|[àa] notre) transporteur|pris(?:e)? en charge)\w*|"
-        r"vient d'[êe]tre (?:exp[ée]di|envoy)\w*|(?:est|sont) (?:exp[ée]di\w*|en route|en chemin|partie?s?\b|en transit)|"
+        r"vient d'[êe]tre (?:exp[ée]di|envoy|confi|pris(?:e)? en charge)\w*|(?:est|sont) (?:exp[ée]di\w*|en route|en chemin|partie?s?\b|en transit)|"
         r"avons (?:exp[ée]di|envoy)\w*|a envoy[ée] (?:ton|votre) (?:colis|article)|^\s*exp[ée]di[ée]e?s?\b|"
         r"en cours d'acheminement|exp[ée]dition de (?:votre|ta) commande|confirmation d'exp[ée]dition|"
         r"(?:votre|ton) colis (?:est|arrive)|"
         r"(?:has|have) (?:been )?(?:shipped|dispatched|sent)|(?:is|are) on (?:its|the|their) way|^\s*(?:shipped|dispatched)\b|"
+        r"^tracking (?:information|details|number) for your (?:[\w.-]+ ){0,2}order|"
         r"(?:order|package|parcel|item)s? (?:has |have )?(?:just )?shipped|shipping confirmation|we(?:'ve| have) shipped|"
         r"(?:wurde|wurden) (?:versandt|verschickt|versendet)|ist unterwegs|versandbest[äa]tigung|"
         r"(?:ha sido|hemos) enviado|est[áa] en camino|[èe] stat[oa] spedit[oa]|[èe] in viaggio|"
@@ -132,28 +133,48 @@ _IN_GROUPS = re.compile(
 )
 _TOKEN = re.compile(r"(?<![\w@/.=%&+-])[A-Z0-9]{8,35}(?![\w@/=%&-])")
 _PHONE = re.compile(r"^(?:0[1-9]\d{8}|(?:0033|33)[1-9]\d{8})$")
+_CARRIERS = (
+    r"colissimo|la poste|chronopost|mondial relay|relais colis|colis priv[ée]|dpd|gls|geodis|heppner|colisweb|ciblex|"
+    r"vinted go|dhl|ups|fedex|tnt|usps|royal mail|evri|hermes|postnl|bpost|correos|seur|inpost|postnord|purolator|"
+    r"cainiao|yunexpress|gofo|paack"
+)
+_CARRIER_NAMES = re.compile(rf"\b({_CARRIERS})\b", _F)
 _AMAZON_ORDER = re.compile(r"\b\d{3}-\d{7}-\d{7}\b")
+# "Commande n. : 123", "commande Auchan n°123", "order with the reference 123". What follows is only looked at, not
+# consumed: in "Détails de la commande / Commande : 123", the second word has its chance too.
 _ORDER = re.compile(
-    r"(?:(?:num[ée]ro|n[°ºo]\.?|r[ée]f[ée]rence) (?:de |of )?(?:votre )?commande|commande|order(?: number| no\.?| id)?|"
-    r"bestell(?:nummer|ung)|(?:n[úu]mero de )?pedido|ordine|bestelnummer)"
-    r"[\s:：#(]*(?:n[°ºo]\.?|num[ée]ro|nr\.?|no\.?)?[\s:：#]*([A-Z0-9][A-Z0-9\-_/]{4,28})",
+    r"(?i:commande|\border|bestell(?:nummer|ung)|bestelnummer|pedido|ordine)"
+    rf"(?:(?: (?!(?i:colis|suivi|parcel|package|paket|pakket|pacco|tracking|{_CARRIERS})\b)[A-Z][\w&'.-]{{1,20}}){{1,2}}"
+    r"(?= (?i:n[°ºo]|n\.|num[ée]ro|number|nummer|#)))?"
+    r"[\s:：#(]*"
+    r"(?i:(?:(?:with (?:the )?|avec la )?r[ée]f(?:[ée]rence|\.)|num[ée]ro|number|nummer|id\b|n\.?[°ºo]\.?|n\.|nr\.?))?"
+    r"[\s:：#]*(?=([A-Za-z0-9][A-Za-z0-9\-_/]{4,60}))"
+)
+_DATE = re.compile(r"\d{1,2}[/-]\d{1,2}[/-](?:\d{4}|\d{2})|\d{4}[/-]\d{1,2}[/-]\d{1,2}")
+# "21412345Date de commande": two cells of a table without a space in between.
+_NEXT_CELL = re.compile(r"(?<=\d)[A-Z][a-z]{2,}.*$")
+_CUSTOMER = re.compile(
+    r"(?:(?:customer|client|kunden|klant)[ -]?(?:number|no\.?|id|nummer|nr\.?)|(?:num[ée]ro|n[°ºo]\.?) (?:de )?client|"
+    r"n[úu]mero de cliente|(?:codice|numero) cliente)[\s:：#]*([A-Z0-9]{5,20})\b",
     _F,
 )
 _SENT_BY = re.compile(
     r"(?i:exp[ée]di[ée]e? par|envoy[ée]e? par|de la part de|commande chez|colis de(?: chez)?|(?:votre|ton) colis|sent by|parcel from|package from|"
-    r"order from) (?!notre|votre|nos|our|your|the|la |le |les )([A-Z0-9][\w&'. -]{1,30}?)(?= (?:est|a|sera|va|vous|is|has|will)\b|[.,;:!\n]|$)"
+    r"order from) (?!notre|votre|nos|our|your|the|la |le |les |N(?:o|r|um[ée]ro)\b)([A-Z0-9][\w&'. -]{1,30}?)"
+    r"(?= (?:est|a|sera|va|vous|is|has|will)\b| \d{2}|[.,;:!\n]|$)"
+)
+_SENDER = re.compile(
+    r"\b(?:exp[ée]diteur|sender|absender|remitente|mittente)(?: ?[:：]\s*|\n)"
+    r"(?!destinataire|adresse|recipient|address|empf[äa]nger)(\w[\w&'. -]{1,30}?)(?=[,;:!\n]|$)",
+    _F,
 )
 
 _TRACK_TEXT = re.compile(
     r"suiv(?:re|i|ez)|track|o[ùu] est|sendung|verfolg|seguir|seguimiento|rastre|traccia|segui|volg", _F
 )
 _TRACK_PATH = re.compile(r"track|suivi|trace|parcel|colis|sendung|seguimiento|numero|barcode|shipment", _F)
-_CARRIER_NAMES = re.compile(
-    r"\b(colissimo|la poste|chronopost|mondial relay|relais colis|colis priv[ée]|dpd|gls|geodis|heppner|colisweb|ciblex|"
-    r"vinted go|dhl|ups|fedex|tnt|usps|royal mail|evri|hermes|postnl|bpost|correos|seur|inpost|postnord|purolator|"
-    r"cainiao|yunexpress|gofo|paack)\b",
-    _F,
-)
+# "Chronopost via La Boutique": a shop that writes in the name of its carrier.
+_VIA = re.compile(rf"^{_CARRIER_NAMES.pattern} via (?=\w)", _F)
 # Return conditions name carriers too: "ne peut pas être retourné normalement par la poste".
 _ABOUT_RETURNS = re.compile(r"^.*\b(?:retour|return|r[üu]cksend|devol|reso\b|resi\b).*$", _F | re.M)
 _NAME_TO_ID = {
@@ -180,7 +201,7 @@ _MONTHS = {
 }
 _M = "|".join(sorted(_MONTHS, key=len, reverse=True))
 _ETA_CUE = re.compile(
-    r"(?:livraison (?:pr[ée]vue|estim[ée]e)|date de livraison|arriv(?:e|era|ée pr[ée]vue)|sera livr[ée]e?|livr[ée]e? (?:le|entre)|"
+    r"(?:livraison (?:est )?(?:pr[ée]vue|estim[ée]e)|date de livraison|arriv(?:e|era|ée pr[ée]vue)|sera livr[ée]e?|livr[ée]e? (?:le|entre)|"
     r"estimated (?:delivery|arrival)|expected (?:delivery|by)|arriving|will be delivered|delivery date)",
     _F,
 )
@@ -377,10 +398,18 @@ def _stage(mail: Mail) -> str | None:
     return None
 
 
-def _orders(text: str) -> list[str]:
+def _orders(text: str, brand: str = "") -> list[str]:
+    """Order numbers, the first one being the most likely. `brand`: the shop's name, sometimes glued to the number."""
     found = _AMAZON_ORDER.findall(text)
-    found += [m for m in _ORDER.findall(text) if sum(c.isdigit() for c in m) >= 4]
-    return list(dict.fromkeys(o.strip("-_/").upper() for o in found))
+    for value in _ORDER.findall(text):
+        value = _NEXT_CELL.sub("", value).strip("-_/")
+        if brand and value.lower().startswith(brand) and value[len(brand):].isdigit():
+            value = value[len(brand):]
+        # Few digits: only a code in capitals, or any word would do.
+        enough = _has_digits(value) or (_has_digits(value, 1) and re.fullmatch(r"[A-Z0-9]{8,20}", value))
+        if enough and 5 <= len(value) <= 40 and not _DATE.fullmatch(value):
+            found.append(value)
+    return list(dict.fromkeys(o.upper() for o in found))
 
 
 def _has_digits(value: str, least: int = 4) -> bool:
@@ -455,8 +484,9 @@ def read_mail(mail: Mail) -> Reading | None:
     if stage is None and not sender_carrier:
         return None
 
-    orders = _orders(whole)
+    orders = _orders(whole, brand_of(mail.sender))
     compact_orders = {re.sub(r"[-_/]", "", o) for o in orders}
+    other_numbers = compact_orders | {n.upper() for n in _CUSTOMER.findall(whole)}
     candidates: list[Candidate] = []
     track_url = ""
     for value in mail.schema[:6]:
@@ -479,7 +509,7 @@ def read_mail(mail: Mail) -> Reading | None:
         candidates += [Candidate(v, PATTERN) for v in grouped if 10 <= len(v) <= 30 and not _PHONE.match(v)]
     known = {c.text for c in candidates}
     for value in _TOKEN.findall(whole):
-        if value not in known and value not in compact_orders and _has_digits(value, 6) and not _PHONE.match(value):
+        if value not in known and value not in other_numbers and _has_digits(value, 6) and not _PHONE.match(value):
             candidates.append(Candidate(value, PATTERN))
             known.add(value)
 
@@ -487,13 +517,16 @@ def read_mail(mail: Mail) -> Reading | None:
         _NAME_TO_ID.get(name.lower(), name.lower())
         for name in _CARRIER_NAMES.findall(_ABOUT_RETURNS.sub("", whole))
     }
+    if via := _VIA.match(mail.display):
+        named = {_NAME_TO_ID.get(via[1].lower(), via[1].lower())}
     carrier = sender_carrier or (named.pop() if len(named) == 1 else None)
 
     if sender_carrier:
-        senders = (by[1].strip() for by in _SENT_BY.finditer(whole))
+        senders = (by[1].strip() for pattern in (_SENT_BY, _SENDER) for by in pattern.finditer(whole))
         shop = next((s for s in senders if not _CARRIER_NAMES.fullmatch(s) and not _has_digits(s)), "")
+        shop = listed_name(shop)
     else:
-        shop = shop_name(mail.sender, mail.display)
+        shop = shop_name(mail.sender, _VIA.sub("", mail.display))
     sent = mail.when.date() if mail.when else date.today()
     return Reading(
         stage=stage,

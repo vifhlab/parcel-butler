@@ -6,6 +6,8 @@ This version corrects how shop mails are read, and adds a setting.
 - **No more guessing**: a mail updates a parcel only if it gives the same tracking number or order number. A shop that never gives an order number can then have several lines for one parcel.
 - **Everything known is combined**: several mails about the same parcel, in any order and from any of your mailboxes, make one line.
 - **Parcels without a tracking number are no longer shown by default**. They show once a mail with the same order number gives it. Some shops, such as Amazon, rarely do: to see their parcels, turn on "Show parcels without a tracking number" in the settings.
+- **Order numbers**: more ways of writing them are read, and dates are no longer mistaken for one.
+- **Updates of the apps** are now offered only once the matching version of the integration is published. Update the integration first: once restarted, it updates its apps itself.
 - **Security**: both apps now have their own security profile, which limits what they can read and write.
 - **Order confirmations**: they no longer add a parcel. It appears once the shop says it has shipped.
 
