@@ -68,7 +68,7 @@ These settings can be changed later on the integration page:
 | Keep delivered parcels for | 3 days | |
 | When a mailbox is added or read again, look back | 14 days | |
 
-Each mailbox has a **Read mails again** button. It goes back as far as the last setting says, completes the parcels already listed and adds those that were missed. Parcels you removed do not come back.
+Each mailbox has a **Read mails again** button. It goes back as far as the last setting says, completes or corrects the parcels already listed and adds those that were missed. Parcels you removed do not come back.
 
 In the card, open a parcel to see its history. **Open the mail** leads to the mail it comes from, with Gmail, Fastmail and iCloud. For iCloud, the button only shows on an iPhone, iPad or Mac, and opens the Mail app, where the account must be set up. No link to a given mail is known for the other providers.
 

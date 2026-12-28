@@ -34,6 +34,12 @@ GOOD = [
      "Votre colis a été expédié.\nArrive le samedi\nN° de commande\n171-1234567-7654321\n"
      "Les coûts sont plus élevés si le produit ne peut pas être retourné normalement par la poste.", "",
      "shipped", None, "Amazon"),
+    ("amazon steps", "Amazon.fr <confirmation-commande@amazon.fr>", 'Expédié : "Chaussettes..."',
+     "Votre colis a été expédié !\nCommandé\n\nExpédié\n\nEn cours de livraison\n\nLivré\n\nArrive demain\nN° de commande\n171-7654321-1234567", "",
+     "shipped", None, "Amazon"),
+    ("steps in a row", "Boutique <info@boutique.example>", "Votre commande est en route", "",
+     "<table><tr><td>Commandé</td><td>Expédié</td><td>En livraison</td><td>Livré</td></tr></table>"
+     f"<p>Numéro de suivi : {UPS}</p>", "shipped", UPS, "Boutique"),
     ("colissimo today", "La Poste-Colissimo <noreply@notif-colissimo-laposte.info>",
      "Précisions sur la livraison de votre colis…", "",
      "<p>N° du colis \ufeff<a href='http://t.notif-colissimo-laposte.info/x'>6A12345678901</a></p>"
@@ -82,4 +88,10 @@ BAD = [
     ("personal", "Paul <paul@example.org>", "Dîner samedi", "On se voit samedi ? Mon numéro 0612345678"),
     ("review", "Darty <x@darty.com>", "Donnez votre avis sur votre livraison", "Votre colis a été livré"),
     ("cancelled", "Temu <x@temu.com>", "Votre commande a été annulée", "Le colis expédié..."),
+    ("order with steps", "Amazon.fr <confirmation-commande@amazon.fr>", "Commandé : « Chaussettes... »",
+     "Merci pour votre commande.\nCommandé\n\nExpédié\n\nEn cours de livraison\n\nLivré\n\nArrive le mardi\nN° de commande\n171-7654321-1234567"),
+    ("update with steps", "Amazon.fr <shipment-tracking@amazon.fr>", "Mise à jour concernant la livraison : « Switch... »",
+     "Commandé\n\nExpédié\n\nEn cours de livraison\n\nLivré\n\nArrive le mercredi\nN° de commande\n171-7654321-1234567"),
+    ("order received", "Boutique <info@boutique.example>", "Votre commande sur Boutique a été reçue !",
+     "Merci ! Votre colis est expédié sous 48 h."),
 ]

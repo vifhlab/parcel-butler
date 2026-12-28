@@ -89,6 +89,28 @@ _STAGES: tuple[tuple[str, re.Pattern[str]], ...] = (
         r"is (?:verzonden|onderweg)|foi enviad[oa]|est[áa] a caminho|zosta[łl]a (?:wys[łl]ana|nadana)", _F | re.M)),
 )
 
+# The progress bar of a shop names every step, whatever the parcel is at: "Commandé, Expédié, En cours de livraison, Livré".
+_STEP = (
+    r"(?:command[ée]e?|commande (?:pass[ée]e|re[çc]ue|confirm[ée]e|valid[ée]e)|(?:en )?pr[ée]paration|pr[ée]par[ée]e?|"
+    r"exp[ée]di[ée]e?|en (?:transit|route|livraison|cours de livraison)|livr[ée]e?|"
+    r"ordered|order (?:placed|received|confirmed)|processing|preparing|packed|shipped|dispatched|in transit|"
+    r"out for delivery|delivered|"
+    r"bestellt|in bearbeitung|versandt|verschickt|unterwegs|in zustellung|zugestellt|geliefert|"
+    r"pedido|preparado|enviado|en (?:camino|reparto)|entregado|"
+    r"ordinato|spedito|in (?:transito|consegna)|consegnato)"
+)
+_STEPS = re.compile(rf"(?<!\w){_STEP}(?:\W+{_STEP}){{2,}}(?!\w)", _F)
+# An order confirmation: nothing has left yet, whatever its text says about what comes next.
+_ORDERED = re.compile(
+    r"^\W*(?:command[ée]e?|ordered|bestellt|pedido|ordinato)\s*:|"
+    r"\b(?:commande|order|bestellung|pedido|ordine)\b[^.!?\n]{0,40}\b(?:re[çc]ue|enregistr[ée]e|confirm[ée]e|valid[ée]e|"
+    r"received|confirmed|best[äa]tigt|eingegangen|confirmado|recibido|confermato|ricevuto)\b|"
+    r"confirmation (?:de |d')(?:votre |ta |la )?commande|merci (?:pour|de) (?:votre|ta) commande|order confirmation|"
+    r"thank(?:s| you) for your order|bestellbest[äa]tigung|confirmaci[óo]n de(?:l| tu| su) pedido|conferma (?:dell')?ordine",
+    _F,
+)
+_MOVES = re.compile(r"exp[ée]di|livr|ship|dispatch|deliver|versand|versend|zustell|liefer|envi|entreg|sped|consegn", _F)
+
 # --- Numbers ---
 
 _LABEL = re.compile(
@@ -341,8 +363,9 @@ def worth_opening(mail: Mail) -> bool:
 
 def _stage(mail: Mail) -> str | None:
     """The subject first, as it says the essential. Then the start of the text."""
-    for text in (mail.subject, mail.text[:1500]):
-        text = _NOT_YET.sub(" ", text)
+    ordered = _ORDERED.search(mail.subject) and not _MOVES.search(mail.subject)
+    for text in (mail.subject,) if ordered else (mail.subject, mail.text[:1500]):
+        text = _NOT_YET.sub(" ", _STEPS.sub(" ", text))
         for stage, pattern in _STAGES:
             if pattern.search(text):
                 return stage

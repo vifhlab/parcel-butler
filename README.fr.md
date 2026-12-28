@@ -66,7 +66,7 @@ Ces réglages se changent ensuite sur la page de l'intégration :
 | Garder les colis livrés pendant | 3 jours | |
 | À l'ajout ou à la relecture d'une boîte, remonter sur | 14 jours | |
 
-Chaque boîte mail a un bouton **Relire les mails**. Il remonte sur la durée du dernier réglage, complète les colis déjà listés et ajoute ceux qui ont été manqués. Les colis que tu as retirés ne reviennent pas.
+Chaque boîte mail a un bouton **Relire les mails**. Il remonte sur la durée du dernier réglage, complète ou corrige les colis déjà listés et ajoute ceux qui ont été manqués. Les colis que tu as retirés ne reviennent pas.
 
 Dans la carte, ouvre un colis pour voir son historique. **Ouvrir le mail** mène au mail d'où il vient, avec Gmail, Fastmail et iCloud. Pour iCloud, le bouton n'apparaît que sur iPhone, iPad ou Mac, et ouvre l'app Mail, où le compte doit être configuré. Pour les autres messageries, aucun lien vers un mail précis n'est connu.
 

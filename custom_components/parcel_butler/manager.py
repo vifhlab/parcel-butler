@@ -45,6 +45,7 @@ from .const import (
     OUT_FOR_DELIVERY,
     PENDING,
     PROBLEMS,
+    RANK,
     READY,
     SHIPPED,
     SUBENTRY_MAILBOX,
@@ -129,6 +130,10 @@ class Manager:
         self._cursors: dict[str, dict[str, dict[str, int]]] = {}
         self._seen: dict[str, None] = {}
         self._ignored: dict[str, None] = {}
+        self._redone: dict[str, tuple[str, str | None]] = {}
+        """While mails are read again: where each parcel concerned was, and when it was delivered."""
+        self._confirmed: set[str] = set()
+        """The parcels that a mail of this reading is about."""
         self._unsubs: list[CALLBACK_TYPE] = []
         self._tracking = asyncio.Lock()
         self._reading = asyncio.Lock()
@@ -277,6 +282,25 @@ class Manager:
 
     async def _async_read(self, scans: dict[str, Scan], box: Mailbox) -> None:
         mails = [mail for result in scans.values() for mail in result.mails]
+        if box.again:
+            self._start_over({mail.message_id for mail in mails})
+        try:
+            await self._async_read_mails(mails, box)
+        except EngineError:
+            for key, (stage, delivered) in self._redone.items():
+                if parcel := self.parcels.get(key):
+                    parcel.stage, parcel.delivered = stage, delivered
+            raise
+        else:
+            # Mails read again that say nothing about a parcel on its way after all.
+            for key in self._redone:
+                parcel = self.parcels.get(key)
+                if parcel and key not in self._confirmed and not parcel.name:
+                    del self.parcels[key]
+        finally:
+            self._redone = {}
+
+    async def _async_read_mails(self, mails: list[Mail], box: Mailbox) -> None:
         oldest = datetime.min.replace(tzinfo=dt_util.UTC)
         for mail in sorted(mails, key=lambda m: dt_util.as_utc(m.when) if m.when else oldest):
             if mail.message_id and mail.message_id in self._seen and not box.again:
@@ -287,6 +311,18 @@ class Manager:
                 box.found += 1
             if mail.message_id:
                 self._seen[mail.message_id] = None
+
+    def _start_over(self, message_ids: set[str]) -> None:
+        """Let the mails read again say where a parcel is, as a mail never moves one backwards.
+
+        Not when a carrier follows it, nor when the user marked it as delivered.
+        """
+        self._confirmed = set()
+        for parcel in self.parcels.values():
+            by_hand = parcel.delivered and parcel.delivered > (parcel.mail_date or "")
+            if parcel.message_id and parcel.message_id in message_ids and not parcel.number and not by_hand:
+                self._redone[parcel.id] = (parcel.stage, parcel.delivered)
+                parcel.stage, parcel.delivered = PENDING, None
 
     async def _async_numbers(self, reading: Reading) -> list[Found]:
         """Have the engine confirm the possible numbers."""
@@ -373,7 +409,7 @@ class Manager:
             return
 
         # No number: either a parcel we know, or one to complete by hand.
-        parcel = find_twin(
+        parcel = next((p for p in items if p.message_id and p.message_id == mail.message_id), None) or find_twin(
             items, order=reading.order, shop=reading.shop, text=text, from_carrier=reading.from_carrier, now=when,
             numbered=None,
         )
@@ -416,7 +452,9 @@ class Manager:
         """A mail moves a parcel its carrier says nothing about, or announces the next step first."""
         if reading.expected and not (parcel.number and parcel.expected):
             parcel.expected = reading.expected.isoformat()
-        if parcel.advance(reading.stage, when):
+        self._confirmed.add(parcel.id)
+        known = RANK.get(self._redone[parcel.id][0], 0) if parcel.id in self._redone else -1
+        if parcel.advance(reading.stage, when) and RANK.get(parcel.stage, 0) > known:
             self._stage_event(parcel)
         parcel.mail_date = max(parcel.mail_date or "", when.isoformat())
 

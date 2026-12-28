@@ -243,6 +243,29 @@ async def test_reading_mails_again(hass, engine, inbox, new_entry) -> None:
     assert inbox.call_args.args[1] != {}
 
 
+async def test_reading_again_corrects_a_wrong_stage(hass, engine, inbox, new_entry) -> None:
+    inbox.return_value = mails("amazon steps", "vinted no number", "zalando")
+    entry = await new_entry(MAILBOX)
+    by_shop = {p.shop: p for p in entry.runtime_data.parcels.values()}
+    # Misread by an earlier version, and a mail that was no parcel at all.
+    wrong, by_hand, none = by_shop["Amazon"], by_shop["Vinted"], by_shop["Zalando"]
+    wrong.stage, wrong.delivered = "delivered", (dt_util.utcnow() - timedelta(days=1)).isoformat()
+    await act(hass, "mark_delivered", parcel=by_hand.id)
+    order = raw("Zalando <info@service-mail.zalando.fr>", "Votre commande est confirmée", ident=none.message_id)
+    (folder,) = inbox.return_value.values()
+    folder.mails[2] = open_mail(order)
+    events = async_capture_events(hass, "parcel_butler_event")
+
+    engine.down = EngineUnreachable("refused")
+    await press_reread(hass)
+    engine.down = None
+    await press_reread(hass)
+    assert sorted((p.shop, p.stage) for p in entry.runtime_data.parcels.values()) == [
+        ("Amazon", "shipped"), ("Vinted", "delivered")
+    ]
+    assert not events
+
+
 async def test_reading_again_waits_for_the_engine(hass, engine, inbox, new_entry) -> None:
     entry = await new_entry(MAILBOX)
     inbox.return_value = mails("cdiscount ups")
