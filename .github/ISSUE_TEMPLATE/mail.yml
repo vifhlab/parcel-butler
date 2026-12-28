@@ -1,6 +1,6 @@
 name: Mail missed or misread
 description: A shipping mail was ignored, or its parcel is wrong
-labels: [mail]
+labels: ["bug"]
 body:
   - type: markdown
     attributes:
