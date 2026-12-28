@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 DOMAIN = "parcel_butler"
+MANUFACTURER = "vifhlab"
 SUBENTRY_MAILBOX = "mailbox"
 
 CONF_ENGINE_URL = "engine_url"
@@ -29,9 +30,21 @@ ENGINE_APP_SLUG = f"{ENGINE_REPOSITORY_SLUG}_parcel_engine"
 CONF_ENGINE_APP = "engine_app"
 CONF_ENGINE_WATCHDOG = "engine_watchdog"  # turned on once; the user can then turn it off
 # The version this integration was made for: an older app is updated.
-ENGINE_VERSION = "0.1841.6"
+# Its first three numbers are the engine's own, a fourth one counts our changes to the app.
+ENGINE_VERSION = "0.1841.6.1"
 CONF_POSTAL_UNION = "postal_union"
 ENGINE_PORT = 8080
+
+# The optional app with a real browser, for carriers that refuse anything else.
+CONF_BROWSER = "browser"
+BROWSER_APP_SLUG = f"{ENGINE_REPOSITORY_SLUG}_parcel_browser"
+BROWSER_VERSION = "2.0.1"
+BROWSER_PORT = 8191
+# Carriers that never answer without a browser, and that this one is enough for, according to the engine's documentation.
+BROWSER_CARRIERS = frozenset({
+    "mondial-relay", "dpd-fr", "azul-cargo", "costco-logistics", "fm-transportes", "globalpost", "kolay-gelsin", "loggi",
+    "mandae", "ocasa", "posta-moldovei", "stallion-express", "toyou", "trendyol-express", "western-bid", "zoom-ve",
+})
 
 EVENT_PARCEL = f"{DOMAIN}_event"
 EVENT_TYPES = [

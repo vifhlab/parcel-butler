@@ -22,7 +22,10 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
 from .const import (
+    BROWSER_CARRIERS,
+    CONF_BROWSER,
     CONF_CLIENT_ID,
+    CONF_ENGINE_APP,
     CONF_ENGINE_TOKEN,
     CONF_ENGINE_URL,
     CONF_FOLDERS,
@@ -57,7 +60,7 @@ from .engine import (
 )
 from .mail.imap import Account, MailAuthError, MailError, Scan, scan
 from .mail.parse import LABEL, LINK, PATTERN, SCHEMA, Mail, Reading, read_mail
-from .mail.providers import PROVIDERS, usernames
+from .mail.providers import PROVIDERS, mail_url, usernames
 from .microsoft import Microsoft, MicrosoftAuthError, MicrosoftError
 from .parcels import MAX_EVENTS, Parcel, find_twin, interval
 
@@ -68,6 +71,7 @@ SEEN_MAX = 3000
 IGNORED_MAX = 1000
 NOT_FOUND_DAYS = 45
 RETRY = timedelta(minutes=30)
+UNAVAILABLE = frozenset({"carrier_unavailable", "browser_needed"})
 
 
 @dataclass
@@ -78,6 +82,8 @@ class Mailbox:
     last_scan: datetime | None = None
     error: str = ""
     found: int = 0
+    again: bool = False
+    """Read the mails again, even those already read."""
     lock: asyncio.Lock = field(default_factory=asyncio.Lock)
 
 
@@ -107,8 +113,9 @@ def account_from(data: dict[str, Any], access_token: str = "") -> Account:
 class Manager:
     """One instance per installation."""
 
-    def __init__(self, hass: HomeAssistant, entry: ParcelButlerEntry) -> None:
+    def __init__(self, hass: HomeAssistant, entry: ParcelButlerEntry, version: str = "") -> None:
         self.hass = hass
+        self.version = version
         self.entry = entry
         self.signal = f"{DOMAIN}_{entry.entry_id}"
         self.parcels: dict[str, Parcel] = {}
@@ -265,13 +272,14 @@ class Manager:
             box.error, box.last_scan = "", dt_util.utcnow()
             self._changed()
             if not any(result.more for result in scans.values()):
+                box.again = False
                 return
 
     async def _async_read(self, scans: dict[str, Scan], box: Mailbox) -> None:
         mails = [mail for result in scans.values() for mail in result.mails]
         oldest = datetime.min.replace(tzinfo=dt_util.UTC)
         for mail in sorted(mails, key=lambda m: dt_util.as_utc(m.when) if m.when else oldest):
-            if mail.message_id and mail.message_id in self._seen:
+            if mail.message_id and mail.message_id in self._seen and not box.again:
                 continue
             reading = await self.hass.async_add_executor_job(read_mail, mail)
             if reading:
@@ -359,6 +367,7 @@ class Manager:
             parcel.shop = parcel.shop or reading.shop
             parcel.order = parcel.order or reading.order
             parcel.url = parcel.url or found.url
+            self._mail_link(parcel, mail, mailbox)
             self._mail_stage(parcel, reading, when)
         if numbers or reading.stage is None:
             return
@@ -369,9 +378,13 @@ class Manager:
             numbered=None,
         )
         if parcel:
+            if not parcel.number and parcel.added == when.isoformat():
+                # The mail this parcel comes from, read again: the carrier may be better known now.
+                parcel.carrier = reading.carrier
+            self._mail_link(parcel, mail, mailbox)
             self._mail_stage(parcel, reading, when)
             return
-        if reading.stage == DELIVERED or self._ignored_key(reading) in self._ignored:
+        if reading.stage == DELIVERED or self._ignored_key(reading) in self._ignored or mail.message_id in self._ignored:
             return
         parcel = self._new(mail, reading, mailbox, when)
         parcel.carrier, parcel.needs = reading.carrier, "number"
@@ -388,9 +401,15 @@ class Manager:
     def _new(mail: Mail, reading: Reading, mailbox: str, when: datetime) -> Parcel:
         return Parcel(
             shop=reading.shop, order=reading.order, mailbox=mailbox, subject=mail.subject[:160],
-            mail_date=when.isoformat(), added=when.isoformat(),
+            mail_date=when.isoformat(), added=when.isoformat(), message_id=mail.message_id,
             expected=reading.expected.isoformat() if reading.expected else None,
         )
+
+    @staticmethod
+    def _mail_link(parcel: Parcel, mail: Mail, mailbox: str) -> None:
+        """Remember the first mail about a parcel added by hand, or before this was kept."""
+        if not parcel.message_id and parcel.mailbox in ("", mailbox):
+            parcel.message_id, parcel.mailbox = mail.message_id, mailbox
 
     @callback
     def _mail_stage(self, parcel: Parcel, reading: Reading, when: datetime) -> None:
@@ -441,7 +460,8 @@ class Manager:
         except EngineError as err:
             _LOGGER.debug("Tracking %s: %s", parcel.id, err.reason)
             self._engine_state(True)
-            parcel.error = "carrier_unavailable"
+            parcel.error = "browser_needed" if self._lacks_browser(parcel) else "carrier_unavailable"
+            parcel.reason = err.reason if re.fullmatch(r"[a-z_-]{1,40}", err.reason) else "other"
             parcel.failures += 1
             wait = max(err.retry or 0, RETRY.total_seconds() * min(parcel.failures, 8))
             self._plan(parcel, now, wait)
@@ -451,6 +471,14 @@ class Manager:
             self._plan(parcel, now, None)
         if parcel.id in self.parcels:
             self._changed()
+
+    def _lacks_browser(self, parcel: Parcel) -> bool:
+        """The carrier requires a browser, which the user could turn on."""
+        return (
+            parcel.carrier in BROWSER_CARRIERS
+            and bool(self._settings.get(CONF_ENGINE_APP))
+            and not self._settings.get(CONF_BROWSER)
+        )
 
     async def _async_choose(self, parcel: Parcel) -> bool:
         """Find the carrier of a number that fits several."""
@@ -537,6 +565,8 @@ class Manager:
             self._ignored[parcel.number] = None
         if key := self._ignored_key(parcel):
             self._ignored[key] = None
+        if parcel.message_id and not parcel.number:
+            self._ignored[parcel.message_id] = None
 
     # --- Events ---
 
@@ -563,6 +593,14 @@ class Manager:
             return template.replace("{trackingNumber}", parcel.number)
         return parcel.url if parcel.url.startswith("https://") else ""
 
+    def mail_url(self, parcel: Parcel) -> str:
+        """Opens the mail this parcel comes from, if the provider allows it."""
+        for box in self.mailboxes.values():
+            if box.subentry.title == parcel.mailbox:
+                data = box.subentry.data
+                return mail_url(data[CONF_PROVIDER], data[CONF_EMAIL], parcel.message_id)
+        return ""
+
     def summary(self, parcel: Parcel) -> dict[str, Any]:
         """A parcel as cards and automations see it."""
         return {
@@ -584,6 +622,7 @@ class Manager:
             "error": parcel.error,
             "mailbox": parcel.mailbox,
             "subject": parcel.subject,
+            "mail_url": self.mail_url(parcel),
             "url": self.tracking_url(parcel),
         }
 
@@ -702,6 +741,22 @@ class Manager:
         for parcel in self.parcels.values():
             parcel.next_check = None
         await self.async_scan()
+        await self.async_track_due()
+
+    async def async_reread(self, box: Mailbox) -> None:
+        """Read the mails of a mailbox again, as far back as when it was added. Known parcels are only completed."""
+        async with self._reading:
+            box.again = True
+            self._cursors.pop(box.subentry.subentry_id, None)
+            await self._async_scan_box(box)
+            async_dispatcher_send(self.hass, self.signal)
+        await self.async_track_due()
+
+    async def async_retry(self) -> None:
+        """Ask again now about the parcels whose carrier could not be reached."""
+        for parcel in self.parcels.values():
+            if parcel.error in UNAVAILABLE:
+                parcel.failures, parcel.next_check = 0, None
         await self.async_track_due()
 
     @callback

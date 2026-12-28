@@ -5,6 +5,8 @@
 [![MIT license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Support on Ko-fi](https://img.shields.io/badge/Ko--fi-support-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/vifhlab)
 
+**English** | [Français](README.fr.md)
+
 All your parcels in Home Assistant, tracked from your own home, with no account and no server in between.
 
 - **Your mailboxes** are read by your Home Assistant, read-only. Tracking numbers are found and added for you.
@@ -56,10 +58,15 @@ These settings can be changed later on the integration page:
 | Setting | Default | What it does |
 | --- | --- | --- |
 | Your postcode | empty | Some carriers need it to show a parcel |
+| Use a browser for carriers that require one | off | Installs the Parcel Browser app, for [these carriers](#carriers-that-require-a-browser) |
 | Ask the Universal Postal Union as a last resort | on | Also sends it the number of a parcel that a carrier has no answer for. Useful for international post |
 | Read mailboxes every | 10 min | |
 | Keep delivered parcels for | 3 days | |
-| When a mailbox is added, look back | 14 days | |
+| When a mailbox is added or read again, look back | 14 days | |
+
+Each mailbox has a **Read mails again** button. It goes back as far as the last setting says, completes the parcels already listed and adds those that were missed. Parcels you removed do not come back.
+
+In the card, open a parcel to see its history. With Gmail, **Open the mail** leads to the mail it comes from. Other providers have no address that opens a given mail.
 
 The interface and the card follow the language of your Home Assistant: English, French, German, Spanish or Italian, and English for any other. The last three have not been reviewed by native speakers yet: corrections are welcome.
 
@@ -67,9 +74,21 @@ The interface and the card follow the language of your Home Assistant: English, 
 
 Parcel Butler needs the **Parcel Engine** app, which queries the carriers. You do not have to look after it: the integration adds this repository to your app store, installs the app, starts it again if it was stopped when Home Assistant starts, and updates it when a new version of Parcel Butler needs it. It also turns on the app's watchdog, so that Home Assistant starts the engine again if it crashes: you can turn it off on the app's page. The app stays visible in your app list. Deleting the integration removes the app and the repository.
 
+### Carriers that require a browser
+
+Some sites refuse anything but a real browser. For them, turn on "Use a browser for carriers that require one" in the settings. The integration then installs a second app, **Parcel Browser**, and removes it when you turn the setting off. Expect about 3.5 GB of disk, 200 to 400 MB of memory when idle and up to 1 GB while it reads a page.
+
+| | Carriers |
+| --- | --- |
+| Require it | Mondial Relay, DPD France, and abroad Azul Cargo, Costco Logistics, FM Transportes, GlobalPost, Kolay Gelsin, Loggi, Mandaê, OCASA, Poșta Moldovei, Stallion Express, toyou, Trendyol Express, Western Bid, Zoom |
+| Use it when their site refuses a request | DHL (Germany), UPS, Chronopost, DPD Portugal, and others |
+| Need a browser adapted to them, which this app is not | FedEx, USPS, SF Express, DPD Greece, J&T Express in Brazil and Malaysia, and others |
+
+This list comes from the documentation of the engine. These carriers have not been tried yet with the app: a site can still refuse it, or change. Getting past such a check may also go against the terms of use of a site: turning the browser on is your choice.
+
 ### Without apps
 
-On Home Assistant Container, run `ghcr.io/plhery/universal-parcel-scraper:0.1841.6` with Docker on your local network, and enter its address when you add the integration. Updating it is then up to you. Set `SCRAPER_PROVIDERS` to an empty value if you do not want the Universal Postal Union to be asked. Do not expose the engine to the Internet.
+On Home Assistant Container, run `ghcr.io/plhery/universal-parcel-scraper:0.1841.6` with Docker on your local network, and enter its address when you add the integration. Updating it is then up to you. For the carriers that require a browser, also run `ghcr.io/germondai/trawl:2.0.1` and give its address to the engine, in `FLARESOLVERR_URL`. Set `SCRAPER_PROVIDERS` to an empty value if you do not want the Universal Postal Union to be asked. Do not expose the engine to the Internet.
 
 ## Mail providers
 
@@ -100,7 +119,7 @@ Microsoft no longer accepts passwords over IMAP. There are two ways:
 
 Mails from any shop are read when they announce a shipment. These are recognized by name: Amazon, Leboncoin, E.Leclerc, Vinted, Lidl, Carrefour, Cdiscount, Temu, Fnac, Darty, SHEIN, AliExpress, eBay, Boulanger, Leroy Merlin, Decathlon, Zalando, Rakuten, Veepee, Showroomprivé, La Redoute, Back Market, ManoMano, Castorama, IKEA, Conforama, BUT, Maisons du Monde, Auchan, Intermarché, Action, Cultura, Micromania, LDLC, Materiel.net, TopAchat, Rue du Commerce, Sephora, Nocibé, Yves Rocher, Kiabi, Spartoo, Sarenza, Oscaro, Truffaut, Etsy, Walmart, Target, Best Buy, Costco, The Home Depot, Wayfair, Mercado Libre, Shopee, Lazada, Flipkart, Alibaba, Banggood, Otto, MediaMarkt, bol, Coolblue, Allegro, ASOS, H&M, Zara, Uniqlo, Nike, adidas, Zooplus, Apple, Samsung, Google Store, Dell, HP, Lenovo.
 
-The engine's catalog lists more than 5,500 carriers, including La Poste and Colissimo, Chronopost, Mondial Relay, Colis Privé, DPD, GLS, DHL, UPS, FedEx, USPS, Royal Mail, Evri, bpost, Correos, InPost, YunExpress, 4PX and SF Express. Being listed does not mean it works yet: see [the limits of this beta](CHANGELOG.md). In particular, Mondial Relay and DPD France do not work for now, because their sites only answer a browser service that the app does not include. A carrier can change its site or block requests for a while: the card says so and Parcel Butler tries again.
+The engine's catalog lists more than 5,500 carriers, including La Poste and Colissimo, Chronopost, Mondial Relay, Colis Privé, DPD, GLS, DHL, UPS, FedEx, USPS, Royal Mail, Evri, bpost, Correos, InPost, YunExpress, 4PX and SF Express. Being listed does not mean it works yet: see [the limits of this beta](CHANGELOG.md). Some, such as Mondial Relay and DPD France, [require a browser](#carriers-that-require-a-browser). A carrier can change its site or block requests for a while: the card says so and Parcel Butler tries again.
 
 **Parcels without a number**, as is common with Amazon, still move forward from the mails themselves: shipped, out for delivery, delivered.
 
@@ -125,7 +144,7 @@ Actions: `parcel_butler.add_parcel`, `update_parcel`, `remove_parcel`, `mark_del
 
 ## Your data
 
-Home Assistant stores passwords and tokens in its configuration, as for any integration: protect your backups. For mails that announce a parcel, only the subject, date, shop, order number and tracking details are kept. The tracking number, and the postcode if you give it, are only sent to the tracking sites the engine queries. When a carrier has no answer, the number alone is also sent to the Universal Postal Union, the organization of the world's postal services, unless you turn that setting off. No commercial tracking service is used.
+Home Assistant stores passwords and tokens in its configuration, as for any integration: protect your backups. For mails that announce a parcel, only the subject, date, mail identifier, shop, order number and tracking details are kept. The tracking number, and the postcode if you give it, are only sent to the tracking sites the engine queries. When a carrier has no answer, the number alone is also sent to the Universal Postal Union, the organization of the world's postal services, unless you turn that setting off. No commercial tracking service is used. When it starts, the optional browser asks a public service, such as ipify.org, for your public IP address, to set its time zone.
 
 The integration itself is downloaded from GitHub, which publicly shows how many times each version was downloaded, without saying by whom.
 
@@ -145,7 +164,7 @@ To propose a change or report a problem, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 Code under the [MIT license](LICENSE), © 2026 vifhlab.
 
-The engine, [universal-parcel-scraper](https://github.com/plhery/universal-parcel-scraper), is a separate project under PolyForm Noncommercial 1.0.0: personal use is allowed, commercial use is not.
+The engine, [universal-parcel-scraper](https://github.com/plhery/universal-parcel-scraper), is a separate project under PolyForm Noncommercial 1.0.0: personal use is allowed, commercial use is not. The optional browser, [TRAWL](https://github.com/germondai/trawl), is another one, under AGPL-3.0.
 
 This project is not affiliated with Home Assistant, Nabu Casa, Peek, or any shop or carrier.
 

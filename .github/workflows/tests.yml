@@ -85,7 +85,7 @@ jobs:
         run: python -m pytest -q -p tests.deprecations
 
   engine:
-    name: Engine app (starts, and follows its setting)
+    name: Apps (start, and follow their settings)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -95,3 +95,4 @@ jobs:
         with:
           persist-credentials: false
       - run: bash .github/scripts/try_engine.sh
+      - run: bash .github/scripts/try_browser.sh

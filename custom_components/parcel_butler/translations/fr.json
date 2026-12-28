@@ -56,12 +56,14 @@
         "title": "Réglages",
         "data": {
           "postcode": "Ton code postal",
+          "browser": "Utiliser un navigateur pour les transporteurs qui l'exigent",
           "postal_union": "Interroger l'Union postale universelle en dernier recours",
           "scan_minutes": "Relever les boîtes mail toutes les",
           "keep_days": "Garder les colis livrés pendant",
-          "lookback_days": "À l'ajout d'une boîte, remonter sur"
+          "lookback_days": "À l'ajout ou à la relecture d'une boîte, remonter sur"
         },
         "data_description": {
+          "browser": "Nécessaire pour Mondial Relay et DPD France, dont les sites refusent tout le reste. Aide aussi quand DHL, UPS ou Chronopost refuse une demande. Installe l'application « Parcel Browser », environ 3,5 Go, avec jusqu'à 1 Go de mémoire pendant la lecture d'une page. Un site peut quand même la refuser.",
           "postal_union": "Quand un transporteur n'a pas de réponse, le numéro du colis est aussi envoyé à l'Union postale universelle, l'organisme international des postes. Utile pour les colis postaux étrangers."
         }
       }
@@ -163,6 +165,9 @@
     "button": {
       "refresh": {
         "name": "Actualiser"
+      },
+      "reread": {
+        "name": "Relire les mails"
       }
     },
     "calendar": {
@@ -333,6 +338,10 @@
     "mailbox_auth": {
       "title": "{mailbox} refuse la connexion",
       "description": "Le mot de passe ou l'autorisation n'est plus accepté. Dans Parcel Butler, modifie cette boîte mail pour te reconnecter."
+    },
+    "browser_unavailable": {
+      "title": "Le navigateur n'a pas pu être installé",
+      "description": "{error}\n\nLes transporteurs qui l'exigent, comme Mondial Relay et DPD France, ne marchent pas pour l'instant. Vérifie l'espace disque libre. Un nouvel essai a lieu à chaque démarrage de Home Assistant."
     }
   }
 }

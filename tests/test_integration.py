@@ -2,6 +2,7 @@
 
 from datetime import timedelta
 import json
+from unittest.mock import patch
 
 import pytest
 from pytest_homeassistant.common import async_capture_events
@@ -12,7 +13,7 @@ from custom_components.parcel_butler.engine import EngineError, EngineUnreachabl
 from custom_components.parcel_butler.mail.imap import MailAuthError, Scan
 from custom_components.parcel_butler.mail.parse import open_mail
 from homeassistant.exceptions import ServiceValidationError
-from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers import device_registry as dr, issue_registry as ir
 from homeassistant.util import dt as dt_util
 
 from .conftest import MAILBOX
@@ -207,3 +208,95 @@ async def test_diagnostics_hold_nothing_personal(hass, engine, inbox, new_entry)
     assert '"carrier": "ups"' in text
     for private in (UPS, MAILBOX["email"], MAILBOX["password"], "Cdiscount"):
         assert private not in text
+
+
+async def press_reread(hass) -> None:
+    (button,) = (s.entity_id for s in hass.states.async_all("button") if s.entity_id.endswith("read_mails_again"))
+    await hass.services.async_call("button", "press", {"entity_id": button}, blocking=True)
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+
+async def test_reading_mails_again(hass, engine, inbox, new_entry) -> None:
+    """Goes back as far as the setting says, completes what is known and brings nothing back."""
+    inbox.return_value = mails("vinted no number", "amazon weekday", "cdiscount ups")
+    entry = await new_entry(MAILBOX, lookback_days=30)
+    manager = entry.runtime_data
+    by_shop = {p.shop: p for p in manager.parcels.values()}
+    # Filed by an earlier version: a wrong carrier, and no trace of the mail.
+    by_shop["Amazon"].carrier, by_shop["Amazon"].message_id = "la-poste", ""
+    await act(hass, "remove_parcel", parcel=by_shop["Vinted"].id)
+    await act(hass, "remove_parcel", parcel=UPS)
+    events = async_capture_events(hass, "parcel_butler_event")
+
+    await press_reread(hass)
+    _, cursors, since = inbox.call_args.args
+    assert cursors == {}
+    assert since == (dt_util.now() - timedelta(days=30)).date()
+    (parcel,) = await parcels(hass)
+    assert (parcel["shop"], parcel["carrier"]) == ("Amazon", None)
+    assert "amazon-weekday" in parcel["mail_url"]
+    assert not events
+
+    # Afterwards, only new mails are read, as usual.
+    await act(hass, "refresh")
+    assert inbox.call_args.args[1] != {}
+
+
+async def test_reading_again_waits_for_the_engine(hass, engine, inbox, new_entry) -> None:
+    entry = await new_entry(MAILBOX)
+    inbox.return_value = mails("cdiscount ups")
+    entry.runtime_data._seen["<cdiscount-ups@test>"] = None
+    engine.down = EngineUnreachable("refused")
+    await press_reread(hass)
+    assert await parcels(hass) == []
+    engine.down = None
+    await act(hass, "refresh")
+    assert [p["number"] for p in await parcels(hass)] == [UPS]
+
+
+async def test_link_to_the_mail(hass, engine, inbox, new_entry) -> None:
+    inbox.return_value = mails("cdiscount ups")
+    await new_entry(MAILBOX)
+    (parcel,) = await parcels(hass)
+    assert parcel["mail_url"] == (
+        "https://mail.google.com/mail/u/?authuser=test%40example.org#search/rfc822msgid%3Acdiscount-ups%40test"
+    )
+
+
+async def test_no_link_when_the_provider_has_none(hass, engine, inbox, new_entry) -> None:
+    inbox.return_value = mails("cdiscount ups")
+    await new_entry({**MAILBOX, "provider": "orange"})
+    assert (await parcels(hass))[0]["mail_url"] == ""
+
+
+async def test_service_information(hass, engine, new_entry) -> None:
+    entry = await new_entry(MAILBOX, data={"engine_app": False}, browser=True)
+    devices = dr.async_entries_for_config_entry(dr.async_get(hass), entry.entry_id)
+    main, box = sorted(devices, key=lambda d: d.name != "Parcel Butler")
+    version = entry.runtime_data.version
+    assert (main.manufacturer, main.model, main.sw_version) == ("vifhlab", "universal-parcel-scraper", version)
+    assert (box.manufacturer, box.model, box.sw_version) == ("vifhlab", "Gmail", version)
+    assert box.via_device_id == main.id
+
+
+async def test_a_better_engine_is_asked_at_once(hass, engine, new_entry) -> None:
+    entry = await new_entry()
+    engine.answer = EngineError("challenge", 60)
+    await act(hass, "add_parcel", number=UPS)
+    assert (await async_get_config_entry_diagnostics(hass, entry))["parcels"][0]["reason"] == "challenge"
+    engine.answer = {"carrier": "ups", "result": {"current_stage": "in_transit"}}
+    await entry.runtime_data.async_retry()
+    assert (await parcels(hass))[0]["stage"] == "in_transit"
+
+
+@pytest.mark.parametrize(
+    ("app", "browser", "error"),
+    [(True, False, "browser_needed"), (True, True, "carrier_unavailable"), (False, False, "carrier_unavailable")],
+)
+async def test_a_carrier_that_requires_the_browser(hass, engine, new_entry, app, browser, error) -> None:
+    with patch("custom_components.parcel_butler.engine_app.async_ensure"):
+        await new_entry(data={"engine_app": app}, browser=browser)
+    engine.answer = EngineError("indeterminate", 60)
+    with patch("custom_components.parcel_butler.manager.BROWSER_CARRIERS", {"ups"}):
+        await act(hass, "add_parcel", number=UPS)
+    assert (await parcels(hass))[0]["error"] == error

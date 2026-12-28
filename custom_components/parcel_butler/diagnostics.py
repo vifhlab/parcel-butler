@@ -6,12 +6,15 @@ from typing import Any
 
 from homeassistant.core import HomeAssistant
 
-from .manager import ParcelButlerEntry
+from .const import CONF_BROWSER
+from .manager import UNAVAILABLE, ParcelButlerEntry
 
 
 async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: ParcelButlerEntry) -> dict[str, Any]:
     manager = entry.runtime_data
     return {
+        "version": manager.version,
+        "browser": entry.options.get(CONF_BROWSER, False),
         "engine_ok": manager.engine_ok,
         "carriers": len(manager.carriers),
         "mailboxes": [
@@ -23,7 +26,8 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: ParcelB
         ],
         "parcels": [
             {
-                "carrier": p.carrier, "stage": p.stage, "needs": p.needs, "error": p.error, "failures": p.failures,
+                "carrier": p.carrier, "stage": p.stage, "needs": p.needs, "error": p.error,
+                "reason": p.reason if p.error in UNAVAILABLE else "", "failures": p.failures,
                 "events": len(p.events), "from_mail": bool(p.mailbox), "next_check": p.next_check,
             }
             for p in manager.parcels.values()

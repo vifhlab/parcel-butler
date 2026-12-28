@@ -10,6 +10,12 @@ Notable changes of each version. The format follows [Keep a Changelog](https://k
 
 - Interface and card in German, Spanish and Italian. These translations have not been reviewed by native speakers yet: corrections are welcome.
 
+- Optional browser, off by default, for carriers whose sites refuse anything else, such as Mondial Relay and DPD France. The integration installs and removes its app, Parcel Browser. The card says when a carrier requires it.
+- "Read mails again" button on each mailbox. It goes back as far as the settings say, completes the parcels already listed and adds those that were missed.
+- "Open the mail" in the card, for Gmail.
+- Version, author and engine on the service information of the integration and of each mailbox.
+- French version of the README.
+
 ### Changed
 
 - New icon: the bow tie is larger and centered on the box.
@@ -26,6 +32,7 @@ Notable changes of each version. The format follows [Keep a Changelog](https://k
 ### Known
 
 - The automatic installation of the engine now worked on a real Home Assistant OS, and reading mails on a first real Gmail mailbox. The other limits of 0.1.0-beta.1 still apply.
+- The browser was tested between the two apps, without contacting a carrier. Whether Mondial Relay and DPD France accept it still has to be confirmed.
 
 ## [0.1.0-beta.1] - 2026-12-28
 

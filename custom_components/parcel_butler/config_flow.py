@@ -35,6 +35,7 @@ from homeassistant.helpers.selector import (
 )
 
 from .const import (
+    CONF_BROWSER,
     CONF_CLIENT_ID,
     CONF_ENGINE_APP,
     CONF_ENGINE_WATCHDOG,
@@ -124,12 +125,14 @@ class ParcelButlerConfigFlow(ConfigFlow, domain=DOMAIN):
 
         if self._installing is None:
             postal_union = watchdog = True
+            browser = False
             if self.source == SOURCE_RECONFIGURE:
                 entry = self._get_reconfigure_entry()
                 postal_union = entry.options.get(CONF_POSTAL_UNION, True)
+                browser = entry.options.get(CONF_BROWSER, False)
                 watchdog = not entry.data.get(CONF_ENGINE_WATCHDOG)
             self._installing = self.hass.async_create_task(
-                async_ensure(self.hass, postal_union, watchdog=watchdog), eager_start=False
+                async_ensure(self.hass, postal_union, watchdog=watchdog, browser=browser), eager_start=False
             )
         if not self._installing.done():
             return self.async_show_progress(
@@ -195,7 +198,9 @@ class ParcelButlerOptionsFlow(OptionsFlow):
         managed = self.config_entry.data.get(CONF_ENGINE_APP)
         schema = vol.Schema({
             vol.Optional(CONF_POSTCODE): str,
-            **({vol.Required(CONF_POSTAL_UNION, default=True): bool} if managed else {}),
+            **({
+                vol.Required(CONF_BROWSER, default=False): bool, vol.Required(CONF_POSTAL_UNION, default=True): bool,
+            } if managed else {}),
             vol.Required(CONF_SCAN_MINUTES, default=DEFAULT_SCAN_MINUTES): _count(5, 240, "min"),
             vol.Required(CONF_KEEP_DAYS, default=DEFAULT_KEEP_DAYS): _count(1, 60, "j"),
             vol.Required(CONF_LOOKBACK_DAYS, default=DEFAULT_LOOKBACK_DAYS): _count(1, 60, "j"),

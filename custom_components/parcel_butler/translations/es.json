@@ -56,12 +56,14 @@
         "title": "Ajustes",
         "data": {
           "postcode": "Tu código postal",
+          "browser": "Usar un navegador para los transportistas que lo exigen",
           "postal_union": "Consultar a la Unión Postal Universal como último recurso",
           "scan_minutes": "Leer los buzones cada",
           "keep_days": "Conservar los paquetes entregados durante",
-          "lookback_days": "Al añadir un buzón, mirar hacia atrás"
+          "lookback_days": "Al añadir o releer un buzón, mirar hacia atrás"
         },
         "data_description": {
+          "browser": "Necesario para Mondial Relay y DPD Francia, cuyas webs rechazan todo lo demás. También ayuda cuando DHL, UPS o Chronopost rechaza una consulta. Instala la aplicación «Parcel Browser», de unos 3,5 GB, con hasta 1 GB de memoria mientras lee una página. Una web puede rechazarlo de todos modos.",
           "postal_union": "Cuando un transportista no tiene respuesta, el número del paquete también se envía a la Unión Postal Universal, la organización de los servicios postales del mundo. Útil para los envíos internacionales."
         }
       }
@@ -163,6 +165,9 @@
     "button": {
       "refresh": {
         "name": "Actualizar"
+      },
+      "reread": {
+        "name": "Releer los correos"
       }
     },
     "calendar": {
@@ -333,6 +338,10 @@
     "mailbox_auth": {
       "title": "{mailbox} rechaza el inicio de sesión",
       "description": "La contraseña o la autorización ya no se acepta. En Parcel Butler, edita este buzón para volver a iniciar sesión."
+    },
+    "browser_unavailable": {
+      "title": "No se pudo instalar el navegador",
+      "description": "{error}\n\nLos transportistas que lo exigen, como Mondial Relay y DPD Francia, no funcionan por ahora. Comprueba el espacio libre en disco. Se vuelve a intentar cada vez que se inicia Home Assistant."
     }
   }
 }

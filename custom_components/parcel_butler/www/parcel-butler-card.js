@@ -5,6 +5,7 @@ const TEXT = {
     title: "Mes colis", add: "Ajouter un colis", number: "Numéro ou lien de suivi", name: "Nom (facultatif)",
     ok: "Ajouter", save: "Valider", none: "Aucun colis en cours", missing: "Intégration Parcel Butler introuvable",
     complete: "À compléter", active: "En cours", delivered: "Livrés récemment", today: "aujourd'hui", tomorrow: "demain", expected: "Prévu",
+    openMail: "Ouvrir le mail",
     open: "Suivre sur le site", done: "Marquer livré", remove: "Retirer", sure: "Confirmer ?", refresh: "Actualiser",
     order: "Commande", mail: "Mail", noEvents: "Pas encore de détail du transporteur", delivered_on: "Livré",
     needs: {
@@ -17,6 +18,7 @@ const TEXT = {
       phoneDigits: "Derniers chiffres", houseNumber: "Numéro de rue", trackingUrl: "https://…",
     },
     errors: {
+      browser_needed: "Ce transporteur demande un navigateur, à activer dans les réglages de Parcel Butler",
       not_found: "Pas encore connu du transporteur", carrier_unavailable: "Transporteur injoignable, nouvel essai prévu",
       invalid_number: "Numéro refusé par ce transporteur",
     },
@@ -31,6 +33,7 @@ const TEXT = {
     title: "My parcels", add: "Add a parcel", number: "Tracking number or link", name: "Name (optional)",
     ok: "Add", save: "Save", none: "No parcel on its way", missing: "Parcel Butler integration not found",
     complete: "To complete", active: "In progress", delivered: "Recently delivered", today: "today", tomorrow: "tomorrow", expected: "Expected",
+    openMail: "Open the mail",
     open: "Track on website", done: "Mark delivered", remove: "Remove", sure: "Confirm?", refresh: "Refresh",
     order: "Order", mail: "Mail", noEvents: "No details from the carrier yet", delivered_on: "Delivered",
     needs: {
@@ -43,6 +46,7 @@ const TEXT = {
       phoneDigits: "Last digits", houseNumber: "House number", trackingUrl: "https://…",
     },
     errors: {
+      browser_needed: "This carrier requires a browser: turn it on in the Parcel Butler settings",
       not_found: "Not known by the carrier yet", carrier_unavailable: "Carrier unreachable, will retry",
       invalid_number: "Number refused by this carrier",
     },
@@ -57,6 +61,7 @@ const TEXT = {
     title: "Meine Pakete", add: "Paket hinzufügen", number: "Sendungsnummer oder Link", name: "Name (optional)",
     ok: "Hinzufügen", save: "Speichern", none: "Kein Paket unterwegs", missing: "Integration Parcel Butler nicht gefunden",
     complete: "Zu ergänzen", active: "Unterwegs", delivered: "Kürzlich zugestellt", today: "heute", tomorrow: "morgen", expected: "Erwartet",
+    openMail: "E-Mail öffnen",
     open: "Auf der Website verfolgen", done: "Als zugestellt markieren", remove: "Entfernen", sure: "Bestätigen?", refresh: "Aktualisieren",
     order: "Bestellung", mail: "E-Mail", noEvents: "Noch keine Angaben vom Paketdienst", delivered_on: "Zugestellt",
     needs: {
@@ -69,6 +74,7 @@ const TEXT = {
       phoneDigits: "Letzte Ziffern", houseNumber: "Hausnummer", trackingUrl: "https://…",
     },
     errors: {
+      browser_needed: "Dieser Paketdienst verlangt einen Browser: in den Einstellungen von Parcel Butler aktivieren",
       not_found: "Dem Paketdienst noch nicht bekannt", carrier_unavailable: "Paketdienst nicht erreichbar, neuer Versuch folgt",
       invalid_number: "Nummer von diesem Paketdienst abgelehnt",
     },
@@ -83,6 +89,7 @@ const TEXT = {
     title: "Mis paquetes", add: "Añadir un paquete", number: "Número o enlace de seguimiento", name: "Nombre (opcional)",
     ok: "Añadir", save: "Guardar", none: "Ningún paquete en camino", missing: "No se encuentra la integración Parcel Butler",
     complete: "Por completar", active: "En curso", delivered: "Entregados recientemente", today: "hoy", tomorrow: "mañana", expected: "Previsto",
+    openMail: "Abrir el correo",
     open: "Seguir en la web", done: "Marcar como entregado", remove: "Quitar", sure: "¿Confirmar?", refresh: "Actualizar",
     order: "Pedido", mail: "Correo", noEvents: "El transportista aún no da detalles", delivered_on: "Entregado",
     needs: {
@@ -95,6 +102,7 @@ const TEXT = {
       phoneDigits: "Últimas cifras", houseNumber: "Número de la calle", trackingUrl: "https://…",
     },
     errors: {
+      browser_needed: "Este transportista exige un navegador: actívalo en los ajustes de Parcel Butler",
       not_found: "El transportista aún no lo conoce", carrier_unavailable: "Transportista no disponible, se volverá a intentar",
       invalid_number: "Número rechazado por este transportista",
     },
@@ -109,6 +117,7 @@ const TEXT = {
     title: "I miei pacchi", add: "Aggiungi un pacco", number: "Numero o link di tracciamento", name: "Nome (facoltativo)",
     ok: "Aggiungi", save: "Salva", none: "Nessun pacco in arrivo", missing: "Integrazione Parcel Butler non trovata",
     complete: "Da completare", active: "In corso", delivered: "Consegnati di recente", today: "oggi", tomorrow: "domani", expected: "Previsto",
+    openMail: "Apri l'email",
     open: "Traccia sul sito", done: "Segna come consegnato", remove: "Rimuovi", sure: "Confermi?", refresh: "Aggiorna",
     order: "Ordine", mail: "Email", noEvents: "Ancora nessun dettaglio dal corriere", delivered_on: "Consegnato",
     needs: {
@@ -121,6 +130,7 @@ const TEXT = {
       phoneDigits: "Ultime cifre", houseNumber: "Numero civico", trackingUrl: "https://…",
     },
     errors: {
+      browser_needed: "Questo corriere richiede un browser: attivalo nelle impostazioni di Parcel Butler",
       not_found: "Non ancora noto al corriere", carrier_unavailable: "Corriere non raggiungibile, nuovo tentativo previsto",
       invalid_number: "Numero rifiutato da questo corriere",
     },
@@ -468,6 +478,7 @@ class ParcelButlerCard extends HTMLElement {
       el(
         "div", { class: "actions" },
         p.url?.startsWith("https://") && el("a", { class: "btn", href: p.url, target: "_blank", rel: "noopener noreferrer", text: t.open }),
+        p.mail_url?.startsWith("https://") && el("a", { class: "btn", href: p.mail_url, target: "_blank", rel: "noopener noreferrer", text: t.openMail }),
         !final && act(t.done, "mark_delivered"),
         act(t.remove, "remove_parcel", "warn"),
       ),

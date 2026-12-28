@@ -92,34 +92,35 @@ async def test_reconfigure_repairs_the_engine(hass, engine, supervisor, new_entr
     # The setting that was turned off stays off.
     assert supervisor.await_args_list[0].args == (hass, False)
     # So does the watchdog, which was already turned on once.
-    assert supervisor.await_args_list[0].kwargs == {"watchdog": False}
+    assert supervisor.await_args_list[0].kwargs == {"watchdog": False, "browser": False}
 
 
 async def test_the_watchdog_is_turned_on_once(hass, engine, supervisor, new_entry) -> None:
     entry = await new_entry(data={"engine_app": True})
-    assert supervisor.await_args.kwargs == {"watchdog": True}
+    assert supervisor.await_args.kwargs == {"watchdog": True, "browser": False}
     assert entry.data["engine_watchdog"] is True
     supervisor.assert_awaited_once()  # noting it does not reload the integration
     await hass.config_entries.async_reload(entry.entry_id)
     await hass.async_block_till_done(wait_background_tasks=True)
-    assert supervisor.await_args.kwargs == {"watchdog": False}
+    assert supervisor.await_args.kwargs == {"watchdog": False, "browser": False}
 
 
-async def test_postal_union_setting(hass, engine, supervisor, new_entry) -> None:
+async def test_engine_settings(hass, engine, supervisor, new_entry) -> None:
     entry = await new_entry(data={"engine_app": True})
     assert supervisor.await_args.args == (hass, True)
     result = await hass.config_entries.options.async_init(entry.entry_id)
-    answer = {"postal_union": False, "scan_minutes": 10, "keep_days": 3, "lookback_days": 14}
+    answer = {"postal_union": False, "browser": True, "scan_minutes": 10, "keep_days": 3, "lookback_days": 14}
     result = await hass.config_entries.options.async_configure(result["flow_id"], answer)
     assert result["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done(wait_background_tasks=True)
     assert supervisor.await_args.args == (hass, False)
+    assert supervisor.await_args.kwargs["browser"] is True
 
 
-async def test_no_postal_union_setting_without_the_app(hass, engine, new_entry) -> None:
+async def test_no_engine_settings_without_the_app(hass, engine, new_entry) -> None:
     entry = await new_entry()
     result = await hass.config_entries.options.async_init(entry.entry_id)
-    assert "postal_union" not in result["data_schema"].schema
+    assert not {"postal_union", "browser"} & result["data_schema"].schema.keys()
 
 
 async def test_removal_removes_the_engine(hass, engine, supervisor, new_entry) -> None:

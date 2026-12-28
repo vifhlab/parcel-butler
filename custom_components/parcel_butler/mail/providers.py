@@ -7,6 +7,7 @@ from the provider's documentation. Any other IMAP provider goes through "Other".
 from __future__ import annotations
 
 from dataclasses import dataclass
+from urllib.parse import quote
 
 
 @dataclass(frozen=True)
@@ -21,12 +22,15 @@ class Provider:
     """The username is the part before the @."""
     help_url: str = ""
     """Where to create the app password."""
+    mail_url: str = ""
+    """Opens a mail on the provider's site, from its Message-ID. Few providers have such an address."""
 
 
 PROVIDERS: dict[str, Provider] = {
     "gmail": Provider(
         "Gmail", "imap.gmail.com", ("gmail.com", "googlemail.com"),
         help_url="https://myaccount.google.com/apppasswords",
+        mail_url="https://mail.google.com/mail/u/?authuser={address}#search/rfc822msgid%3A{message_id}",
     ),
     "outlook": Provider(
         "Outlook, Hotmail, Live, Microsoft 365", "outlook.office365.com",
@@ -74,3 +78,12 @@ def usernames(provider: str, address: str) -> list[str]:
     if PROVIDERS[provider].local_part:
         return list(dict.fromkeys((local, address)))
     return [address]
+
+
+def mail_url(provider: str, address: str, message_id: str) -> str:
+    """The address that opens this mail, empty if the provider has none."""
+    template = PROVIDERS[provider].mail_url
+    plain = message_id.strip().strip("<>")
+    if not template or not plain:
+        return ""
+    return template.format(address=quote(address, safe=""), message_id=quote(plain, safe=""))

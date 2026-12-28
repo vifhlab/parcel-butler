@@ -9,7 +9,7 @@ ask() { docker exec engine_try node -e "$1"; }
 
 for setting in true false; do
     folder="$(mktemp -d)"
-    echo "{\"postal_union\": $setting}" > "$folder/options.json"
+    echo "{\"postal_union\": $setting, \"browser_url\": \"\"}" > "$folder/options.json"
     docker run --rm --detach --network none --volume "$folder:/data" --name engine_try parcel_engine_try > /dev/null
     trap 'docker rm --force engine_try > /dev/null 2>&1 || true' EXIT
     ready=no

@@ -13,6 +13,9 @@ import yaml
 
 from custom_components.parcel_butler import engine_app
 from custom_components.parcel_butler.const import (
+    BROWSER_APP_SLUG,
+    BROWSER_VERSION,
+    DOMAIN,
     ENGINE_APP_SLUG,
     ENGINE_REPOSITORY,
     ENGINE_REPOSITORY_SLUG,
@@ -20,26 +23,45 @@ from custom_components.parcel_butler.const import (
 )
 from custom_components.parcel_butler.engine import EngineUnreachable
 from homeassistant.components.hassio import AddonError
+from homeassistant.helpers import issue_registry as ir
+
+BROWSER_URL = "http://browser-host:8191"
+
+
+class App:
+    """An app as the Supervisor sees it."""
+
+    def __init__(self, latest: str, options: dict) -> None:
+        self.version: str | None = None
+        self.latest = latest
+        self.running = False
+        self.options = options
 
 
 class Supervisor:
-    """What the Supervisor remembers, and the calls that change something."""
+    """What the Supervisor remembers, and the calls that change something. Those about the browser say so."""
 
-    def __init__(self, *, installed: str | None = None, running: bool = False) -> None:
+    def __init__(self, *, installed: str | None = None, running: bool = False, browser: bool = False) -> None:
         self.known = installed is not None
-        self.version = installed
-        self.latest = installed or ENGINE_VERSION
-        self.running = running
-        self.watchdog = False
-        self.options = {"postal_union": True}
+        self.engine = App(installed or ENGINE_VERSION, {"postal_union": True, "browser_url": ""})
+        self.engine.version, self.engine.running = installed, running
+        self.browser = App(BROWSER_VERSION, {})
+        if browser:
+            self.browser.version, self.browser.running = BROWSER_VERSION, True
+            self.engine.options["browser_url"] = BROWSER_URL
         self.calls: list[str] = []
         self.fail: set[str] = set()
         self.store = self.addons = self.backups = self
 
-    def _do(self, call: str) -> None:
+    def _do(self, call: str, slug: str = ENGINE_APP_SLUG) -> App:
+        call = f"browser {call}" if slug == BROWSER_APP_SLUG else call
         self.calls.append(call)
         if call in self.fail:
             raise SupervisorError(f"{call} refused")
+        return self._app(slug)
+
+    def _app(self, slug: str) -> App:
+        return {ENGINE_APP_SLUG: self.engine, BROWSER_APP_SLUG: self.browser}[slug]
 
     async def repositories_list(self):
         return [SimpleNamespace(slug=ENGINE_REPOSITORY_SLUG)] if self.known else []
@@ -56,16 +78,16 @@ class Supervisor:
 
     async def reload(self):
         self._do("reload")
-        self.latest = ENGINE_VERSION
+        self.engine.latest = ENGINE_VERSION
 
     async def addon_info(self, slug):
-        assert slug == ENGINE_APP_SLUG
+        app = self._app(slug)
         if not self.known:
             raise SupervisorNotFoundError("unknown")
         return SimpleNamespace(
-            installed=self.version is not None, available=True, version=self.version, options=dict(self.options),
-            update_available=self.version != self.latest, hostname="engine-host",
-            state=AddonState.STARTED if self.running else AddonState.STOPPED, to_dict=dict,
+            installed=app.version is not None, available=True, version=app.version, options=dict(app.options),
+            update_available=app.version != app.latest, hostname="engine-host" if app is self.engine else "browser-host",
+            state=AddonState.STARTED if app.running else AddonState.STOPPED, to_dict=dict,
         )
 
     async def addon_availability(self, slug):
@@ -75,32 +97,29 @@ class Supervisor:
         self._do("backup")
 
     async def install_addon(self, slug):
-        self._do("install")
-        self.version = self.latest
+        app = self._do("install", slug)
+        app.version = app.latest
 
     async def update_addon(self, slug, options):
-        self._do("update")
-        self.version = self.latest
+        app = self._do("update", slug)
+        app.version = app.latest
 
     async def set_addon_options(self, slug, options):
         if options.watchdog is not None:
             assert options.to_dict() == {"watchdog": True}  # and the app keeps its settings
-            self._do("watchdog")
-            self.watchdog = True
+            self._do("watchdog", slug)
             return
-        self._do("options")
-        self.options = dict(options.config)
+        self._do("options", slug).options = dict(options.config)
 
     async def start_addon(self, slug):
-        self._do("start")
-        self.running = True
+        self._do("start", slug).running = True
 
     async def restart_addon(self, slug):
-        self._do("restart")
+        self._do("restart", slug)
 
     async def uninstall_addon(self, slug):
-        self._do("uninstall")
-        self.version, self.running = None, False
+        app = self._do("uninstall", slug)
+        app.version, app.running = None, False
 
 
 @pytest.fixture
@@ -109,7 +128,7 @@ def use(monkeypatch):
 
     def put(supervisor: Supervisor, answers: bool = True) -> Supervisor:
         async def check(engine) -> None:
-            if not (answers and supervisor.running):
+            if not (answers and supervisor.engine.running):
                 raise EngineUnreachable("refused")
 
         monkeypatch.setattr("homeassistant.components.hassio.addon_manager.get_supervisor_client", lambda _: supervisor)
@@ -166,7 +185,7 @@ async def test_postal_union_setting_restarts_the_engine(hass, use) -> None:
     supervisor = use(Supervisor(installed=ENGINE_VERSION, running=True))
     await engine_app.async_ensure(hass, postal_union=False)
     assert supervisor.calls == ["options", "restart"]
-    assert supervisor.options == {"postal_union": False}
+    assert supervisor.engine.options == {"postal_union": False, "browser_url": ""}
 
 
 @pytest.mark.parametrize("refused", ["add_repository", "install", "start"])
@@ -194,10 +213,62 @@ async def test_a_failed_removal_is_only_logged(hass, use, caplog) -> None:
     assert "could not be removed" in caplog.text
 
 
-def test_the_app_is_the_one_in_this_repository() -> None:
-    """The Supervisor derives the prefix of the app from the repository's address."""
-    config = yaml.safe_load((Path(__file__).parents[1] / "parcel_engine" / "config.yaml").read_text("utf-8"))
-    assert ENGINE_APP_SLUG == f"{hashlib.sha1(ENGINE_REPOSITORY.lower().encode()).hexdigest()[:8]}_{config['slug']}"
-    assert config["version"] == ENGINE_VERSION
-    dockerfile = (Path(__file__).parents[1] / "parcel_engine" / "Dockerfile").read_text("utf-8")
-    assert f"universal-parcel-scraper:{ENGINE_VERSION}" in dockerfile
+async def test_the_browser_is_installed_when_wanted(hass, use) -> None:
+    supervisor = use(Supervisor(installed=ENGINE_VERSION, running=True))
+    await engine_app.async_ensure(hass, browser=True)
+    assert supervisor.calls == ["browser install", "browser watchdog", "browser start", "options", "restart"]
+    assert supervisor.engine.options == {"postal_union": True, "browser_url": BROWSER_URL}
+    supervisor.calls.clear()
+    await engine_app.async_ensure(hass, browser=True)
+    assert supervisor.calls == []
+
+
+async def test_the_browser_is_removed_when_no_longer_wanted(hass, use) -> None:
+    supervisor = use(Supervisor(installed=ENGINE_VERSION, running=True, browser=True))
+    await engine_app.async_ensure(hass)
+    assert supervisor.calls == ["browser uninstall", "options", "restart"]
+    assert supervisor.engine.options["browser_url"] == ""
+
+
+async def test_the_engine_works_without_its_browser(hass, use) -> None:
+    supervisor = use(Supervisor(installed=ENGINE_VERSION, running=True))
+    supervisor.fail = {"browser install"}
+    assert await engine_app.async_ensure(hass, browser=True) == "http://engine-host:8080"
+    issues = ir.async_get(hass)
+    assert "refused" in issues.async_get_issue(DOMAIN, "browser_unavailable").translation_placeholders["error"]
+    supervisor.fail = set()
+    await engine_app.async_ensure(hass, browser=True)
+    assert not issues.async_get_issue(DOMAIN, "browser_unavailable")
+
+
+async def test_an_old_engine_is_not_given_settings_it_does_not_know(hass, use) -> None:
+    supervisor = use(Supervisor(installed="0.1000.0", running=True))
+    supervisor.fail = {"update"}
+    supervisor.engine.options = {"postal_union": True}
+    await engine_app.async_ensure(hass, browser=True)
+    assert "options" not in supervisor.calls
+
+
+async def test_removal_with_the_browser(hass, use) -> None:
+    supervisor = use(Supervisor(installed=ENGINE_VERSION, running=True, browser=True))
+    await engine_app.async_remove(hass)
+    assert supervisor.calls == ["browser uninstall", "uninstall", "remove_repository"]
+
+
+@pytest.mark.parametrize(
+    ("folder", "slug", "version", "image"),
+    [
+        # The first three numbers are the engine's own, a fourth one counts our changes to the app.
+        ("parcel_engine", ENGINE_APP_SLUG, ENGINE_VERSION, f"universal-parcel-scraper:{'.'.join(ENGINE_VERSION.split('.')[:3])}"),
+        ("parcel_browser", BROWSER_APP_SLUG, BROWSER_VERSION, f"trawl:{BROWSER_VERSION}"),
+    ],
+)
+def test_the_apps_are_those_of_this_repository(folder, slug, version, image) -> None:
+    """The Supervisor derives the prefix of an app from the repository's address."""
+    root = Path(__file__).parents[1]
+    config = yaml.safe_load((root / folder / "config.yaml").read_text("utf-8"))
+    assert slug == f"{hashlib.sha1(ENGINE_REPOSITORY.lower().encode()).hexdigest()[:8]}_{config['slug']}"
+    assert config["version"] == version
+    assert f"{image}\n" in (root / folder / "Dockerfile").read_text("utf-8")
+    for readme in ("README.md", "README.fr.md"):
+        assert f"{image}`" in (root / readme).read_text("utf-8")

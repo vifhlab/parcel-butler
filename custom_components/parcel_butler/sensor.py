@@ -9,12 +9,11 @@ from typing import Any
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorStateClass
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.util import dt as dt_util
 
-from .const import DELIVERED, DOMAIN, OUT_FOR_DELIVERY, PROBLEMS, READY
-from .entity import ParcelEntity
+from .const import DELIVERED, OUT_FOR_DELIVERY, PROBLEMS, READY
+from .entity import MailboxEntity, ParcelEntity
 from .manager import Mailbox, Manager, ParcelButlerEntry
 from .parcels import Parcel
 
@@ -93,20 +92,14 @@ class NextDeliverySensor(ParcelEntity, SensorEntity):
         return min((d for d in days if d and d >= today), default=None)
 
 
-class MailboxSensor(ParcelEntity, SensorEntity):
+class MailboxSensor(MailboxEntity, SensorEntity):
     """When the mailbox was last read."""
 
     _attr_device_class = SensorDeviceClass.TIMESTAMP
     _attr_entity_category = EntityCategory.DIAGNOSTIC
 
     def __init__(self, manager: Manager, box: Mailbox) -> None:
-        super().__init__(manager, "mailbox")
-        self._box = box
-        self._attr_unique_id = f"{box.subentry.subentry_id}_mailbox"
-        self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, box.subentry.subentry_id)}, name=box.subentry.title,
-            entry_type=DeviceEntryType.SERVICE,
-        )
+        super().__init__(manager, box, "mailbox")
 
     @property
     def native_value(self) -> datetime | None:

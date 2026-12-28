@@ -56,12 +56,14 @@
         "title": "Einstellungen",
         "data": {
           "postcode": "Deine Postleitzahl",
+          "browser": "Einen Browser für Paketdienste verwenden, die ihn verlangen",
           "postal_union": "Den Weltpostverein als letzte Möglichkeit fragen",
           "scan_minutes": "Postfächer lesen alle",
           "keep_days": "Zugestellte Pakete behalten für",
-          "lookback_days": "Beim Hinzufügen eines Postfachs zurückblicken"
+          "lookback_days": "Beim Hinzufügen oder erneuten Lesen eines Postfachs zurückblicken"
         },
         "data_description": {
+          "browser": "Nötig für Mondial Relay und DPD Frankreich, deren Websites alles andere ablehnen. Hilft auch, wenn DHL, UPS oder Chronopost eine Anfrage ablehnt. Installiert die App „Parcel Browser“, etwa 3,5 GB, mit bis zu 1 GB Arbeitsspeicher beim Lesen einer Seite. Eine Website kann ihn trotzdem ablehnen.",
           "postal_union": "Wenn ein Paketdienst keine Antwort hat, wird die Paketnummer auch an den Weltpostverein gesendet, die Organisation der Postdienste der Welt. Nützlich für internationale Sendungen."
         }
       }
@@ -163,6 +165,9 @@
     "button": {
       "refresh": {
         "name": "Aktualisieren"
+      },
+      "reread": {
+        "name": "E-Mails erneut lesen"
       }
     },
     "calendar": {
@@ -333,6 +338,10 @@
     "mailbox_auth": {
       "title": "{mailbox} lehnt die Anmeldung ab",
       "description": "Das Passwort oder die Autorisierung wird nicht mehr akzeptiert. Bearbeite dieses Postfach in Parcel Butler, um dich neu anzumelden."
+    },
+    "browser_unavailable": {
+      "title": "Der Browser konnte nicht installiert werden",
+      "description": "{error}\n\nPaketdienste, die ihn verlangen, wie Mondial Relay und DPD Frankreich, funktionieren vorerst nicht. Prüfe den freien Speicherplatz. Bei jedem Start von Home Assistant wird es erneut versucht."
     }
   }
 }

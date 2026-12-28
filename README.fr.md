@@ -1,0 +1,165 @@
+# Parcel Butler
+
+[![Tests](https://github.com/vifhlab/parcel-butler/actions/workflows/tests.yml/badge.svg)](https://github.com/vifhlab/parcel-butler/actions/workflows/tests.yml)
+[![Validation](https://github.com/vifhlab/parcel-butler/actions/workflows/validate.yml/badge.svg)](https://github.com/vifhlab/parcel-butler/actions/workflows/validate.yml)
+[![Licence MIT](https://img.shields.io/badge/licence-MIT-blue.svg)](LICENSE)
+[![Soutenir sur Ko-fi](https://img.shields.io/badge/Ko--fi-soutenir-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/vifhlab)
+
+[English](README.md) | **Français**
+
+Tous tes colis dans Home Assistant, suivis depuis chez toi, sans compte ni serveur intermédiaire.
+
+- **Tes boîtes mail** sont lues par ton Home Assistant, en lecture seule. Les numéros de suivi sont trouvés et ajoutés pour toi.
+- **Un colis expédié sans numéro dans le mail** apparaît dans « À compléter » : colle le numéro ou le lien dans la carte.
+- **Les transporteurs** sont interrogés directement depuis chez toi, par un moteur que l'intégration installe pour toi.
+
+> Version de test. La reconnaissance des mails a été construite sur des exemples écrits à la main en français, anglais, allemand, espagnol et italien. Si un mail est ignoré ou mal lu, ouvre un ticket, sans aucune donnée personnelle.
+
+## Installer
+
+Il faut Home Assistant 2025.12 ou plus récent. Avec Home Assistant OS, sur amd64 ou aarch64, le moteur de suivi est installé pour toi et prend environ 2 Go. Sinon, voir [Sans applications](#sans-applications).
+
+### Depuis le Marketplace (Home Assistant 2026.11 ou plus récent)
+
+[![Ouvrir ce dépôt dans le Marketplace de ton Home Assistant.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=vifhlab&repository=parcel-butler&category=integration)
+
+Ce bouton ouvre le dépôt dans le Marketplace de ton Home Assistant. Installe **Parcel Butler**, puis redémarre Home Assistant. Jusqu'à la première version stable, autorise les préversions pour ce dépôt. Sans le bouton :
+
+1. Paramètres, Marketplace, menu ⋮, Dépôts personnalisés.
+2. Ajoute `https://github.com/vifhlab/parcel-butler`, type « Intégration ».
+3. Installe « Parcel Butler » et redémarre Home Assistant.
+
+### Depuis HACS (Home Assistant 2025.12 à 2026.10)
+
+[![Ouvrir ce dépôt dans HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=vifhlab&repository=parcel-butler&category=integration)
+
+Avant 2026.11, le Marketplace ne fait pas partie de Home Assistant : il te faut [HACS](https://www.hacs.xyz/). Ce bouton y ouvre le dépôt. Sinon : HACS, menu ⋮, Dépôts personnalisés, ajoute la même adresse, type « Intégration », puis installe « Parcel Butler » et redémarre Home Assistant.
+
+Jusqu'à 2026.2, l'intégration n'a pas d'icône.
+
+### À la main
+
+1. Télécharge `parcel_butler.zip` depuis les [versions publiées](https://github.com/vifhlab/parcel-butler/releases).
+2. Dans la configuration de Home Assistant, vide ou crée le dossier `custom_components/parcel_butler` et extrais-y le zip : `manifest.json` doit se trouver directement dedans.
+3. Redémarre Home Assistant.
+
+## Configurer
+
+[![Ouvrir ton Home Assistant et commencer à configurer l'intégration.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=parcel_butler)
+
+1. Paramètres, Appareils et services, Ajouter une intégration : **Parcel Butler**. Elle installe et démarre son moteur, ce qui peut prendre plusieurs minutes la première fois.
+2. Sur la page de l'intégration, utilise **Ajouter une boîte mail**, une fois par boîte.
+3. Ajoute la carte **Parcel Butler** à ton tableau de bord. Si elle n'est pas proposée, recharge la page.
+
+Ces réglages se changent ensuite sur la page de l'intégration :
+
+| Réglage | Par défaut | Effet |
+| --- | --- | --- |
+| Ton code postal | vide | Certains transporteurs le demandent pour montrer un colis |
+| Utiliser un navigateur pour les transporteurs qui l'exigent | désactivé | Installe l'application Parcel Browser, pour [ces transporteurs](#les-transporteurs-qui-exigent-un-navigateur) |
+| Interroger l'Union postale universelle en dernier recours | activé | Lui envoie aussi le numéro d'un colis pour lequel un transporteur n'a pas de réponse. Utile pour le courrier international |
+| Relever les boîtes mail toutes les | 10 min | |
+| Garder les colis livrés pendant | 3 jours | |
+| À l'ajout ou à la relecture d'une boîte, remonter sur | 14 jours | |
+
+Chaque boîte mail a un bouton **Relire les mails**. Il remonte sur la durée du dernier réglage, complète les colis déjà listés et ajoute ceux qui ont été manqués. Les colis que tu as retirés ne reviennent pas.
+
+Dans la carte, ouvre un colis pour voir son historique. Avec Gmail, **Ouvrir le mail** mène au mail d'où il vient. Les autres messageries n'ont pas d'adresse qui ouvre un mail précis.
+
+L'interface et la carte suivent la langue de ton Home Assistant : anglais, français, allemand, espagnol ou italien, et anglais pour toute autre langue. Les trois dernières n'ont pas encore été relues par des natifs : les corrections sont bienvenues.
+
+## Le moteur
+
+Parcel Butler a besoin de l'application **Parcel Engine**, qui interroge les transporteurs. Tu n'as pas à t'en occuper : l'intégration ajoute ce dépôt à ta boutique d'applications, installe l'application, la relance si elle était arrêtée au démarrage de Home Assistant, et la met à jour quand une nouvelle version de Parcel Butler en a besoin. Elle active aussi son chien de garde, pour que Home Assistant relance le moteur s'il plante : tu peux le désactiver sur la page de l'application. L'application reste visible dans ta liste. Supprimer l'intégration retire l'application et le dépôt.
+
+### Les transporteurs qui exigent un navigateur
+
+Certains sites refusent tout ce qui n'est pas un vrai navigateur. Pour eux, active « Utiliser un navigateur pour les transporteurs qui l'exigent » dans les réglages. L'intégration installe alors une seconde application, **Parcel Browser**, et la retire si tu désactives le réglage. Compte environ 3,5 Go de disque, 200 à 400 Mo de mémoire au repos et jusqu'à 1 Go pendant la lecture d'une page.
+
+| | Transporteurs |
+| --- | --- |
+| L'exigent | Mondial Relay, DPD France, et à l'étranger Azul Cargo, Costco Logistics, FM Transportes, GlobalPost, Kolay Gelsin, Loggi, Mandaê, OCASA, Poșta Moldovei, Stallion Express, toyou, Trendyol Express, Western Bid, Zoom |
+| S'en servent quand leur site refuse une demande | DHL (Allemagne), UPS, Chronopost, DPD Portugal, et d'autres |
+| Demandent un navigateur adapté à eux, ce que cette application n'est pas | FedEx, USPS, SF Express, DPD Grèce, J&T Express au Brésil et en Malaisie, et d'autres |
+
+Cette liste vient de la documentation du moteur. Ces transporteurs n'ont pas encore été essayés avec l'application : un site peut quand même la refuser, ou changer. Passer un tel contrôle peut aussi être contraire aux conditions d'utilisation d'un site : activer le navigateur est ton choix.
+
+### Sans applications
+
+Avec Home Assistant Container, lance `ghcr.io/plhery/universal-parcel-scraper:0.1841.6` avec Docker sur ton réseau local, et saisis son adresse à l'ajout de l'intégration. Les mises à jour sont alors à ta charge. Pour les transporteurs qui exigent un navigateur, lance aussi `ghcr.io/germondai/trawl:2.0.1` et donne son adresse au moteur, dans `FLARESOLVERR_URL`. Mets `SCRAPER_PROVIDERS` à une valeur vide si tu ne veux pas que l'Union postale universelle soit interrogée. N'expose pas le moteur sur Internet.
+
+## Messageries
+
+| Messagerie | Connexion |
+| --- | --- |
+| Gmail, iCloud, Yahoo, AOL, Fastmail | mot de passe d'application |
+| Orange, Free, SFR, Bouygues, La Poste, OVHcloud, Infomaniak | mot de passe ; certaines demandent d'activer l'IMAP |
+| GMX, mail.com, WEB.DE, T-Online, Libero, Zoho, Yandex, Mail.ru, QQ | mot de passe ou mot de passe d'application, selon la messagerie |
+| Outlook, Hotmail, Live, Microsoft 365 | connexion Microsoft, voir plus bas |
+| Toute autre messagerie IMAP | « Autre » |
+
+Proton Mail et Tuta n'ont pas d'accès IMAP direct : redirige tes mails de livraison vers une autre boîte.
+
+### Outlook, Hotmail et Live
+
+Microsoft n'accepte plus les mots de passe en IMAP. Il y a deux façons de faire :
+
+**La plus simple** : crée dans Outlook une règle qui **redirige** les mails de livraison vers une autre boîte lue ici. N'utilise pas « transférer », qui remplace l'expéditeur d'origine.
+
+**Se connecter directement** demande ta propre inscription d'application. Depuis juin 2024, Microsoft exige pour cela un annuaire, qu'un compte personnel obtient en ouvrant un compte Azure (une carte bancaire peut être demandée).
+
+1. Sur https://entra.microsoft.com, va dans Inscriptions d'applications, Nouvelle inscription. Types de comptes : n'importe quel annuaire et comptes personnels.
+2. Authentification, Paramètres avancés : mets « Autoriser les flux clients publics » sur Oui.
+3. Copie l'« ID d'application (client) » dans Parcel Butler, puis saisis sur la page de Microsoft le code affiché.
+4. Si la boîte refuse ensuite l'accès, active l'IMAP dans les réglages d'Outlook.com, dans Courrier, Transfert et IMAP.
+
+## Boutiques et transporteurs
+
+Les mails de toute boutique sont lus quand ils annoncent une expédition. Environ 75 boutiques sont reconnues par leur nom, dont Amazon, Leboncoin, E.Leclerc, Vinted, Lidl, Carrefour, Cdiscount, Temu, Fnac, Darty, SHEIN, AliExpress et eBay. La liste complète est dans le [README en anglais](README.md#shops-and-carriers).
+
+Le catalogue du moteur compte plus de 5 500 transporteurs, dont La Poste et Colissimo, Chronopost, Mondial Relay, Colis Privé, DPD, GLS, DHL, UPS, FedEx, USPS, Royal Mail, Evri, bpost, Correos, InPost, YunExpress, 4PX et SF Express. Y figurer ne veut pas dire que cela marche déjà : voir [les limites de cette bêta](CHANGELOG.md), en anglais. Certains, comme Mondial Relay et DPD France, [exigent un navigateur](#les-transporteurs-qui-exigent-un-navigateur). Un transporteur peut changer son site ou bloquer les demandes pendant un temps : la carte le dit et Parcel Butler réessaie.
+
+**Les colis sans numéro**, fréquents avec Amazon, avancent quand même grâce aux mails : expédié, en livraison, livré.
+
+## Automatisations
+
+L'entité événement « Colis » change à chaque étape : `added`, `number_missing`, `status_changed`, `out_for_delivery`, `ready_for_pickup`, `delivered`, `problem`. Les mêmes données sont envoyées dans un événement `parcel_butler_event`.
+
+```yaml
+triggers:
+  - trigger: event
+    event_type: parcel_butler_event
+    event_data:
+      type: number_missing
+actions:
+  - action: notify.notify
+    data:
+      title: "{{ trigger.event.data.title }}"
+      message: Expédié, mais il manque le numéro de suivi
+```
+
+Actions : `parcel_butler.add_parcel`, `update_parcel`, `remove_parcel`, `mark_delivered`, `refresh`, `get_parcels`.
+
+## Tes données
+
+Home Assistant garde les mots de passe et les jetons dans sa configuration, comme pour toute intégration : protège tes sauvegardes. Pour les mails qui annoncent un colis, seuls l'objet, la date, l'identifiant du mail, la boutique, le numéro de commande et les informations de suivi sont gardés. Le numéro de suivi, et le code postal si tu le donnes, ne sont envoyés qu'aux sites de suivi que le moteur interroge. Quand un transporteur n'a pas de réponse, le numéro seul est aussi envoyé à l'Union postale universelle, l'organisme des services postaux du monde, sauf si tu désactives ce réglage. Aucun service de suivi commercial n'est utilisé. À son démarrage, le navigateur facultatif demande ton adresse IP publique à un service public, comme ipify.org, pour régler son fuseau horaire.
+
+L'intégration elle-même est téléchargée depuis GitHub, qui montre publiquement combien de fois chaque version a été téléchargée, sans dire par qui.
+
+## Participer
+
+Pour proposer un changement ou signaler un problème, voir [CONTRIBUTING.md](CONTRIBUTING.md), en anglais. Les tickets en français sont acceptés. Les changements de chaque version sont dans [CHANGELOG.md](CHANGELOG.md), et la façon de signaler une faille dans [SECURITY.md](SECURITY.md).
+
+## Licence et sources
+
+Code sous [licence MIT](LICENSE), © 2026 vifhlab.
+
+Le moteur, [universal-parcel-scraper](https://github.com/plhery/universal-parcel-scraper), est un projet séparé sous PolyForm Noncommercial 1.0.0 : usage personnel autorisé, usage commercial interdit. Le navigateur facultatif, [TRAWL](https://github.com/germondai/trawl), en est un autre, sous AGPL-3.0.
+
+Ce projet n'est affilié ni à Home Assistant, ni à Nabu Casa, ni à Peek, ni à aucune boutique ou transporteur.
+
+## Soutenir le projet
+
+Ce projet est fait sur le temps libre. Pour encourager la suite : [Ko-fi](https://ko-fi.com/vifhlab).
+
+Tu peux aussi aider gratuitement, en laissant Home Assistant compter les installations : Paramètres, Système, Analyses, active « Analyses de base » puis « Utilisation ». Home Assistant envoie alors, de façon anonyme, la liste des intégrations utilisées, et le total est [public](https://analytics.home-assistant.io/custom_integrations.json). L'intégration elle-même n'envoie rien.

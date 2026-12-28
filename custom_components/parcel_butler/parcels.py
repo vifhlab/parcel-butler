@@ -36,6 +36,8 @@ class Parcel:
     mailbox: str = ""
     subject: str = ""
     mail_date: str | None = None
+    message_id: str = ""
+    """The first mail about this parcel, in `mailbox`."""
     added: str = ""
     updated: str | None = None
     delivered: str | None = None
@@ -43,6 +45,8 @@ class Parcel:
     next_check: str | None = None
     failures: int = 0
     error: str = ""
+    reason: str = ""
+    """Why the carrier could not be reached, in the engine's word: challenge, timeout..."""
 
     @classmethod
     def load(cls, data: dict[str, Any]) -> Parcel:

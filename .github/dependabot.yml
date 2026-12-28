@@ -21,8 +21,9 @@ updates:
       test-tools:
         patterns: ["*"]
 
-  # The engine's version is also in parcel_engine/config.yaml, const.py and README.md: a test fails until they agree.
+  # The versions are also in each app's config.yaml, in const.py and, for the engine, in README.md and README.fr.md:
+  # a test fails until they agree.
   - package-ecosystem: docker
-    directory: /parcel_engine
+    directories: [/parcel_engine, /parcel_browser]
     schedule:
       interval: weekly

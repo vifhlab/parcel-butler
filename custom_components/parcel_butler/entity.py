@@ -5,8 +5,18 @@ from __future__ import annotations
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity import Entity
 
-from .const import DOMAIN
-from .manager import Manager
+from .const import BROWSER_VERSION, CONF_BROWSER, CONF_ENGINE_APP, CONF_PROVIDER, DOMAIN, ENGINE_VERSION, MANUFACTURER
+from .mail.providers import PROVIDERS
+from .manager import Mailbox, Manager
+
+
+def _model(manager: Manager) -> str:
+    """What answers for the carriers. These are names, the same in every language."""
+    name = "universal-parcel-scraper"
+    if not manager.entry.data.get(CONF_ENGINE_APP):
+        return name  # run by the user, who chooses its version
+    engine = f"{name} {ENGINE_VERSION}"
+    return f"{engine} + TRAWL {BROWSER_VERSION}" if manager.entry.options.get(CONF_BROWSER) else engine
 
 
 class ParcelEntity(Entity):
@@ -20,8 +30,24 @@ class ParcelEntity(Entity):
         self._attr_translation_key = key
         self._attr_unique_id = f"{manager.entry.entry_id}_{key}"
         self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, manager.entry.entry_id)}, name="Parcel Butler", entry_type=DeviceEntryType.SERVICE
+            identifiers={(DOMAIN, manager.entry.entry_id)}, name="Parcel Butler", entry_type=DeviceEntryType.SERVICE,
+            manufacturer=MANUFACTURER, model=_model(manager), sw_version=manager.version,
         )
 
     async def async_added_to_hass(self) -> None:
         self.async_on_remove(self.manager.async_listen(self.async_write_ha_state))
+
+
+class MailboxEntity(ParcelEntity):
+    """An entity of one mailbox."""
+
+    def __init__(self, manager: Manager, box: Mailbox, key: str) -> None:
+        super().__init__(manager, key)
+        self._box = box
+        self._attr_unique_id = f"{box.subentry.subentry_id}_{key}"
+        self._attr_device_info = DeviceInfo(
+            identifiers={(DOMAIN, box.subentry.subentry_id)}, name=box.subentry.title,
+            entry_type=DeviceEntryType.SERVICE, manufacturer=MANUFACTURER,
+            model=PROVIDERS[box.subentry.data[CONF_PROVIDER]].name, sw_version=manager.version,
+            via_device=(DOMAIN, manager.entry.entry_id),
+        )

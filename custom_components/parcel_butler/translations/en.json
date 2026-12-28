@@ -56,12 +56,14 @@
         "title": "Settings",
         "data": {
           "postcode": "Your postcode",
+          "browser": "Use a browser for carriers that require one",
           "postal_union": "Ask the Universal Postal Union as a last resort",
           "scan_minutes": "Read mailboxes every",
           "keep_days": "Keep delivered parcels for",
-          "lookback_days": "When a mailbox is added, look back"
+          "lookback_days": "When a mailbox is added or read again, look back"
         },
         "data_description": {
+          "browser": "Needed by Mondial Relay and DPD France, whose sites refuse anything else. Also helps when DHL, UPS or Chronopost refuses a request. Installs the \"Parcel Browser\" app, about 3.5 GB, with up to 1 GB of memory while it reads a page. A site can still refuse it.",
           "postal_union": "When a carrier has no answer, the parcel number is also sent to the Universal Postal Union, the organization of the world's postal services. Useful for international post."
         }
       }
@@ -163,6 +165,9 @@
     "button": {
       "refresh": {
         "name": "Refresh"
+      },
+      "reread": {
+        "name": "Read mails again"
       }
     },
     "calendar": {
@@ -333,6 +338,10 @@
     "mailbox_auth": {
       "title": "{mailbox} refuses the sign-in",
       "description": "The password or authorization is no longer accepted. In Parcel Butler, edit this mailbox to sign in again."
+    },
+    "browser_unavailable": {
+      "title": "The browser could not be installed",
+      "description": "{error}\n\nCarriers that require it, such as Mondial Relay and DPD France, do not work for now. Check the free disk space. It is tried again each time Home Assistant starts."
     }
   }
 }

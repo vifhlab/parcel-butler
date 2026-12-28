@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 import logging
 from pathlib import Path
 from typing import Any
@@ -14,8 +13,9 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import config_validation as cv, issue_registry as ir
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.typing import ConfigType
+from homeassistant.loader import async_get_integration
 
-from .const import CONF_ENGINE_APP, CONF_ENGINE_WATCHDOG, CONF_POSTAL_UNION, CONF_TOKEN, DOMAIN
+from .const import CONF_BROWSER, CONF_ENGINE_APP, CONF_ENGINE_WATCHDOG, CONF_POSTAL_UNION, CONF_TOKEN, DOMAIN
 from .manager import Manager, ParcelButlerEntry
 from .services import async_setup_services
 
@@ -30,7 +30,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     """Actions and card, once and for all."""
     async_setup_services(hass)
     folder = Path(__file__).parent
-    version = json.loads(await hass.async_add_executor_job((folder / "manifest.json").read_text))["version"]
+    version = (await async_get_integration(hass, DOMAIN)).version
     url = f"/{DOMAIN}/{CARD}"
     await hass.http.async_register_static_paths([StaticPathConfig(url, str(folder / "www" / CARD), True)])
     add_extra_js_url(hass, f"{url}?v={version}")
@@ -48,7 +48,8 @@ def _settings(entry: ParcelButlerEntry) -> dict[str, Any]:
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ParcelButlerEntry) -> bool:
-    manager = entry.runtime_data = Manager(hass, entry)
+    version = str((await async_get_integration(hass, DOMAIN)).version)
+    manager = entry.runtime_data = Manager(hass, entry, version)
     await manager.async_load()
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     before = _settings(entry)
@@ -72,13 +73,16 @@ async def _async_ensure_engine(hass: HomeAssistant, entry: ParcelButlerEntry) ->
 
     try:
         await async_ensure(
-            hass, entry.options.get(CONF_POSTAL_UNION, True), watchdog=not entry.data.get(CONF_ENGINE_WATCHDOG)
+            hass, entry.options.get(CONF_POSTAL_UNION, True), watchdog=not entry.data.get(CONF_ENGINE_WATCHDOG),
+            browser=entry.options.get(CONF_BROWSER, False),
         )
     except AddonError as err:
         _LOGGER.error("%s", err)
         return
     if not entry.data.get(CONF_ENGINE_WATCHDOG):
         hass.config_entries.async_update_entry(entry, data={**entry.data, CONF_ENGINE_WATCHDOG: True})
+    # The engine may have changed, or have its browser now: ask again for what failed, without waiting.
+    await entry.runtime_data.async_retry()
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ParcelButlerEntry) -> bool:
