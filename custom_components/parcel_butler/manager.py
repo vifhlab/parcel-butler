@@ -471,6 +471,7 @@ class Manager:
         return Parcel(
             shop=reading.shop, order=reading.order, mailbox=mailbox, subject=mail.subject[:160],
             mail_date=when.isoformat(), added=when.isoformat(), message_id=mail.message_id,
+            mail_thread=mail.thread,
             expected=reading.expected.isoformat() if reading.expected else None,
         )
 
@@ -479,6 +480,8 @@ class Manager:
         """Remember the first mail about a parcel added by hand, or before this was kept."""
         if not parcel.message_id and parcel.mailbox in ("", mailbox):
             parcel.message_id, parcel.mailbox = mail.message_id, mailbox
+        if parcel.message_id == mail.message_id and parcel.mailbox == mailbox:
+            parcel.mail_thread = mail.thread or parcel.mail_thread
 
     @callback
     def _mail_stage(self, parcel: Parcel, reading: Reading, when: datetime) -> None:
@@ -708,7 +711,7 @@ class Manager:
         for box in self.mailboxes.values():
             if box.subentry.title == parcel.mailbox:
                 data = box.subentry.data
-                return mail_url(data[CONF_PROVIDER], data[CONF_EMAIL], parcel.message_id)
+                return mail_url(data[CONF_PROVIDER], data[CONF_EMAIL], parcel.message_id, parcel.mail_thread)
         return ""
 
     def summary(self, parcel: Parcel) -> dict[str, Any]:

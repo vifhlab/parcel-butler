@@ -492,7 +492,7 @@ class ParcelButlerCard extends HTMLElement {
 
 /**
  * Whether the link leads to the mail on this device. message: links open Apple's Mail app: only Apple devices know them.
- * On a phone, the Gmail app takes over the links to its site, and only shows the inbox.
+ * On a phone, Gmail was seen showing its inbox instead of the mail.
  */
 const canOpenMail = (url) =>
   url?.startsWith("message:")

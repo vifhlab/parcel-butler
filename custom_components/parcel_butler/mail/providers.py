@@ -23,7 +23,7 @@ class Provider:
     help_url: str = ""
     """Where to create the app password."""
     mail_url: str = ""
-    """Opens a mail from its Message-ID, on the provider's site or in Apple's Mail app (message:).
+    """Opens a mail from its Message-ID, or from its conversation at Gmail, on the provider's site or in Apple's Mail app (message:).
 
     Only addresses that lead to that very mail: no search by subject or sender."""
 
@@ -32,7 +32,7 @@ PROVIDERS: dict[str, Provider] = {
     "gmail": Provider(
         "Gmail", "imap.gmail.com", ("gmail.com", "googlemail.com"),
         help_url="https://myaccount.google.com/apppasswords",
-        mail_url="https://mail.google.com/mail/u/?authuser={address}#search/rfc822msgid%3A{message_id}",
+        mail_url="https://mail.google.com/mail/?authuser={address}#all/thread-f:{thread}",  # even once in the trash, unlike a search
     ),
     "outlook": Provider(
         "Outlook, Hotmail, Live, Microsoft 365", "outlook.office365.com",
@@ -84,10 +84,10 @@ def usernames(provider: str, address: str) -> list[str]:
     return [address]
 
 
-def mail_url(provider: str, address: str, message_id: str) -> str:
-    """The address that opens this mail, empty if the provider has none."""
+def mail_url(provider: str, address: str, message_id: str, thread: str = "") -> str:
+    """The address that opens this mail, empty if the provider has none or if what it needs is not known."""
     template = PROVIDERS[provider].mail_url
     plain = message_id.strip().strip("<>")
-    if not template or not plain:
+    if not template or not (thread if "{thread}" in template else plain):
         return ""
-    return template.format(address=quote(address, safe=""), message_id=quote(plain, safe=""))
+    return template.format(address=quote(address, safe=""), message_id=quote(plain, safe=""), thread=thread)

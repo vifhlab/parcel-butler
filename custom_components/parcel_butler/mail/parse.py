@@ -249,6 +249,8 @@ class Mail:
     text: str = ""
     links: list[tuple[str, str]] = field(default_factory=list)
     schema: list[str] = field(default_factory=list)
+    thread: str = ""
+    """The number of its conversation, that only Gmail gives."""
 
 
 @dataclass

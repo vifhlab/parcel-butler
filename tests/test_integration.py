@@ -24,7 +24,10 @@ SAMPLES = {case[0]: case[1:5] for case in GOOD}
 
 
 def mails(*names: str) -> dict[str, Scan]:
-    return {"INBOX": Scan([open_mail(raw(*SAMPLES[n], ident=f"<{n.replace(" ", "-")}@test>")) for n in names], {"validity": 1, "uid": len(names)})}
+    found = [open_mail(raw(*SAMPLES[n], ident=f"<{n.replace(" ", "-")}@test>")) for n in names]
+    for index, mail in enumerate(found):
+        mail.thread = str(100 + index)
+    return {"INBOX": Scan(found, {"validity": 1, "uid": len(names)})}
 
 
 async def act(hass, action, **data):
@@ -244,7 +247,7 @@ async def test_reading_mails_again(hass, engine, inbox, new_entry) -> None:
     assert since == (dt_util.now() - timedelta(days=30)).date()
     (parcel,) = await parcels(hass)
     assert (parcel["shop"], parcel["carrier"]) == ("Amazon", None)
-    assert "amazon-weekday" in parcel["mail_url"]
+    assert parcel["mail_url"].endswith("#all/thread-f:101")
     assert parcel["order_url"] == "https://www.amazon.fr/your-orders/order-details?orderID=171-1234567-7654321"
     assert not events
 
@@ -289,7 +292,7 @@ async def test_reading_again_waits_for_the_engine(hass, engine, inbox, new_entry
 
 
 @pytest.mark.parametrize(("provider", "url"), [
-    ("gmail", "https://mail.google.com/mail/u/?authuser=test%40example.org#search/rfc822msgid%3Acdiscount-ups%40test"),
+    ("gmail", "https://mail.google.com/mail/?authuser=test%40example.org#all/thread-f:100"),
     ("fastmail", "https://app.fastmail.com/mail/search:msgid:%3Ccdiscount-ups%40test%3E"),
     ("icloud", "message:%3Ccdiscount-ups%40test%3E"),
 ])
@@ -298,6 +301,16 @@ async def test_link_to_the_mail(hass, engine, inbox, new_entry, provider, url) -
     await new_entry({**MAILBOX, "provider": provider})
     (parcel,) = await parcels(hass)
     assert parcel["mail_url"] == url
+
+
+async def test_link_to_the_mail_of_a_parcel_from_an_earlier_version(hass, engine, inbox, new_entry) -> None:
+    """Its conversation was not kept: no link rather than one that may lead nowhere, until the mails are read again."""
+    inbox.return_value = mails("cdiscount ups")
+    entry = await new_entry(MAILBOX)
+    next(iter(entry.runtime_data.parcels.values())).mail_thread = ""
+    assert (await parcels(hass))[0]["mail_url"] == ""
+    await press_reread(hass)
+    assert (await parcels(hass))[0]["mail_url"].endswith("#all/thread-f:100")
 
 
 async def test_no_link_when_the_provider_has_none(hass, engine, inbox, new_entry) -> None:

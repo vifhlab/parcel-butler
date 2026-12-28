@@ -19,6 +19,7 @@ _UID = re.compile(rb"UID (\d+)")
 _SIZE = re.compile(rb"RFC822\.SIZE (\d+)")
 # (\HasNoChildren \Trash) "/" "[Gmail]/Trash"
 _LISTED = re.compile(rb'\((?P<flags>[^)]*)\) (?:"(?:\\.|[^"])*"|NIL) (?P<name>.+)', re.S)
+_THREAD = re.compile(rb"X-GM-THRID (\d+)")
 _MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 
 
@@ -202,14 +203,20 @@ def _scan(client: imaplib.IMAP4_SSL, folder: str, cursor: dict[str, int], since:
     # "n:*" always returns the last mail, even when already read.
     uids = sorted(u for u in map(int, (data[0] or b"").split()) if u > last)
 
+    gmail = "X-GM-EXT-1" in client.capabilities
     mails: list[Mail] = []
     for start in range(0, len(uids), BATCH):
         batch = uids[start : start + BATCH]
         for uid in _wanted(client, batch):
-            _, body = client.uid("FETCH", str(uid), "(BODY.PEEK[])")
+            _, body = client.uid("FETCH", str(uid), "(X-GM-THRID BODY.PEEK[])" if gmail else "(BODY.PEEK[])")
             raw = next((part[1] for part in body or [] if isinstance(part, tuple)), None)
             if raw:
-                mails.append(open_mail(raw))
+                mail = open_mail(raw)
+                # Around the content, never in it: a mail could pretend to be another one.
+                around = b" ".join(part[0] if isinstance(part, tuple) else part or b"" for part in body)
+                if gmail and (thread := _THREAD.search(around)):
+                    mail.thread = thread[1].decode()
+                mails.append(mail)
         last = batch[-1]
         if len(mails) >= MAX_OPENED and start + BATCH < len(uids):
             return Scan(mails, {"validity": validity, "uid": last}, more=True)

@@ -20,6 +20,7 @@ class Server:
     def __init__(self) -> None:
         self.validity = b"7"
         self.log: list[str] = []
+        self.capabilities = ("IMAP4REV1",)
 
     def login(self, username, password):
         if password != "right" or username != "test":
@@ -54,7 +55,8 @@ class Server:
             data = MAILS[uid]
             if "HEADER" in args[1]:
                 data = data.split(b"\n\n")[0] + b"\n\n"
-            out += [(b"1 (UID %d RFC822.SIZE %d BODY {1}" % (uid, len(data)), data), b")"]
+            thread = b"X-GM-THRID %d%d " % (uid, uid) if "X-GM-THRID" in args[1] else b""
+            out += [(b"1 (" + thread + b"UID %d RFC822.SIZE %d BODY {1}" % (uid, len(data)), data), b")"]
         return "OK", out
 
 
@@ -72,6 +74,12 @@ def test_scan_then_resume(server) -> None:
     assert "FETCH 2" not in server.log  # the ordinary mail is never downloaded
     assert (scan.cursor, scan.more) == ({"validity": 7, "uid": 3}, False)
     assert imap.scan(ACCOUNT, {"INBOX": scan.cursor}, date(2026, 1, 5))["INBOX"].mails == []
+
+
+def test_only_gmail_tells_the_conversation(server) -> None:
+    assert {m.thread for m in imap.scan(ACCOUNT, {}, date(2026, 1, 5))["INBOX"].mails} == {""}
+    server.capabilities += ("X-GM-EXT-1",)
+    assert [m.thread for m in imap.scan(ACCOUNT, {}, date(2026, 1, 5))["INBOX"].mails] == ["11", "33"]
 
 
 def test_a_rebuilt_mailbox_is_read_again(server) -> None:
