@@ -24,8 +24,8 @@ CONF_TENANT = "tenant"
 CONF_TOKEN = "token"
 
 # Parcel Butler's own app registration at Microsoft, shared by everyone: an identifier, not a secret.
-# While it is empty, each user creates theirs.
-MICROSOFT_CLIENT_ID = ""
+# A mailbox added with the user's own registration keeps it.
+MICROSOFT_CLIENT_ID = "46d60b60-1479-43fb-a1f3-f0026da30a3e"
 
 DEFAULT_KEEP_DAYS = 3
 DEFAULT_LOOKBACK_DAYS = 14

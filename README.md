@@ -129,16 +129,13 @@ If the browser comes back to the wrong Home Assistant, correct its address on ht
 
 ### Outlook, Hotmail and Live
 
-Microsoft no longer accepts passwords over IMAP. There are two ways:
+Microsoft no longer accepts passwords over IMAP: you sign in on its page, with nothing to create.
 
-**The easy one**: create an Outlook rule that **redirects** delivery mails to another mailbox read here. Do not use "forward", which replaces the original sender.
+1. In Parcel Butler, choose Outlook and enter your address.
+2. Open the page it shows, enter the code and sign in. Microsoft asks whether Parcel Butler may read your mails over IMAP, and may say that its publisher is not verified.
+3. If the mailbox then refuses access, turn IMAP on in the Outlook.com settings, under Mail, Forwarding and IMAP.
 
-**Signing in directly** needs your own app registration. Since June 2024 Microsoft requires a directory for that, which a personal account gets by opening an Azure account (a payment card may be asked for).
-
-1. On https://entra.microsoft.com, go to App registrations, New registration. Account types: any directory and personal accounts.
-2. Authentication, Advanced settings: set "Allow public client flows" to Yes.
-3. Copy the "Application (client) ID" into Parcel Butler, then enter the code it shows on Microsoft's page.
-4. If the mailbox then refuses access, turn IMAP on in the Outlook.com settings, under Mail, Forwarding and IMAP.
+Your Home Assistant talks to Microsoft directly, and the access stays there. You can withdraw it in [your Microsoft account](https://account.live.com/consent/Manage). A work or school account may need its administrator's approval. If it is refused, create an Outlook rule that **redirects** delivery mails to another mailbox read here. Do not use "forward", which replaces the original sender.
 
 ## Shops and carriers
 

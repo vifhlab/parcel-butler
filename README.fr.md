@@ -127,16 +127,13 @@ Si le navigateur revient sur le mauvais Home Assistant, corrige son adresse sur 
 
 ### Outlook, Hotmail et Live
 
-Microsoft n'accepte plus les mots de passe en IMAP. Il y a deux façons de faire :
+Microsoft n'accepte plus les mots de passe en IMAP : tu te connectes sur sa page, sans rien avoir à créer.
 
-**La plus simple** : crée dans Outlook une règle qui **redirige** les mails de livraison vers une autre boîte lue ici. N'utilise pas « transférer », qui remplace l'expéditeur d'origine.
+1. Dans Parcel Butler, choisis Outlook et saisis ton adresse.
+2. Ouvre la page affichée, saisis le code et connecte-toi. Microsoft demande si Parcel Butler peut lire tes mails en IMAP, et peut dire que son éditeur n'est pas vérifié.
+3. Si la boîte refuse ensuite l'accès, active l'IMAP dans les réglages d'Outlook.com, dans Courrier, Transfert et IMAP.
 
-**Se connecter directement** demande ta propre inscription d'application. Depuis juin 2024, Microsoft exige pour cela un annuaire, qu'un compte personnel obtient en ouvrant un compte Azure (une carte bancaire peut être demandée).
-
-1. Sur https://entra.microsoft.com, va dans Inscriptions d'applications, Nouvelle inscription. Types de comptes : n'importe quel annuaire et comptes personnels.
-2. Authentification, Paramètres avancés : mets « Autoriser les flux clients publics » sur Oui.
-3. Copie l'« ID d'application (client) » dans Parcel Butler, puis saisis sur la page de Microsoft le code affiché.
-4. Si la boîte refuse ensuite l'accès, active l'IMAP dans les réglages d'Outlook.com, dans Courrier, Transfert et IMAP.
+Ton Home Assistant parle directement à Microsoft, et l'accès reste chez toi. Tu peux le retirer dans [ton compte Microsoft](https://account.live.com/consent/Manage). Un compte professionnel ou scolaire peut demander l'accord de son administrateur. S'il est refusé, crée dans Outlook une règle qui **redirige** les mails de livraison vers une autre boîte lue ici. N'utilise pas « transférer », qui remplace l'expéditeur d'origine.
 
 ## Boutiques et transporteurs
 

@@ -5,6 +5,7 @@ This version updates the engine and changes the icon.
 - **Keep parcels whose delivery is not confirmed**: a new setting, off by default. Shops such as Amazon may never say that a parcel was delivered. With it, such a parcel without a number stays until you remove it.
 - **Browser**: its watchdog is now turned on even if its installation was interrupted.
 - **Sign in with Google**: an alternative to the app password for Gmail. You need to create your own Google key once, see the [steps](https://github.com/vifhlab/parcel-butler#gmail-signing-in-with-google). It has only been tried in simulations.
+- **Outlook, Hotmail and Live**: sign in on Microsoft's page with a code, with nothing to create anymore. Not tried with a real mailbox yet.
 - **New icon**: the box is seen from the front, and its tape is the shirt of the butler.
 
 Coming from beta 2 or earlier? See the [notes of beta 3](https://github.com/vifhlab/parcel-butler/releases/tag/0.1.0-beta.3), and press **Read mails again** on your mailbox after the update.

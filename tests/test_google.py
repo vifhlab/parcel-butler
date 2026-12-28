@@ -7,7 +7,7 @@ from unittest.mock import patch
 import pytest
 from yarl import URL
 
-from custom_components.parcel_butler import config_flow
+from custom_components.parcel_butler.const import MICROSOFT_CLIENT_ID
 from custom_components.parcel_butler.google import SCOPE, TOKEN_URL, Google
 from custom_components.parcel_butler.mail.imap import MailAuthError
 from custom_components.parcel_butler.signin import SignInAuthError, SignInError
@@ -146,8 +146,7 @@ async def test_the_manager_renews_the_token(hass, engine, inbox, new_entry, aioc
     assert inbox.call_args.args[0].access_token == "new"
 
 
-async def test_microsoft_with_the_shared_key(hass, engine, inbox, new_entry, aioclient_mock, monkeypatch) -> None:
-    monkeypatch.setattr(config_flow, "MICROSOFT_CLIENT_ID", "shared")
+async def test_microsoft_with_the_shared_key(hass, engine, inbox, new_entry, aioclient_mock) -> None:
     base = "https://login.microsoftonline.com/common/oauth2/v2.0"
     aioclient_mock.post(
         f"{base}/devicecode",
@@ -163,5 +162,5 @@ async def test_microsoft_with_the_shared_key(hass, engine, inbox, new_entry, aio
         while result["type"] in (FlowResultType.SHOW_PROGRESS, FlowResultType.SHOW_PROGRESS_DONE):
             result = await configure(hass, result)
     (box,) = entry.subentries.values()
-    assert (box.data["client_id"], box.data["tenant"]) == ("shared", "common")
+    assert (box.data["client_id"], box.data["tenant"]) == (MICROSOFT_CLIENT_ID, "common")
     await hass.async_block_till_done(wait_background_tasks=True)
