@@ -68,6 +68,8 @@ Ces réglages se changent ensuite sur la page de l'intégration :
 | Garder les colis livrés pendant | 3 jours | Aussi la durée pendant laquelle un colis sans numéro reste après son jour de livraison, car certaines boutiques ne disent jamais qu'il est livré |
 | À l'ajout ou à la relecture d'une boîte, remonter sur | 14 jours | |
 
+Les transporteurs sont interrogés plus ou moins souvent selon le colis, pour éviter d'être bloqué : toutes les 15 minutes quand il est en cours de livraison, 30 minutes le jour prévu, une heure en transit, 2 heures quand il est prêt à retirer ou juste annoncé, et 6 heures s'il est encore seulement annoncé après 3 jours. Le bouton **Actualiser** les interroge tout de suite.
+
 Chaque boîte mail a un bouton **Relire les mails**. Il remonte sur la durée du dernier réglage, complète ou corrige les colis déjà listés et ajoute ceux qui ont été manqués. Les colis que tu as retirés ne reviennent pas.
 
 Ce que plusieurs mails disent du même colis est combiné, quel que soit leur ordre d'arrivée et la boîte où ils se trouvent : la boutique, la commande, le numéro, le jour de livraison. Cela n'est fait que s'ils donnent le même numéro de suivi ou le même numéro de commande, pour toutes les boutiques et tous les transporteurs. Dans le doute, par exemple quand une commande arrive en plusieurs colis, rien n'est modifié : une boutique qui ne donne jamais de numéro de commande peut alors avoir plusieurs lignes pour le même colis.

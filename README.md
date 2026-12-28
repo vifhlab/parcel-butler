@@ -70,6 +70,8 @@ These settings can be changed later on the integration page:
 | Keep delivered parcels for | 3 days | Also how long a parcel without a number stays after its delivery day, as some shops never say it was delivered |
 | When a mailbox is added or read again, look back | 14 days | |
 
+Carriers are asked more or less often depending on the parcel, to avoid being blocked: every 15 minutes when it is out for delivery, 30 minutes on its delivery day, an hour in transit, 2 hours when it is ready for pickup or just announced, and 6 hours when it is still only announced after 3 days. The **Refresh** button asks at once.
+
 Each mailbox has a **Read mails again** button. It goes back as far as the last setting says, completes or corrects the parcels already listed and adds those that were missed. Parcels you removed do not come back.
 
 What several mails say about the same parcel is combined, whichever comes first and whichever mailbox it is in: the shop, the order, the number, the delivery day. This is only done when they give the same tracking number or the same order number, for every shop and carrier. When in doubt, for example when an order comes in several parcels, nothing is changed: a shop that never gives an order number can then have several lines for the same parcel.
