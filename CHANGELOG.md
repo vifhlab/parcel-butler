@@ -4,6 +4,10 @@ Notable changes of each version. The format follows [Keep a Changelog](https://k
 
 ## [Unreleased]
 
+### Changed
+
+- The README says that DHL refuses the request even with the browser.
+
 ## [0.1.0-beta.5] - 2026-12-29
 
 ### Changed
