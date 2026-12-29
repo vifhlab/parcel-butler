@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import asyncio
 from dataclasses import dataclass
+import logging
+import re
 import time
 from typing import Any
 
@@ -11,11 +13,12 @@ from aiohttp import ClientError, ClientSession, ClientTimeout
 
 from .signin import SIGNED_OUT, SignInAuthError, SignInError, is_fresh, token_from
 
+_LOGGER = logging.getLogger(__name__)
+
 SCOPE = "https://outlook.office.com/IMAP.AccessAsUser.All offline_access"
 # Subjects and senders, without the content: enough to get the address of a mail, which IMAP does not give.
 LINK_SCOPE = "https://graph.microsoft.com/Mail.ReadBasic offline_access"
-# Both are asked at once. The token is for the first one.
-SIGN_IN_SCOPE = SCOPE.replace("offline_access", LINK_SCOPE)
+# Each has its own code: Microsoft refuses both in one, at least for personal accounts.
 _MESSAGES = "https://graph.microsoft.com/v1.0/me/messages"
 _GRANT = "urn:ietf:params:oauth:grant-type:device_code"
 
@@ -44,11 +47,9 @@ class Microsoft:
             body = await response.json(content_type=None)
             return response.status, body if isinstance(body, dict) else {}
 
-    async def code(self) -> Code:
+    async def code(self, scope: str = SCOPE) -> Code:
         try:
-            status, body = await self._post("devicecode", scope=SIGN_IN_SCOPE)
-            if status == 400:
-                status, body = await self._post("devicecode", scope=SCOPE)
+            status, body = await self._post("devicecode", scope=scope)
             if status != 200:
                 raise SignInError("microsoft_refused")
             return Code(
@@ -68,9 +69,7 @@ class Microsoft:
             except (ClientError, TimeoutError, ValueError):
                 continue
             if status == 200 and body.get("access_token"):
-                if "IMAP." in body.get("scope", "IMAP."):
-                    return token_from(body)
-                return await self._renew(body.get("refresh_token", ""), SCOPE)
+                return token_from(body)
             error = body.get("error")
             if error == "slow_down":
                 interval += 5
@@ -79,12 +78,17 @@ class Microsoft:
             elif error == "expired_token":
                 break
             elif error != "authorization_pending" and status < 500 and status != 429:
+                _LOGGER.warning("Microsoft refused the sign-in: %s", _reason(body))
                 raise SignInError("microsoft_refused")
         raise SignInError("microsoft_expired")
 
     async def refresh(self, token: dict[str, Any]) -> dict[str, Any]:
         """A valid token, renewed when it expires soon."""
         return token if is_fresh(token) else await self._renew(token.get("refresh_token", ""), SCOPE)
+
+    async def with_links(self, token: dict[str, Any]) -> dict[str, Any]:
+        """The token of the mailbox, from a sign-in that allowed the links: its renewals are good for both."""
+        return await self._renew(token["refresh_token"], SCOPE)
 
     async def link_token(self, token: dict[str, Any]) -> dict[str, Any]:
         """A token to ask for the address of a mail. SignInAuthError if the user has not allowed it."""
@@ -115,6 +119,13 @@ class Microsoft:
             raise SignInError("microsoft_unreachable") from err
         if status == 200 and body.get("access_token"):
             return token_from(body, refresh_token)
+        _LOGGER.debug("Microsoft did not renew the access: %s", _reason(body))
         if body.get("error") in SIGNED_OUT:
             raise SignInAuthError("microsoft_signed_out")
         raise SignInError("microsoft_unreachable")
+
+
+def _reason(body: dict[str, Any]) -> str:
+    """The error and its number, without the rest of the text, which may name the account."""
+    number = re.search(r"AADSTS\d+", str(body.get("error_description", "")))
+    return f"{body.get('error', '')} {number[0] if number else ''}".strip()

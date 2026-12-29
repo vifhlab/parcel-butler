@@ -177,10 +177,27 @@
           "data_description": {
             "folders": "INBOX es la bandeja de entrada. Añade otra carpeta si los correos de envío se clasifican en otro sitio."
           }
+        },
+        "microsoft_links": {
+          "title": "Enlaces a los correos",
+          "description": "El buzón se puede leer. Con un segundo código, Parcel Butler también puede abrir el correo de un paquete en Outlook. Microsoft le permite entonces ver la lista de tus correos, sin su contenido.",
+          "menu_options": {
+            "microsoft_allow_links": "Permitir los enlaces, con un segundo código",
+            "microsoft_no_links": "Terminar sin los enlaces"
+          }
+        },
+        "microsoft_links_failed": {
+          "title": "Enlaces a los correos: no permitidos",
+          "description": "Microsoft no ha permitido los enlaces: el código no se introdujo a tiempo, se rechazó o se introdujo con otra cuenta. El buzón sí se puede leer.",
+          "menu_options": {
+            "microsoft_allow_links": "Intentarlo de nuevo, con un código nuevo",
+            "microsoft_no_links": "Terminar sin los enlaces"
+          }
         }
       },
       "progress": {
-        "microsoft_code": "Abre {url} e introduce el código **{code}**. Después, esta ventana continúa sola."
+        "microsoft_code": "Abre {url} e introduce el código **{code}**. Después, esta ventana continúa sola.",
+        "microsoft_links_code": "Segundo código, para los enlaces: abre {url} e introduce **{code}**, con la misma cuenta. Después, esta ventana continúa sola."
       },
       "error": {
         "invalid_email": "Esta dirección no es válida.",

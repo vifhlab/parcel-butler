@@ -2,6 +2,16 @@
 
 Notable changes of each version. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). While the version starts with 0, behavior can change in a minor version; it is then stated at the top of that version.
 
+## [0.1.0-beta.9] - 2026-12-29
+
+### Fixed
+
+- Signing in to Outlook asks for two codes: one to read the mailbox, then one, optional, for the links to the mails. In beta 8, one code asked for both, which Microsoft seems to refuse for personal accounts: the mailbox was not saved.
+
+### Added
+
+- When Microsoft refuses a sign-in, the log says why, without naming the account.
+
 ## [0.1.0-beta.8] - 2026-12-29
 
 ### Added

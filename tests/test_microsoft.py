@@ -4,7 +4,7 @@ import time
 
 import pytest
 
-from custom_components.parcel_butler.microsoft import LINK_SCOPE, SCOPE, SIGN_IN_SCOPE, Code, Microsoft
+from custom_components.parcel_butler.microsoft import LINK_SCOPE, SCOPE, Code, Microsoft
 from custom_components.parcel_butler.signin import SignInAuthError, SignInError
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
@@ -48,18 +48,21 @@ async def test_failed_renewal(microsoft, aioclient_mock, status, error, kind) ->
     assert type(caught.value) is kind
 
 
-async def test_both_permissions_are_asked_at_once(microsoft, aioclient_mock) -> None:
-    assert SIGN_IN_SCOPE.split() == [SCOPE.split()[0], *LINK_SCOPE.split()]
+async def test_one_code_for_each_permission(microsoft, aioclient_mock) -> None:
     answer = {"user_code": "ABC", "verification_uri": "https://microsoft.com/devicelogin", "device_code": "d"}
     aioclient_mock.post(f"{BASE}/devicecode", json=answer)
-    await microsoft.code()
-    assert aioclient_mock.mock_calls[-1][2]["scope"] == SIGN_IN_SCOPE
+    for scope in (SCOPE, LINK_SCOPE):
+        await microsoft.code(scope)
+        assert aioclient_mock.mock_calls[-1][2]["scope"] == scope
 
 
-async def test_a_token_for_something_else_is_exchanged(microsoft, aioclient_mock) -> None:
-    aioclient_mock.post(f"{BASE}/token", json={"access_token": "a", "refresh_token": "r", "scope": "Mail.ReadBasic"})
-    await microsoft.wait(CODE)
-    assert aioclient_mock.mock_calls[-1][2]["scope"] == SCOPE
+async def test_refusal_is_logged_without_the_account(microsoft, aioclient_mock, caplog) -> None:
+    text = "AADSTS70011: The scope is not valid for me@example.org"
+    aioclient_mock.post(f"{BASE}/token", status=400, json={"error": "invalid_scope", "error_description": text})
+    with pytest.raises(SignInError, match="microsoft_refused"):
+        await microsoft.wait(CODE)
+    assert "invalid_scope AADSTS70011" in caplog.text
+    assert "me@example.org" not in caplog.text
 
 
 @pytest.mark.parametrize(("found", "link"), [

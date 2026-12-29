@@ -177,10 +177,27 @@
           "data_description": {
             "folders": "INBOX ist der Posteingang. Füge einen weiteren Ordner hinzu, wenn Versandmails woanders einsortiert werden."
           }
+        },
+        "microsoft_links": {
+          "title": "Links zu den E-Mails",
+          "description": "Das Postfach kann gelesen werden. Mit einem zweiten Code kann Parcel Butler auch die E-Mail zu einem Paket in Outlook öffnen. Microsoft lässt es dann die Liste deiner E-Mails sehen, ohne deren Inhalt.",
+          "menu_options": {
+            "microsoft_allow_links": "Links erlauben, mit einem zweiten Code",
+            "microsoft_no_links": "Ohne Links abschließen"
+          }
+        },
+        "microsoft_links_failed": {
+          "title": "Links zu den E-Mails: nicht erlaubt",
+          "description": "Microsoft hat die Links nicht erlaubt: Der Code wurde nicht rechtzeitig eingegeben, abgelehnt oder mit einem anderen Konto eingegeben. Das Postfach selbst kann gelesen werden.",
+          "menu_options": {
+            "microsoft_allow_links": "Mit einem neuen Code erneut versuchen",
+            "microsoft_no_links": "Ohne Links abschließen"
+          }
         }
       },
       "progress": {
-        "microsoft_code": "Öffne {url} und gib den Code **{code}** ein. Danach geht es in diesem Fenster von selbst weiter."
+        "microsoft_code": "Öffne {url} und gib den Code **{code}** ein. Danach geht es in diesem Fenster von selbst weiter.",
+        "microsoft_links_code": "Zweiter Code, für die Links: Öffne {url} und gib **{code}** mit demselben Konto ein. Danach geht es in diesem Fenster von selbst weiter."
       },
       "error": {
         "invalid_email": "Diese Adresse ist ungültig.",

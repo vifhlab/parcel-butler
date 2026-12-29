@@ -177,10 +177,27 @@
           "data_description": {
             "folders": "INBOX is the main folder. Add another one if delivery mails are sorted elsewhere."
           }
+        },
+        "microsoft_links": {
+          "title": "Links to the mails",
+          "description": "The mailbox can be read. With a second code, Parcel Butler can also open the mail of a parcel in Outlook. Microsoft then lets it see the list of your mails, without their content.",
+          "menu_options": {
+            "microsoft_allow_links": "Allow the links, with a second code",
+            "microsoft_no_links": "Finish without the links"
+          }
+        },
+        "microsoft_links_failed": {
+          "title": "Links to the mails: not allowed",
+          "description": "Microsoft did not allow the links: the code was not entered in time, was refused, or was entered with another account. The mailbox itself can be read.",
+          "menu_options": {
+            "microsoft_allow_links": "Try again, with a new code",
+            "microsoft_no_links": "Finish without the links"
+          }
         }
       },
       "progress": {
-        "microsoft_code": "Open {url} and enter the code **{code}**. This window then moves on by itself."
+        "microsoft_code": "Open {url} and enter the code **{code}**. This window then moves on by itself.",
+        "microsoft_links_code": "Second code, for the links: open {url} and enter **{code}**, with the same account. This window then moves on by itself."
       },
       "error": {
         "invalid_email": "This address is not valid.",

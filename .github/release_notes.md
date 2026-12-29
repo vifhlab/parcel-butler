@@ -1,11 +1,10 @@
-<!-- 0.1.0-beta.8 -->
-"Open the mail" now works with Outlook, and with the mails in the trash of Gmail on a phone.
+<!-- 0.1.0-beta.9 -->
+This version fixes the sign-in to Outlook, Hotmail, Live and Microsoft 365.
 
-- **Outlook, Hotmail, Live and Microsoft 365**: the button opens the mail in Outlook on the web. Microsoft asks for one more permission at sign-in: to see the list of your mails, without their content. That is what gives the address of a mail. **This has not been tried with a real mailbox yet.**
-- **Outlook mailboxes already added**: use "Reconfigure" on the mailbox to sign in again. Without it, the mailbox keeps working, without the button.
-- **Gmail on a phone**: the button also opens the mails in the trash, instead of the inbox. A mail you have just moved to the trash, or back, is known at the next reading of the mailbox.
+- **Two codes instead of one**: the first to read the mailbox, the second, optional, for the button "Open the mail". In beta 8, one code asked for both, which Microsoft seems to refuse for personal accounts: the mailbox was not saved.
+- **Outlook mailboxes already added** keep working. To get the button, use "Reconfigure" on the mailbox. The links have not been tried with a real mailbox yet.
 
-Coming from beta 5 or earlier? See the [notes of beta 6](https://github.com/vifhlab/parcel-butler/releases/tag/0.1.0-beta.6): press "Read mails again" on your Gmail mailbox once after the update.
+Coming from beta 7 or earlier? See the [notes of beta 8](https://github.com/vifhlab/parcel-butler/releases/tag/0.1.0-beta.8).
 
 **This is a test version.** It has run on one real Home Assistant OS, with one Gmail and one Outlook mailbox. Other mail providers were only tried in simulations, so expect some mails to be missed or misread. With real carriers, La Poste (Colissimo), Chronopost, Yanwen and Mondial Relay answered; DHL refused, even through the browser. Please [report it](https://github.com/vifhlab/parcel-butler/issues) when something is wrong, without personal data.
 

@@ -68,7 +68,7 @@ from .google import Google, authorize_url, redirect_uri
 from .mail.imap import MailAuthError, MailError, MailFolderError, check
 from .mail.providers import PROVIDERS
 from .manager import account_from
-from .microsoft import Code, Microsoft
+from .microsoft import LINK_SCOPE, SCOPE, Code, Microsoft
 from .signin import SignInError
 
 _PASSWORD = TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD))
@@ -377,11 +377,11 @@ class MailboxFlow(ConfigSubentryFlow):
         }
         return await self._async_form("custom", schema, user_input)
 
-    async def _async_microsoft(self) -> dict[str, str]:
+    async def _async_microsoft(self, scope: str = SCOPE) -> dict[str, str]:
         """Ask Microsoft for a code, and wait until it is entered."""
         microsoft = Microsoft(async_get_clientsession(self.hass), self._data[CONF_CLIENT_ID], self._data[CONF_TENANT])
         try:
-            self._code = await microsoft.code()
+            self._code = await microsoft.code(scope)
         except SignInError as err:
             return {"base": str(err)}
         self._waiting = self.hass.async_create_task(microsoft.wait(self._code))
@@ -454,7 +454,48 @@ class MailboxFlow(ConfigSubentryFlow):
             return self.async_abort(reason=next(iter(errors.values())))
         # `signed_in` changes at every sign-in: that tells the integration to reload.
         self._data.update({CONF_TOKEN: token, "signed_in": token["expires_at"]})
+        return await self.async_step_microsoft_links()
+
+    async def async_step_microsoft_links(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        """The mailbox can be read: does the user want the links too?"""
+        return self.async_show_menu(step_id="microsoft_links", menu_options=["microsoft_allow_links", "microsoft_no_links"])
+
+    async def async_step_microsoft_no_links(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
         return self._async_done()
+
+    async def async_step_microsoft_allow_links(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        """A second code, for the addresses of the mails."""
+        if await self._async_microsoft(LINK_SCOPE):
+            return await self.async_step_microsoft_links_failed()
+        return await self.async_step_microsoft_links_code()
+
+    async def async_step_microsoft_links_code(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        assert self._code and self._waiting
+        if self._waiting.done():
+            return self.async_show_progress_done(next_step_id="microsoft_links_allowed")
+        return self.async_show_progress(
+            step_id="microsoft_links_code", progress_action="microsoft_links_code", progress_task=self._waiting,
+            description_placeholders={"url": self._code.url, "code": self._code.user_code},
+        )
+
+    async def async_step_microsoft_links_allowed(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        assert self._waiting
+        microsoft = Microsoft(async_get_clientsession(self.hass), self._data[CONF_CLIENT_ID], self._data[CONF_TENANT])
+        try:
+            token = await microsoft.with_links(await self._waiting)
+        except SignInError:
+            return await self.async_step_microsoft_links_failed()
+        # Another account may have entered this code.
+        if await self._async_check(token["access_token"]):
+            return await self.async_step_microsoft_links_failed()
+        self._data[CONF_TOKEN] = token
+        return self._async_done()
+
+    async def async_step_microsoft_links_failed(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        """The mailbox can still be read, with the first code."""
+        return self.async_show_menu(
+            step_id="microsoft_links_failed", menu_options=["microsoft_allow_links", "microsoft_no_links"]
+        )
 
     # --- Google ---
 

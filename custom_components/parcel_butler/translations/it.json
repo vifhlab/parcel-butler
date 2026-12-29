@@ -177,10 +177,27 @@
           "data_description": {
             "folders": "INBOX è la posta in arrivo. Aggiungi un'altra cartella se le email di spedizione vengono smistate altrove."
           }
+        },
+        "microsoft_links": {
+          "title": "Link alle e-mail",
+          "description": "La casella può essere letta. Con un secondo codice, Parcel Butler può anche aprire l'e-mail di un pacco in Outlook. Microsoft gli permette allora di vedere l'elenco delle tue e-mail, senza il loro contenuto.",
+          "menu_options": {
+            "microsoft_allow_links": "Consentire i link, con un secondo codice",
+            "microsoft_no_links": "Terminare senza i link"
+          }
+        },
+        "microsoft_links_failed": {
+          "title": "Link alle e-mail: non consentiti",
+          "description": "Microsoft non ha consentito i link: il codice non è stato inserito in tempo, è stato rifiutato o è stato inserito con un altro account. La casella può comunque essere letta.",
+          "menu_options": {
+            "microsoft_allow_links": "Riprovare, con un nuovo codice",
+            "microsoft_no_links": "Terminare senza i link"
+          }
         }
       },
       "progress": {
-        "microsoft_code": "Apri {url} e inserisci il codice **{code}**. Poi questa finestra prosegue da sola."
+        "microsoft_code": "Apri {url} e inserisci il codice **{code}**. Poi questa finestra prosegue da sola.",
+        "microsoft_links_code": "Secondo codice, per i link: apri {url} e inserisci **{code}**, con lo stesso account. Poi questa finestra prosegue da sola."
       },
       "error": {
         "invalid_email": "Questo indirizzo non è valido.",

@@ -10,6 +10,7 @@ from yarl import URL
 from custom_components.parcel_butler.const import MICROSOFT_CLIENT_ID
 from custom_components.parcel_butler.google import SCOPE, TOKEN_URL, Google
 from custom_components.parcel_butler.mail.imap import MailAuthError
+from custom_components.parcel_butler.microsoft import LINK_SCOPE, SCOPE as MAIL_SCOPE
 from custom_components.parcel_butler.signin import SignInAuthError, SignInError
 from homeassistant.components.http import KEY_HASS
 from homeassistant.data_entry_flow import FlowResultType, UnknownFlow
@@ -21,6 +22,7 @@ from .test_config_flow import FLOW, add_mailbox
 
 CLIENT = "123-abc.apps.googleusercontent.com"
 ANSWER = {"email": "Test@Example.org", "client_id": CLIENT, "client_secret": "secret"}
+MICROSOFT = "https://login.microsoftonline.com/common/oauth2/v2.0"
 TOKEN = {"access_token": "a", "refresh_token": "r", "expires_in": 3600}
 
 
@@ -146,21 +148,63 @@ async def test_the_manager_renews_the_token(hass, engine, inbox, new_entry, aioc
     assert inbox.call_args.args[0].access_token == "new"
 
 
-async def test_microsoft_with_the_shared_key(hass, engine, inbox, new_entry, aioclient_mock) -> None:
-    base = "https://login.microsoftonline.com/common/oauth2/v2.0"
-    aioclient_mock.post(
-        f"{base}/devicecode",
-        json={"user_code": "ABC", "verification_uri": "https://microsoft.com/devicelogin", "device_code": "d", "interval": 0},
-    )
-    aioclient_mock.post(f"{base}/token", json=TOKEN)
+@pytest.fixture
+async def outlook(hass, engine, inbox, new_entry, aioclient_mock):
+    """Adds an Outlook mailbox with Parcel Butler's key, up to the question about the links."""
+    code = {"user_code": "ABC", "verification_uri": "https://microsoft.com/devicelogin", "device_code": "d", "interval": 0}
+    aioclient_mock.post(f"{MICROSOFT}/devicecode", json=code)
+    aioclient_mock.post(f"{MICROSOFT}/token", json=TOKEN)
     entry = await new_entry()
     result = await add_mailbox(hass, entry, "outlook")
     assert result["step_id"] == "microsoft_shared"
-    with patch(f"{FLOW}.check"):
-        result = await configure(hass, result, {"email": "test@example.org"})
-        await hass.async_block_till_done()
-        while result["type"] in (FlowResultType.SHOW_PROGRESS, FlowResultType.SHOW_PROGRESS_DONE):
-            result = await configure(hass, result)
+    with patch(f"{FLOW}.check") as check:
+        result = await code_entered(hass, await configure(hass, result, {"email": "test@example.org"}))
+        assert result["step_id"] == "microsoft_links"
+        yield entry, result, check
+        await hass.async_block_till_done(wait_background_tasks=True)
+
+
+async def code_entered(hass, result):
+    await hass.async_block_till_done()
+    while result["type"] in (FlowResultType.SHOW_PROGRESS, FlowResultType.SHOW_PROGRESS_DONE):
+        result = await configure(hass, result)
+    return result
+
+
+async def test_microsoft_without_the_links(hass, outlook) -> None:
+    entry, result, _ = outlook
+    result = await configure(hass, result, {"next_step_id": "microsoft_no_links"})
+    assert result["type"] is FlowResultType.CREATE_ENTRY
     (box,) = entry.subentries.values()
     assert (box.data["client_id"], box.data["tenant"]) == (MICROSOFT_CLIENT_ID, "common")
-    await hass.async_block_till_done(wait_background_tasks=True)
+    assert box.data["token"]["refresh_token"] == "r"
+
+
+async def test_microsoft_with_the_links(hass, outlook, aioclient_mock) -> None:
+    entry, result, _ = outlook
+    aioclient_mock.clear_requests()
+    aioclient_mock.post(f"{MICROSOFT}/devicecode", json={
+        "user_code": "DEF", "verification_uri": "https://microsoft.com/devicelogin", "device_code": "d", "interval": 0,
+    })
+    aioclient_mock.post(f"{MICROSOFT}/token", json={**TOKEN, "refresh_token": "both"})
+    result = await code_entered(hass, await configure(hass, result, {"next_step_id": "microsoft_allow_links"}))
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    (box,) = entry.subentries.values()
+    assert box.data["token"]["refresh_token"] == "both"
+    scopes = [call[2]["scope"] for call in aioclient_mock.mock_calls if "scope" in call[2]]
+    assert scopes[:2] == [LINK_SCOPE, MAIL_SCOPE]
+
+
+async def test_microsoft_links_refused(hass, outlook, aioclient_mock) -> None:
+    """Refused, or entered with another account: the mailbox is still added."""
+    entry, result, check = outlook
+    check.side_effect = MailAuthError("another account")
+    result = await code_entered(hass, await configure(hass, result, {"next_step_id": "microsoft_allow_links"}))
+    assert result["step_id"] == "microsoft_links_failed"
+    aioclient_mock.clear_requests()
+    aioclient_mock.post(f"{MICROSOFT}/devicecode", status=400, json={})
+    result = await configure(hass, result, {"next_step_id": "microsoft_allow_links"})
+    assert result["step_id"] == "microsoft_links_failed"
+    result = await configure(hass, result, {"next_step_id": "microsoft_no_links"})
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert len(entry.subentries) == 1

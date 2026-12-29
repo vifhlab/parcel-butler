@@ -177,10 +177,27 @@
           "data_description": {
             "folders": "INBOX est la boîte de réception. Ajoute un dossier si tes mails de livraison sont triés ailleurs."
           }
+        },
+        "microsoft_links": {
+          "title": "Liens vers les mails",
+          "description": "La boîte peut être lue. Avec un deuxième code, Parcel Butler peut aussi ouvrir le mail d'un colis dans Outlook. Microsoft lui laisse alors voir la liste de tes mails, sans leur contenu.",
+          "menu_options": {
+            "microsoft_allow_links": "Autoriser les liens, avec un deuxième code",
+            "microsoft_no_links": "Terminer sans les liens"
+          }
+        },
+        "microsoft_links_failed": {
+          "title": "Liens vers les mails : pas autorisés",
+          "description": "Microsoft n'a pas autorisé les liens : le code n'a pas été saisi à temps, a été refusé, ou a été saisi avec un autre compte. La boîte, elle, peut être lue.",
+          "menu_options": {
+            "microsoft_allow_links": "Réessayer, avec un nouveau code",
+            "microsoft_no_links": "Terminer sans les liens"
+          }
         }
       },
       "progress": {
-        "microsoft_code": "Ouvre {url} et saisis le code **{code}**. Cette fenêtre avance toute seule ensuite."
+        "microsoft_code": "Ouvre {url} et saisis le code **{code}**. Cette fenêtre avance toute seule ensuite.",
+        "microsoft_links_code": "Deuxième code, pour les liens : ouvre {url} et saisis **{code}**, avec le même compte. Cette fenêtre avance toute seule ensuite."
       },
       "error": {
         "invalid_email": "Cette adresse n'est pas valable.",
