@@ -142,6 +142,88 @@ Microsoft n'accepte plus les mots de passe en IMAP : tu te connectes sur sa page
 
 Ton Home Assistant parle directement à Microsoft, et l'accès reste chez toi. Tu peux le retirer dans [ton compte Microsoft](https://account.live.com/consent/Manage). Un compte professionnel ou scolaire peut demander l'accord de son administrateur. S'il est refusé, crée dans Outlook une règle qui **redirige** les mails de livraison vers une autre boîte lue ici. N'utilise pas « transférer », qui remplace l'expéditeur d'origine.
 
+### Dossiers à lire
+
+`INBOX` est la boîte de réception. C'est le seul dossier lu au départ, et il suffit, sauf si une règle ou un filtre range tes mails de livraison dans un autre dossier. Dans ce cas, ajoute ce dossier :
+
+- un nom par ligne, sans guillemets ;
+- avec les mêmes majuscules, espaces et accents que dans ta boîte ;
+- pour un dossier rangé dans un autre, le chemin complet, par exemple `Achats/Colis`. Le signe entre les deux dépend de la messagerie ;
+- les dossiers rangés dans `INBOX` ne sont pas lus avec lui : ajoute chacun d'eux.
+
+**Tu ne connais pas le nom exact ?** Saisis un nom qui n'existe pas, par exemple `x`, et continue. Parcel Butler affiche alors la liste des vrais dossiers de la boîte, et tu choisis dedans. Avec une connexion Google ou Microsoft, la liste vient après la connexion.
+
+#### Dossiers avec Gmail
+
+Gmail a des libellés à la place des dossiers. Utilise le nom du libellé :
+
+| Dans Gmail | À saisir |
+| --- | --- |
+| Boîte de réception, avec ses onglets Promotions, Réseaux sociaux et Notifications | `INBOX` |
+| Libellé « Colis » | `Colis` |
+| Libellé « Colis » dans « Achats » | `Achats/Colis` |
+| Tous les messages, y compris archivés | `[Gmail]/Tous les messages` |
+
+Les noms qui commencent par `[Gmail]/` suivent la langue de Gmail : `[Gmail]/All Mail` en anglais, par exemple. Si un libellé est introuvable, ouvre Gmail sur un ordinateur, puis les paramètres, **Voir tous les paramètres**, **Libellés**, et coche **Afficher dans IMAP** à côté de lui.
+
+#### Dossiers avec Outlook
+
+| Dans Outlook | À saisir |
+| --- | --- |
+| Boîte de réception, avec ses onglets Prioritaire et Autres | `INBOX` |
+| Dossier « Colis », au même niveau que la boîte de réception | `Colis` |
+| Dossier « Colis » dans la boîte de réception | `INBOX/Colis` |
+| Dossier « Colis » dans « Achats » | `Achats/Colis` |
+
+Les dossiers créés par Outlook suivent la langue de la boîte : `Archive`, `Courrier indésirable`. Les catégories ne sont pas des dossiers et ne peuvent pas être lues à part.
+
+#### Dossiers avec iCloud
+
+| Dans Mail | À saisir |
+| --- | --- |
+| Boîte de réception | `INBOX` |
+| Boîte « Colis » | `Colis` |
+| Boîte « Colis » dans « Achats » | `Achats/Colis` |
+| Archive | `Archive` |
+
+Certains noms diffèrent de ceux que Mail affiche, comme `Deleted Messages` pour la corbeille. Les boîtes « Sur mon Mac » ne sont pas chez iCloud et ne peuvent pas être lues.
+
+#### Dossiers avec Yahoo et AOL
+
+| Dans Yahoo ou AOL | À saisir |
+| --- | --- |
+| Boîte de réception | `INBOX` |
+| Dossier « Colis » | `Colis` |
+| Dossier « Colis » dans « Achats » | `Achats/Colis` |
+| Archives | `Archive` |
+
+#### Dossiers avec Fastmail
+
+| Dans Fastmail | À saisir |
+| --- | --- |
+| Boîte de réception | `INBOX` |
+| Dossier « Colis » | `Colis` |
+| Dossier « Colis » dans la boîte de réception | `INBOX/Colis` |
+| Archive | `Archive` |
+
+#### Dossiers avec OVHcloud
+
+Les dossiers sont le plus souvent rangés dans `INBOX`, avec un point entre les deux :
+
+| Dans le webmail | À saisir |
+| --- | --- |
+| Boîte de réception | `INBOX` |
+| Dossier « Colis » | `INBOX.Colis` |
+| Dossier « Colis » dans « Achats » | `INBOX.Achats.Colis` |
+
+Si le nom est refusé, choisis dans la liste que Parcel Butler affiche alors.
+
+#### Dossiers avec une autre messagerie
+
+Un dossier s'écrit en général de l'une de ces deux façons : `Achats/Colis`, ou `INBOX.Achats.Colis`. Cela dépend du serveur de mail, donc le plus sûr est la liste : saisis un nom qui n'existe pas, par exemple `x`, et choisis parmi les dossiers que Parcel Butler affiche alors.
+
+Ces exemples viennent de la documentation des messageries et d'autres utilisateurs. Seule la liste montre ce que ta propre boîte utilise.
+
 ## Boutiques et transporteurs
 
 Les mails de toute boutique sont lus quand ils annoncent une expédition. Environ 75 boutiques sont reconnues par leur nom, dont Amazon, Leboncoin, E.Leclerc, Vinted, Lidl, Carrefour, Cdiscount, Temu, Fnac, Darty, SHEIN, AliExpress et eBay. La liste complète est dans le [README en anglais](README.md#shops-and-carriers).

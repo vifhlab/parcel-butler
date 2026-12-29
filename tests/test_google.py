@@ -9,7 +9,7 @@ from yarl import URL
 
 from custom_components.parcel_butler.const import MICROSOFT_CLIENT_ID
 from custom_components.parcel_butler.google import SCOPE, TOKEN_URL, Google
-from custom_components.parcel_butler.mail.imap import MailAuthError
+from custom_components.parcel_butler.mail.imap import MailAuthError, MailFolderError
 from custom_components.parcel_butler.microsoft import LINK_SCOPE, SCOPE as MAIL_SCOPE
 from custom_components.parcel_butler.signin import SignInAuthError, SignInError
 from homeassistant.components.http import KEY_HASS
@@ -107,6 +107,24 @@ async def test_failed_sign_in(hass, browser, new_entry, aioclient_mock, answer, 
     with patch(f"{FLOW}.check", side_effect=MailAuthError()):
         result = await configure(hass, result)
     assert result["reason"] == reason
+
+
+async def test_a_missing_folder_is_picked_without_signing_in_again(hass, browser, new_entry, aioclient_mock) -> None:
+    entry = await new_entry()
+    aioclient_mock.post(TOKEN_URL, json=TOKEN)
+    result = await configure(hass, await add_mailbox(hass, entry, "gmail", "google"), {**ANSWER, "folders": ["x"]})
+    await browser(result, code="c")
+    with patch(f"{FLOW}.check", side_effect=MailFolderError("x", ["INBOX", "Parcels"])):
+        result = await configure(hass, result)
+    assert (result["step_id"], result["errors"]) == ("folders", {"folders": "mail_folder"})
+    (field,) = result["data_schema"].schema
+    assert result["data_schema"].schema[field].config["options"] == ["INBOX", "Parcels"]
+    with patch(f"{FLOW}.check"):
+        result = await configure(hass, result, {"folders": ["Parcels"]})
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    (box,) = entry.subentries.values()
+    assert (box.data["folders"], box.data["token"]["refresh_token"]) == (["Parcels"], "r")
+    await hass.async_block_till_done(wait_background_tasks=True)
 
 
 async def test_a_wrong_key_is_refused_before_google(hass, engine, inbox, new_entry) -> None:

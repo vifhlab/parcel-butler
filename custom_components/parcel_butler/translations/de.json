@@ -108,7 +108,7 @@
           "data_description": {
             "client_id": "Endet mit .apps.googleusercontent.com.",
             "client_secret": "Leer lassen, wenn dieser Schlüssel hier schon verwendet wird.",
-            "folders": "INBOX ist der Posteingang. Füge einen weiteren Ordner hinzu, wenn Versandmails woanders einsortiert werden."
+            "folders": "INBOX ist der Posteingang und reicht meistens aus. Wenn Versandmails woanders einsortiert werden, füge diesen Ordner mit seinem genauen Namen hinzu: [so wird er geschrieben]({folders_url})."
           }
         },
         "google_sign_in": {
@@ -124,7 +124,7 @@
             "folders": "Zu lesende Ordner"
           },
           "data_description": {
-            "folders": "INBOX ist der Posteingang. Füge einen weiteren Ordner hinzu, wenn Versandmails woanders einsortiert werden."
+            "folders": "INBOX ist der Posteingang und reicht meistens aus. Wenn Versandmails woanders einsortiert werden, füge diesen Ordner mit seinem genauen Namen hinzu: [so wird er geschrieben]({folders_url})."
           }
         },
         "password": {
@@ -136,7 +136,7 @@
             "folders": "Zu lesende Ordner"
           },
           "data_description": {
-            "folders": "INBOX ist der Posteingang. Füge einen weiteren Ordner hinzu, wenn Versandmails woanders einsortiert werden."
+            "folders": "INBOX ist der Posteingang und reicht meistens aus. Wenn Versandmails woanders einsortiert werden, füge diesen Ordner mit seinem genauen Namen hinzu: [so wird er geschrieben]({folders_url})."
           }
         },
         "custom": {
@@ -151,7 +151,8 @@
             "folders": "Zu lesende Ordner"
           },
           "data_description": {
-            "username": "Nur wenn er von der E-Mail-Adresse abweicht."
+            "username": "Nur wenn er von der E-Mail-Adresse abweicht.",
+            "folders": "INBOX ist der Posteingang und reicht meistens aus. Wenn Versandmails woanders einsortiert werden, füge diesen Ordner mit seinem genauen Namen hinzu: [so wird er geschrieben]({folders_url})."
           }
         },
         "microsoft": {
@@ -164,7 +165,8 @@
             "folders": "Zu lesende Ordner"
           },
           "data_description": {
-            "tenant": "Behalte „common“ bei, außer deine Registrierung ist auf deine Organisation beschränkt."
+            "tenant": "Behalte „common“ bei, außer deine Registrierung ist auf deine Organisation beschränkt.",
+            "folders": "INBOX ist der Posteingang und reicht meistens aus. Wenn Versandmails woanders einsortiert werden, füge diesen Ordner mit seinem genauen Namen hinzu: [so wird er geschrieben]({folders_url})."
           }
         },
         "microsoft_shared": {
@@ -175,7 +177,17 @@
             "folders": "Zu lesende Ordner"
           },
           "data_description": {
-            "folders": "INBOX ist der Posteingang. Füge einen weiteren Ordner hinzu, wenn Versandmails woanders einsortiert werden."
+            "folders": "INBOX ist der Posteingang und reicht meistens aus. Wenn Versandmails woanders einsortiert werden, füge diesen Ordner mit seinem genauen Namen hinzu: [so wird er geschrieben]({folders_url})."
+          }
+        },
+        "folders": {
+          "title": "Zu lesende Ordner",
+          "description": "Die Anmeldung hat geklappt, aber einer der Ordner wurde nicht gefunden. Wähle die zu lesenden Ordner aus der Liste. INBOX ist der Posteingang.",
+          "data": {
+            "folders": "Zu lesende Ordner"
+          },
+          "data_description": {
+            "folders": "INBOX ist der Posteingang und reicht meistens aus. Wenn Versandmails woanders einsortiert werden, füge diesen Ordner mit seinem genauen Namen hinzu: [so wird er geschrieben]({folders_url})."
           }
         },
         "microsoft_links": {
@@ -214,7 +226,6 @@
         "already_configured": "Dieses Postfach wird bereits gelesen.",
         "reconfigure_successful": "Postfach aktualisiert.",
         "mail_auth": "Die Anmeldung bei Microsoft war erfolgreich, aber das Postfach lehnt IMAP ab. Aktiviere es in den Outlook-Einstellungen und prüfe, ob die Adresse die ist, mit der du dich angemeldet hast.",
-        "mail_folder": "Einer dieser Ordner existiert nicht.",
         "mail_unreachable": "Der Mailserver antwortet nicht.",
         "microsoft_declined": "Du hast die Anmeldung bei Microsoft abgelehnt.",
         "microsoft_expired": "Der Code ist abgelaufen, bevor er eingegeben wurde. Versuche es erneut.",

@@ -1,5 +1,7 @@
 """Adding the integration, its settings and its mailboxes."""
 
+from pathlib import Path
+import re
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -7,6 +9,7 @@ import pytest
 from custom_components.parcel_butler.const import DOMAIN
 from custom_components.parcel_butler.engine import EngineAuthError, EngineUnreachable
 from custom_components.parcel_butler.mail.imap import MailAuthError, MailError, MailFolderError
+from custom_components.parcel_butler.mail.providers import PROVIDERS
 from homeassistant.components.hassio import AddonError
 from homeassistant.data_entry_flow import FlowResultType
 
@@ -184,6 +187,30 @@ async def test_a_missing_folder_is_replaced_from_a_list(hass, engine, inbox, new
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert next(iter(entry.subentries.values())).data["folders"] == answer["folders"]
     await hass.async_block_till_done(wait_background_tasks=True)
+
+
+def sections(name: str) -> set[str]:
+    """The addresses GitHub gives to the titles of a page."""
+    titles = re.findall(r"^#+ (.+)$", (Path(__file__).parents[1] / name).read_text("utf-8"), re.M)
+    return {re.sub(r"[^\w\- ]", "", title.lower()).replace(" ", "-") for title in titles}
+
+
+@pytest.mark.parametrize(("language", "page"), [("en", "README.md"), ("fr", "README.fr.md"), ("de", "README.md")])
+async def test_every_provider_leads_to_its_part_of_the_guide(hass, engine, inbox, new_entry, language, page) -> None:
+    entry = await new_entry()
+    hass.config.language = language
+    seen = {}
+    for provider in PROVIDERS:
+        result = await add_mailbox(hass, entry, provider)
+        guide, section = result["description_placeholders"]["folders_url"].split("#")
+        assert guide.endswith(f"/blob/main/{page}")
+        assert section in sections(page)
+        seen[provider] = section
+    assert len({seen[key] for key in ("gmail", "outlook", "icloud", "yahoo", "fastmail", "ovh", "custom")}) == 7
+    result = await add_mailbox(hass, entry, "gmail", "google")
+    shown = result["description_placeholders"]
+    assert shown["folders_url"].split("#")[1] == seen["gmail"]
+    assert shown["guide"].split("#")[1] in sections(page)
 
 
 async def test_the_same_mailbox_twice(hass, engine, inbox, new_entry) -> None:

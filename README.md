@@ -144,6 +144,88 @@ Microsoft no longer accepts passwords over IMAP: you sign in on its page, with n
 
 Your Home Assistant talks to Microsoft directly, and the access stays there. You can withdraw it in [your Microsoft account](https://account.live.com/consent/Manage). A work or school account may need its administrator's approval. If it is refused, create an Outlook rule that **redirects** delivery mails to another mailbox read here. Do not use "forward", which replaces the original sender.
 
+### Folders to read
+
+`INBOX` is the main folder. It is the only one read at first, and it is enough unless a rule or a filter moves your delivery mails to another folder. Then add that folder:
+
+- one name per line, without quotes;
+- with the same capitals, spaces and accents as in your mailbox;
+- for a folder inside another one, the whole path, such as `Shopping/Parcels`. The sign between the two depends on the provider;
+- folders inside `INBOX` are not read with it: add each one.
+
+**You do not know the exact name?** Enter any name that does not exist, such as `x`, and continue. Parcel Butler then shows the list of the real folders of the mailbox, and you pick from it. With a Google or Microsoft sign-in, the list comes after the sign-in.
+
+#### Folders with Gmail
+
+Gmail has labels instead of folders. Use the name of the label:
+
+| In Gmail | To enter |
+| --- | --- |
+| Inbox, with its Promotions, Social and Updates tabs | `INBOX` |
+| Label "Parcels" | `Parcels` |
+| Label "Parcels" inside "Shopping" | `Shopping/Parcels` |
+| All mail, archived mails included | `[Gmail]/All Mail` |
+
+The names that start with `[Gmail]/` follow the language of Gmail: `[Gmail]/Tous les messages` in French, for example. If a label is not found, open Gmail on a computer, then Settings, **See all settings**, **Labels**, and tick **Show in IMAP** next to it.
+
+#### Folders with Outlook
+
+| In Outlook | To enter |
+| --- | --- |
+| Inbox, with its Focused and Other tabs | `INBOX` |
+| Folder "Parcels", at the same level as the inbox | `Parcels` |
+| Folder "Parcels" inside the inbox | `INBOX/Parcels` |
+| Folder "Parcels" inside "Shopping" | `Shopping/Parcels` |
+
+The folders created by Outlook follow the language of the mailbox: `Archive`, `Junk Email`. Categories are not folders and cannot be read separately.
+
+#### Folders with iCloud
+
+| In Mail | To enter |
+| --- | --- |
+| Inbox | `INBOX` |
+| Mailbox "Parcels" | `Parcels` |
+| Mailbox "Parcels" inside "Shopping" | `Shopping/Parcels` |
+| Archive | `Archive` |
+
+Some names differ from the ones Mail shows, such as `Deleted Messages` for the trash. The mailboxes "On My Mac" are not at iCloud and cannot be read.
+
+#### Folders with Yahoo and AOL
+
+| In Yahoo or AOL | To enter |
+| --- | --- |
+| Inbox | `INBOX` |
+| Folder "Parcels" | `Parcels` |
+| Folder "Parcels" inside "Shopping" | `Shopping/Parcels` |
+| Archive | `Archive` |
+
+#### Folders with Fastmail
+
+| In Fastmail | To enter |
+| --- | --- |
+| Inbox | `INBOX` |
+| Folder "Parcels" | `Parcels` |
+| Folder "Parcels" inside the inbox | `INBOX/Parcels` |
+| Archive | `Archive` |
+
+#### Folders with OVHcloud
+
+Folders are usually inside `INBOX`, with a dot in between:
+
+| In the webmail | To enter |
+| --- | --- |
+| Inbox | `INBOX` |
+| Folder "Parcels" | `INBOX.Parcels` |
+| Folder "Parcels" inside "Shopping" | `INBOX.Shopping.Parcels` |
+
+If the name is refused, pick from the list that Parcel Butler then shows.
+
+#### Folders with another provider
+
+There are two usual ways to write a folder: `Shopping/Parcels`, or `INBOX.Shopping.Parcels`. Which one is used depends on the mail server, so the surest way is the list: enter a name that does not exist, such as `x`, and pick from the folders that Parcel Butler then shows.
+
+These examples come from the documentation of the providers and from other users. Only the list shows what your own mailbox uses.
+
 ## Shops and carriers
 
 Mails from any shop are read when they announce a shipment. These are recognized by name: Amazon, Leboncoin, E.Leclerc, Vinted, Lidl, Carrefour, Cdiscount, Temu, Fnac, Darty, SHEIN, AliExpress, eBay, Boulanger, Leroy Merlin, Decathlon, Zalando, Rakuten, Veepee, Showroomprivé, La Redoute, Back Market, ManoMano, Castorama, IKEA, Conforama, BUT, Maisons du Monde, Auchan, Intermarché, Action, Cultura, Micromania, LDLC, Materiel.net, TopAchat, Rue du Commerce, Sephora, Nocibé, Yves Rocher, Kiabi, Spartoo, Sarenza, Oscaro, Truffaut, Etsy, Walmart, Target, Best Buy, Costco, The Home Depot, Wayfair, Mercado Libre, Shopee, Lazada, Flipkart, Alibaba, Banggood, Otto, MediaMarkt, bol, Coolblue, Allegro, ASOS, H&M, Zara, Uniqlo, Nike, adidas, Zooplus, Apple, Samsung, Google Store, Dell, HP, Lenovo.

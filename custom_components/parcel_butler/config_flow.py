@@ -77,7 +77,19 @@ _FOLDERS = TextSelector(TextSelectorConfig(multiple=True))
 # What a sign-in saves, and a password does not need.
 _SIGN_IN = (CONF_TOKEN, CONF_CLIENT_ID, CONF_CLIENT_SECRET, "signed_in")
 
-GOOGLE_GUIDE = "https://github.com/vifhlab/parcel-butler#gmail-signing-in-with-google"
+GUIDE = "https://github.com/vifhlab/parcel-butler/blob/main/"
+# The part of the guide on folder names, per provider: README.md, then README.fr.md.
+FOLDER_GUIDES = {
+    "gmail": ("folders-with-gmail", "dossiers-avec-gmail"),
+    "outlook": ("folders-with-outlook", "dossiers-avec-outlook"),
+    "icloud": ("folders-with-icloud", "dossiers-avec-icloud"),
+    "yahoo": ("folders-with-yahoo-and-aol", "dossiers-avec-yahoo-et-aol"),
+    "aol": ("folders-with-yahoo-and-aol", "dossiers-avec-yahoo-et-aol"),
+    "fastmail": ("folders-with-fastmail", "dossiers-avec-fastmail"),
+    "ovh": ("folders-with-ovhcloud", "dossiers-avec-ovhcloud"),
+}
+OTHER_FOLDERS = ("folders-with-another-provider", "dossiers-avec-une-autre-messagerie")
+GOOGLE_GUIDE = ("gmail-signing-in-with-google", "gmail--se-connecter-avec-google")
 GOOGLE_RELAY = "google_relay"
 
 
@@ -85,6 +97,12 @@ def _count(least: int, most: int, unit: str) -> NumberSelector:
     return NumberSelector(
         NumberSelectorConfig(min=least, max=most, step=1, mode=NumberSelectorMode.BOX, unit_of_measurement=unit)
     )
+
+
+def _guide(hass: HomeAssistant, sections: tuple[str, str]) -> str:
+    """The guide in French for a Home Assistant in French, in English for the others."""
+    french = hass.config.language.split("-")[0] == "fr"
+    return f"{GUIDE}{'README.fr.md' if french else 'README.md'}#{sections[french]}"
 
 
 async def _engine_errors(hass: HomeAssistant, data: Mapping[str, Any]) -> dict[str, str]:
@@ -284,6 +302,15 @@ class MailboxFlow(ConfigSubentryFlow):
             return await self.async_step_microsoft_shared()
         return await self.async_step_microsoft()
 
+    def _folder_guide(self) -> dict[str, str]:
+        return {"folders_url": _guide(self.hass, FOLDER_GUIDES.get(self._data[CONF_PROVIDER], OTHER_FOLDERS))}
+
+    def _folder_list(self) -> SelectSelector:
+        """The folders of the mailbox, to pick a real one instead of guessing its name."""
+        return SelectSelector(
+            SelectSelectorConfig(options=self._folders, multiple=True, custom_value=True, mode=SelectSelectorMode.DROPDOWN)
+        )
+
     def _known(self, address: str) -> bool:
         """Is this address already read?"""
         if self.source == SOURCE_RECONFIGURE:
@@ -335,10 +362,7 @@ class MailboxFlow(ConfigSubentryFlow):
                 return self._async_done()
         shown = {k: v for k, v in self._data.items() if k != CONF_PASSWORD}
         if self._folders:
-            # Let the user pick a real folder instead of guessing its name.
-            schema = {**schema, vol.Optional(CONF_FOLDERS): SelectSelector(
-                SelectSelectorConfig(options=self._folders, multiple=True, custom_value=True, mode=SelectSelectorMode.DROPDOWN)
-            )}
+            schema = {**schema, vol.Optional(CONF_FOLDERS): self._folder_list()}
             shown[CONF_FOLDERS] = [f for f in shown.get(CONF_FOLDERS, []) if f in self._folders]
         return self.async_show_form(
             step_id=step, errors=errors,
@@ -347,8 +371,41 @@ class MailboxFlow(ConfigSubentryFlow):
                 "provider": PROVIDERS[self._data[CONF_PROVIDER]].name,
                 "help_url": PROVIDERS[self._data[CONF_PROVIDER]].help_url,
                 "folder": self._missing,
+                **self._folder_guide(),
             },
         )
+
+    async def _async_signed_in(self, token: dict[str, Any]) -> SubentryFlowResult:
+        """Signed in at Google or Microsoft: can the mailbox be read?"""
+        # `signed_in` changes at every sign-in: that tells the integration to reload.
+        self._data.update({CONF_TOKEN: token, "signed_in": token["expires_at"]})
+        google = self._data[CONF_PROVIDER] == "gmail"
+        errors = await self._async_check(token["access_token"])
+        if CONF_FOLDERS in errors:
+            return self._async_ask_folders(errors)
+        if errors:
+            reason = next(iter(errors.values()))
+            return self.async_abort(reason="google_mail_auth" if google and reason == "mail_auth" else reason)
+        if google:
+            self._data.pop(CONF_PASSWORD, None)
+            return self._async_done()
+        return await self.async_step_microsoft_links()
+
+    @callback
+    def _async_ask_folders(self, errors: dict[str, str]) -> SubentryFlowResult:
+        return self.async_show_form(
+            step_id="folders", errors=errors,
+            data_schema=self.add_suggested_values_to_schema(
+                vol.Schema({vol.Optional(CONF_FOLDERS): self._folder_list()}),
+                {CONF_FOLDERS: [f for f in self._data.get(CONF_FOLDERS, []) if f in self._folders]},
+            ),
+            description_placeholders={"folder": self._missing, **self._folder_guide()},
+        )
+
+    async def async_step_folders(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        """A folder does not exist: pick another one, without signing in again."""
+        self._data[CONF_FOLDERS] = (user_input or {}).get(CONF_FOLDERS) or ["INBOX"]
+        return await self._async_signed_in(self._data[CONF_TOKEN])
 
     async def async_step_gmail(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
         """An app password, or a sign-in at Google."""
@@ -403,6 +460,7 @@ class MailboxFlow(ConfigSubentryFlow):
                 vol.Schema({vol.Required(CONF_EMAIL): _EMAIL, vol.Optional(CONF_FOLDERS): _FOLDERS}),
                 {CONF_FOLDERS: ["INBOX"], **self._data},
             ),
+            description_placeholders=self._folder_guide(),
         )
 
     async def async_step_microsoft(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
@@ -430,7 +488,8 @@ class MailboxFlow(ConfigSubentryFlow):
                 {CONF_FOLDERS: ["INBOX"], CONF_TENANT: "common", **shown},
             ),
             description_placeholders={
-                "portal": "https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade"
+                "portal": "https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade",
+                **self._folder_guide(),
             },
         )
 
@@ -449,12 +508,7 @@ class MailboxFlow(ConfigSubentryFlow):
             token = await self._waiting
         except SignInError as err:
             return self.async_abort(reason=str(err))
-        errors = await self._async_check(token["access_token"])
-        if errors:
-            return self.async_abort(reason=next(iter(errors.values())))
-        # `signed_in` changes at every sign-in: that tells the integration to reload.
-        self._data.update({CONF_TOKEN: token, "signed_in": token["expires_at"]})
-        return await self.async_step_microsoft_links()
+        return await self._async_signed_in(token)
 
     async def async_step_microsoft_links(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
         """The mailbox can be read: does the user want the links too?"""
@@ -533,7 +587,9 @@ class MailboxFlow(ConfigSubentryFlow):
                 }),
                 suggested,
             ),
-            description_placeholders={"guide": GOOGLE_GUIDE, "redirect": redirect_uri(self.hass)},
+            description_placeholders={
+                "guide": _guide(self.hass, GOOGLE_GUIDE), "redirect": redirect_uri(self.hass), **self._folder_guide(),
+            },
         )
 
     async def _async_open_google(self) -> SubentryFlowResult:
@@ -563,12 +619,7 @@ class MailboxFlow(ConfigSubentryFlow):
             token = await google.exchange(self._answer["code"], self._answer["state"]["redirect_uri"])
         except SignInError as err:
             return self.async_abort(reason=str(err))
-        if errors := await self._async_check(token["access_token"]):
-            reason = next(iter(errors.values()))
-            return self.async_abort(reason="google_mail_auth" if reason == "mail_auth" else reason)
-        self._data.pop(CONF_PASSWORD, None)
-        self._data.update({CONF_TOKEN: token, "signed_in": token["expires_at"]})
-        return self._async_done()
+        return await self._async_signed_in(token)
 
     @callback
     def _close_relay(self) -> None:

@@ -108,7 +108,7 @@
           "data_description": {
             "client_id": "Termina en .apps.googleusercontent.com.",
             "client_secret": "Déjalo vacío si esta clave ya se usa aquí.",
-            "folders": "INBOX es la bandeja de entrada. Añade otra carpeta si los correos de envío se clasifican en otro sitio."
+            "folders": "INBOX es la bandeja de entrada y suele bastar. Si los correos de envío se clasifican en otro sitio, añade esa carpeta con su nombre exacto: [cómo escribirlo]({folders_url})."
           }
         },
         "google_sign_in": {
@@ -124,7 +124,7 @@
             "folders": "Carpetas que leer"
           },
           "data_description": {
-            "folders": "INBOX es la bandeja de entrada. Añade otra carpeta si los correos de envío se clasifican en otro sitio."
+            "folders": "INBOX es la bandeja de entrada y suele bastar. Si los correos de envío se clasifican en otro sitio, añade esa carpeta con su nombre exacto: [cómo escribirlo]({folders_url})."
           }
         },
         "password": {
@@ -136,7 +136,7 @@
             "folders": "Carpetas que leer"
           },
           "data_description": {
-            "folders": "INBOX es la bandeja de entrada. Añade otra carpeta si los correos de envío se clasifican en otro sitio."
+            "folders": "INBOX es la bandeja de entrada y suele bastar. Si los correos de envío se clasifican en otro sitio, añade esa carpeta con su nombre exacto: [cómo escribirlo]({folders_url})."
           }
         },
         "custom": {
@@ -151,7 +151,8 @@
             "folders": "Carpetas que leer"
           },
           "data_description": {
-            "username": "Solo si es distinto de la dirección de correo."
+            "username": "Solo si es distinto de la dirección de correo.",
+            "folders": "INBOX es la bandeja de entrada y suele bastar. Si los correos de envío se clasifican en otro sitio, añade esa carpeta con su nombre exacto: [cómo escribirlo]({folders_url})."
           }
         },
         "microsoft": {
@@ -164,7 +165,8 @@
             "folders": "Carpetas que leer"
           },
           "data_description": {
-            "tenant": "Deja «common», salvo que tu registro esté limitado a tu organización."
+            "tenant": "Deja «common», salvo que tu registro esté limitado a tu organización.",
+            "folders": "INBOX es la bandeja de entrada y suele bastar. Si los correos de envío se clasifican en otro sitio, añade esa carpeta con su nombre exacto: [cómo escribirlo]({folders_url})."
           }
         },
         "microsoft_shared": {
@@ -175,7 +177,17 @@
             "folders": "Carpetas que leer"
           },
           "data_description": {
-            "folders": "INBOX es la bandeja de entrada. Añade otra carpeta si los correos de envío se clasifican en otro sitio."
+            "folders": "INBOX es la bandeja de entrada y suele bastar. Si los correos de envío se clasifican en otro sitio, añade esa carpeta con su nombre exacto: [cómo escribirlo]({folders_url})."
+          }
+        },
+        "folders": {
+          "title": "Carpetas que leer",
+          "description": "Has iniciado sesión, pero no se ha encontrado una de las carpetas. Elige en la lista las que quieres leer. INBOX es la bandeja de entrada.",
+          "data": {
+            "folders": "Carpetas que leer"
+          },
+          "data_description": {
+            "folders": "INBOX es la bandeja de entrada y suele bastar. Si los correos de envío se clasifican en otro sitio, añade esa carpeta con su nombre exacto: [cómo escribirlo]({folders_url})."
           }
         },
         "microsoft_links": {
@@ -214,7 +226,6 @@
         "already_configured": "Este buzón ya se lee.",
         "reconfigure_successful": "Buzón actualizado.",
         "mail_auth": "Has iniciado sesión en Microsoft, pero el buzón rechaza IMAP. Actívalo en los ajustes de Outlook y comprueba que la dirección sea la misma con la que has iniciado sesión.",
-        "mail_folder": "Una de estas carpetas no existe.",
         "mail_unreachable": "El servidor de correo no responde.",
         "microsoft_declined": "Has rechazado el inicio de sesión en Microsoft.",
         "microsoft_expired": "El código ha caducado antes de introducirlo. Inténtalo de nuevo.",

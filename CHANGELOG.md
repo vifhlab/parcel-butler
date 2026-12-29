@@ -2,6 +2,16 @@
 
 Notable changes of each version. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). While the version starts with 0, behavior can change in a minor version; it is then stated at the top of that version.
 
+## [0.1.0-beta.10] - 2026-12-29
+
+### Added
+
+- Where the folders to read are entered, a link opens the guide at the part on that provider: how to write the name of a folder with Gmail, Outlook, iCloud, Yahoo, AOL, Fastmail, OVHcloud and others. In French when Home Assistant is in French, in English otherwise. The guide to sign in with Google does the same.
+
+### Fixed
+
+- After a Google or Microsoft sign-in, a folder that does not exist no longer ends the setup: the folders of the mailbox are listed to pick from, without signing in again.
+
 ## [0.1.0-beta.9] - 2026-12-29
 
 ### Fixed

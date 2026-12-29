@@ -108,7 +108,7 @@
           "data_description": {
             "client_id": "Se termine par .apps.googleusercontent.com.",
             "client_secret": "Laisse vide si cette clé sert déjà ici.",
-            "folders": "INBOX est la boîte de réception. Ajoute un dossier si tes mails de livraison sont triés ailleurs."
+            "folders": "INBOX est la boîte de réception, et suffit le plus souvent. Si tes mails de livraison sont triés ailleurs, ajoute ce dossier avec son nom exact : [comment l'écrire]({folders_url})."
           }
         },
         "google_sign_in": {
@@ -124,7 +124,7 @@
             "folders": "Dossiers à lire"
           },
           "data_description": {
-            "folders": "INBOX est la boîte de réception. Ajoute un dossier si tes mails de livraison sont triés ailleurs."
+            "folders": "INBOX est la boîte de réception, et suffit le plus souvent. Si tes mails de livraison sont triés ailleurs, ajoute ce dossier avec son nom exact : [comment l'écrire]({folders_url})."
           }
         },
         "password": {
@@ -136,7 +136,7 @@
             "folders": "Dossiers à lire"
           },
           "data_description": {
-            "folders": "INBOX est la boîte de réception. Ajoute un dossier si tes mails de livraison sont triés ailleurs."
+            "folders": "INBOX est la boîte de réception, et suffit le plus souvent. Si tes mails de livraison sont triés ailleurs, ajoute ce dossier avec son nom exact : [comment l'écrire]({folders_url})."
           }
         },
         "custom": {
@@ -151,7 +151,8 @@
             "folders": "Dossiers à lire"
           },
           "data_description": {
-            "username": "Seulement s'il diffère de l'adresse mail."
+            "username": "Seulement s'il diffère de l'adresse mail.",
+            "folders": "INBOX est la boîte de réception, et suffit le plus souvent. Si tes mails de livraison sont triés ailleurs, ajoute ce dossier avec son nom exact : [comment l'écrire]({folders_url})."
           }
         },
         "microsoft": {
@@ -164,7 +165,8 @@
             "folders": "Dossiers à lire"
           },
           "data_description": {
-            "tenant": "Laisse « common », sauf si ton inscription est réservée à ton organisation."
+            "tenant": "Laisse « common », sauf si ton inscription est réservée à ton organisation.",
+            "folders": "INBOX est la boîte de réception, et suffit le plus souvent. Si tes mails de livraison sont triés ailleurs, ajoute ce dossier avec son nom exact : [comment l'écrire]({folders_url})."
           }
         },
         "microsoft_shared": {
@@ -175,7 +177,17 @@
             "folders": "Dossiers à lire"
           },
           "data_description": {
-            "folders": "INBOX est la boîte de réception. Ajoute un dossier si tes mails de livraison sont triés ailleurs."
+            "folders": "INBOX est la boîte de réception, et suffit le plus souvent. Si tes mails de livraison sont triés ailleurs, ajoute ce dossier avec son nom exact : [comment l'écrire]({folders_url})."
+          }
+        },
+        "folders": {
+          "title": "Dossiers à lire",
+          "description": "Tu es connecté, mais un des dossiers est introuvable. Choisis dans la liste ceux à lire. INBOX est la boîte de réception.",
+          "data": {
+            "folders": "Dossiers à lire"
+          },
+          "data_description": {
+            "folders": "INBOX est la boîte de réception, et suffit le plus souvent. Si tes mails de livraison sont triés ailleurs, ajoute ce dossier avec son nom exact : [comment l'écrire]({folders_url})."
           }
         },
         "microsoft_links": {
@@ -214,7 +226,6 @@
         "already_configured": "Cette boîte est déjà suivie.",
         "reconfigure_successful": "Boîte mise à jour.",
         "mail_auth": "Microsoft t'a bien connecté, mais la boîte refuse l'accès IMAP. Active-le dans les réglages d'Outlook, et vérifie que l'adresse est celle du compte connecté.",
-        "mail_folder": "Un de ces dossiers n'existe pas.",
         "mail_unreachable": "Le serveur de messagerie ne répond pas.",
         "microsoft_declined": "Tu as refusé la connexion chez Microsoft.",
         "microsoft_expired": "Le code a expiré avant d'être saisi. Recommence.",

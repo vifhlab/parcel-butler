@@ -108,7 +108,7 @@
           "data_description": {
             "client_id": "Ends with .apps.googleusercontent.com.",
             "client_secret": "Leave empty if this key is already used here.",
-            "folders": "INBOX is the main folder. Add another one if delivery mails are sorted elsewhere."
+            "folders": "INBOX is the main folder, and is enough for most people. If delivery mails are sorted elsewhere, add that folder with its exact name: [how to write it]({folders_url})."
           }
         },
         "google_sign_in": {
@@ -124,7 +124,7 @@
             "folders": "Folders to read"
           },
           "data_description": {
-            "folders": "INBOX is the main folder. Add another one if delivery mails are sorted elsewhere."
+            "folders": "INBOX is the main folder, and is enough for most people. If delivery mails are sorted elsewhere, add that folder with its exact name: [how to write it]({folders_url})."
           }
         },
         "password": {
@@ -136,7 +136,7 @@
             "folders": "Folders to read"
           },
           "data_description": {
-            "folders": "INBOX is the main folder. Add another one if delivery mails are sorted elsewhere."
+            "folders": "INBOX is the main folder, and is enough for most people. If delivery mails are sorted elsewhere, add that folder with its exact name: [how to write it]({folders_url})."
           }
         },
         "custom": {
@@ -151,7 +151,8 @@
             "folders": "Folders to read"
           },
           "data_description": {
-            "username": "Only if it differs from the email address."
+            "username": "Only if it differs from the email address.",
+            "folders": "INBOX is the main folder, and is enough for most people. If delivery mails are sorted elsewhere, add that folder with its exact name: [how to write it]({folders_url})."
           }
         },
         "microsoft": {
@@ -164,7 +165,8 @@
             "folders": "Folders to read"
           },
           "data_description": {
-            "tenant": "Keep \"common\", unless your registration is limited to your organization."
+            "tenant": "Keep \"common\", unless your registration is limited to your organization.",
+            "folders": "INBOX is the main folder, and is enough for most people. If delivery mails are sorted elsewhere, add that folder with its exact name: [how to write it]({folders_url})."
           }
         },
         "microsoft_shared": {
@@ -175,7 +177,17 @@
             "folders": "Folders to read"
           },
           "data_description": {
-            "folders": "INBOX is the main folder. Add another one if delivery mails are sorted elsewhere."
+            "folders": "INBOX is the main folder, and is enough for most people. If delivery mails are sorted elsewhere, add that folder with its exact name: [how to write it]({folders_url})."
+          }
+        },
+        "folders": {
+          "title": "Folders to read",
+          "description": "You are signed in, but one of the folders was not found. Pick the ones to read from the list. INBOX is the main folder.",
+          "data": {
+            "folders": "Folders to read"
+          },
+          "data_description": {
+            "folders": "INBOX is the main folder, and is enough for most people. If delivery mails are sorted elsewhere, add that folder with its exact name: [how to write it]({folders_url})."
           }
         },
         "microsoft_links": {
@@ -214,7 +226,6 @@
         "already_configured": "This mailbox is already read.",
         "reconfigure_successful": "Mailbox updated.",
         "mail_auth": "Microsoft signed you in, but the mailbox refuses IMAP. Turn it on in the Outlook settings, and check that the address is the one you signed in with.",
-        "mail_folder": "One of these folders does not exist.",
         "mail_unreachable": "The mail server does not answer.",
         "microsoft_declined": "You declined the sign-in at Microsoft.",
         "microsoft_expired": "The code expired before it was entered. Try again.",
