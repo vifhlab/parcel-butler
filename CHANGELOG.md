@@ -2,6 +2,12 @@
 
 Notable changes of each version. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). While the version starts with 0, behavior can change in a minor version; it is then stated at the top of that version.
 
+## [0.1.0-beta.13] - 2026-12-29
+
+### Changed
+
+- "Open the mail" opens the latest mail that says where the parcel is, such as "ready for pickup" with its code, instead of the first one. If this latest mail is in a mailbox without links, the button keeps the one it can open. For the parcels already listed, press "Read mails again" on the mailbox once.
+
 ## [0.1.0-beta.12] - 2026-12-29
 
 ### Changed

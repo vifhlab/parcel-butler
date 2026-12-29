@@ -42,11 +42,14 @@ class Parcel:
     """What else the carrier asks for, given by the user (postcode, phoneDigits...)."""
     needs: str = ""
     """What is missing: number, carrier, or a field the carrier asks for."""
-    mailbox: str = ""
-    subject: str = ""
     mail_date: str | None = None
     message_id: str = ""
-    """The first mail about this parcel, in `mailbox`."""
+    """The first mail about this parcel, by which it is recognized when the mails are read again."""
+    shown_id: str = ""
+    """The mail that "Open the mail" opens, in `mailbox`: the latest that says where the parcel is."""
+    shown_date: str = ""
+    mailbox: str = ""
+    subject: str = ""
     mail_thread: str = ""
     """Its conversation, at Gmail."""
     mail_link: str = ""
@@ -95,10 +98,12 @@ class Parcel:
         self.references = list(dict.fromkeys([*self.references, *other.references]))[-MAX_REFERENCES:]
         self.added = min(self.added, other.added)
         self.mail_date = max(self.mail_date or "", other.mail_date or "") or None
-        if not self.message_id:
-            self.message_id, self.mailbox, self.subject = other.message_id, other.mailbox, other.subject
+        if not self.message_id or other.shown_date > self.shown_date:
+            self.shown_id, self.shown_date = other.shown_id or other.message_id, other.shown_date
+            self.mailbox, self.subject = other.mailbox, other.subject
             self.mail_thread, self.mail_trashed = other.mail_thread, other.mail_trashed
             self.mail_link = other.mail_link
+        self.message_id = self.message_id or other.message_id
         return self.advance(other.stage, now)
 
     def advance(self, stage: str | None, now: datetime) -> bool:

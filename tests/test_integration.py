@@ -303,6 +303,61 @@ async def test_link_to_the_mail(hass, engine, inbox, new_entry, provider, url) -
     assert parcel["mail_url"] == url
 
 
+def about(subject: str, days_ago: int, thread: str, number: str = UPS):
+    """A mail about this number. `thread` also tells it from the others."""
+    text = f"Numéro de suivi UPS : {number}"
+    mail = open_mail(raw(
+        "Cdiscount <noreply@cdiscount.com>", subject, text, ident=f"<{thread}@test>",
+        when=dt_util.utcnow() - timedelta(days=days_ago),
+    ))
+    mail.thread = thread
+    return mail
+
+
+def read(*found) -> dict[str, Scan]:
+    return {"INBOX": Scan(list(found), {"validity": 1, "uid": 1})}
+
+
+async def test_the_latest_mail_is_the_one_to_open(hass, engine, inbox, new_entry) -> None:
+    """The latest that says where the parcel is, in whatever order they are read."""
+    shipped, ready = about("Votre colis a été expédié", 3, "201"), about("Votre colis est disponible en point relais", 1, "202")
+    inbox.return_value = read(shipped)
+    entry = await new_entry(MAILBOX)
+    kept = next(iter(entry.runtime_data.parcels.values()))
+    kept.mail_trashed = True
+    inbox.return_value = read(ready)
+    await act(hass, "refresh")
+    (parcel,) = await parcels(hass)
+    assert parcel["mail_url"].endswith("thread-f:202")
+    assert (parcel["subject"], parcel["mail_trashed"]) == ("Votre colis est disponible en point relais", False)
+    assert kept.message_id == "<201@test>"
+
+    # An older mail that comes late, or one that says nothing about the parcel, changes nothing.
+    inbox.return_value = read(about("Votre colis a été expédié", 2, "203"), about("Votre facture", 0, "204"))
+    await act(hass, "refresh")
+    assert (await parcels(hass))[0]["mail_url"].endswith("thread-f:202")
+
+    # Kept by an earlier version, with the first mail only: reading them again is enough.
+    kept.shown_id = kept.shown_date = ""
+    kept.mail_thread = "201"
+    inbox.return_value = read(ready, shipped)
+    await press_reread(hass)
+    assert (await parcels(hass))[0]["mail_url"].endswith("thread-f:202")
+
+
+@pytest.mark.parametrize(("second", "expected"), [("orange", "thread-f:201"), ("fastmail", "%3C202%40test%3E")])
+async def test_the_latest_mail_in_another_mailbox(hass, engine, inbox, new_entry, second, expected) -> None:
+    """Without links there, the button keeps the mail it can open."""
+    boxes = {
+        "test@example.org": read(about("Votre colis a été expédié", 3, "201")),
+        "other@example.org": read(about("Votre colis est disponible en point relais", 1, "202")),
+    }
+    inbox.side_effect = lambda account, *_: next(boxes[u] for u in account.usernames if u in boxes)
+    await new_entry(MAILBOX, {**MAILBOX, "provider": second, "email": "other@example.org"})
+    (parcel,) = await parcels(hass)
+    assert parcel["mail_url"].endswith(expected)
+
+
 async def test_link_to_the_mail_of_a_parcel_from_an_earlier_version(hass, engine, inbox, new_entry) -> None:
     """Its conversation was not kept: no link rather than one that may lead nowhere, until the mails are read again."""
     inbox.return_value = mails("cdiscount ups")

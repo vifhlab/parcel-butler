@@ -329,7 +329,7 @@ class Manager:
                 box.link_token = await microsoft.link_token(data[CONF_TOKEN])
                 self._keep_token(box, {**data[CONF_TOKEN], "refresh_token": box.link_token["refresh_token"]})
             for parcel in parcels:
-                parcel.mail_link = await microsoft.link(box.link_token, parcel.message_id)
+                parcel.mail_link = await microsoft.link(box.link_token, parcel.shown_id or parcel.message_id)
         except SignInAuthError:
             box.link_token = {}  # signed in before this was asked: not again until the next sign-in
         except SignInError as err:
@@ -460,7 +460,7 @@ class Manager:
                     self._event("added", parcel)
             self._complete(parcel, reading, words)
             parcel.url = parcel.url or found.url
-            self._mail_link(parcel, mail, mailbox)
+            self._mail_link(parcel, mail, reading, mailbox, when)
             self._mail_stage(parcel, reading, when)
         if numbers or reading.stage is None:
             return
@@ -476,7 +476,7 @@ class Manager:
                 # The mail this parcel comes from, read again: the carrier may be better known now.
                 parcel.carrier = reading.carrier
             self._complete(parcel, reading, words)
-            self._mail_link(parcel, mail, mailbox)
+            self._mail_link(parcel, mail, reading, mailbox, when)
             self._mail_stage(parcel, reading, when)
             return
         if reading.stage == DELIVERED or self._ignored_key(reading) in self._ignored or mail.message_id in self._ignored:
@@ -517,17 +517,29 @@ class Manager:
         return Parcel(
             shop=reading.shop, order=reading.order, mailbox=mailbox, subject=mail.subject[:160],
             mail_date=when.isoformat(), added=when.isoformat(), message_id=mail.message_id,
-            mail_thread=mail.thread,
+            mail_thread=mail.thread, shown_id=mail.message_id, shown_date=when.isoformat() if reading.stage else "",
             expected=reading.expected.isoformat() if reading.expected else None,
         )
 
-    @staticmethod
-    def _mail_link(parcel: Parcel, mail: Mail, mailbox: str) -> None:
-        """Remember the first mail about a parcel added by hand, or before this was kept."""
-        if not parcel.message_id and parcel.mailbox in ("", mailbox):
-            parcel.message_id, parcel.mailbox = mail.message_id, mailbox
-        if parcel.message_id == mail.message_id and parcel.mailbox == mailbox:
-            parcel.mail_thread = mail.thread or parcel.mail_thread
+    @callback
+    def _mail_link(self, parcel: Parcel, mail: Mail, reading: Reading, mailbox: str, when: datetime) -> None:
+        """Remember the mail to open: the latest that says where the parcel is, or else the first one."""
+        first = not parcel.message_id and parcel.mailbox in ("", mailbox)
+        if first:
+            parcel.message_id = mail.message_id
+        same = parcel.mailbox == mailbox and (parcel.shown_id or parcel.message_id) == mail.message_id
+        latest = bool(reading.stage and mail.message_id) and when.isoformat() >= parcel.shown_date
+        if latest and not same and parcel.mailbox != mailbox and self.mail_url(parcel):
+            # Not at the cost of the button, when the other mailbox has no links.
+            latest = bool(self._mail_address(mailbox, mail.message_id, mail.thread, "yes"))
+        if not (first or same or latest):
+            return
+        if not same:
+            parcel.mail_thread, parcel.mail_link, parcel.mail_trashed = "", "", False
+        parcel.mailbox, parcel.shown_id, parcel.subject = mailbox, mail.message_id, mail.subject[:160]
+        parcel.mail_thread = mail.thread or parcel.mail_thread
+        if latest:
+            parcel.shown_date = when.isoformat()
 
     @callback
     def _mail_stage(self, parcel: Parcel, reading: Reading, when: datetime) -> None:
@@ -762,13 +774,19 @@ class Manager:
         return parcel.url if parcel.url.startswith("https://") else ""
 
     def mail_url(self, parcel: Parcel) -> str:
-        """Opens the mail this parcel comes from, if the provider allows it."""
+        """Opens the latest mail about this parcel, if the provider allows it."""
+        return self._mail_address(
+            parcel.mailbox, parcel.shown_id or parcel.message_id, parcel.mail_thread, parcel.mail_link
+        )
+
+    def _mail_address(self, mailbox: str, message_id: str, thread: str, link: str) -> str:
+        """`link`: the one given by Microsoft, which alone knows it."""
         for box in self.mailboxes.values():
-            if box.subentry.title == parcel.mailbox:
+            if box.subentry.title == mailbox:
                 data = box.subentry.data
                 if data[CONF_PROVIDER] == "outlook":
-                    return parcel.mail_link
-                return mail_url(data[CONF_PROVIDER], data[CONF_EMAIL], parcel.message_id, parcel.mail_thread)
+                    return link if box.link_token else ""
+                return mail_url(data[CONF_PROVIDER], data[CONF_EMAIL], message_id, thread)
         return ""
 
     def summary(self, parcel: Parcel) -> dict[str, Any]:
