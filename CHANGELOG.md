@@ -8,6 +8,10 @@ Notable changes of each version. The format follows [Keep a Changelog](https://k
 
 - A parcel in your list, or that you add by hand, vanished without a word when its carrier answered that it had been delivered more days ago than you keep them. It now shows as delivered, for as long as you keep delivered parcels.
 
+### Documentation
+
+- DHL: tracking through the browser app worked for a first real parcel, with beta 16.
+
 ## [0.1.0-beta.16] - 2026-12-29
 
 ### Fixed

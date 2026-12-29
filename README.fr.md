@@ -92,7 +92,7 @@ Certains sites refusent tout ce qui n'est pas un vrai navigateur. Pour eux, acti
 | S'en servent quand leur site refuse une demande | DHL (Allemagne), UPS, Chronopost, DPD Portugal, et d'autres |
 | Demandent un navigateur adapté à eux, ce que cette application n'est pas | FedEx, USPS, SF Express, DPD Grèce, J&T Express au Brésil et en Malaisie, et d'autres |
 
-Cette liste vient de la documentation du moteur. Avec l'application, seul Mondial Relay a répondu pour l'instant, pour un colis. DHL a refusé, même avec le navigateur. Depuis la bêta 11, le navigateur ouvre lui-même la page de suivi de DHL, qui a affiché l'historique d'un colis. Sa lecture est nouvelle, et pas encore confirmée. Les autres n'ont pas été essayés : un site peut quand même la refuser, ou changer. Passer un tel contrôle peut aussi être contraire aux conditions d'utilisation d'un site : activer le navigateur est ton choix.
+Cette liste vient de la documentation du moteur. Avec l'application, Mondial Relay et DHL ont répondu pour l'instant, pour un colis chacun. DHL refuse les demandes du moteur : le navigateur ouvre donc sa page de suivi et Parcel Butler lit ce qu'elle affiche, sans le jour de livraison prévu. Les autres n'ont pas été essayés : un site peut quand même la refuser, ou changer. Passer un tel contrôle peut aussi être contraire aux conditions d'utilisation d'un site : activer le navigateur est ton choix.
 
 ### Sans applications
 

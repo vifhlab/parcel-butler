@@ -94,7 +94,7 @@ Some sites refuse anything but a real browser. For them, turn on "Use a browser 
 | Use it when their site refuses a request | DHL (Germany), UPS, Chronopost, DPD Portugal, and others |
 | Need a browser adapted to them, which this app is not | FedEx, USPS, SF Express, DPD Greece, J&T Express in Brazil and Malaysia, and others |
 
-This list comes from the documentation of the engine. With the app, only Mondial Relay has answered so far, for one parcel. DHL refused, even with the browser. Since beta 11, the browser opens the tracking page of DHL itself, which showed the history of one parcel. Reading it is new, and has not been confirmed yet. The others have not been tried: a site can still refuse it, or change. Getting past such a check may also go against the terms of use of a site: turning the browser on is your choice.
+This list comes from the documentation of the engine. With the app, Mondial Relay and DHL have answered so far, for one parcel each. DHL refuses the questions of the engine, so the browser opens its tracking page and Parcel Butler reads what it shows, without the expected delivery day. The others have not been tried: a site can still refuse it, or change. Getting past such a check may also go against the terms of use of a site: turning the browser on is your choice.
 
 ### Without apps
 
