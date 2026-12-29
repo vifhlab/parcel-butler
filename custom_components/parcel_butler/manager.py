@@ -63,7 +63,6 @@ from .engine import (
     InvalidNumber,
     NotFound,
 )
-from .google import Google
 from .mail.imap import Account, MailAuthError, MailError, Scan, scan, trashed
 from .mail.parse import LABEL, LINK, PATTERN, SCHEMA, Mail, Reading, read_mail
 from .mail.providers import PROVIDERS, mail_url, usernames
@@ -243,13 +242,11 @@ class Manager:
         data = box.subentry.data
         if CONF_TOKEN not in data:
             return ""
-        session = async_get_clientsession(self.hass)
-        service: Google | Microsoft
         if CONF_CLIENT_SECRET in data:
-            service = Google(session, data[CONF_CLIENT_ID], data[CONF_CLIENT_SECRET])
-        else:
-            service = Microsoft(session, data[CONF_CLIENT_ID], data.get(CONF_TENANT, "common"))
-        token = await service.refresh(data[CONF_TOKEN])
+            raise SignInAuthError("signing in with Google was removed, an app password is needed")
+        session = async_get_clientsession(self.hass)
+        microsoft = Microsoft(session, data[CONF_CLIENT_ID], data.get(CONF_TENANT, "common"))
+        token = await microsoft.refresh(data[CONF_TOKEN])
         self._keep_token(box, token)
         return token["access_token"]
 
@@ -277,7 +274,10 @@ class Manager:
                 _LOGGER.warning("%s refuses the sign-in: %s", box.subentry.title, err)
                 ir.async_create_issue(
                     self.hass, DOMAIN, issue, is_fixable=False, severity=ir.IssueSeverity.ERROR,
-                    translation_key="mailbox_auth", translation_placeholders={"mailbox": box.subentry.title},
+                    translation_key="google_removed" if CONF_CLIENT_SECRET in box.subentry.data else "mailbox_auth",
+                    translation_placeholders={
+                        "mailbox": box.subentry.title, "url": PROVIDERS["gmail"].help_url,
+                    },
                 )
                 return
             except (MailError, SignInError) as err:

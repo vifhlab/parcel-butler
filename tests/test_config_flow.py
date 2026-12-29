@@ -141,13 +141,9 @@ async def test_removal_leaves_a_docker_engine_alone(hass, engine, supervisor, ne
     supervisor.remove.assert_not_awaited()
 
 
-async def add_mailbox(hass, entry, provider, sign_in="app_password"):
+async def add_mailbox(hass, entry, provider):
     result = await hass.config_entries.subentries.async_init((entry.entry_id, "mailbox"), context={"source": "user"})
-    result = await hass.config_entries.subentries.async_configure(result["flow_id"], {"provider": provider})
-    if provider == "gmail":
-        assert result["menu_options"] == ["app_password", "google"]
-        result = await hass.config_entries.subentries.async_configure(result["flow_id"], {"next_step_id": sign_in})
-    return result
+    return await hass.config_entries.subentries.async_configure(result["flow_id"], {"provider": provider})
 
 
 async def test_add_a_mailbox(hass, engine, inbox, new_entry) -> None:
@@ -208,10 +204,6 @@ async def test_every_provider_leads_to_its_part_of_the_guide(hass, engine, inbox
         assert section in sections(page)
         seen[provider] = section
     assert len({seen[key] for key in ("gmail", "outlook", "icloud", "yahoo", "fastmail", "ovh", "custom")}) == 7
-    result = await add_mailbox(hass, entry, "gmail", "google")
-    shown = result["description_placeholders"]
-    assert shown["folders_url"].split("#")[1] == seen["gmail"]
-    assert shown["guide"].split("#")[1] in sections(page)
 
 
 async def test_the_same_mailbox_twice(hass, engine, inbox, new_entry) -> None:

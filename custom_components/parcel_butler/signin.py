@@ -1,4 +1,4 @@
-"""What the Microsoft and Google sign-ins share."""
+"""Tokens of a sign-in, and what can go wrong."""
 
 from __future__ import annotations
 

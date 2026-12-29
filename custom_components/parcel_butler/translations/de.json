@@ -88,33 +88,6 @@
             "provider": "Anbieter"
           }
         },
-        "gmail": {
-          "title": "Gmail",
-          "description": "Ein App-Passwort geht am schnellsten: zwei Minuten. Die Anmeldung mit Google erfordert einmalig etwa zehn Schritte, um einen eigenen Schlüssel bei Google zu erstellen.",
-          "menu_options": {
-            "app_password": "App-Passwort verwenden",
-            "google": "Mit Google anmelden"
-          }
-        },
-        "google": {
-          "title": "Mit Google anmelden",
-          "description": "Du brauchst einen eigenen Google-Schlüssel: [die Anleitung]({guide}) zeigt jeden Schritt (auf Englisch).\n\nWenn Google nach einem autorisierten Weiterleitungs-URI fragt, gib genau diesen an:\n\n`{redirect}`",
-          "data": {
-            "email": "E-Mail-Adresse",
-            "client_id": "Client-ID",
-            "client_secret": "Clientschlüssel",
-            "folders": "Zu lesende Ordner"
-          },
-          "data_description": {
-            "client_id": "Endet mit .apps.googleusercontent.com.",
-            "client_secret": "Leer lassen, wenn dieser Schlüssel hier schon verwendet wird.",
-            "folders": "INBOX ist der Posteingang und reicht meistens aus. Wenn Versandmails woanders einsortiert werden, füge diesen Ordner mit seinem genauen Namen hinzu: [so wird er geschrieben]({folders_url})."
-          }
-        },
-        "google_sign_in": {
-          "title": "Mit Google anmelden",
-          "description": "Wenn Google meldet, dass die App nicht überprüft wurde, ist das normal: Die App ist dein eigener Schlüssel. Wähle Erweitert und fahre fort."
-        },
         "app_password": {
           "title": "{provider}",
           "description": "{provider} verlangt ein App-Passwort, nicht dein übliches Passwort. Die Bestätigung in zwei Schritten muss aktiviert sein. [App-Passwort erstellen]({help_url})",
@@ -218,9 +191,7 @@
         "mail_unreachable": "Der Mailserver antwortet nicht.",
         "invalid_tenant": "Dieses Verzeichnis ist ungültig.",
         "microsoft_refused": "Microsoft lehnt diese Anwendungs-ID ab. Prüfe, ob öffentliche Clientflows zugelassen sind.",
-        "microsoft_unreachable": "Microsoft antwortet nicht.",
-        "invalid_google_id": "Das ist keine Google-Client-ID.",
-        "google_secret_missing": "Der Clientschlüssel fehlt."
+        "microsoft_unreachable": "Microsoft antwortet nicht."
       },
       "abort": {
         "already_configured": "Dieses Postfach wird bereits gelesen.",
@@ -229,11 +200,7 @@
         "mail_unreachable": "Der Mailserver antwortet nicht.",
         "microsoft_declined": "Du hast die Anmeldung bei Microsoft abgelehnt.",
         "microsoft_expired": "Der Code ist abgelaufen, bevor er eingegeben wurde. Versuche es erneut.",
-        "microsoft_refused": "Microsoft hat die Anmeldung abgelehnt.",
-        "google_declined": "Google hat keinen Zugriff gewährt: Die Anmeldung wurde abgelehnt oder nicht abgeschlossen.",
-        "google_refused": "Google lehnt diesen Schlüssel ab. Prüfe Client-ID und Clientschlüssel und versuche es erneut.",
-        "google_unreachable": "Google antwortet nicht.",
-        "google_mail_auth": "Die Anmeldung bei Google hat geklappt, aber Gmail verweigert den Zugriff. Prüfe, ob die Adresse zum verwendeten Konto gehört. Bei einem Geschäfts- oder Schulkonto kann der Administrator den Zugriff sperren."
+        "microsoft_refused": "Microsoft hat die Anmeldung abgelehnt."
       }
     }
   },
@@ -418,6 +385,10 @@
     "mailbox_auth": {
       "title": "{mailbox} lehnt die Anmeldung ab",
       "description": "Das Passwort oder die Autorisierung wird nicht mehr akzeptiert. Bearbeite dieses Postfach in Parcel Butler, um dich neu anzumelden."
+    },
+    "google_removed": {
+      "title": "{mailbox} braucht ein App-Passwort",
+      "description": "Parcel Butler meldet sich nicht mehr mit Google an. [Erstelle ein App-Passwort]({url}) und bearbeite dann dieses Postfach in Parcel Butler, um es einzugeben. Deine Pakete bleiben erhalten."
     },
     "browser_unavailable": {
       "title": "Der Browser konnte nicht installiert werden",

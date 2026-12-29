@@ -88,33 +88,6 @@
             "provider": "Provider"
           }
         },
-        "gmail": {
-          "title": "Gmail",
-          "description": "Una password per le app è la soluzione più rapida: due minuti. Accedere con Google richiede una decina di passaggi, una sola volta, per creare la tua chiave su Google.",
-          "menu_options": {
-            "app_password": "Usare una password per le app",
-            "google": "Accedere con Google"
-          }
-        },
-        "google": {
-          "title": "Accedere con Google",
-          "description": "Ti serve una tua chiave Google: [la guida]({guide}) mostra ogni passaggio (in inglese).\n\nQuando Google chiede un URI di reindirizzamento autorizzato, indica esattamente questo:\n\n`{redirect}`",
-          "data": {
-            "email": "Indirizzo email",
-            "client_id": "ID client",
-            "client_secret": "Client secret",
-            "folders": "Cartelle da leggere"
-          },
-          "data_description": {
-            "client_id": "Termina con .apps.googleusercontent.com.",
-            "client_secret": "Lascia vuoto se questa chiave è già usata qui.",
-            "folders": "INBOX è la posta in arrivo e di solito basta. Se le email di spedizione vengono smistate altrove, aggiungi quella cartella con il suo nome esatto: [come scriverlo]({folders_url})."
-          }
-        },
-        "google_sign_in": {
-          "title": "Accedere con Google",
-          "description": "Se Google dice di non aver verificato l'app, è normale: l'app è la tua chiave. Seleziona Avanzate, poi continua."
-        },
         "app_password": {
           "title": "{provider}",
           "description": "{provider} richiede una password per le app, non quella abituale. La verifica in due passaggi deve essere attiva. [Crea una password per le app]({help_url})",
@@ -218,9 +191,7 @@
         "mail_unreachable": "Il server di posta non risponde.",
         "invalid_tenant": "Questa directory non è valida.",
         "microsoft_refused": "Microsoft rifiuta questo ID applicazione. Controlla che i flussi client pubblici siano consentiti.",
-        "microsoft_unreachable": "Microsoft non risponde.",
-        "invalid_google_id": "Questo non è un ID client di Google.",
-        "google_secret_missing": "Manca il client secret."
+        "microsoft_unreachable": "Microsoft non risponde."
       },
       "abort": {
         "already_configured": "Questa casella viene già letta.",
@@ -229,11 +200,7 @@
         "mail_unreachable": "Il server di posta non risponde.",
         "microsoft_declined": "Hai rifiutato l'accesso a Microsoft.",
         "microsoft_expired": "Il codice è scaduto prima di essere inserito. Riprova.",
-        "microsoft_refused": "Microsoft ha rifiutato l'accesso.",
-        "google_declined": "Google non ha concesso l'accesso: l'accesso è stato rifiutato o non completato.",
-        "google_refused": "Google rifiuta questa chiave. Controlla l'ID client e il client secret, poi riprova.",
-        "google_unreachable": "Google non risponde.",
-        "google_mail_auth": "L'accesso a Google è riuscito, ma Gmail nega l'accesso. Controlla che l'indirizzo sia quello dell'account usato. Per un account aziendale o scolastico, l'amministratore può bloccarlo."
+        "microsoft_refused": "Microsoft ha rifiutato l'accesso."
       }
     }
   },
@@ -418,6 +385,10 @@
     "mailbox_auth": {
       "title": "{mailbox} rifiuta l'accesso",
       "description": "La password o l'autorizzazione non è più accettata. In Parcel Butler, modifica questa casella per accedere di nuovo."
+    },
+    "google_removed": {
+      "title": "{mailbox} ha bisogno di una password per le app",
+      "description": "Parcel Butler non accede più con Google. [Crea una password per le app]({url}), poi modifica questa casella in Parcel Butler per inserirla. I tuoi pacchi vengono conservati."
     },
     "browser_unavailable": {
       "title": "Non è stato possibile installare il browser",

@@ -19,7 +19,7 @@ CONF_KEEP_UNCONFIRMED = "keep_unconfirmed"
 CONF_PROVIDER = "provider"
 CONF_FOLDERS = "folders"
 CONF_CLIENT_ID = "client_id"
-CONF_CLIENT_SECRET = "client_secret"
+CONF_CLIENT_SECRET = "client_secret"  # Gmail mailboxes signed in with Google, up to 0.1.0-beta.17
 CONF_TENANT = "tenant"
 CONF_TOKEN = "token"
 
