@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Callable
-from dataclasses import dataclass, field
-from datetime import datetime, timedelta
+from dataclasses import dataclass, field, replace
+from datetime import date, datetime, timedelta
 import logging
 import re
 from typing import Any
@@ -17,7 +17,7 @@ from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.dispatcher import async_dispatcher_send
-from homeassistant.helpers.event import async_track_time_interval
+from homeassistant.helpers.event import async_track_time_change, async_track_time_interval
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
@@ -63,7 +63,7 @@ from .engine import (
     InvalidNumber,
     NotFound,
 )
-from .mail.imap import Account, MailAuthError, MailError, Scan, scan, trashed
+from .mail.imap import Account, MailAuthError, MailError, MailFolderError, Scan, scan, trashed
 from .mail.parse import LABEL, LINK, PATTERN, SCHEMA, Mail, Reading, read_mail
 from .mail.providers import PROVIDERS, mail_url, usernames
 from .microsoft import Microsoft
@@ -76,8 +76,13 @@ SAVE_DELAY = 5
 SEEN_MAX = 3000
 IGNORED_MAX = 1000
 NOT_FOUND_DAYS = 45
+PICKUP_DAYS = 15  # how long a pickup point may keep a parcel
 RETRY = timedelta(minutes=30)
 UNAVAILABLE = frozenset({"carrier_unavailable", "browser_needed"})
+
+
+class Outdated(Exception):
+    """The carrier's answer is about what the parcel no longer is."""
 
 
 @dataclass
@@ -141,6 +146,10 @@ class Manager:
         """While mails are read again: where each parcel concerned was, and when it was delivered."""
         self._confirmed: set[str] = set()
         """The parcels that a mail of this reading is about."""
+        self._addresses: dict[str, str] = {}
+        """The address each mailbox had when it was last read."""
+        self._held: dict[str, bool] | None = None
+        """While a mailbox is read: the parcels to announce at the end, and whether each one is new."""
         self._unsubs: list[CALLBACK_TYPE] = []
         self._tracking = asyncio.Lock()
         self._reading = asyncio.Lock()
@@ -162,6 +171,15 @@ class Manager:
         self._seen = dict.fromkeys(data.get("seen", []))
         self._ignored = dict.fromkeys(data.get("ignored", []))
         self.carriers = data.get("carriers", {})
+        self._addresses = data.get("addresses", {})
+        if data.get("postcode") != (postcode := self._settings.get(CONF_POSTCODE, "")) and postcode:
+            # Entered in the settings since: the answer to the carriers that asked for it.
+            for parcel in self.parcels.values():
+                if parcel.needs == "postcode" and not parcel.extra.get("postcode"):
+                    parcel.needs, parcel.next_check = "", None
+        for domain, issue in list(ir.async_get(self.hass).issues):
+            if domain == DOMAIN and issue.startswith("mailbox_") and issue.rsplit("_", 1)[-1] not in self.mailboxes:
+                ir.async_delete_issue(self.hass, DOMAIN, issue)  # about a mailbox that was removed
 
     @callback
     def async_start(self) -> None:
@@ -169,6 +187,7 @@ class Manager:
         self._unsubs = [
             async_track_time_interval(self.hass, self._async_track_tick, timedelta(minutes=1)),
             async_track_time_interval(self.hass, self._async_scan_tick, timedelta(minutes=minutes)),
+            async_track_time_change(self.hass, self._async_new_day, hour=0, minute=0, second=0),
         ]
         self.entry.async_create_background_task(self.hass, self._async_first_run(), f"{DOMAIN}_first_run")
 
@@ -189,6 +208,11 @@ class Manager:
         except EngineError as err:
             self._engine_state(False, err)
 
+    @callback
+    def _async_new_day(self, _: datetime) -> None:
+        """What is expected today changes at midnight, even without any news."""
+        async_dispatcher_send(self.hass, self.signal)
+
     async def _async_track_tick(self, _: datetime) -> None:
         if not self._tracking.locked():
             await self.async_track_due()
@@ -204,6 +228,8 @@ class Manager:
             "seen": list(self._seen)[-SEEN_MAX:],
             "ignored": list(self._ignored)[-IGNORED_MAX:],
             "carriers": self.carriers,
+            "addresses": self._addresses,
+            "postcode": self._settings.get(CONF_POSTCODE, ""),
         }
 
     @callback
@@ -260,8 +286,47 @@ class Manager:
             box.subentry = self.entry.subentries[box.subentry.subentry_id]
 
     async def _async_scan_box(self, box: Mailbox) -> None:
+        self._held = {}
+        try:
+            await self._async_scan_folders(box)
+        finally:
+            held, self._held = self._held, None
+            for key, new in held.items():
+                if parcel := self.parcels.get(key):
+                    self._announce(parcel, new)
+
+    @callback
+    def _announce(self, parcel: Parcel, new: bool) -> None:
+        """Say where a parcel is after a reading, and not each step it went through before."""
+        now = dt_util.utcnow()
+        if parcel.final and self._expired(parcel, now):
+            return
+        kind = self._kind(parcel)
+        if new and not parcel.final:
+            if parcel.number and (_parse(parcel.mail_date) or now) < now - self._keep:
+                parcel.quiet = True
+                return
+            self._event("added" if parcel.number else "number_missing", parcel)
+            if kind == "status_changed":
+                return
+        self._event(kind, parcel)
+
+    @callback
+    def _tell(self, parcel: Parcel, new: bool = False) -> None:
+        """A mail brings something to announce."""
+        if self._held is None:
+            self._announce(parcel, new)
+        else:
+            self._held[parcel.id] = new or self._held.get(parcel.id, False)
+
+    async def _async_scan_folders(self, box: Mailbox) -> None:
         key = box.subentry.subentry_id
-        issue = f"mailbox_auth_{key}"
+        issue, folder_issue = f"mailbox_auth_{key}", f"mailbox_folder_{key}"
+        address = box.subentry.data[CONF_EMAIL]
+        if self._addresses.setdefault(key, address) != address:
+            # Another mailbox now: where the reading of the former one stopped means nothing here.
+            self._addresses[key] = address
+            self._cursors.pop(key, None)
         lookback = int(self._settings.get(CONF_LOOKBACK_DAYS, DEFAULT_LOOKBACK_DAYS))
         since = (dt_util.now() - timedelta(days=lookback)).date()
         while True:
@@ -281,10 +346,18 @@ class Manager:
                 )
                 return
             except (MailError, SignInError) as err:
+                if isinstance(err, MailFolderError) and err.folder.upper() != "INBOX":
+                    # Renamed or deleted since: it would stay unread without a word.
+                    ir.async_create_issue(
+                        self.hass, DOMAIN, folder_issue, is_fixable=False, severity=ir.IssueSeverity.ERROR,
+                        translation_key="mailbox_folder",
+                        translation_placeholders={"mailbox": box.subentry.title, "folder": err.folder},
+                    )
                 box.error = "unreachable"
                 _LOGGER.info("%s could not be read: %s", box.subentry.title, err)
                 return
             ir.async_delete_issue(self.hass, DOMAIN, issue)
+            ir.async_delete_issue(self.hass, DOMAIN, folder_issue)
             try:
                 await self._async_read(scans, box)
             except EngineError as err:
@@ -427,7 +500,11 @@ class Manager:
         when = min(when, now)
         words = references(f"{mail.subject} {mail.text[:3000]}") if reading.from_carrier else set()
         related = same_order(self.parcels.values(), reading.order, words)
-        incomplete = [p for p in related if not p.number]
+        # Delivered before this mail announces the next one: the order comes in several parcels.
+        moving = reading.stage not in (None, DELIVERED)
+        incomplete = [
+            p for p in related if not p.number and not (moving and p.final and when > (_parse(p.delivered) or when))
+        ]
 
         for index, found in enumerate(numbers):
             twin = incomplete[0] if index == 0 and len(incomplete) == 1 else None
@@ -443,7 +520,9 @@ class Manager:
                 if reading.stage == DELIVERED:
                     # Delivered before we ever knew about it: nothing to track.
                     if twin:
-                        twin.number = found.number
+                        twin.number, twin.carrier, twin.needs = found.number, found.carrier or twin.carrier, ""
+                        twin.url = twin.url or found.url
+                        self._mail_link(twin, mail, reading, mailbox, when)
                         self._mail_stage(twin, reading, when)
                     self._ignored[found.number] = None
                     continue
@@ -452,12 +531,12 @@ class Manager:
                     parcel.number, parcel.carrier, parcel.choices = found.number, found.carrier, list(found.choices)
                     parcel.needs, parcel.next_check = "", None
                     if not self._show_unnumbered:
-                        self._event("added", parcel)  # nobody has heard of it until now
+                        self._tell(parcel, new=True)  # nobody has heard of it until now
                 else:
                     parcel = self._new(mail, reading, mailbox, when)
                     parcel.number, parcel.carrier, parcel.choices = found.number, found.carrier, list(found.choices)
                     self.parcels[parcel.id] = parcel
-                    self._event("added", parcel)
+                    self._tell(parcel, new=True)
             self._complete(parcel, reading, words)
             parcel.url = parcel.url or found.url
             self._mail_link(parcel, mail, reading, mailbox, when)
@@ -482,14 +561,14 @@ class Manager:
         if reading.stage == DELIVERED or self._ignored_key(reading) in self._ignored or mail.message_id in self._ignored:
             return
         parcel = self._new(mail, reading, mailbox, when)
-        if self._overdue(parcel, now):
+        if self._overdue(replace(parcel, stage=reading.stage), now):
             return
         parcel.carrier, parcel.needs = reading.carrier, "number"
         parcel.url = reading.track_url
         self._complete(parcel, reading, words)
         self._mail_stage(parcel, reading, when)
         self.parcels[parcel.id] = parcel
-        self._event("number_missing", parcel)
+        self._tell(parcel, new=True)
 
     @staticmethod
     def _complete(parcel: Parcel, reading: Reading, words: set[str]) -> None:
@@ -506,7 +585,7 @@ class Manager:
         self.parcels.pop(other.id, None)
         self._confirmed.add(parcel.id)
         if parcel.absorb(other, when):
-            self._stage_event(parcel)
+            self._tell(parcel)
 
     @staticmethod
     def _ignored_key(reading: Reading | Parcel) -> str:
@@ -544,12 +623,13 @@ class Manager:
     @callback
     def _mail_stage(self, parcel: Parcel, reading: Reading, when: datetime) -> None:
         """A mail moves a parcel its carrier says nothing about, or announces the next step first."""
-        if reading.expected and not (parcel.number and parcel.expected):
-            parcel.expected = reading.expected.isoformat()
+        day = reading.expected or (dt_util.as_local(when).date() if reading.stage == OUT_FOR_DELIVERY else None)
+        if day and not (parcel.number and parcel.expected):
+            parcel.expected = day.isoformat()
         self._confirmed.add(parcel.id)
         known = RANK.get(self._redone[parcel.id][0], 0) if parcel.id in self._redone else -1
         if parcel.advance(reading.stage, when) and RANK.get(parcel.stage, 0) > known:
-            self._stage_event(parcel)
+            self._tell(parcel)
         parcel.mail_date = max(parcel.mail_date or "", when.isoformat())
 
     # --- Tracking ---
@@ -566,29 +646,39 @@ class Manager:
 
     async def _async_track(self, parcel: Parcel) -> None:
         now = dt_util.utcnow()
-        was_known = bool(parcel.events)
+        was_known, before = bool(parcel.events), parcel.stage
         try:
             if not parcel.carrier and not await self._async_choose(parcel):
                 self._plan(parcel, now, None)
+                self._no_longer_quiet(parcel, before)
+                if parcel.needs:
+                    self._event("problem", parcel)
                 self._changed()
                 return
             extra = dict(parcel.extra)
             extra.setdefault("postcode", self._settings.get(CONF_POSTCODE, ""))
-            data = await self._async_ask(parcel, extra)
+            data = await self._async_answer(parcel, extra)
+        except Outdated:
+            return
         except InputRequired as err:
+            self._no_longer_quiet(parcel, before)
             parcel.needs, parcel.carrier, parcel.error = err.needed, err.carrier or parcel.carrier, ""
             self._engine_state(True)
             self._event("problem", parcel)
         except NotFound as err:
-            parcel.error = "not_found"
+            parcel.error = "" if parcel.events else "not_found"  # it was known: some carriers forget old parcels
             self._engine_state(True)
             self._plan(parcel, now, err.retry)
         except InvalidNumber:
+            self._no_longer_quiet(parcel, before)
             parcel.error, parcel.needs = "invalid_number", "carrier"
             self._engine_state(True)
+            self._event("problem", parcel)
         except (EngineUnreachable, EngineAuthError) as err:
             self._engine_state(False, err)
             parcel.next_check = (now + timedelta(minutes=5)).isoformat()
+            self._changed()
+            return
         except EngineError as err:
             _LOGGER.debug("Tracking %s: %s", parcel.id, err.reason)
             self._engine_state(True)
@@ -602,7 +692,36 @@ class Manager:
             self._result(parcel, data, now, was_known)
             self._plan(parcel, now, None)
         if parcel.id in self.parcels:
+            self._no_longer_quiet(parcel, before)
             self._changed()
+
+    @callback
+    def _no_longer_quiet(self, parcel: Parcel, before: str) -> None:
+        """Its carrier was asked, and the parcel is still in the list: it can be announced."""
+        if not parcel.quiet:
+            return
+        parcel.quiet = False
+        if not parcel.final:
+            self._event("added", parcel)
+        if parcel.stage != before and self._kind(parcel) != "status_changed":
+            self._stage_event(parcel)
+
+    async def _async_answer(self, parcel: Parcel, extra: dict[str, str]) -> dict[str, Any]:
+        """Asking takes up to two minutes: the user, or a mail, may have changed the parcel in the meantime."""
+        asked = parcel.number, parcel.carrier
+
+        def outdated() -> bool:
+            return parcel.final or parcel.id not in self.parcels or (parcel.number, parcel.carrier) != asked
+
+        try:
+            answer = await self._async_ask(parcel, extra)
+        except EngineError:
+            if outdated():
+                raise Outdated from None
+            raise
+        if outdated():
+            raise Outdated
+        return answer
 
     async def _async_ask(self, parcel: Parcel, extra: dict[str, str]) -> dict[str, Any]:
         language = self.hass.config.language
@@ -663,8 +782,13 @@ class Manager:
         dated = [e for e in events if e["time"]]
         events = sorted(dated, key=lambda e: str(e["time"]), reverse=True) or events
         parcel.events = events[:MAX_EVENTS]
+        said = result.get("last_update") or (events[0]["time"] if events else None)
+        if self._late(parcel, stage, said):
+            # The mail that moved the parcel is newer than what the carrier's site shows.
+            parcel.status = ""
+            return
         parcel.status = str(result.get("last_status_text") or (events[0]["text"] if events else ""))[:300]
-        parcel.updated = result.get("last_update") or (events[0]["time"] if events else None) or parcel.updated
+        parcel.updated = said or (now.isoformat() if stage != before else parcel.updated)
         if result.get("expected_delivery"):
             parcel.expected = str(result["expected_delivery"])
         elif result.get("expected_delivery_withdrawn"):
@@ -672,32 +796,45 @@ class Manager:
         # A mail newer than the last scan ("out for delivery today") beats a mere "announced".
         if stage not in (PENDING, "registered") or before in (PENDING, SHIPPED, "registered"):
             parcel.stage = SHIPPED if stage in (PENDING, "registered") and before == SHIPPED else stage
-        if parcel.stage == DELIVERED and before != DELIVERED:
-            parcel.delivered = parcel.updated or now.isoformat()
-            if self._expired(parcel, now):
-                if parcel.mailbox and not was_known and not parcel.checked:
-                    # An old parcel just found in the mails: not worth announcing.
-                    self._forget(parcel)
-                    self._changed()
-                    return
-                # The user added it, or saw it in the list: it must not vanish without a word.
-                parcel.learned = now.isoformat()
+        if parcel.final:
+            if parcel.stage == DELIVERED:
+                parcel.delivered = parcel.updated or now.isoformat()
+            if self._expired(parcel, now) and parcel.mailbox and not was_known and not parcel.checked:
+                # An old parcel just found in the mails: not worth announcing.
+                self._forget(parcel)
+                self._changed()
+                return
+            # The user added it, or saw it in the list: it must not vanish without a word.
+            parcel.learned = now.isoformat()
         if parcel.stage != before:
             self._stage_event(parcel)
 
+    @staticmethod
+    def _late(parcel: Parcel, stage: str, said: Any) -> bool:
+        """The carrier is behind a mail that said more, such as "ready for pickup"."""
+        if parcel.stage in (PENDING, SHIPPED, "registered"):
+            return False  # its text still says more than the mail
+        moved, news = _parse(parcel.updated), _parse(str(said)) if said else None
+        by_mail = moved and moved <= (_parse(parcel.mail_date) or moved - timedelta(1))
+        return bool(by_mail and news and news < moved) and RANK.get(stage, 0) < RANK.get(parcel.stage, 0)
+
+    @property
+    def _keep(self) -> timedelta:
+        return timedelta(days=int(self._settings.get(CONF_KEEP_DAYS, DEFAULT_KEEP_DAYS)))
+
     @callback
     def _expired(self, parcel: Parcel, now: datetime) -> bool:
-        keep = timedelta(days=int(self._settings.get(CONF_KEEP_DAYS, DEFAULT_KEEP_DAYS)))
         when = _parse(parcel.learned or parcel.delivered or parcel.updated)
-        return bool(when) and now - when > keep
+        return bool(when) and now - when > self._keep
 
     def _overdue(self, parcel: Parcel, now: datetime) -> bool:
         """Without a number and past its day for as long as a delivered parcel is kept.
 
-        Some shops, such as Amazon, may never say that a parcel was delivered.
+        Some shops, such as Amazon, may never say that a parcel was delivered. One to collect waits longer.
         """
-        keep = timedelta(days=int(self._settings.get(CONF_KEEP_DAYS, DEFAULT_KEEP_DAYS)))
-        day = dt_util.parse_date((parcel.expected or "")[:10])
+        keep, day = self._keep, dt_util.parse_date((parcel.expected or "")[:10])
+        if parcel.stage == READY:
+            keep, day = max(keep, timedelta(days=PICKUP_DAYS)), day_of(parcel.updated or parcel.mail_date)
         return bool(day) and not parcel.number and not parcel.final and dt_util.as_local(now).date() - day > keep
 
     def _kept_by_choice(self, parcel: Parcel) -> bool:
@@ -713,7 +850,8 @@ class Manager:
         """Drop parcels finished long enough ago, those past their day, and those nothing was ever heard about."""
         now = dt_util.utcnow()
         for parcel in list(self.parcels.values()):
-            silent = _parse(parcel.updated or parcel.mail_date or parcel.added)
+            # Since the last news, or since the user added a parcel that had none for long.
+            silent = max(filter(None, map(_parse, (parcel.updated, parcel.mail_date, parcel.added))), default=None)
             if self._kept_by_choice(parcel):
                 continue
             if self._overdue(parcel, now):
@@ -751,19 +889,31 @@ class Manager:
         """The parcels to show. Those without a number are left out unless asked for: they stay known, and show with their number."""
         return [p for p in self.parcels.values() if self._is_shown(p)]
 
+    def expected_day(self, parcel: Parcel) -> date | None:
+        """The day to expect it. Out for delivery means that very day, whatever was announced before."""
+        day = day_of(parcel.expected)
+        if parcel.stage != OUT_FOR_DELIVERY:
+            return day
+        today = dt_util.now().date()
+        out = day_of(parcel.updated) or today
+        return out if day is None or out >= min(day, today) else day
+
     # --- Events ---
+
+    @staticmethod
+    def _kind(parcel: Parcel) -> str:
+        return {
+            OUT_FOR_DELIVERY: "out_for_delivery", READY: "ready_for_pickup", DELIVERED: "delivered",
+        }.get(parcel.stage, "problem" if parcel.stage in PROBLEMS else "status_changed")
 
     @callback
     def _stage_event(self, parcel: Parcel) -> None:
-        kind = {
-            OUT_FOR_DELIVERY: "out_for_delivery", READY: "ready_for_pickup", DELIVERED: "delivered",
-        }.get(parcel.stage, "problem" if parcel.stage in PROBLEMS else "status_changed")
         if parcel.id in self.parcels:
-            self._event(kind, parcel)
+            self._event(self._kind(parcel), parcel)
 
     @callback
     def _event(self, kind: str, parcel: Parcel) -> None:
-        if not self._is_shown(parcel):
+        if parcel.quiet or not self._is_shown(parcel):
             return
         data = {"type": kind, **self.summary(parcel)}
         self.hass.bus.async_fire(EVENT_PARCEL, data)
@@ -796,6 +946,9 @@ class Manager:
 
     def summary(self, parcel: Parcel) -> dict[str, Any]:
         """A parcel as cards and automations see it."""
+        expected, day = parcel.expected, self.expected_day(parcel)
+        if day and day != day_of(expected):
+            expected = day.isoformat()
         return {
             "id": parcel.id,
             "title": parcel.title,
@@ -806,7 +959,7 @@ class Manager:
             "order": parcel.order,
             "stage": parcel.stage,
             "status": parcel.status,
-            "expected": parcel.expected,
+            "expected": expected,
             "updated": parcel.updated,
             "delivered": parcel.delivered,
             "place": parcel.events[0]["place"] if parcel.events else "",
@@ -964,6 +1117,15 @@ def _number(text: str) -> str:
     return re.sub(r"[\s.\-]", "", text).upper()
 
 
+def day_of(value: str | None) -> date | None:
+    """The local day of a date or datetime."""
+    if not value:
+        return None
+    if len(value) > 10 and (moment := dt_util.parse_datetime(value)):
+        return dt_util.as_local(moment).date() if moment.tzinfo else moment.date()
+    return dt_util.parse_date(value[:10])
+
+
 def _parse(value: str | None) -> datetime | None:
     if not value:
         return None
@@ -974,4 +1136,4 @@ def _parse(value: str | None) -> datetime | None:
     return None
 
 
-__all__ = ["PROVIDERS", "Manager", "ParcelButlerEntry", "account_from"]
+__all__ = ["PROVIDERS", "Manager", "ParcelButlerEntry", "account_from", "day_of"]

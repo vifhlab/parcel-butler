@@ -67,12 +67,12 @@ These settings can be changed later on the integration page:
 | Show parcels without a tracking number | off | Off, those known from a mail that does not give their number are kept aside: page, card, sensors, calendar and events leave them out. They show once a mail with the same order number gives it. Some shops, such as Amazon, rarely give it |
 | Keep parcels whose delivery is not confirmed | off | Only for parcels without a tracking number, when they are shown. On, they stay until a mail confirms the delivery or you remove them, instead of leaving the list by themselves |
 | Read mailboxes every | 10 min | |
-| Keep delivered parcels for | 3 days | Counted from the day Parcel Butler learns it, when the carrier only answers later. Also how long a parcel without a number stays after its delivery day, as some shops never say it was delivered |
+| Keep delivered parcels for | 3 days | Counted from the day Parcel Butler learns it, when the carrier only answers later. Also how long a parcel without a number stays after its delivery day, as some shops never say it was delivered. One that is ready for pickup stays 15 days |
 | When a mailbox is added or read again, look back | 14 days | |
 
 Carriers are asked more or less often depending on the parcel, to avoid being blocked: every 15 minutes when it is out for delivery, 30 minutes on its delivery day, an hour in transit, 2 hours when it is ready for pickup or just announced, and 6 hours when it is still only announced after 3 days. The **Refresh** button asks at once.
 
-Each mailbox has a **Read mails again** button. It goes back as far as the last setting says, completes or corrects the parcels already listed and adds those that were missed. Parcels you removed do not come back.
+Each mailbox has a **Read mails again** button. It goes back as far as the last setting says, completes or corrects the parcels already listed and adds those that were missed. Parcels you removed do not come back, except one that had no tracking number, if a later mail gives it.
 
 What several mails say about the same parcel is combined, whichever comes first and whichever mailbox it is in: the shop, the order, the number, the delivery day. This is only done when they give the same tracking number or the same order number, for every shop and carrier. When in doubt, for example when an order comes in several parcels, nothing is changed: a shop that never gives an order number can then have several lines for the same parcel.
 
@@ -222,7 +222,7 @@ The engine's catalog lists more than 5,500 carriers, including La Poste and Coli
 
 ## Automations
 
-The "Parcel" event entity changes at every step: `added`, `number_missing`, `status_changed`, `out_for_delivery`, `ready_for_pickup`, `delivered`, `problem`. The same data is fired as a `parcel_butler_event` event. `number_missing`, as in this example, needs the setting "Show parcels without a tracking number".
+The "Parcel" event entity changes at every step: `added`, `number_missing`, `status_changed`, `out_for_delivery`, `ready_for_pickup`, `delivered`, `problem`. The same data is fired as a `parcel_butler_event` event. `problem` covers a missed delivery, an incident, a return, and a carrier that asks you for something, such as your postcode. When a mailbox is read, each parcel is announced where it is now, not at every step it went through, and those delivered long ago are not announced. `number_missing`, as in this example, needs the setting "Show parcels without a tracking number".
 
 ```yaml
 triggers:

@@ -65,12 +65,12 @@ Ces réglages se changent ensuite sur la page de l'intégration :
 | Afficher les colis sans numéro de suivi | désactivé | Désactivé, ceux connus par un mail qui ne donne pas leur numéro sont gardés de côté : ils n'apparaissent ni sur la page, ni dans la carte, les capteurs, le calendrier et les événements. Ils s'affichent quand un mail avec le même numéro de commande le donne. Certaines boutiques, comme Amazon, le donnent rarement |
 | Garder les colis dont la livraison n'est pas confirmée | désactivé | Seulement pour les colis sans numéro de suivi, quand ils sont affichés. Activé, ils restent jusqu'à ce qu'un mail confirme la livraison ou que tu les retires, au lieu de quitter la liste tout seuls |
 | Relever les boîtes mail toutes les | 10 min | |
-| Garder les colis livrés pendant | 3 jours | À partir du jour où Parcel Butler l'apprend, si le transporteur ne répond que plus tard. Aussi la durée pendant laquelle un colis sans numéro reste après son jour de livraison, car certaines boutiques ne disent jamais qu'il est livré |
+| Garder les colis livrés pendant | 3 jours | À partir du jour où Parcel Butler l'apprend, si le transporteur ne répond que plus tard. Aussi la durée pendant laquelle un colis sans numéro reste après son jour de livraison, car certaines boutiques ne disent jamais qu'il est livré. Un colis à retirer reste 15 jours |
 | À l'ajout ou à la relecture d'une boîte, remonter sur | 14 jours | |
 
 Les transporteurs sont interrogés plus ou moins souvent selon le colis, pour éviter d'être bloqué : toutes les 15 minutes quand il est en cours de livraison, 30 minutes le jour prévu, une heure en transit, 2 heures quand il est prêt à retirer ou juste annoncé, et 6 heures s'il est encore seulement annoncé après 3 jours. Le bouton **Actualiser** les interroge tout de suite.
 
-Chaque boîte mail a un bouton **Relire les mails**. Il remonte sur la durée du dernier réglage, complète ou corrige les colis déjà listés et ajoute ceux qui ont été manqués. Les colis que tu as retirés ne reviennent pas.
+Chaque boîte mail a un bouton **Relire les mails**. Il remonte sur la durée du dernier réglage, complète ou corrige les colis déjà listés et ajoute ceux qui ont été manqués. Les colis que tu as retirés ne reviennent pas, sauf un colis qui n'avait pas de numéro de suivi, si un mail suivant le donne.
 
 Ce que plusieurs mails disent du même colis est combiné, quel que soit leur ordre d'arrivée et la boîte où ils se trouvent : la boutique, la commande, le numéro, le jour de livraison. Cela n'est fait que s'ils donnent le même numéro de suivi ou le même numéro de commande, pour toutes les boutiques et tous les transporteurs. Dans le doute, par exemple quand une commande arrive en plusieurs colis, rien n'est modifié : une boutique qui ne donne jamais de numéro de commande peut alors avoir plusieurs lignes pour le même colis.
 
@@ -220,7 +220,7 @@ Le catalogue du moteur compte plus de 5 500 transporteurs, dont La Poste et Coli
 
 ## Automatisations
 
-L'entité événement « Colis » change à chaque étape : `added`, `number_missing`, `status_changed`, `out_for_delivery`, `ready_for_pickup`, `delivered`, `problem`. Les mêmes données sont envoyées dans un événement `parcel_butler_event`. `number_missing`, comme dans cet exemple, demande le réglage « Afficher les colis sans numéro de suivi ».
+L'entité événement « Colis » change à chaque étape : `added`, `number_missing`, `status_changed`, `out_for_delivery`, `ready_for_pickup`, `delivered`, `problem`. Les mêmes données sont envoyées dans un événement `parcel_butler_event`. `problem` couvre un passage manqué, un incident, un renvoi, et un transporteur qui te demande quelque chose, comme ton code postal. À la lecture d'une boîte mail, chaque colis est annoncé là où il en est, et non à chaque étape déjà passée, et ceux livrés depuis longtemps ne sont pas annoncés. `number_missing`, comme dans cet exemple, demande le réglage « Afficher les colis sans numéro de suivi ».
 
 ```yaml
 triggers:

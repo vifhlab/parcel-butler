@@ -386,6 +386,10 @@
       "title": "{mailbox} rifiuta l'accesso",
       "description": "La password o l'autorizzazione non è più accettata. In Parcel Butler, modifica questa casella per accedere di nuovo."
     },
+    "mailbox_folder": {
+      "title": "{mailbox}: manca una cartella",
+      "description": "La cartella «{folder}» non esiste più o ha cambiato nome. Nel frattempo non viene letta nessuna email di questa casella. In Parcel Butler, modifica questa casella per scegliere di nuovo le sue cartelle."
+    },
     "google_removed": {
       "title": "{mailbox} ha bisogno di una password per le app",
       "description": "Parcel Butler non accede più con Google. [Crea una password per le app]({url}), poi modifica questa casella in Parcel Butler per inserirla. I tuoi pacchi vengono conservati."
@@ -393,6 +397,14 @@
     "browser_unavailable": {
       "title": "Non è stato possibile installare il browser",
       "description": "{error}\n\nI corrieri che lo richiedono, come Mondial Relay e DPD Francia, per ora non funzionano. Controlla lo spazio libero su disco. Si riprova a ogni avvio di Home Assistant."
+    }
+  },
+  "selector": {
+    "duration": {
+      "unit_of_measurement": {
+        "minutes": "minuti",
+        "days": "giorni"
+      }
     }
   }
 }

@@ -2,6 +2,34 @@
 
 Notable changes of each version. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). While the version starts with 0, behavior can change in a minor version; it is then stated at the top of that version.
 
+## [0.1.0-beta.19] - 2026-12-29
+
+A review of what the user sees, to remove what made no sense.
+
+### Changed
+
+- Customs are a step like another: a parcel from abroad is no longer counted as a problem, nor announced as one.
+- When a mailbox is read, each parcel is announced once, where it is now. Adding a mailbox announced every step of parcels delivered days ago. A parcel found in an old mail is announced once its carrier has been asked.
+- A carrier that needs its name, or refuses a number, is announced as a `problem`, like one that asks for a postcode.
+
+### Fixed
+
+- A returned parcel vanished from the page and the card, while the "Problems" sensor still counted it.
+- A mail that says "ready for pickup" or "out for delivery" was undone by older news on the carrier's site.
+- "Mark delivered" was undone when the carrier was being asked at that moment.
+- A parcel out for delivery counts for today everywhere: the next delivery and the calendar left it out when no day was announced. The next day, it no longer counts for today without any news.
+- What is expected today changes at midnight, even without any news.
+- A parcel without a number, ready for pickup, left the list 3 days after its expected day. It now stays 15 days. One that was out for delivery without an announced day stayed 45 days: it now leaves like the others.
+- A parcel added by hand vanished at once when its carrier had no news of it for 45 days.
+- A finished parcel stays for the whole time of the setting from the day Parcel Butler learns it, as the README says, and a returned one too.
+- When an order comes in several parcels and the first one, without a number, was delivered, the number of the next one was given to it: the new parcel showed as delivered.
+- A number that only comes with the delivery mail also brings its carrier.
+- A postcode entered in the settings is used for the parcels whose carrier had already asked for it.
+- A folder that was renamed or deleted stopped the reading of its mailbox without a word: Home Assistant now shows a repair.
+- Changing the address of a mailbox could skip the mails of the new one. The repair about a mailbox that was removed goes away.
+- Card: no expected day on a parcel that is ready for pickup, no carrier error on a parcel that is delivered, and a refused number says so. A parcel that its carrier has forgotten is no longer "not known yet".
+- The settings show "days" in the language of Home Assistant, instead of "j".
+
 ## [0.1.0-beta.18] - 2026-12-29
 
 ### Removed

@@ -386,6 +386,10 @@
       "title": "{mailbox} rechaza el inicio de sesión",
       "description": "La contraseña o la autorización ya no se acepta. En Parcel Butler, edita este buzón para volver a iniciar sesión."
     },
+    "mailbox_folder": {
+      "title": "{mailbox}: falta una carpeta",
+      "description": "La carpeta «{folder}» ya no existe o ha cambiado de nombre. Mientras tanto, no se lee ningún correo de este buzón. En Parcel Butler, modifica este buzón para volver a elegir sus carpetas."
+    },
     "google_removed": {
       "title": "{mailbox} necesita una contraseña de aplicación",
       "description": "Parcel Butler ya no inicia sesión con Google. [Crea una contraseña de aplicación]({url}) y edita este buzón en Parcel Butler para introducirla. Tus paquetes se conservan."
@@ -393,6 +397,14 @@
     "browser_unavailable": {
       "title": "No se pudo instalar el navegador",
       "description": "{error}\n\nLos transportistas que lo exigen, como Mondial Relay y DPD Francia, no funcionan por ahora. Comprueba el espacio libre en disco. Se vuelve a intentar cada vez que se inicia Home Assistant."
+    }
+  },
+  "selector": {
+    "duration": {
+      "unit_of_measurement": {
+        "minutes": "minutos",
+        "days": "días"
+      }
     }
   }
 }
