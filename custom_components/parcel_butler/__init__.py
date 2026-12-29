@@ -87,13 +87,15 @@ async def _async_ensure_engine(hass: HomeAssistant, entry: ParcelButlerEntry) ->
     """The engine is required: put it back if it was stopped or removed, and up to date."""
     from homeassistant.components.hassio import AddonError  # noqa: PLC0415
 
-    from .engine_app import async_ensure  # noqa: PLC0415
+    from .engine_app import async_browser_url, async_ensure  # noqa: PLC0415
 
     try:
         await async_ensure(
             hass, entry.options.get(CONF_POSTAL_UNION, True), watchdog=not entry.data.get(CONF_ENGINE_WATCHDOG),
             browser=entry.options.get(CONF_BROWSER, False),
         )
+        if entry.options.get(CONF_BROWSER):
+            entry.runtime_data.browser_url = await async_browser_url(hass)
     except AddonError as err:
         _LOGGER.error("%s", err)
         return

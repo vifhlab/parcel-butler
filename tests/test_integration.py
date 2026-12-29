@@ -397,7 +397,10 @@ async def test_a_better_engine_is_asked_at_once(hass, engine, new_entry) -> None
     [(True, False, "browser_needed"), (True, True, "carrier_unavailable"), (False, False, "carrier_unavailable")],
 )
 async def test_a_carrier_that_requires_the_browser(hass, engine, new_entry, app, browser, error) -> None:
-    with patch("custom_components.parcel_butler.engine_app.async_ensure"):
+    with (
+        patch("custom_components.parcel_butler.engine_app.async_ensure"),
+        patch("custom_components.parcel_butler.engine_app.async_browser_url", return_value="http://browser"),
+    ):
         await new_entry(data={"engine_app": app}, browser=browser)
     engine.answer = EngineError("indeterminate", 60)
     with patch("custom_components.parcel_butler.manager.BROWSER_CARRIERS", {"ups"}):

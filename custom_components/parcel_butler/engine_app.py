@@ -186,6 +186,15 @@ async def async_ensure(
         raise AddonError(f"Parcel Engine started but does not answer: {last or 'timeout'}") from last
 
 
+async def async_browser_url(hass: HomeAssistant) -> str:
+    """The address of the browser app, empty if it does not run."""
+    try:
+        info = await _browser(hass).async_get_addon_info()
+    except AddonError:
+        return ""
+    return f"http://{info.hostname}:{BROWSER_PORT}" if info.state is AddonState.RUNNING else ""
+
+
 async def async_remove(hass: HomeAssistant) -> None:
     """Remove the apps and their repository: they only serve this integration."""
     try:

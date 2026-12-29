@@ -53,6 +53,7 @@ from .const import (
     SHIPPED,
     SUBENTRY_MAILBOX,
 )
+from . import dhl
 from .engine import (
     Engine,
     EngineAuthError,
@@ -144,6 +145,8 @@ class Manager:
         self._unsubs: list[CALLBACK_TYPE] = []
         self._tracking = asyncio.Lock()
         self._reading = asyncio.Lock()
+        self.browser_url = ""
+        """The browser app, once it runs."""
         self.engine = self._engine()
 
     def _engine(self) -> Engine:
@@ -559,7 +562,7 @@ class Manager:
                 return
             extra = dict(parcel.extra)
             extra.setdefault("postcode", self._settings.get(CONF_POSTCODE, ""))
-            data = await self.engine.track(parcel.number, parcel.carrier, self.hass.config.language, extra)
+            data = await self._async_ask(parcel, extra)
         except InputRequired as err:
             parcel.needs, parcel.carrier, parcel.error = err.needed, err.carrier or parcel.carrier, ""
             self._engine_state(True)
@@ -588,6 +591,15 @@ class Manager:
             self._plan(parcel, now, None)
         if parcel.id in self.parcels:
             self._changed()
+
+    async def _async_ask(self, parcel: Parcel, extra: dict[str, str]) -> dict[str, Any]:
+        language = self.hass.config.language
+        try:
+            return await self.engine.track(parcel.number, parcel.carrier, language, extra)
+        except EngineError as err:
+            if parcel.carrier != dhl.CARRIER or err.reason != "challenge" or not self.browser_url:
+                raise
+        return await dhl.track(async_get_clientsession(self.hass), self.browser_url, parcel.number, language)
 
     def _lacks_browser(self, parcel: Parcel) -> bool:
         """The carrier requires a browser, which the user could turn on."""

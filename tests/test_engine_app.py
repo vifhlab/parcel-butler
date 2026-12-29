@@ -221,6 +221,14 @@ async def test_the_browser_is_installed_when_wanted(hass, use) -> None:
     supervisor.calls.clear()
     await engine_app.async_ensure(hass, browser=True)
     assert supervisor.calls == []
+    assert await engine_app.async_browser_url(hass) == BROWSER_URL
+
+
+async def test_no_address_without_a_running_browser(hass, use) -> None:
+    supervisor = use(Supervisor(installed=ENGINE_VERSION, running=True))
+    assert await engine_app.async_browser_url(hass) == ""
+    supervisor.fail = {"browser info"}
+    assert await engine_app.async_browser_url(hass) == ""
 
 
 async def test_a_browser_installed_meanwhile_gets_its_watchdog(hass, use) -> None:

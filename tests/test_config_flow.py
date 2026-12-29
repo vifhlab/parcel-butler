@@ -25,6 +25,7 @@ def supervisor():
     with (
         patch(f"{FLOW}.is_hassio", return_value=True),
         patch("custom_components.parcel_butler.engine_app.async_ensure", ensure),
+        patch("custom_components.parcel_butler.engine_app.async_browser_url", return_value=""),
         patch("custom_components.parcel_butler.engine_app.async_remove") as ensure.remove,
     ):
         yield ensure

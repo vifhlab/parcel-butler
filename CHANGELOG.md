@@ -2,6 +2,12 @@
 
 Notable changes of each version. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). While the version starts with 0, behavior can change in a minor version; it is then stated at the top of that version.
 
+## [0.1.0-beta.11] - 2026-12-29
+
+### Added
+
+- An attempt for DHL (Germany), not tried yet with a real parcel: when DHL refuses the engine and the browser app is on, the browser opens the tracking page of DHL, and Parcel Butler reads what the page receives. No key is needed. If DHL refuses the page too, the parcel stays without tracking, and the diagnostics tell at which step.
+
 ## [0.1.0-beta.10] - 2026-12-29
 
 ### Added

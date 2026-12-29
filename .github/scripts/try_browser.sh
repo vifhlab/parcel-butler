@@ -45,6 +45,14 @@ done
 grep -q '^200 .*"ok":true' <<< "$page" || { echo "The browser does not open a page: $page"; docker logs browser_try; refused parcel_browser; exit 1; }
 echo "The browser opens a page"
 
+# What dhl.py asks: the answers that a page received.
+heard="$(ask "fetch('http://browser_try:8191/scrape', {method: 'POST', headers: {'content-type': 'application/json'},
+    body: JSON.stringify({url: 'http://engine_try:8080/health', skipHttp: true, maxTier: 3, maxTimeout: 45000,
+        solveEmbeddedCaptchas: false, captureResponses: ['/health'], settleTimeout: 20000})})
+    .then(r => r.json()).then(r => console.log(JSON.stringify(r.capturedResponses)))")"
+grep -q '"status":200.*\\"ok\\":true' <<< "$heard" || { echo "The browser does not hand over what a page received: $heard"; docker logs browser_try; exit 1; }
+echo "The browser hands over what a page received"
+
 failures() { docker logs browser_try 2>&1 | grep -c "event=request.failure" || true; }
 before="$(failures)"
 ask "fetch('http://127.0.0.1:8080/v1/track', {method: 'POST', headers: {'content-type': 'application/json'},

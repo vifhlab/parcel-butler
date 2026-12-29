@@ -1,0 +1,144 @@
+"""DHL's page, read in the browser app when DHL refuses the engine. Numbers and people are invented."""
+
+from base64 import b64encode
+import json
+from unittest.mock import patch
+
+from aiohttp import ClientError
+import pytest
+
+from custom_components.parcel_butler import dhl
+from custom_components.parcel_butler.diagnostics import async_get_config_entry_diagnostics
+from custom_components.parcel_butler.engine import EngineError, NotFound
+
+from .test_integration import act, parcels
+
+NUMBER = "00340430000000000000"
+BROWSER = "http://browser:8191"
+
+
+def answer(*events, delivered=False, back=False, **shipment):
+    return {"sendungen": [{
+        "id": NUMBER,
+        "sendungsdetails": {
+            "istZugestellt": delivered, "ruecksendung": back,
+            "zustellung": {"zustellzeitfensterVon": "2026-12-30T09:00:00+01:00"},
+            "panEmpfaenger": {"name": "Jane Example"},
+            "sendungsverlauf": {
+                "status": "On its way",
+                "events": [{"datum": f"2026-12-2{i}T10:00:00+01:00", "status": text, "ort": "Bonn"} for i, text in enumerate(events)],
+            },
+        },
+        **shipment,
+    }]}
+
+
+def page(body, status=200, encoded=False):
+    text = json.dumps(body)
+    return {"capturedResponses": [{
+        "status": status, "body": b64encode(text.encode()).decode() if encoded else text, "base64Encoded": encoded,
+    }]}
+
+
+@pytest.mark.parametrize(
+    ("text", "stage"),
+    [
+        ("The instruction data for this shipment have been provided by the sender to DHL electronically", "registered"),
+        ("The shipment has been processed in the parcel center", "in_transit"),
+        ("The shipment has been loaded onto the delivery vehicle", "out_for_delivery"),
+        ("Die Sendung wurde in das Zustellfahrzeug geladen.", "out_for_delivery"),
+        ("The shipment is ready for pick-up at the Packstation", "ready_for_pickup"),
+        ("Die Sendung liegt in der Filiale zur Abholung bereit.", "ready_for_pickup"),
+        ("Available for pickup shortly", "in_transit"),
+        ("The shipment will be delivered tomorrow", "in_transit"),
+        ("Die Sendung wird voraussichtlich morgen zugestellt.", "in_transit"),
+        ("The shipment could not be delivered", "failed_attempt"),
+        ("Die Sendung konnte nicht zugestellt werden.", "failed_attempt"),
+        ("The shipment is returned to the sender", "exception"),
+        ("The shipment has been handed over to customs", "customs"),
+        ("The shipment has been cleared by customs", "in_transit"),
+    ],
+)
+def test_stages(text, stage) -> None:
+    result = dhl.parse(answer("First scan", text), NUMBER)["result"]
+    assert (result["current_stage"], result["events"][0]["description"]) == (stage, text)
+
+
+def test_what_is_kept() -> None:
+    data = dhl.parse(answer("Posted", "Delivered <b>today</b>", delivered=True), NUMBER)
+    assert data["carrier"] == "dhl"
+    result = data["result"]
+    assert (result["current_stage"], result["expected_delivery"]) == ("delivered", "2026-12-30")
+    assert result["events"][0] == {
+        "time": "2026-12-21T10:00:00+01:00", "description": "Delivered today", "location": "Bonn", "stage": "delivered",
+    }
+    assert "Jane" not in json.dumps(data)
+    assert dhl.parse(answer("Back", delivered=True, back=True), NUMBER)["result"]["current_stage"] == "returned"
+
+
+@pytest.mark.parametrize(
+    ("body", "error", "reason"),
+    [
+        (answer(), NotFound, "not_found"),
+        (answer(plzBenoetigt=True), EngineError, "browser_postcode"),
+        ({"sendungen": []}, EngineError, "browser_answer"),
+        ({"sendungen": [{"id": "OTHER"}]}, EngineError, "browser_answer"),
+        ([], EngineError, "browser_answer"),
+    ],
+)
+def test_no_tracking(body, error, reason) -> None:
+    with pytest.raises(error) as raised:
+        dhl.parse(body, NUMBER)
+    assert raised.value.reason == reason
+
+
+@pytest.fixture
+async def refused(hass, engine, aioclient_mock, new_entry):
+    """DHL refused the engine, and the browser app runs."""
+    with (
+        patch("custom_components.parcel_butler.engine_app.async_ensure"),
+        patch("custom_components.parcel_butler.engine_app.async_browser_url", return_value=BROWSER),
+    ):
+        entry = await new_entry(data={"engine_app": True}, browser=True)
+    engine.answer = EngineError("challenge")
+    entry.runtime_data.carriers["dhl"] = {"name": "DHL", "color": "", "url": ""}
+    return entry
+
+
+@pytest.mark.parametrize("encoded", [True, False])
+async def test_the_page_answers(hass, refused, aioclient_mock, encoded) -> None:
+    aioclient_mock.post(f"{BROWSER}/scrape", json=page(answer("Posted", "Loaded onto the delivery vehicle"), encoded=encoded))
+    await act(hass, "add_parcel", number=NUMBER, carrier="dhl")
+    (parcel,) = await parcels(hass)
+    assert (parcel["stage"], parcel["error"]) == ("out_for_delivery", "")
+    sent = aioclient_mock.mock_calls[-1][2]
+    assert sent["url"] == f"https://www.dhl.de/en/privatkunden/dhl-sendungsverfolgung.html?piececode={NUMBER}"
+    assert sent["solveEmbeddedCaptchas"] is False
+
+
+@pytest.mark.parametrize(
+    ("reply", "reason"),
+    [
+        ({"json": page({}, status=403)}, "browser_refused"),
+        ({"json": {"capturedResponses": [{"status": 200, "body": "<html>"}]}}, "browser_refused"),
+        ({"json": {"capturedResponses": []}}, "browser_silent"),
+        ({"status": 500, "json": {"error": "Max tier reached without success"}}, "browser_page"),
+        ({"exc": ClientError()}, "browser_unreachable"),
+    ],
+)
+async def test_the_page_is_refused_too(hass, refused, aioclient_mock, reply, reason) -> None:
+    aioclient_mock.post(f"{BROWSER}/scrape", **reply)
+    await act(hass, "add_parcel", number=NUMBER, carrier="dhl")
+    (parcel,) = (await async_get_config_entry_diagnostics(hass, refused))["parcels"]
+    assert (parcel["error"], parcel["reason"]) == ("carrier_unavailable", reason)
+    assert aioclient_mock.call_count == 1
+
+
+async def test_only_when_dhl_refuses_and_with_the_browser(hass, engine, refused, aioclient_mock) -> None:
+    engine.answer = EngineError("rate_limited")
+    await act(hass, "add_parcel", number=NUMBER, carrier="dhl")
+    engine.answer = EngineError("challenge")
+    await act(hass, "add_parcel", number="1Z999AA10123456784")
+    refused.runtime_data.browser_url = ""
+    await refused.runtime_data.async_retry()
+    assert aioclient_mock.call_count == 0
