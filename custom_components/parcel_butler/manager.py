@@ -3,19 +3,24 @@
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Callable
+from collections.abc import AsyncIterator, Callable, Mapping
+from contextlib import asynccontextmanager
 from dataclasses import dataclass, field, replace
 from datetime import date, datetime, timedelta
+from functools import partial
 import logging
 import re
+import time
 from typing import Any
+
+import aiohttp
 
 from homeassistant.config_entries import ConfigEntry, ConfigSubentry
 from homeassistant.const import CONF_EMAIL, CONF_PASSWORD, CONF_PORT
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import issue_registry as ir
-from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.aiohttp_client import async_create_clientsession, async_get_clientsession
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import async_track_time_change, async_track_time_interval
 from homeassistant.helpers.storage import Store
@@ -37,6 +42,7 @@ from .const import (
     CONF_POSTCODE,
     CONF_PROVIDER,
     CONF_SCAN_MINUTES,
+    CONF_SHOP,
     CONF_TENANT,
     CONF_TOKEN,
     DEFAULT_KEEP_DAYS,
@@ -52,6 +58,7 @@ from .const import (
     READY,
     SHIPPED,
     SUBENTRY_MAILBOX,
+    SUBENTRY_SHOP,
 )
 from . import dhl
 from .engine import (
@@ -64,10 +71,13 @@ from .engine import (
     NotFound,
 )
 from .mail.imap import Account, MailAuthError, MailError, MailFolderError, Scan, scan, trashed
-from .mail.parse import LABEL, LINK, PATTERN, SCHEMA, Mail, Reading, read_mail
+from .mail.parse import LABEL, LINK, PATTERN, SCHEMA, Mail, Reading, carrier_named, read_mail
 from .mail.providers import PROVIDERS, mail_url, usernames
 from .microsoft import Microsoft
 from .parcels import MAX_EVENTS, Parcel, interval, references, same_order
+from .shops import AMAZON, ShopAuthError, ShopCaptchaError, ShopError, ShopParcel
+from .shops.amazon import Amazon, shipment_in
+from .shops.vinted_go import VintedGo
 from .signin import SignInAuthError, SignInError, is_fresh
 
 _LOGGER = logging.getLogger(__name__)
@@ -78,6 +88,10 @@ IGNORED_MAX = 1000
 NOT_FOUND_DAYS = 45
 PICKUP_DAYS = 15  # how long a pickup point may keep a parcel
 RETRY = timedelta(minutes=30)
+SHOP_EVERY = 30 * 60  # seconds between two readings of an account at a shop: as few requests as is useful
+SHOP_AT_ONCE = 5 * 60  # the same, when the user asks for it
+SHOP_CAPTCHA = 6 * 3600  # how long a shop that asks for a CAPTCHA is left alone
+SHOP_DONE_MAX = 300
 UNAVAILABLE = frozenset({"carrier_unavailable", "browser_needed"})
 
 
@@ -98,6 +112,21 @@ class Mailbox:
     link_token: dict[str, Any] | None = None
     """To ask Microsoft for the address of a mail. Empty if the user has not allowed it, None before it is asked."""
     lock: asyncio.Lock = field(default_factory=asyncio.Lock)
+
+
+@dataclass
+class ShopAccount:
+    """The state of an account at a shop."""
+
+    subentry: ConfigSubentry
+    client: Amazon | VintedGo
+    data: Mapping[str, Any]
+    """As they were at the start: the subentry itself changes when the user signs in again."""
+    last_scan: datetime | None = None
+    error: str = ""
+    found: int = 0
+    next_read: float = 0
+    """On the monotonic clock."""
 
 
 @dataclass(frozen=True)
@@ -123,6 +152,30 @@ def account_from(data: dict[str, Any], access_token: str = "") -> Account:
     )
 
 
+def shop_client(data: Mapping[str, Any], keep: Callable[[str], None] | None = None) -> Amazon | VintedGo:
+    return Amazon(data) if data[CONF_SHOP] == AMAZON else VintedGo(data, keep)
+
+
+@asynccontextmanager
+async def shop_session(hass: HomeAssistant, cookies: bool = False) -> AsyncIterator[aiohttp.ClientSession]:
+    """A session for a shop alone. Only a sign-in needs it to keep `cookies`."""
+    jar = aiohttp.CookieJar() if cookies else aiohttp.DummyCookieJar()
+    session = async_create_clientsession(hass, auto_cleanup=False, cookie_jar=jar)
+    try:
+        yield session
+    finally:
+        session.detach()
+
+
+async def async_sign_out(hass: HomeAssistant, data: Mapping[str, Any], client: Amazon | VintedGo | None = None) -> None:
+    """Withdraw our access to an account that was removed, as far as the shop allows it."""
+    try:
+        async with shop_session(hass) as session:
+            await (client or shop_client(data)).async_sign_out(session)
+    except ShopError as err:
+        _LOGGER.warning("Could not sign out of %s, you can do it in your account: %s", data[CONF_SHOP], err)
+
+
 class Manager:
     """One instance per installation."""
 
@@ -137,6 +190,12 @@ class Manager:
         self.mailboxes = {
             s.subentry_id: Mailbox(s) for s in entry.subentries.values() if s.subentry_type == SUBENTRY_MAILBOX
         }
+        self.accounts = {
+            s.subentry_id: ShopAccount(s, shop_client(dict(s.data), partial(self._keep_shop_token, s.subentry_id)), s.data)
+            for s in entry.subentries.values() if s.subentry_type == SUBENTRY_SHOP
+        }
+        self._shop_done: dict[str, list[str]] = {}
+        """Per account, the parcels with nothing more to expect from the shop."""
         self._settings = {**entry.data, **entry.options}
         self._store: Store[dict[str, Any]] = Store(hass, 1, f"{DOMAIN}.{entry.entry_id}")
         self._cursors: dict[str, dict[str, dict[str, int]]] = {}
@@ -172,14 +231,19 @@ class Manager:
         self._ignored = dict.fromkeys(data.get("ignored", []))
         self.carriers = data.get("carriers", {})
         self._addresses = data.get("addresses", {})
+        self._shop_done = {k: v for k, v in data.get("shop_done", {}).items() if k in self.accounts}
         if data.get("postcode") != (postcode := self._settings.get(CONF_POSTCODE, "")) and postcode:
             # Entered in the settings since: the answer to the carriers that asked for it.
             for parcel in self.parcels.values():
                 if parcel.needs == "postcode" and not parcel.extra.get("postcode"):
                     parcel.needs, parcel.next_check = "", None
         for domain, issue in list(ir.async_get(self.hass).issues):
-            if domain == DOMAIN and issue.startswith("mailbox_") and issue.rsplit("_", 1)[-1] not in self.mailboxes:
-                ir.async_delete_issue(self.hass, DOMAIN, issue)  # about a mailbox that was removed
+            about = issue.rsplit("_", 1)[-1]
+            if domain == DOMAIN and (
+                (issue.startswith("mailbox_") and about not in self.mailboxes)
+                or (issue.startswith("shop_") and about not in self.accounts)
+            ):
+                ir.async_delete_issue(self.hass, DOMAIN, issue)  # about a mailbox or an account that was removed
 
     @callback
     def async_start(self) -> None:
@@ -229,6 +293,7 @@ class Manager:
             "ignored": list(self._ignored)[-IGNORED_MAX:],
             "carriers": self.carriers,
             "addresses": self._addresses,
+            "shop_done": self._shop_done,
             "postcode": self._settings.get(CONF_POSTCODE, ""),
         }
 
@@ -253,8 +318,8 @@ class Manager:
 
     # --- Reading mailboxes ---
 
-    async def async_scan(self) -> None:
-        """Read every mailbox, one after the other."""
+    async def async_scan(self, asked: bool = False) -> None:
+        """Read every mailbox, then every account at a shop, one after the other. `asked`: by the user, now."""
         async with self._reading:
             for box in self.mailboxes.values():
                 try:
@@ -262,6 +327,13 @@ class Manager:
                 except Exception:  # one broken mailbox must not stop the others
                     _LOGGER.exception("Could not read %s", box.subentry.title)
                     box.error = "unknown"
+                async_dispatcher_send(self.hass, self.signal)
+            for account in self.accounts.values():
+                try:
+                    await self._async_scan_shop(account, asked)
+                except Exception:
+                    _LOGGER.exception("Could not read %s", account.subentry.title)
+                    account.error = "unknown"
                 async_dispatcher_send(self.hass, self.signal)
 
     async def _async_access_token(self, box: Mailbox) -> str:
@@ -290,10 +362,14 @@ class Manager:
         try:
             await self._async_scan_folders(box)
         finally:
-            held, self._held = self._held, None
-            for key, new in held.items():
-                if parcel := self.parcels.get(key):
-                    self._announce(parcel, new)
+            self._announce_held()
+
+    @callback
+    def _announce_held(self) -> None:
+        held, self._held = self._held or {}, None
+        for key, new in held.items():
+            if parcel := self.parcels.get(key):
+                self._announce(parcel, new)
 
     @callback
     def _announce(self, parcel: Parcel, new: bool) -> None:
@@ -500,6 +576,10 @@ class Manager:
         when = min(when, now)
         words = references(f"{mail.subject} {mail.text[:3000]}") if reading.from_carrier else set()
         related = same_order(self.parcels.values(), reading.order, words)
+        if shipment := shipment_in(reading.track_url):
+            # Amazon says which parcel of the order: this one if we know it, and never another one.
+            theirs = {p.id: p.shipment or shipment_in(p.url) for p in related}
+            related = [p for p in related if theirs[p.id] == shipment] or [p for p in related if not theirs[p.id]]
         # Delivered before this mail announces the next one: the order comes in several parcels.
         moving = reading.stage not in (None, DELIVERED)
         incomplete = [
@@ -632,6 +712,137 @@ class Manager:
             self._tell(parcel)
         parcel.mail_date = max(parcel.mail_date or "", when.isoformat())
 
+    # --- Reading accounts at shops ---
+
+    @callback
+    def _keep_shop_token(self, key: str, token: str) -> None:
+        """Vinted Go changes it at each renewal."""
+        if subentry := self.entry.subentries.get(key):
+            self.hass.config_entries.async_update_subentry(self.entry, subentry, data={**subentry.data, CONF_TOKEN: token})
+
+    async def _async_scan_shop(self, account: ShopAccount, asked: bool) -> None:
+        """Read an account, less often than the mails: a shop does not expect a program."""
+        clock, key = time.monotonic(), account.subentry.subentry_id
+        soon = account.next_read - (SHOP_EVERY - SHOP_AT_ONCE if asked and account.error != "captcha" else 0)
+        if account.error == "auth" or (account.next_read and clock < soon):
+            return  # refused: not again before a new sign-in, which reloads the integration
+        account.next_read = clock + SHOP_EVERY - 60  # the timer may be a little early
+        done = self._shop_done.setdefault(key, [])
+        issues = {"auth": f"shop_auth_{key}", "captcha": f"shop_captcha_{key}"}
+        now = dt_util.utcnow()
+        try:
+            async with shop_session(self.hass) as session:
+                parcels = await account.client.async_read(session, set(done), now)
+        except (ShopAuthError, ShopCaptchaError) as err:
+            account.error = "auth" if isinstance(err, ShopAuthError) else "captcha"
+            if account.error == "captcha":
+                account.next_read = clock + SHOP_CAPTCHA
+            _LOGGER.warning("%s could not be read: %s", account.subentry.title, err)
+            ir.async_create_issue(
+                self.hass, DOMAIN, issues[account.error], is_fixable=False, severity=ir.IssueSeverity.WARNING,
+                translation_key=f"shop_{account.error}", translation_placeholders={"account": account.subentry.title},
+            )
+            return
+        except ShopError as err:
+            account.error = "unreachable"
+            _LOGGER.info("%s could not be read: %s", account.subentry.title, err)
+            return
+        for issue in issues.values():
+            ir.async_delete_issue(self.hass, DOMAIN, issue)
+        self._held = {}
+        try:
+            # The oldest first, as with the mails.
+            for told in reversed(parcels):
+                await self._async_apply_shop(told, now)
+                if told.done and told.key:
+                    done.append(told.key)
+        except EngineError as err:
+            self._engine_state(False, err)
+            account.error, account.next_read = "engine", clock + SHOP_AT_ONCE
+            return
+        finally:
+            self._announce_held()
+            self._changed()
+        del done[:-SHOP_DONE_MAX]
+        account.error, account.last_scan, account.found = "", dt_util.utcnow(), len(parcels)
+
+    async def _async_shop_carrier(self, told: ShopParcel) -> str | None:
+        """The carrier to ask about a number. None: only the shop can tell, or it is not certain."""
+        if told.carrier or told.own_delivery:
+            return told.carrier or None
+        seen = await self.engine.detect(told.number)
+        if seen.sure and seen.carrier:
+            return seen.carrier
+        name = told.carrier_text.lower()
+        named = carrier_named(name) or next((k for k, c in self.carriers.items() if c["name"].lower() == name), None)
+        return named if named in self.carriers and (named in seen.candidates or not seen.candidates) else None
+
+    def _shop_twin(self, told: ShopParcel) -> Parcel | None:
+        """The parcel without a number, from the mails or an earlier reading, that is surely this one."""
+        waiting = [p for p in self.parcels.values() if not p.number]
+        for parcel in waiting:
+            if told.key and told.key in (parcel.shipment, shipment_in(parcel.url)):
+                return parcel
+        if not told.alone:
+            return None  # the order comes in several parcels: its number is not enough
+        related = same_order(self.parcels.values(), told.order, set())
+        twin = related[0] if len(related) == 1 and not related[0].number else None
+        if twin and (twin.shipment or shipment_in(twin.url)) and told.key:
+            return None  # another shipment
+        return None if twin and twin.final and told.stage != DELIVERED else twin
+
+    async def _async_apply_shop(self, told: ShopParcel, now: datetime) -> None:
+        """File what an account says of a parcel. It adds to what the mails say, under the same rules."""
+        parcel = next((p for p in self.parcels.values() if told.number and p.number == told.number), None)
+        twin = self._shop_twin(told)
+        if told.number and told.number in self._ignored:
+            if twin:
+                self.parcels.pop(twin.id, None)  # it was this one all along: finished, or removed by the user
+            return
+        if parcel is None and twin is None:
+            if told.stage in (None, DELIVERED):
+                return  # not shipped yet, or finished before we ever knew about it
+            if not told.number and (
+                same_order(self.parcels.values(), told.order, set()) or f"{told.shop}|{told.order}" in self._ignored
+            ):
+                return  # maybe one that we know, or that the user removed
+        elif told.stage is None and not told.number:
+            return
+        carrier = None
+        if told.number and not (parcel and (parcel.carrier or parcel.followed)):
+            carrier = await self._async_shop_carrier(told)
+        if parcel and twin:
+            self._combine(parcel, twin, now)
+        elif parcel is None:
+            parcel = twin or Parcel(added=now.isoformat(), mail_date=now.isoformat(), needs="number")
+            if told.number:
+                parcel.number, parcel.carrier, parcel.choices = told.number, carrier, []
+                parcel.needs, parcel.next_check = "", None
+                if told.stage != DELIVERED:
+                    parcel.mail_date = now.isoformat()  # on its way for sure, however old its mail
+            self.parcels[parcel.id] = parcel
+            if not twin or (told.number and not self._show_unnumbered):
+                self._tell(parcel, new=True)
+        if told.number and not parcel.carrier:
+            # No carrier to ask: the shop says where it is.
+            parcel.carrier, parcel.followed = carrier, "" if carrier else told.shop
+            parcel.needs, parcel.next_check, parcel.error = "", None, ""
+        self._shop_details(parcel, told)
+        if parcel.advance(told.stage, now):
+            self._tell(parcel)
+            parcel.mail_date = now.isoformat()  # what the shop just said is newer than what the carrier's site may show
+
+    @callback
+    def _shop_details(self, parcel: Parcel, told: ShopParcel) -> None:
+        parcel.shop, parcel.order = parcel.shop or told.shop, parcel.order or told.order
+        parcel.contents, parcel.shipment = told.contents or parcel.contents, told.key or parcel.shipment
+        parcel.carrier_text = told.carrier_text
+        parcel.url, parcel.order_url = parcel.url or told.url, parcel.order_url or told.order_url
+        if parcel.followed:
+            parcel.status, parcel.events = told.status, told.events[:MAX_EVENTS]
+        if told.expected and (parcel.followed or not (parcel.number and parcel.expected)):
+            parcel.expected = told.expected
+
     # --- Tracking ---
 
     async def async_track_due(self) -> None:
@@ -640,7 +851,7 @@ class Manager:
             self._clean()
             now = dt_util.utcnow().isoformat()
             for parcel in list(self.parcels.values()):
-                if parcel.final or not parcel.number or parcel.needs or (parcel.next_check or "") > now:
+                if parcel.final or not parcel.number or parcel.needs or parcel.followed or (parcel.next_check or "") > now:
                     continue
                 await self._async_track(parcel)
 
@@ -954,9 +1165,10 @@ class Manager:
             "title": parcel.title,
             "number": parcel.number,
             "carrier": parcel.carrier,
-            "carrier_name": self.carrier_name(parcel.carrier),
+            "carrier_name": self.carrier_name(parcel.carrier) or parcel.carrier_text,
             "shop": parcel.shop,
             "order": parcel.order,
+            "contents": parcel.contents,
             "stage": parcel.stage,
             "status": parcel.status,
             "expected": expected,
@@ -1047,13 +1259,13 @@ class Manager:
                 self._ignored.pop(value, None)
                 if not detected and parcel.carrier in choices:
                     detected = parcel.carrier  # the one the mail named
-                parcel.number, parcel.carrier = value, detected
+                parcel.number, parcel.carrier, parcel.followed = value, detected, ""
                 parcel.choices, parcel.url = [] if detected else choices, url or parcel.url
                 parcel.events, parcel.status = [], ""
                 parcel.checked = dt_util.utcnow().isoformat()  # known to the user, whatever its carrier says
                 recheck = True
         if chosen:
-            parcel.carrier, parcel.choices, recheck = chosen, [], True
+            parcel.carrier, parcel.choices, parcel.followed, recheck = chosen, [], "", True
         if name is not None:
             parcel.name = name.strip()
         if extra:
@@ -1087,7 +1299,7 @@ class Manager:
         """Read mailboxes and ask again about every parcel."""
         for parcel in self.parcels.values():
             parcel.next_check = None
-        await self.async_scan()
+        await self.async_scan(asked=True)
         await self.async_track_due()
 
     async def async_reread(self, box: Mailbox) -> None:

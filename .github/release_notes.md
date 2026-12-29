@@ -1,14 +1,13 @@
-<!-- 0.1.0-beta.19 -->
-A review of what you see, to remove what made no sense.
+<!-- 0.2.0-beta.1 -->
+Connect your **Amazon** and **Vinted Go** accounts, to get the tracking numbers that their mails lack. Your mailboxes are still read: the accounts come on top.
 
-- **Parcels no longer vanish too early**: one returned to its sender, one ready for pickup without a tracking number (it stays 15 days), or one you add that has had no news for long.
-- **Parcels no longer go backwards** when the carrier's site is behind a mail, or when you mark one as delivered while its carrier is being asked.
-- "Arriving today", "Next delivery" and the calendar now agree, and change at midnight.
-- Home Assistant shows a repair when a mail folder was renamed or deleted, instead of silently no longer reading the mailbox.
+- On the integration page, use **Add a shop account**.
+- What the shop and the mails say about a parcel is combined only when it is certain: same tracking number, order number or shipment.
+- Parcels that Amazon delivers itself are followed from its own tracking page.
 
-**If you have automations**: customs no longer count as a problem. Reading a mailbox announces each parcel once, where it is now, and not those delivered long ago. `problem` is also sent when a carrier has to be chosen, or refuses a number.
+**Before you add Amazon**: it forbids programs on its site and could block your account, and the access that Home Assistant keeps covers the whole account. It needs two-step verification with an authenticator app. [Read more](https://github.com/vifhlab/parcel-butler#shop-accounts).
 
-Coming from beta 17 or earlier with a Gmail mailbox signed in with Google? See the [notes of beta 18](https://github.com/vifhlab/parcel-butler/releases/tag/0.1.0-beta.18): it needs an app password.
+**These connections were only tried in simulations, with no real account**: expect problems, and please report them without personal data.
 
 **This is a test version.** It has run on one real Home Assistant OS, with one Gmail and one Outlook mailbox. Other mail providers were only tried in simulations, so expect some mails to be missed or misread. With real carriers, La Poste (Colissimo), Chronopost, Yanwen, Mondial Relay and DHL (Germany) answered, the last two through the browser app. Please [report it](https://github.com/vifhlab/parcel-butler/issues) when something is wrong, without personal data.
 

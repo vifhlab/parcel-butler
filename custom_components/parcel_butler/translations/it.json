@@ -202,6 +202,60 @@
         "microsoft_expired": "Il codice è scaduto prima di essere inserito. Riprova.",
         "microsoft_refused": "Microsoft ha rifiutato l'accesso."
       }
+    },
+    "shop": {
+      "initiate_flow": {
+        "user": "Aggiungi un account di negozio",
+        "reconfigure": "Accedi di nuovo"
+      },
+      "entry_type": "Account di negozio",
+      "step": {
+        "user": {
+          "title": "Il tuo account di negozio",
+          "description": "L'account si aggiunge alle tue email e fornisce i numeri di tracciamento che mancano. Lo legge il tuo Home Assistant, circa ogni 30 minuti.",
+          "menu_options": {
+            "amazon": "Amazon",
+            "vinted_go": "Vinted Go"
+          }
+        },
+        "amazon": {
+          "title": "Amazon",
+          "description": "Prima di continuare:\n\n- **Amazon vieta i programmi sul suo sito** nelle condizioni d'uso. Potrebbe chiedere verifiche o bloccare il tuo account. Non conosciamo nessun caso, ma il rischio è tuo.\n- In Home Assistant viene conservato un accesso a **tutto il tuo account Amazon**, non solo ai tuoi ordini. La password e il codice sono usati una volta e non vengono conservati.\n- È obbligatoria la verifica in due passaggi con un'**app di autenticazione**. I codici via SMS non funzionano.\n\nAmazon mostrerà un dispositivo chiamato \"Parcel Butler\" nel tuo account.",
+          "data": {
+            "site": "Sito Amazon",
+            "email": "Indirizzo email",
+            "password": "Password",
+            "code": "Codice dell'app di autenticazione"
+          },
+          "data_description": {
+            "code": "Le 6 cifre mostrate in questo momento."
+          }
+        },
+        "vinted_go": {
+          "title": "Vinted Go",
+          "description": "Vinted Go è il corriere di Vinted. Inserisci l'indirizzo del tuo account Vinted: Vinted Go vi invia un link di accesso. Vengono trovati solo i pacchi trasportati da Vinted Go, non quelli spediti con Mondial Relay, per esempio.",
+          "data": {
+            "email": "Indirizzo email"
+          }
+        },
+        "vinted_go_link": {
+          "title": "Link ricevuto via email",
+          "description": "Vinted Go ha inviato un'email a {email}. Non aprire il link: copialo e incollalo qui.",
+          "data": {
+            "link": "Link"
+          }
+        }
+      },
+      "error": {
+        "amazon_auth": "Amazon ha rifiutato l'accesso: {said}",
+        "shop_captcha": "Amazon chiede di dimostrare che non sei un robot. Parcel Butler non aggira questo controllo. Accedi ad Amazon nel tuo browser, poi riprova più tardi.",
+        "shop_unreachable": "Il negozio non risponde. Riprova più tardi.",
+        "vinted_go_link": "Questo link è rifiutato o è scaduto. Copialo per intero, oppure ricomincia per riceverne un altro."
+      },
+      "abort": {
+        "already_configured": "Questo account è già letto.",
+        "reconfigure_successful": "Accesso effettuato di nuovo."
+      }
     }
   },
   "entity": {
@@ -263,6 +317,9 @@
         "name": "Prossima consegna"
       },
       "mailbox": {
+        "name": "Ultima lettura"
+      },
+      "shop": {
         "name": "Ultima lettura"
       }
     }
@@ -397,6 +454,14 @@
     "browser_unavailable": {
       "title": "Non è stato possibile installare il browser",
       "description": "{error}\n\nI corrieri che lo richiedono, come Mondial Relay e DPD Francia, per ora non funzionano. Controlla lo spazio libero su disco. Si riprova a ogni avvio di Home Assistant."
+    },
+    "shop_auth": {
+      "title": "{account} rifiuta l'accesso",
+      "description": "L'accesso non è più accettato. In Parcel Butler, accedi di nuovo a questo account. Le tue email vengono ancora lette."
+    },
+    "shop_captcha": {
+      "title": "{account} chiede una verifica",
+      "description": "Il negozio vuole assicurarsi che tu non sia un robot. Parcel Butler non aggira questo controllo: lascia in pace il negozio per 6 ore, poi riprova. Accedere al negozio nel tuo browser può aiutare. Le tue email vengono ancora lette."
     }
   },
   "selector": {

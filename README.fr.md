@@ -7,9 +7,10 @@
 
 [English](README.md) | **Français**
 
-Tous tes colis dans Home Assistant, suivis depuis chez toi, sans compte ni serveur intermédiaire.
+Tous tes colis dans Home Assistant, suivis depuis chez toi, sans compte à créer ni serveur intermédiaire.
 
 - **Tes boîtes mail** sont lues par ton Home Assistant, en lecture seule. Les numéros de suivi sont trouvés et ajoutés pour toi.
+- **Tes comptes Amazon et Vinted Go**, si tu les ajoutes, donnent les numéros qui manquent dans les mails. Lis d'abord [Comptes marchands](#comptes-marchands).
 - **Un colis expédié sans numéro dans le mail** est gardé de côté jusqu'à ce qu'un autre mail le donne. Si tu préfères le voir, active « Afficher les colis sans numéro de suivi » dans les réglages : il apparaît dans « À compléter », où tu colles le numéro ou le lien.
 - **Les transporteurs** sont interrogés directement depuis chez toi, par un moteur que l'intégration installe pour toi.
 
@@ -210,13 +211,45 @@ Un dossier s'écrit en général de l'une de ces deux façons : `Achats/Colis`, 
 
 Ces exemples viennent de la documentation des messageries et d'autres utilisateurs. Seule la liste montre ce que ta propre boîte utilise.
 
+## Comptes marchands
+
+Facultatif. Un compte s'ajoute à tes boîtes mail et ne les remplace pas : ce que le marchand et les mails disent d'un colis est combiné, s'ils donnent le même numéro de suivi, de commande ou d'expédition. Sur la page de l'intégration, utilise **Ajouter un compte marchand**. Il est lu toutes les 30 minutes environ, et au plus toutes les 5 minutes quand tu cliques sur **Actualiser**.
+
+Aucun des deux marchands ne propose d'accès officiel pour cela. Parcel Butler lit les mêmes pages que toi, donc un changement de leur côté peut l'arrêter jusqu'à une mise à jour. **Il n'a été essayé qu'en simulation pour l'instant, sans aucun vrai compte.**
+
+### Amazon
+
+À lire avant d'ajouter le compte :
+
+- **Les [conditions d'utilisation d'Amazon.com](https://www.amazon.com/gp/help/customer/display.html?nodeId=508088) interdisent les programmes qui lisent son site**, et celles des autres sites peuvent le faire aussi. Amazon pourrait demander des vérifications ou bloquer ton compte. Nous n'en connaissons pas d'exemple, mais le risque est pour toi.
+- **L'accès porte sur tout ton compte Amazon**, pas seulement sur tes commandes. Il reste dans ton Home Assistant, et dans ses sauvegardes. Ton mot de passe et ton code servent une fois et ne sont pas gardés.
+- **La validation en deux étapes avec une application d'authentification est obligatoire.** Les codes reçus par SMS ne marchent pas.
+
+Parcel Butler se connecte comme un appareil, à la façon de l'intégration Alexa Devices de Home Assistant. Il apparaît sous le nom « Parcel Butler » dans les appareils de ton compte. Il ouvre la liste de tes commandes des 30 derniers jours et la page de suivi de celles qui ne sont pas encore livrées.
+
+Beaucoup de colis sont livrés par Amazon lui-même. Aucun transporteur ne connaît leur numéro : leurs étapes viennent alors de la page de suivi d'Amazon.
+
+Sites : amazon.fr, .de, .it, .es, .nl, .com.be, .pl, .se, .ie, .co.uk, .com et .ca. Le programme repris ici n'avait été essayé par son auteur qu'avec amazon.it.
+
+### Vinted Go
+
+Saisis l'adresse de ton compte Vinted. Vinted Go envoie un mail avec un lien : copie le lien sans l'ouvrir, et colle-le dans Parcel Butler. Il n'y a pas de mot de passe.
+
+Seuls les colis transportés par Vinted Go sont trouvés. Un achat Vinted envoyé avec Mondial Relay, par exemple, dépend toujours de ses mails. Les mails de Vinted ne donnent pas de numéro de commande : si tu affiches les colis sans numéro de suivi, un achat peut alors avoir deux lignes, une venue du mail et une de Vinted Go.
+
+### Si un marchand refuse
+
+Quand un marchand veut vérifier que tu n'es pas un robot, Parcel Butler ne contourne pas ce contrôle : il ne demande plus rien pendant 6 heures et Home Assistant affiche une réparation. Quand l'accès n'est plus accepté, une réparation te demande de te reconnecter. Tes mails sont toujours lus.
+
+Pour retirer l'accès, supprime le compte sur la page de l'intégration : Parcel Butler demande aussi au marchand de l'oublier. Pour Amazon, vérifie dans les appareils de ton compte que « Parcel Butler » a disparu.
+
 ## Boutiques et transporteurs
 
 Les mails de toute boutique sont lus quand ils annoncent une expédition. Environ 75 boutiques sont reconnues par leur nom, dont Amazon, Leboncoin, E.Leclerc, Vinted, Lidl, Carrefour, Cdiscount, Temu, Fnac, Darty, SHEIN, AliExpress et eBay. La liste complète est dans le [README en anglais](README.md#shops-and-carriers).
 
 Le catalogue du moteur compte plus de 5 500 transporteurs, dont La Poste et Colissimo, Chronopost, Mondial Relay, Colis Privé, DPD, GLS, DHL, UPS, FedEx, USPS, Royal Mail, Evri, bpost, Correos, InPost, YunExpress, 4PX et SF Express. Y figurer ne veut pas dire que cela marche déjà : voir [les limites de cette bêta](CHANGELOG.md), en anglais. Certains, comme Mondial Relay et DPD France, [exigent un navigateur](#les-transporteurs-qui-exigent-un-navigateur). Un transporteur peut changer son site ou bloquer les demandes pendant un temps : la carte le dit et Parcel Butler réessaie.
 
-**Les colis sans numéro**, fréquents avec Amazon, ne s'affichent que si tu actives ce réglage. Ils avancent quand même grâce aux mails : expédié, en livraison, livré.
+**Les colis sans numéro**, fréquents avec Amazon, ne s'affichent que si tu actives ce réglage. Un [compte Amazon](#amazon) donne leur numéro. Ils avancent quand même grâce aux mails : expédié, en livraison, livré.
 
 ## Automatisations
 
@@ -239,6 +272,8 @@ Actions : `parcel_butler.add_parcel`, `update_parcel`, `remove_parcel`, `mark_de
 
 ## Tes données
 
+Si tu ajoutes un [compte marchand](#comptes-marchands), Home Assistant garde son adresse et un jeton d'accès, et pour chaque colis son numéro, son contenu, son numéro de commande et ses étapes. Ils ne sont échangés qu'avec ce marchand.
+
 Home Assistant garde les mots de passe et les jetons dans sa configuration, comme pour toute intégration : protège tes sauvegardes. Pour les mails qui annoncent un colis, seuls l'objet, la date, l'identifiant du mail, la boutique, le numéro de commande et les informations de suivi sont gardés, avec des empreintes des références citées dans les mails des transporteurs, pour reconnaître plus tard un numéro de commande. Le numéro de suivi, et le code postal si tu le donnes, ne sont envoyés qu'aux sites de suivi que le moteur interroge. Quand un transporteur n'a pas de réponse, le numéro seul est aussi envoyé à l'Union postale universelle, l'organisme des services postaux du monde, sauf si tu désactives ce réglage. Aucun service de suivi commercial n'est utilisé. À son démarrage, le navigateur facultatif demande ton adresse IP publique à un service public, comme ipify.org, pour régler son fuseau horaire.
 
 L'intégration elle-même est téléchargée depuis GitHub, qui montre publiquement combien de fois chaque version a été téléchargée, sans dire par qui.
@@ -252,6 +287,8 @@ Pour proposer un changement ou signaler un problème, voir [CONTRIBUTING.md](CON
 Code sous [licence MIT](LICENSE), © 2026 vifhlab.
 
 Le moteur, [universal-parcel-scraper](https://github.com/plhery/universal-parcel-scraper), est un projet séparé sous PolyForm Noncommercial 1.0.0 : usage personnel autorisé, usage commercial interdit. Le navigateur facultatif, [TRAWL](https://github.com/germondai/trawl), en est un autre, sous AGPL-3.0.
+
+Les comptes marchands reprennent du code de [ha-amazon-orders](https://github.com/LordHenry76/ha-amazon-orders) (MIT), [aioamazondevices](https://github.com/chemelli74/aioamazondevices) (Apache-2.0) et [ha-vinted-go](https://github.com/ha-parcel-integrations/ha-vinted-go) (MIT). Leurs mentions sont dans [NOTICE.md](custom_components/parcel_butler/shops/NOTICE.md).
 
 Ce projet n'est affilié ni à Home Assistant, ni à Nabu Casa, ni à Peek, ni à aucune boutique ou transporteur.
 

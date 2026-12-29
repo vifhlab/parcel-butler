@@ -7,7 +7,7 @@ const TEXT = {
     complete: "À compléter", active: "En cours", delivered: "Livrés récemment", today: "aujourd'hui", tomorrow: "demain", expected: "Prévu",
     openMail: "Ouvrir le mail", openOrder: "Voir la commande",
     open: "Suivre sur le site", done: "Marquer livré", remove: "Retirer", sure: "Confirmer ?", refresh: "Actualiser",
-    order: "Commande", mail: "Mail", noEvents: "Pas encore de détail du transporteur", delivered_on: "Livré",
+    order: "Commande", contents: "Contenu", mail: "Mail", noEvents: "Pas encore de détail du transporteur", delivered_on: "Livré",
     needs: {
       number: "Expédié, mais le mail ne donne pas de numéro", carrier: "Quel transporteur ?",
       postcode: "Le transporteur demande ton code postal", phoneDigits: "Le transporteur demande la fin de ton téléphone",
@@ -35,7 +35,7 @@ const TEXT = {
     complete: "To complete", active: "In progress", delivered: "Recently delivered", today: "today", tomorrow: "tomorrow", expected: "Expected",
     openMail: "Open the mail", openOrder: "View the order",
     open: "Track on website", done: "Mark delivered", remove: "Remove", sure: "Confirm?", refresh: "Refresh",
-    order: "Order", mail: "Mail", noEvents: "No details from the carrier yet", delivered_on: "Delivered",
+    order: "Order", contents: "Contents", mail: "Mail", noEvents: "No details from the carrier yet", delivered_on: "Delivered",
     needs: {
       number: "Shipped, but the mail has no tracking number", carrier: "Which carrier?",
       postcode: "The carrier asks for your postcode", phoneDigits: "The carrier asks for the end of your phone number",
@@ -63,7 +63,7 @@ const TEXT = {
     complete: "Zu ergänzen", active: "Unterwegs", delivered: "Kürzlich zugestellt", today: "heute", tomorrow: "morgen", expected: "Erwartet",
     openMail: "E-Mail öffnen", openOrder: "Bestellung ansehen",
     open: "Auf der Website verfolgen", done: "Als zugestellt markieren", remove: "Entfernen", sure: "Bestätigen?", refresh: "Aktualisieren",
-    order: "Bestellung", mail: "E-Mail", noEvents: "Noch keine Angaben vom Paketdienst", delivered_on: "Zugestellt",
+    order: "Bestellung", contents: "Inhalt", mail: "E-Mail", noEvents: "Noch keine Angaben vom Paketdienst", delivered_on: "Zugestellt",
     needs: {
       number: "Versandt, aber die E-Mail enthält keine Sendungsnummer", carrier: "Welcher Paketdienst?",
       postcode: "Der Paketdienst fragt nach deiner Postleitzahl", phoneDigits: "Der Paketdienst fragt nach dem Ende deiner Telefonnummer",
@@ -91,7 +91,7 @@ const TEXT = {
     complete: "Por completar", active: "En curso", delivered: "Entregados recientemente", today: "hoy", tomorrow: "mañana", expected: "Previsto",
     openMail: "Abrir el correo", openOrder: "Ver el pedido",
     open: "Seguir en la web", done: "Marcar como entregado", remove: "Quitar", sure: "¿Confirmar?", refresh: "Actualizar",
-    order: "Pedido", mail: "Correo", noEvents: "El transportista aún no da detalles", delivered_on: "Entregado",
+    order: "Pedido", contents: "Contenido", mail: "Correo", noEvents: "El transportista aún no da detalles", delivered_on: "Entregado",
     needs: {
       number: "Enviado, pero el correo no indica ningún número", carrier: "¿Qué transportista?",
       postcode: "El transportista pide tu código postal", phoneDigits: "El transportista pide el final de tu teléfono",
@@ -119,7 +119,7 @@ const TEXT = {
     complete: "Da completare", active: "In corso", delivered: "Consegnati di recente", today: "oggi", tomorrow: "domani", expected: "Previsto",
     openMail: "Apri l'email", openOrder: "Vedi l'ordine",
     open: "Traccia sul sito", done: "Segna come consegnato", remove: "Rimuovi", sure: "Confermi?", refresh: "Aggiorna",
-    order: "Ordine", mail: "Email", noEvents: "Ancora nessun dettaglio dal corriere", delivered_on: "Consegnato",
+    order: "Ordine", contents: "Contenuto", mail: "Email", noEvents: "Ancora nessun dettaglio dal corriere", delivered_on: "Consegnato",
     needs: {
       number: "Spedito, ma l'email non indica il numero", carrier: "Quale corriere?",
       postcode: "Il corriere chiede il tuo codice postale", phoneDigits: "Il corriere chiede le ultime cifre del tuo telefono",
@@ -453,7 +453,11 @@ class ParcelButlerCard extends HTMLElement {
   _details(p, final) {
     const t = this._t;
     const events = p.events || [];
-    const facts = [p.order && `${t.order} ${p.order}`, p.subject && `${t.mail}${t === TEXT.fr ? " :" : ":"} ${p.subject}`].filter(Boolean);
+    const colon = t === TEXT.fr ? " :" : ":";
+    const facts = [
+      p.order && `${t.order} ${p.order}`, p.contents && `${t.contents}${colon} ${p.contents}`,
+      p.subject && `${t.mail}${colon} ${p.subject}`,
+    ].filter(Boolean);
     const act = (label, service, extra = "") => {
       let armed = false;
       const button = el("button", {

@@ -202,6 +202,60 @@
         "microsoft_expired": "Der Code ist abgelaufen, bevor er eingegeben wurde. Versuche es erneut.",
         "microsoft_refused": "Microsoft hat die Anmeldung abgelehnt."
       }
+    },
+    "shop": {
+      "initiate_flow": {
+        "user": "Shop-Konto hinzufügen",
+        "reconfigure": "Neu anmelden"
+      },
+      "entry_type": "Shop-Konto",
+      "step": {
+        "user": {
+          "title": "Dein Shop-Konto",
+          "description": "Das Konto ergänzt deine E-Mails und liefert die Sendungsnummern, die dort fehlen. Dein Home Assistant liest es etwa alle 30 Minuten.",
+          "menu_options": {
+            "amazon": "Amazon",
+            "vinted_go": "Vinted Go"
+          }
+        },
+        "amazon": {
+          "title": "Amazon",
+          "description": "Bevor du weitermachst:\n\n- **Amazon verbietet Programme auf seiner Website** in seinen Nutzungsbedingungen. Es könnte Prüfungen verlangen oder dein Konto sperren. Uns ist kein solcher Fall bekannt, aber das Risiko liegt bei dir.\n- In Home Assistant wird ein Zugang zu deinem **gesamten Amazon-Konto** gespeichert, nicht nur zu deinen Bestellungen. Passwort und Code werden einmal verwendet und nicht gespeichert.\n- Die Zwei-Schritt-Verifizierung mit einer **Authenticator-App** ist erforderlich. Codes per SMS funktionieren nicht.\n\nAmazon zeigt in deinem Konto ein Gerät namens „Parcel Butler“ an.",
+          "data": {
+            "site": "Amazon-Website",
+            "email": "E-Mail-Adresse",
+            "password": "Passwort",
+            "code": "Code aus der Authenticator-App"
+          },
+          "data_description": {
+            "code": "Die 6 Ziffern, die gerade angezeigt werden."
+          }
+        },
+        "vinted_go": {
+          "title": "Vinted Go",
+          "description": "Vinted Go ist der Paketdienst von Vinted. Gib die Adresse deines Vinted-Kontos ein: Vinted Go schickt einen Anmeldelink dorthin. Gefunden werden nur Pakete, die Vinted Go befördert, nicht zum Beispiel die mit Mondial Relay verschickten.",
+          "data": {
+            "email": "E-Mail-Adresse"
+          }
+        },
+        "vinted_go_link": {
+          "title": "Link aus der E-Mail",
+          "description": "Vinted Go hat eine E-Mail an {email} geschickt. Öffne den Link nicht: Kopiere ihn und füge ihn hier ein.",
+          "data": {
+            "link": "Link"
+          }
+        }
+      },
+      "error": {
+        "amazon_auth": "Amazon hat die Anmeldung abgelehnt: {said}",
+        "shop_captcha": "Amazon verlangt den Nachweis, dass du kein Roboter bist. Parcel Butler umgeht diese Prüfung nicht. Melde dich im Browser bei Amazon an und versuche es später erneut.",
+        "shop_unreachable": "Der Shop antwortet nicht. Versuche es später erneut.",
+        "vinted_go_link": "Dieser Link wird abgelehnt oder ist abgelaufen. Kopiere ihn vollständig, oder beginne von vorn, um einen neuen zu erhalten."
+      },
+      "abort": {
+        "already_configured": "Dieses Konto wird bereits gelesen.",
+        "reconfigure_successful": "Neu angemeldet."
+      }
     }
   },
   "entity": {
@@ -263,6 +317,9 @@
         "name": "Nächste Lieferung"
       },
       "mailbox": {
+        "name": "Zuletzt gelesen"
+      },
+      "shop": {
         "name": "Zuletzt gelesen"
       }
     }
@@ -397,6 +454,14 @@
     "browser_unavailable": {
       "title": "Der Browser konnte nicht installiert werden",
       "description": "{error}\n\nPaketdienste, die ihn verlangen, wie Mondial Relay und DPD Frankreich, funktionieren vorerst nicht. Prüfe den freien Speicherplatz. Bei jedem Start von Home Assistant wird es erneut versucht."
+    },
+    "shop_auth": {
+      "title": "{account} lehnt die Anmeldung ab",
+      "description": "Der Zugang wird nicht mehr akzeptiert. Melde dich in Parcel Butler erneut bei diesem Konto an. Deine E-Mails werden weiterhin gelesen."
+    },
+    "shop_captcha": {
+      "title": "{account} verlangt eine Prüfung",
+      "description": "Der Shop will sicherstellen, dass du kein Roboter bist. Parcel Butler umgeht diese Prüfung nicht: Es lässt den Shop 6 Stunden in Ruhe und versucht es dann erneut. Eine Anmeldung beim Shop im Browser kann helfen. Deine E-Mails werden weiterhin gelesen."
     }
   },
   "selector": {

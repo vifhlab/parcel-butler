@@ -2,6 +2,22 @@
 
 Notable changes of each version. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). While the version starts with 0, behavior can change in a minor version; it is then stated at the top of that version.
 
+## [0.2.0-beta.1] - 2026-12-29
+
+### Added
+
+- Shop accounts, on top of the mailboxes: **Amazon** and **Vinted Go** give the tracking numbers that their mails lack. What a shop says is combined with the mails only when the tracking number, the order number or the shipment is the same. Parcels that Amazon delivers itself are followed from its own tracking page. Read the [risks](README.md#shop-accounts) first: Amazon forbids programs on its site.
+- A "Last read" sensor for each shop account, and repairs when a shop refuses the access or asks for a check.
+- The contents of a parcel, when the shop gives them, in the card.
+
+### Changed
+
+- When an Amazon mail names a shipment, it is no longer combined with another parcel of the same order.
+
+### Not tried yet
+
+- No real Amazon or Vinted account was used: the pages were simulated.
+
 ## [0.1.0-beta.19] - 2026-12-29
 
 A review of what the user sees, to remove what made no sense.

@@ -16,8 +16,8 @@ from homeassistant.helpers.storage import Store
 from homeassistant.helpers.typing import ConfigType
 from homeassistant.loader import async_get_integration
 
-from .const import CONF_BROWSER, CONF_ENGINE_APP, CONF_ENGINE_WATCHDOG, CONF_POSTAL_UNION, CONF_TOKEN, DOMAIN, PANEL_URL
-from .manager import Manager, ParcelButlerEntry
+from .const import CONF_BROWSER, CONF_ENGINE_APP, CONF_ENGINE_WATCHDOG, CONF_POSTAL_UNION, CONF_TOKEN, DOMAIN, PANEL_URL, SUBENTRY_SHOP
+from .manager import Manager, ParcelButlerEntry, async_sign_out
 from .services import async_setup_services
 
 _LOGGER = logging.getLogger(__name__)
@@ -68,6 +68,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: ParcelButlerEntry) -> bo
 
     async def updated(hass: HomeAssistant, entry: ParcelButlerEntry) -> None:
         if _settings(entry) != before:
+            # An account that was removed, or signed in again: our former access to it is of no use.
+            for key, account in manager.accounts.items():
+                sub = entry.subentries.get(key)
+                if not sub or sub.data.get("signed_in") != account.data.get("signed_in"):
+                    hass.async_create_background_task(
+                        async_sign_out(hass, account.data, account.client), f"{DOMAIN}_sign_out"
+                    )
             hass.config_entries.async_schedule_reload(entry.entry_id)
 
     entry.async_on_unload(entry.add_update_listener(updated))
@@ -114,6 +121,9 @@ async def async_unload_entry(hass: HomeAssistant, entry: ParcelButlerEntry) -> b
 
 async def async_remove_entry(hass: HomeAssistant, entry: ParcelButlerEntry) -> None:
     """Delete the parcel list, the repair issues and the engine that was installed for us."""
+    for sub in entry.subentries.values():
+        if sub.subentry_type == SUBENTRY_SHOP:
+            await async_sign_out(hass, sub.data)
     if entry.data.get(CONF_ENGINE_APP):
         from .engine_app import async_remove  # noqa: PLC0415
 

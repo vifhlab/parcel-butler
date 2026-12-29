@@ -29,6 +29,14 @@ class Parcel:
     name: str = ""
     shop: str = ""
     order: str = ""
+    contents: str = ""
+    """What is in it, as the account at the shop says."""
+    shipment: str = ""
+    """What identifies it at the shop, from the account."""
+    followed: str = ""
+    """The shop whose account says where it is, when no carrier can: a shop that delivers it itself."""
+    carrier_text: str = ""
+    """The carrier's name, as the shop writes it."""
     references: list[str] = field(default_factory=list)
     """Fingerprints of the references in the mails of its carrier: one may be the order number of a mail still to come."""
     stage: str = PENDING
@@ -96,6 +104,7 @@ class Parcel:
         self.name = self.name or other.name
         self.shop, self.order = other.shop or self.shop, other.order or self.order
         self.carrier = self.carrier or other.carrier
+        self.contents, self.shipment = self.contents or other.contents, self.shipment or other.shipment
         self.expected, self.url = self.expected or other.expected, self.url or other.url
         self.order_url = self.order_url or other.order_url
         self.extra = {**other.extra, **self.extra}

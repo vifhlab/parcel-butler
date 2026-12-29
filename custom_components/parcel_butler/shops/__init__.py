@@ -1,0 +1,51 @@
+"""Accounts at shops: what they say of the parcels on their way, on top of the mails."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Any
+
+AMAZON = "amazon"
+VINTED_GO = "vinted_go"
+NAMES = {AMAZON: "Amazon", VINTED_GO: "Vinted Go"}
+
+
+class ShopError(Exception):
+    """The shop could not be read: try again later."""
+
+
+class ShopAuthError(ShopError):
+    """The shop refuses the sign-in, or no longer accepts the one that was saved."""
+
+
+class ShopCaptchaError(ShopError):
+    """The shop asks to prove that a person is there. We stop: this check is never bypassed."""
+
+
+@dataclass(frozen=True)
+class ShopParcel:
+    """A parcel as the account shows it."""
+
+    key: str
+    """What identifies it at the shop, from one reading to the next."""
+    shop: str
+    number: str = ""
+    carrier: str = ""
+    """The carrier's identifier in the engine's catalog, when it is certain."""
+    carrier_text: str = ""
+    """The carrier's name, as the shop writes it."""
+    own_delivery: bool = False
+    """The shop delivers it itself: no carrier's site knows its number."""
+    order: str = ""
+    alone: bool = False
+    """The only parcel of its order."""
+    contents: str = ""
+    stage: str | None = None
+    """None: not shipped yet, or unknown."""
+    done: bool = False
+    """Nothing more to expect from the shop."""
+    status: str = ""
+    expected: str | None = None
+    events: list[dict[str, Any]] = field(default_factory=list)
+    order_url: str = ""
+    url: str = ""

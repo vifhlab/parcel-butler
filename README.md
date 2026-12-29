@@ -7,9 +7,10 @@
 
 **English** | [Français](README.fr.md)
 
-All your parcels in Home Assistant, tracked from your own home, with no account and no server in between.
+All your parcels in Home Assistant, tracked from your own home, with no account to create and no server in between.
 
 - **Your mailboxes** are read by your Home Assistant, read-only. Tracking numbers are found and added for you.
+- **Your Amazon and Vinted Go accounts**, if you add them, give the numbers that the mails lack. See [Shop accounts](#shop-accounts) first.
 - **A parcel shipped without a number in the mail** is kept aside until another mail gives it. If you prefer to see it, turn on "Show parcels without a tracking number" in the settings: it shows up under "To complete", where you paste the number or link.
 - **Carriers** are queried directly from your home by an engine that the integration installs for you.
 
@@ -212,13 +213,45 @@ There are two usual ways to write a folder: `Shopping/Parcels`, or `INBOX.Shoppi
 
 These examples come from the documentation of the providers and from other users. Only the list shows what your own mailbox uses.
 
+## Shop accounts
+
+Optional. An account adds to your mailboxes and does not replace them: what the shop and the mails say about a parcel is combined, when they give the same tracking number, order number or shipment. On the integration page, use **Add a shop account**. It is read about every 30 minutes, and at most every 5 minutes when you select **Refresh**.
+
+Neither shop offers an official access for this. Parcel Butler reads the same pages as you do, so a change on their side can stop it until an update. **It has only been tried in simulations so far, with no real account.**
+
+### Amazon
+
+Read this before you add the account:
+
+- **The [conditions of use of Amazon.com](https://www.amazon.com/gp/help/customer/display.html?nodeId=508088) forbid programs that read its site**, and those of the other sites may too. Amazon could ask for checks or block your account. We know of no such case, but the risk is yours.
+- **The access covers your whole Amazon account**, not only your orders. It stays in your Home Assistant, and in its backups. Your password and code are used once and not kept.
+- **Two-step verification with an authenticator app is required.** Codes sent by SMS do not work.
+
+Parcel Butler signs in as a device, as the Alexa Devices integration of Home Assistant does. It shows as "Parcel Butler" among the devices of your account. It opens the list of your orders of the last 30 days and the tracking page of those that are not delivered yet.
+
+Many parcels are delivered by Amazon itself. No carrier knows their number: their steps then come from the tracking page of Amazon.
+
+Sites: amazon.fr, .de, .it, .es, .nl, .com.be, .pl, .se, .ie, .co.uk, .com and .ca. The program this is based on had only been tried with amazon.it by its author.
+
+### Vinted Go
+
+Enter the address of your Vinted account. Vinted Go sends a mail with a link: copy the link without opening it, and paste it in Parcel Butler. There is no password.
+
+Only the parcels that Vinted Go carries are found. A Vinted purchase sent with Mondial Relay, for example, still depends on its mails. The mails of Vinted give no order number: if you show parcels without a tracking number, a purchase can then have two lines, one from the mail and one from Vinted Go.
+
+### If a shop refuses
+
+When a shop wants to check that you are not a robot, Parcel Butler does not get past it: it stops asking for 6 hours and Home Assistant shows a repair. When the access is no longer accepted, a repair asks you to sign in again. Your mails are still read.
+
+To withdraw the access, delete the account on the integration page: Parcel Butler also tells the shop to forget it. For Amazon, check in the devices of your account that "Parcel Butler" is gone.
+
 ## Shops and carriers
 
 Mails from any shop are read when they announce a shipment. These are recognized by name: Amazon, Leboncoin, E.Leclerc, Vinted, Lidl, Carrefour, Cdiscount, Temu, Fnac, Darty, SHEIN, AliExpress, eBay, Boulanger, Leroy Merlin, Decathlon, Zalando, Rakuten, Veepee, Showroomprivé, La Redoute, Back Market, ManoMano, Castorama, IKEA, Conforama, BUT, Maisons du Monde, Auchan, Intermarché, Action, Cultura, Micromania, LDLC, Materiel.net, TopAchat, Rue du Commerce, Sephora, Nocibé, Yves Rocher, Kiabi, Spartoo, Sarenza, Oscaro, Truffaut, Etsy, Walmart, Target, Best Buy, Costco, The Home Depot, Wayfair, Mercado Libre, Shopee, Lazada, Flipkart, Alibaba, Banggood, Otto, MediaMarkt, bol, Coolblue, Allegro, ASOS, H&M, Zara, Uniqlo, Nike, adidas, Zooplus, Apple, Samsung, Google Store, Dell, HP, Lenovo.
 
 The engine's catalog lists more than 5,500 carriers, including La Poste and Colissimo, Chronopost, Mondial Relay, Colis Privé, DPD, GLS, DHL, UPS, FedEx, USPS, Royal Mail, Evri, bpost, Correos, InPost, YunExpress, 4PX and SF Express. Being listed does not mean it works yet: see [the limits of this beta](CHANGELOG.md). Some, such as Mondial Relay and DPD France, [require a browser](#carriers-that-require-a-browser). A carrier can change its site or block requests for a while: the card says so and Parcel Butler tries again.
 
-**Parcels without a number**, as is common with Amazon, are only shown if you turn that setting on. They still move forward from the mails themselves: shipped, out for delivery, delivered.
+**Parcels without a number**, as is common with Amazon, are only shown if you turn that setting on. An [Amazon account](#amazon) gives their number. They still move forward from the mails themselves: shipped, out for delivery, delivered.
 
 ## Automations
 
@@ -241,6 +274,8 @@ Actions: `parcel_butler.add_parcel`, `update_parcel`, `remove_parcel`, `mark_del
 
 ## Your data
 
+If you add a [shop account](#shop-accounts), Home Assistant keeps its address and an access token, and for each parcel its number, contents, order number and steps. They are only exchanged with that shop.
+
 Home Assistant stores passwords and tokens in its configuration, as for any integration: protect your backups. For mails that announce a parcel, only the subject, date, mail identifier, shop, order number and tracking details are kept, with fingerprints of the references in the mails of carriers, to recognize an order number later. The tracking number, and the postcode if you give it, are only sent to the tracking sites the engine queries. When a carrier has no answer, the number alone is also sent to the Universal Postal Union, the organization of the world's postal services, unless you turn that setting off. No commercial tracking service is used. When it starts, the optional browser asks a public service, such as ipify.org, for your public IP address, to set its time zone.
 
 The integration itself is downloaded from GitHub, which publicly shows how many times each version was downloaded, without saying by whom.
@@ -262,6 +297,8 @@ To propose a change or report a problem, see [CONTRIBUTING.md](CONTRIBUTING.md).
 Code under the [MIT license](LICENSE), © 2026 vifhlab.
 
 The engine, [universal-parcel-scraper](https://github.com/plhery/universal-parcel-scraper), is a separate project under PolyForm Noncommercial 1.0.0: personal use is allowed, commercial use is not. The optional browser, [TRAWL](https://github.com/germondai/trawl), is another one, under AGPL-3.0.
+
+The shop accounts reuse code from [ha-amazon-orders](https://github.com/LordHenry76/ha-amazon-orders) (MIT), [aioamazondevices](https://github.com/chemelli74/aioamazondevices) (Apache-2.0) and [ha-vinted-go](https://github.com/ha-parcel-integrations/ha-vinted-go) (MIT). Their notices are in [NOTICE.md](custom_components/parcel_butler/shops/NOTICE.md).
 
 This project is not affiliated with Home Assistant, Nabu Casa, Peek, or any shop or carrier.
 
