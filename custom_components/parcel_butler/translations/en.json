@@ -9,7 +9,7 @@
           "postcode": "Your postcode"
         },
         "data_description": {
-          "postcode": "Some carriers, such as Mondial Relay, need it to show a parcel. It is only sent to the carrier."
+          "postcode": "Some carriers, such as GLS, PostNL or Mondial Relay, need it to show a parcel. It is only sent to the carrier."
         }
       },
       "engine_failed": {
@@ -26,7 +26,7 @@
         },
         "data_description": {
           "engine_token": "Only if you protected the engine with a token.",
-          "postcode": "Some carriers, such as Mondial Relay, need it to show a parcel. It is only sent to the carrier."
+          "postcode": "Some carriers, such as GLS, PostNL or Mondial Relay, need it to show a parcel. It is only sent to the carrier."
         }
       },
       "reconfigure": {
@@ -65,7 +65,7 @@
           "lookback_days": "When a mailbox is added or read again, look back"
         },
         "data_description": {
-          "browser": "Needed by Mondial Relay and DPD France, whose sites refuse anything else. Also helps when DHL, UPS or Chronopost refuses a request. Installs the \"Parcel Browser\" app, about 3.5 GB, with up to 1 GB of memory while it reads a page. A site can still refuse it.",
+          "browser": "Needed by carriers whose sites refuse anything else, such as Mondial Relay, DPD France, Kolay Gelsin or Loggi. Also helps when another one, such as DHL or UPS, refuses a request. Installs the \"Parcel Browser\" app, about 3.5 GB, with up to 1 GB of memory while it reads a page. A site can still refuse it.",
           "postal_union": "When a carrier has no answer, the parcel number is also sent to the Universal Postal Union, the organization of the world's postal services. Useful for international post.",
           "show_unnumbered": "A shop does not always give the number in its mail. When this is off, such a parcel is kept aside, without a notification, and shows as soon as a mail with the same order number gives it.",
           "keep_unconfirmed": "For parcels without a tracking number, when they are shown. Some shops, such as Amazon, may never say that a parcel was delivered. When this is off, it leaves the list some days after its delivery day. When this is on, it stays until a mail confirms the delivery or you remove it."
@@ -233,7 +233,7 @@
         },
         "vinted_go": {
           "title": "Vinted Go",
-          "description": "Vinted Go is Vinted's own carrier. Enter the address of your Vinted account: Vinted Go sends a sign-in link to it. Only the parcels that Vinted Go carries are found, not those sent with Mondial Relay, for example.",
+          "description": "Vinted Go is Vinted's own carrier. Enter the address of your Vinted account: Vinted Go sends a sign-in link to it. Only the parcels that Vinted Go carries are found, not those of other carriers.",
           "data": {
             "email": "Email address"
           }
@@ -454,7 +454,7 @@
     },
     "browser_unavailable": {
       "title": "The browser could not be installed",
-      "description": "{error}\n\nCarriers that require it, such as Mondial Relay and DPD France, do not work for now. Check the free disk space. It is tried again each time Home Assistant starts."
+      "description": "{error}\n\nCarriers that require it, such as Mondial Relay, DPD France, Kolay Gelsin or Loggi, do not work for now. Check the free disk space. It is tried again each time Home Assistant starts."
     },
     "shop_auth": {
       "title": "{account} refuses the sign-in",

@@ -1,7 +1,15 @@
-<!-- 0.2.0-beta.2 -->
-**New in beta 2**: signing in to Amazon follows its latest pages, instead of stopping with "Amazon showed an unexpected page". If another page stops it, the message says which one, without personal data: please report it.
+<!-- 0.2.0-beta.3 -->
+**New in beta 3**: made for everyone, not only for people in France.
 
-Since beta 1:
+- The expected delivery day is read in German, Spanish and Italian too, and in the usual mails in Dutch, Portuguese, Polish, Swedish, Danish and Norwegian.
+- DPD, GLS, Hermes and others are the company of your country, and 01/02 is January 2 in the United States. Check that your country is set in Home Assistant, under Settings, System, General.
+- Many more mail providers, carriers and shops of other countries.
+
+These languages were tried on hand-written mails only: please report what is missed or misread, without personal data.
+
+Since beta 1, signing in to Amazon follows its latest pages, instead of stopping with "Amazon showed an unexpected page". If another page stops it, the message says which one, without personal data: please report it.
+
+New in 0.2:
 
 Connect your **Amazon** and **Vinted Go** accounts, to get the tracking numbers that their mails lack. Your mailboxes are still read: the accounts come on top.
 

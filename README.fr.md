@@ -14,7 +14,7 @@ Tous tes colis dans Home Assistant, suivis depuis chez toi, sans compte à crée
 - **Un colis expédié sans numéro dans le mail** est gardé de côté jusqu'à ce qu'un autre mail le donne. Si tu préfères le voir, active « Afficher les colis sans numéro de suivi » dans les réglages : il apparaît dans « À compléter », où tu colles le numéro ou le lien.
 - **Les transporteurs** sont interrogés directement depuis chez toi, par un moteur que l'intégration installe pour toi.
 
-> Version de test. La reconnaissance des mails a été construite sur des exemples écrits à la main en français, anglais, allemand, espagnol et italien. Si un mail est ignoré ou mal lu, ouvre un ticket, sans aucune donnée personnelle.
+> Version de test. Les mails sont compris en français, anglais, allemand, espagnol et italien, et les plus courants en néerlandais, portugais, polonais, suédois, danois et norvégien. Cela a été construit sur des exemples écrits à la main. Si un mail est ignoré ou mal lu, ouvre un ticket, sans aucune donnée personnelle.
 
 ## Installer
 
@@ -105,10 +105,19 @@ Avec Home Assistant Container, lance `ghcr.io/plhery/universal-parcel-scraper:0.
 | --- | --- |
 | Gmail | [mot de passe d'application](#gmail) |
 | iCloud, Yahoo, AOL, Fastmail | mot de passe d'application |
-| Orange, Free, SFR, Bouygues, La Poste, OVHcloud, Infomaniak | mot de passe ; certaines demandent d'activer l'IMAP |
-| GMX, mail.com, WEB.DE, T-Online, Libero, Zoho, Yandex, Mail.ru, QQ | mot de passe ou mot de passe d'application, selon la messagerie |
 | Outlook, Hotmail, Live, Microsoft 365 | connexion Microsoft, voir plus bas |
-| Toute autre messagerie IMAP | « Autre » |
+| Partout : GMX, mail.com, Zoho, IONOS, OVHcloud, Gandi | mot de passe ou mot de passe d'application, selon la messagerie |
+| Allemagne, Autriche, Suisse : A1, Bluewin, GMX, Infomaniak, IONOS, Posteo, STRATO, T-Online, Vodafone, WEB.DE | de même |
+| Belgique, Pays-Bas : KPN, Proximus, Ziggo | de même |
+| France : Bouygues, Free, La Poste, Orange, SFR | de même |
+| Irlande, Royaume-Uni : BT, Sky, Virgin Media | de même |
+| Italie, Portugal : Libero, SAPO, Tiscali, Virgilio | de même |
+| Pologne, Russie, Tchéquie : Mail.ru, o2.pl, Onet, Seznam, WP, Yandex | de même |
+| Amérique : AT&T, Bell, BOL, UOL | de même |
+| Asie, Océanie : Daum, Naver, NetEase, QQ, Telstra, Xtra | de même |
+| Toute autre messagerie IMAP | « Autre », avec l'adresse de son serveur |
+
+La liste commence par les plus grandes, puis celles du pays réglé dans ton Home Assistant. Certaines demandent d'activer l'IMAP dans leurs réglages. Yahoo a le même serveur pour toutes ses adresses, comme yahoo.fr ou yahoo.de, sauf au Japon. La plupart de ces messageries n'ont jamais été essayées : leurs serveurs viennent de [la base de Thunderbird](https://github.com/thunderbird/autoconfig) ou de leur documentation.
 
 Proton Mail et Tuta n'ont pas d'accès IMAP direct : redirige tes mails de livraison vers une autre boîte.
 
@@ -229,13 +238,13 @@ Parcel Butler se connecte comme un appareil, à la façon de l'intégration Alex
 
 Beaucoup de colis sont livrés par Amazon lui-même. Aucun transporteur ne connaît leur numéro : leurs étapes viennent alors de la page de suivi d'Amazon.
 
-Sites : amazon.ae, .ca, .co.uk, .co.za, .com, .com.au, .com.be, .com.br, .com.mx, .com.tr, .de, .es, .fr, .ie, .in, .it, .nl, .pl, .sa, .se et .sg. Pas le Japon, dont les comptes se connectent autrement. Le jour prévu n'est compris qu'en français, anglais, allemand, espagnol et italien. Le programme repris ici n'avait été essayé par son auteur qu'avec amazon.it.
+Sites : amazon.ae, .ca, .co.uk, .co.za, .com, .com.au, .com.be, .com.br, .com.mx, .com.tr, .de, .es, .fr, .ie, .in, .it, .nl, .pl, .sa, .se et .sg. Pas le Japon, dont les comptes se connectent autrement. Le jour prévu est compris dans les [langues des mails](#langues-et-pays). Le programme repris ici n'avait été essayé par son auteur qu'avec amazon.it.
 
 ### Vinted Go
 
 Saisis l'adresse de ton compte Vinted. Vinted Go envoie un mail avec un lien : copie le lien sans l'ouvrir, et colle-le dans Parcel Butler. Il n'y a pas de mot de passe.
 
-Seuls les colis transportés par Vinted Go sont trouvés. Un achat Vinted envoyé avec Mondial Relay, par exemple, dépend toujours de ses mails, ou du numéro que tu ajoutes. Le compte est lu chez Vinted Go, le transporteur, car Vinted lui-même n'offre aucun accès aux acheteurs : le sien est [réservé à des vendeurs professionnels choisis](https://pro-docs.svc.vinted.com), et son site est protégé contre les programmes, une protection que Parcel Butler ne contourne pas. Les mails de Vinted ne donnent pas de numéro de commande : si tu affiches les colis sans numéro de suivi, un achat peut alors avoir deux lignes, une venue du mail et une de Vinted Go.
+Seuls les colis transportés par Vinted Go sont trouvés. Un achat Vinted envoyé avec un autre transporteur dépend toujours de ses mails, ou du numéro que tu ajoutes. Le compte est lu chez Vinted Go, le transporteur, car Vinted lui-même n'offre aucun accès aux acheteurs : le sien est [réservé à des vendeurs professionnels choisis](https://pro-docs.svc.vinted.com), et son site est protégé contre les programmes, une protection que Parcel Butler ne contourne pas. Les mails de Vinted ne donnent pas de numéro de commande : si tu affiches les colis sans numéro de suivi, un achat peut alors avoir deux lignes, une venue du mail et une de Vinted Go.
 
 ### Si un marchand refuse
 
@@ -245,11 +254,32 @@ Pour retirer l'accès, supprime le compte sur la page de l'intégration : Parcel
 
 ## Boutiques et transporteurs
 
-Les mails de toute boutique sont lus quand ils annoncent une expédition. Environ 75 boutiques sont reconnues par leur nom, dont Amazon, Leboncoin, E.Leclerc, Vinted, Lidl, Carrefour, Cdiscount, Temu, Fnac, Darty, SHEIN, AliExpress et eBay. La liste complète est dans le [README en anglais](README.md#shops-and-carriers).
+Les mails de toute boutique sont lus quand ils annoncent une expédition, qu'elle soit dans cette liste ou non. Celles-ci sont reconnues par leur nom :
 
-Le catalogue du moteur compte plus de 5 500 transporteurs, dont La Poste et Colissimo, Chronopost, Mondial Relay, Colis Privé, DPD, GLS, DHL, UPS, FedEx, USPS, Royal Mail, Evri, bpost, Correos, InPost, YunExpress, 4PX et SF Express. Y figurer ne veut pas dire que cela marche déjà : voir [les limites de cette bêta](CHANGELOG.md), en anglais. Certains, comme Mondial Relay et DPD France, [exigent un navigateur](#les-transporteurs-qui-exigent-un-navigateur). Un transporteur peut changer son site ou bloquer les demandes pendant un temps : la carte le dit et Parcel Butler réessaie.
+| Surtout en | Boutiques |
+| --- | --- |
+| Plusieurs pays | Amazon, eBay, AliExpress, Alibaba, Temu, SHEIN, Etsy, Vinted, Zalando, ASOS, H&M, Zara, Mango, Uniqlo, Nike, adidas, Decathlon, IKEA, Lidl, Carrefour, Costco, MediaMarkt, Leroy Merlin, ManoMano, Back Market, Rakuten, Veepee, Sephora, Zooplus, iHerb, Banggood, Action, Apple, Samsung, Google Store, Dell, HP, Lenovo |
+| Allemagne, Autriche, Suisse | Otto, Kaufland, ABOUT YOU, Saturn, Thalia, Tchibo, Douglas, notebooksbilliger.de, Alternate, Conrad, Kleinanzeigen, Galaxus, Digitec |
+| Belgique, Pays-Bas | bol, Coolblue, Wehkamp, HEMA, Marktplaats |
+| France | Leboncoin, E.Leclerc, Cdiscount, Fnac, Darty, Boulanger, Showroomprivé, La Redoute, Castorama, Conforama, BUT, Maisons du Monde, Auchan, Intermarché, Cultura, Micromania, LDLC, Materiel.net, TopAchat, Rue du Commerce, Nocibé, Yves Rocher, Kiabi, Spartoo, Sarenza, Oscaro, Truffaut |
+| Irlande, Royaume-Uni | Argos, Currys, John Lewis, Marks & Spencer, Next, Very, Boots, Screwfix |
+| Espagne, Italie | Unieuro, IBS, El Corte Inglés, PcComponentes, Wallapop |
+| Europe du Nord et de l'Est, Turquie | Elgiganten, Elkjøp, Boozt, CDON, Verkkokauppa.com, Allegro, Empik, Alza, eMAG, Trendyol, Hepsiburada |
+| Amérique | Walmart, Target, Best Buy, The Home Depot, Lowe's, Wayfair, Newegg, Chewy, Macy's, Poshmark, Canadian Tire, Mercado Libre, Magazine Luiza |
+| Asie, Océanie | Shopee, Lazada, Flipkart, Myntra, JB Hi-Fi, Kogan |
+
+Le catalogue du moteur compte plus de 5 500 transporteurs, du monde entier : DHL, UPS, FedEx, DPD, GLS et InPost, la poste de la plupart des pays, et des transporteurs comme Chronopost, Mondial Relay, Colis Privé, Evri, Hermes, BRT, SEUR, PostNord, Packeta, OnTrac, Purolator, Delhivery ou YunExpress. Y figurer ne veut pas dire que cela marche déjà : voir [les limites de cette bêta](CHANGELOG.md), en anglais. Certains, comme Mondial Relay et DPD France, [exigent un navigateur](#les-transporteurs-qui-exigent-un-navigateur). Un transporteur peut changer son site ou bloquer les demandes pendant un temps : la carte le dit et Parcel Butler réessaie.
 
 **Les colis sans numéro**, fréquents avec Amazon, ne s'affichent que si tu actives ce réglage. Un [compte Amazon](#amazon) donne leur numéro. Ils avancent quand même grâce aux mails : expédié, en livraison, livré.
+
+### Langues et pays
+
+Les mails sont lus dans les langues citées en haut de cette page. Les mots d'une autre langue ne sont pas reconnus : seuls les mails d'un transporteur, ou avec un mot de l'une de ces langues, sont alors lus.
+
+Le pays réglé dans Home Assistant (Paramètres, Système, Général) aide quand un mail peut se lire de deux façons :
+
+- **DPD, GLS, Hermes, GOFO, Correos** et d'autres sont une société différente dans chaque pays. Le pays de la boutique et le tien disent laquelle, s'ils concordent. Sinon, seul le numéro le dit, et la carte peut te demander de choisir.
+- **01/02** est un jour de janvier aux États-Unis, et de février presque partout ailleurs. Si ni la boutique ni ton pays ne permettent de trancher, aucun jour prévu ne s'affiche.
 
 ## Automatisations
 

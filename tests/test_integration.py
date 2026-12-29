@@ -2,14 +2,14 @@
 
 from datetime import timedelta
 import json
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 
 import pytest
 from pytest_homeassistant.common import async_capture_events
 
 from custom_components.parcel_butler.const import DOMAIN
 from custom_components.parcel_butler.diagnostics import async_get_config_entry_diagnostics
-from custom_components.parcel_butler.engine import EngineError, EngineUnreachable, InputRequired, NotFound
+from custom_components.parcel_butler.engine import Detection, EngineError, EngineUnreachable, InputRequired, NotFound
 from custom_components.parcel_butler.mail.imap import MailAuthError, MailError, Scan
 from custom_components.parcel_butler.mail.parse import open_mail
 from homeassistant.components.frontend import DATA_PANELS
@@ -664,3 +664,21 @@ async def test_a_hidden_parcel_past_its_day_is_dropped(hass, engine, inbox, new_
     parcel.expected = (today - timedelta(days=4)).isoformat()
     await act(hass, "refresh")
     assert not entry.runtime_data.parcels
+
+
+@pytest.mark.parametrize(("country", "candidates", "carrier", "shown"), [
+    ("NL", ("dpd-de", "dpd-nl"), "dpd-nl", ""),
+    ("JP", ("dpd-nl", "ups"), "dpd-nl", ""),  # the only DPD with such numbers
+    ("JP", ("dpd-de", "dpd-nl"), None, "DPD"),
+])
+async def test_a_brand_with_one_company_per_country(hass, engine, inbox, new_entry, country, candidates, carrier, shown) -> None:
+    hass.config.country = country
+    engine.detect = AsyncMock(side_effect=lambda text: Detection(text, None, False, candidates, False, ""))
+    engine.recognize = AsyncMock(return_value=(None, list(candidates)))
+    engine.answer = NotFound("not_found")
+    mail = open_mail(raw("Shop <info@shop.example>", "Your order has shipped", "Carrier: DPD\nTracking number: 01234567890123"))
+    inbox.return_value = {"INBOX": Scan([mail], {"validity": 1, "uid": 1})}
+    await new_entry(MAILBOX)
+    (parcel,) = await parcels(hass)
+    assert (parcel["number"], parcel["carrier"]) == ("01234567890123", carrier)
+    assert parcel["carrier_name"] == (shown or carrier)

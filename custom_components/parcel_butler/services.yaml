@@ -1,8 +1,8 @@
 add_parcel:
   fields:
-    number: {required: true, example: "6A12345678901", selector: {text: }}
+    number: {required: true, example: "1Z999AA10123456784", selector: {text: }}
     name: {selector: {text: }}
-    carrier: {example: la-poste, selector: {text: }}
+    carrier: {example: ups, selector: {text: }}
     postcode: {selector: {text: }}
 update_parcel:
   fields:

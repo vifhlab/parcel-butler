@@ -162,10 +162,17 @@ def test_tracking() -> None:
 
 
 def test_any_language() -> None:
-    page = tracking_page(number="X1", promise="Dostawa jutro").replace("lundi 28 décembre", "poniedziałek, 28 grudnia")
+    page = tracking_page(number="X1", promise="Yarın teslim edilecek").replace("lundi 28 décembre", "28 Aralık Pazartesi")
     parcel, _ = parse_tracking(page, NOW)
     assert (parcel.stage, parcel.number, parcel.expected) == ("in_transit", "X1", None)
     assert (parcel.events[0]["time"], parcel.events[0]["text"]) == (None, "Colis arrivé")
+    for promise, day in (
+        ("Dostawa jutro", "poniedziałek, 28 grudnia"), ("Wednesday, December 30", "Monday, December 28"),
+        ("Zustellung: Mittwoch, 30. Dezember", "Montag, 28. Dezember"), ("Llega mañana", "lunes, 28 de diciembre"),
+        ("Arriva domani", "lunedì 28 dicembre"),
+    ):
+        parcel, _ = parse_tracking(tracking_page(number="X1", promise=promise).replace("lundi 28 décembre", day), NOW)
+        assert (parcel.expected, parcel.events[0]["time"]) == ("2026-12-30", "2026-12-28T16:07:00+01:00"), promise
 
 
 def test_only_amazon_gets_the_password() -> None:
