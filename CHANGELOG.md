@@ -8,6 +8,8 @@ Notable changes of each version. The format follows [Keep a Changelog](https://k
 
 - "Open the mail" with Outlook, Hotmail, Live and Microsoft 365. Microsoft asks for one more permission at sign-in, to see the list of mails without their content: it is what gives the address of a mail. For a mailbox already added, use "Reconfigure" to sign in again. Without it, the mailbox keeps working, without the button.
 
+## [0.1.0-beta.7] - 2026-12-29
+
 ### Fixed
 
 - With Gmail on a phone, "Open the mail" also opens the mails in the trash. A mail you have just moved there, or back, is known at the next reading of the mailbox.
