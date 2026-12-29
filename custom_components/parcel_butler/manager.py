@@ -275,7 +275,9 @@ class Manager:
                 ir.async_create_issue(
                     self.hass, DOMAIN, issue, is_fixable=False, severity=ir.IssueSeverity.ERROR,
                     translation_key="google_removed" if CONF_CLIENT_SECRET in box.subentry.data else "mailbox_auth",
-                    translation_placeholders={"mailbox": box.subentry.title},
+                    translation_placeholders={
+                        "mailbox": box.subentry.title, "url": PROVIDERS["gmail"].help_url,
+                    },
                 )
                 return
             except (MailError, SignInError) as err:

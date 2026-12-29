@@ -388,7 +388,7 @@
     },
     "google_removed": {
       "title": "{mailbox} a besoin d'un mot de passe d'application",
-      "description": "Parcel Butler ne se connecte plus avec Google. [Crée un mot de passe d'application](https://myaccount.google.com/apppasswords), puis modifie cette boîte mail dans Parcel Butler pour le saisir. Tes colis sont conservés."
+      "description": "Parcel Butler ne se connecte plus avec Google. [Crée un mot de passe d'application]({url}), puis modifie cette boîte mail dans Parcel Butler pour le saisir. Tes colis sont conservés."
     },
     "browser_unavailable": {
       "title": "Le navigateur n'a pas pu être installé",

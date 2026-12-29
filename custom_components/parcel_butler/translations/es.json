@@ -388,7 +388,7 @@
     },
     "google_removed": {
       "title": "{mailbox} necesita una contraseña de aplicación",
-      "description": "Parcel Butler ya no inicia sesión con Google. [Crea una contraseña de aplicación](https://myaccount.google.com/apppasswords) y edita este buzón en Parcel Butler para introducirla. Tus paquetes se conservan."
+      "description": "Parcel Butler ya no inicia sesión con Google. [Crea una contraseña de aplicación]({url}) y edita este buzón en Parcel Butler para introducirla. Tus paquetes se conservan."
     },
     "browser_unavailable": {
       "title": "No se pudo instalar el navegador",

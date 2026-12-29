@@ -33,7 +33,9 @@ async def test_a_mailbox_signed_in_with_google_asks_for_an_app_password(hass, en
     entry = await new_entry(signed_in)
     (box,) = entry.subentries.values()
     issues, issue = ir.async_get(hass), f"mailbox_auth_{box.subentry_id}"
-    assert issues.async_get_issue(DOMAIN, issue).translation_key == "google_removed"
+    shown = issues.async_get_issue(DOMAIN, issue)
+    assert shown.translation_key == "google_removed"
+    assert shown.translation_placeholders["url"] == "https://myaccount.google.com/apppasswords"
     assert not inbox.called
     assert not aioclient_mock.mock_calls
     result = await hass.config_entries.subentries.async_init(

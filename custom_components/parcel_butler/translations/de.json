@@ -388,7 +388,7 @@
     },
     "google_removed": {
       "title": "{mailbox} braucht ein App-Passwort",
-      "description": "Parcel Butler meldet sich nicht mehr mit Google an. [Erstelle ein App-Passwort](https://myaccount.google.com/apppasswords) und bearbeite dann dieses Postfach in Parcel Butler, um es einzugeben. Deine Pakete bleiben erhalten."
+      "description": "Parcel Butler meldet sich nicht mehr mit Google an. [Erstelle ein App-Passwort]({url}) und bearbeite dann dieses Postfach in Parcel Butler, um es einzugeben. Deine Pakete bleiben erhalten."
     },
     "browser_unavailable": {
       "title": "Der Browser konnte nicht installiert werden",

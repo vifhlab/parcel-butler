@@ -388,7 +388,7 @@
     },
     "google_removed": {
       "title": "{mailbox} needs an app password",
-      "description": "Parcel Butler no longer signs in with Google. [Create an app password](https://myaccount.google.com/apppasswords), then edit this mailbox in Parcel Butler to enter it. Your parcels are kept."
+      "description": "Parcel Butler no longer signs in with Google. [Create an app password]({url}), then edit this mailbox in Parcel Butler to enter it. Your parcels are kept."
     },
     "browser_unavailable": {
       "title": "The browser could not be installed",

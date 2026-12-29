@@ -388,7 +388,7 @@
     },
     "google_removed": {
       "title": "{mailbox} ha bisogno di una password per le app",
-      "description": "Parcel Butler non accede più con Google. [Crea una password per le app](https://myaccount.google.com/apppasswords), poi modifica questa casella in Parcel Butler per inserirla. I tuoi pacchi vengono conservati."
+      "description": "Parcel Butler non accede più con Google. [Crea una password per le app]({url}), poi modifica questa casella in Parcel Butler per inserirla. I tuoi pacchi vengono conservati."
     },
     "browser_unavailable": {
       "title": "Non è stato possibile installare il browser",
