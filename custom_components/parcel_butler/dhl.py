@@ -32,7 +32,7 @@ _ZONE = dt_util.get_time_zone("Europe/Berlin")
 _HISTORY = """(async () => {
     const number = %s, words = (text) => (text ?? "").replace(/\\s+/g, " ").trim();
     let times = [];
-    for (let i = 0; i < 40 && !times.length; i++) {
+    for (let i = 0; i < 100 && !times.length; i++) {
         if (i) await new Promise((done) => setTimeout(done, 250));
         times = [...document.querySelectorAll("time")];
     }
@@ -61,12 +61,13 @@ _HISTORY = """(async () => {
     const name = (e) => [e?.localName, ...(e?.classList ?? [])].join(".");
     return {
         same: document.body.innerText.replace(/[\\s.-]/g, "").toUpperCase().includes(number),
-        dates: times.length, steps: steps.slice(0, 60),
+        title: document.title, dates: times.length, steps: steps.slice(0, 60),
         around: times.slice(0, 3).map((e) => [e.parentElement?.parentElement, e.parentElement, e].map(name).join("/")),
     };
 })()"""
 _PAGE_SECONDS = 45
 _WAIT_SECONDS = 20
+_READ_SECONDS = 35  # the page can still be loading: it is given 25 seconds to show a date
 
 # What DHL writes, in English or in German. The first line that fits wins; anything else is a parcel on its way.
 _STAGES = tuple(
@@ -139,10 +140,13 @@ def _names(page: dict[str, Any]) -> str:
     steps = page.get("steps") or [{}]
     written = re.sub(r"[^\W\d_]", "a", re.sub(r"\d", "0", str(_dict(steps[0]).get("shown") or "")))
     written = re.sub(r"[^a0/., -]", ".", written)[:40]
-    return f"{same}, {int(page.get('dates') or 0)} dates {written} {names}".strip()[:300]
+    dates = int(page.get("dates") or 0)
+    # Without any date, the title tells a page of DHL that says no from one that did not load.
+    title = "" if dates else re.sub(r"[^A-Za-z ]", "", str(page.get("title") or ""))[:60]
+    return " ".join(f"{same}, {dates} dates {written} {names} {title}".split())[:300]
 
 
-def parse(page: Any) -> dict[str, Any]:
+def parse(page: Any, failure: str = "browser_answer") -> dict[str, Any]:
     """The history that the page shows, in the shape of the engine's."""
     page = _dict(page)
     steps = [_dict(step) for step in page.get("steps") or []]
@@ -160,7 +164,7 @@ def parse(page: Any) -> dict[str, Any]:
         })
     # Another parcel, or a page built otherwise: better nothing than something wrong.
     if page.get("same") is not True or not events or not any(e["time"] for e in events):
-        raise EngineError(f"browser_answer: {_names(page)}")
+        raise EngineError(f"{failure}: {_names(page)}")
     events = sorted(
         (e for e in events if e["time"]), key=lambda e: datetime.fromisoformat(e["time"]).timestamp(), reverse=True
     )
@@ -199,18 +203,18 @@ async def track(session: ClientSession, browser_url: str, number: str, language:
             settleTimeout=_WAIT_SECONDS * 1000,
         )
         answers = [a for a in opened.get("capturedResponses") or [] if isinstance(a, dict)]
-        if not answers:
-            raise EngineError("browser_silent")
-        if not (accepted := [a for a in answers if a.get("status") == 200]):
+        accepted = [a for a in answers if a.get("status") == 200]
+        if answers and not accepted:
             raise EngineError("browser_refused")
         # A check of DHL can also answer 200, with a page instead of data.
-        if "json" not in (kind := _kind(_dict(accepted[-1].get("headers")).get("content-type"))):
+        if accepted and "json" not in (kind := _kind(_dict(accepted[-1].get("headers")).get("content-type"))):
             raise EngineError(f"browser_refused: {kind}")
         shown = await _ask(
             session, "POST", f"{browser_url}/sessions/{tab}/eval", expression=_HISTORY % json.dumps(number),
-            maxTimeout=_WAIT_SECONDS * 1000,
+            maxTimeout=_READ_SECONDS * 1000,
         )
     finally:
         with suppress(EngineError):
             await _ask(session, "DELETE", f"{browser_url}/sessions/{tab}")
-    return parse(shown.get("value"))
+    # No answer heard yet does not mean none: the page may have been slow, and what it shows tells.
+    return parse(shown.get("value"), "browser_answer" if accepted else "browser_silent")

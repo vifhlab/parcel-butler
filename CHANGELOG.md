@@ -2,6 +2,12 @@
 
 Notable changes of each version. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). While the version starts with 0, behavior can change in a minor version; it is then stated at the top of that version.
 
+## [0.1.0-beta.16] - 2026-12-29
+
+### Fixed
+
+- DHL: Parcel Butler gave up when the tracking page was slow to receive its data. It now waits for the page to show the history, up to about 25 seconds more.
+
 ## [0.1.0-beta.15] - 2026-12-29
 
 ### Changed

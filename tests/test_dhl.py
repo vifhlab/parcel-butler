@@ -102,10 +102,10 @@ def test_dates_that_cannot_be_read() -> None:
 @pytest.mark.parametrize(
     ("page", "reason"),
     [
-        (shown("Posted", same=False), "browser_answer: no number, 2 dates  ul.a/li/time"),
-        (shown(), "browser_answer: same number, 1 dates  ul.a/li/time"),
+        (shown("Posted", same=False), "browser_answer: no number, 2 dates ul.a/li/time"),
+        (shown(), "browser_answer: same number, 1 dates ul.a/li/time"),
         (None, "browser_answer: no number, 0 dates"),
-        ({"around": ["p.x:<Jane>/time"], "same": True}, "browser_answer: same number, 0 dates  p.xJane/time"),
+        ({"around": ["p.x:<Jane>/time"], "same": True}, "browser_answer: same number, 0 dates p.xJane/time"),
     ],
 )
 def test_no_tracking(page, reason) -> None:
@@ -127,8 +127,9 @@ async def refused(hass, engine, aioclient_mock, new_entry):
     return entry
 
 
-async def test_the_page_answers(hass, refused, aioclient_mock) -> None:
-    browser(aioclient_mock, again=shown("Loaded into the delivery vehicle", "Posted"))
+@pytest.mark.parametrize("opened", [None, {}], ids=["heard", "slow"])
+async def test_the_page_answers(hass, refused, aioclient_mock, opened) -> None:
+    browser(aioclient_mock, opened=opened, again=shown("Loaded into the delivery vehicle", "Posted"))
     await act(hass, "add_parcel", number=NUMBER, carrier="dhl")
     (parcel,) = await parcels(hass)
     assert (parcel["stage"], parcel["error"]) == ("out_for_delivery", "")
@@ -143,7 +144,10 @@ async def test_the_page_answers(hass, refused, aioclient_mock) -> None:
     ("reply", "reason", "asked_again"),
     [
         ({"opened": {"capturedResponses": [{"status": 403}]}}, "browser_refused", False),
-        ({"opened": {}}, "browser_silent", False),
+        (
+            {"opened": {}, "again": {"title": "Access Denied 12", "dates": 0}},
+            "browser_silent: no number, 0 dates Access Denied", True,
+        ),
         ({"opened": {"error": "Max tier reached without success"}, "status": 500}, "browser_page", False),
         (
             {"opened": {"capturedResponses": [{"status": 200, "headers": {"content-type": "text/html; charset=utf-8"}}]}},
