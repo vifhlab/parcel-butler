@@ -104,7 +104,7 @@ On Home Assistant Container, run `ghcr.io/plhery/universal-parcel-scraper:0.1941
 
 | Provider | Sign-in |
 | --- | --- |
-| Gmail | app password, or [sign-in with Google](#gmail-signing-in-with-google) |
+| Gmail | [app password](#gmail) |
 | iCloud, Yahoo, AOL, Fastmail | app password |
 | Orange, Free, SFR, Bouygues, La Poste, OVHcloud, Infomaniak | password; some require turning IMAP on |
 | GMX, mail.com, WEB.DE, T-Online, Libero, Zoho, Yandex, Mail.ru, QQ | password or app password, depending on the provider |
@@ -113,25 +113,11 @@ On Home Assistant Container, run `ghcr.io/plhery/universal-parcel-scraper:0.1941
 
 Proton Mail and Tuta have no direct IMAP access: redirect your delivery mails to another mailbox.
 
-### Gmail: signing in with Google
+### Gmail
 
-An [app password](https://myaccount.google.com/apppasswords) is the quickest way. Signing in with Google does the same without any password, but Google only allows it for an open-source app if each user creates their own key. It is free, and done once:
+Turn on 2-Step Verification in your Google account, then create an [app password](https://myaccount.google.com/apppasswords) and enter it in Parcel Butler. It gives access to the whole mailbox, which Parcel Butler opens read-only. It stays in your Home Assistant, and you can delete it on the same page at any time.
 
-1. [Create a project](https://console.cloud.google.com/projectcreate) with any name, then check that it is the one selected at the top of the page.
-2. Open the [Gmail API](https://console.cloud.google.com/apis/library/gmail.googleapis.com) and select **Enable**.
-3. Open [Google Auth Platform](https://console.cloud.google.com/auth/overview) and select **Get started**. Enter any app name and your address, choose **External** under **Audience**, enter your address again under **Contact Information**, accept Google's policy, then select **Create**.
-4. Open [Branding](https://console.cloud.google.com/auth/branding) and fill in these fields, without which Google does not let you publish the app. Leave the logo empty, as it would require a verification. Then select **Save**.
-   - **Application home page**: `https://github.com/vifhlab/parcel-butler`
-   - **Application privacy policy link**: `https://github.com/vifhlab/parcel-butler#your-data`
-   - **Authorized domains**: select **Add domain** and enter `github.com`
-5. Open [Audience](https://console.cloud.google.com/auth/audience), select **Publish app** and confirm. The status becomes **In production**. If it stays on **Testing**, Google signs you out every 7 days. Google mentions a verification: you do not need it for your own use.
-6. Open [Clients](https://console.cloud.google.com/auth/clients), select **Create client**, then the type **Web application**. Under **Authorized redirect URIs**, not under JavaScript origins, select **Add URI** and enter the address that Parcel Butler shows, usually `https://my.home-assistant.io/redirect/oauth`. Select **Create**.
-7. Copy the client ID and the client secret into Parcel Butler before you close the window: Google does not show the secret again. If you lose it, open the client in **Clients**, then its information panel (the **i** at the top right on a small screen), and select **Add secret**.
-8. Google's sign-in page opens. It warns that the app is not verified, since it is your own: select **Advanced**, then continue.
-
-If Google refuses the redirect address (`redirect_uri_mismatch`), compare it with the one Parcel Butler shows. A new key can also take from 5 minutes to a few hours to work.
-
-If the browser comes back to the wrong Home Assistant, correct its address on https://my.home-assistant.io. Over IMAP, Google only offers access to the whole mailbox: Parcel Butler opens it read-only. The key and the access stay in your Home Assistant, and you can withdraw the access in [your Google account](https://myaccount.google.com/connections). Changing your Google password also ends it: then edit the mailbox to sign in again.
+Google [does not offer app passwords](https://support.google.com/accounts/answer/185833) to some accounts: work or school accounts, Advanced Protection, or 2-Step Verification with security keys only. In that case, forward your delivery mails to another mailbox with a Gmail filter.
 
 ### Outlook, Hotmail and Live
 
@@ -153,7 +139,7 @@ Your Home Assistant talks to Microsoft directly, and the access stays there. You
 - for a folder inside another one, the whole path, such as `Shopping/Parcels`. The sign between the two depends on the provider;
 - folders inside `INBOX` are not read with it: add each one.
 
-**You do not know the exact name?** Enter any name that does not exist, such as `x`, and continue. Parcel Butler then shows the list of the real folders of the mailbox, and you pick from it. With a Google or Microsoft sign-in, the list comes after the sign-in.
+**You do not know the exact name?** Enter any name that does not exist, such as `x`, and continue. Parcel Butler then shows the list of the real folders of the mailbox, and you pick from it. With a Microsoft sign-in, the list comes after the sign-in.
 
 #### Folders with Gmail
 

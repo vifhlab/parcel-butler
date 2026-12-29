@@ -2,6 +2,12 @@
 
 Notable changes of each version. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). While the version starts with 0, behavior can change in a minor version; it is then stated at the top of that version.
 
+## [0.1.0-beta.18] - 2026-12-29
+
+### Removed
+
+- Gmail: signing in with Google, which required each user to create their own Google key. Gmail now takes an app password only. A mailbox that was signed in with Google is no longer read until you edit it and enter an app password: Home Assistant shows a repair with the link. The parcels already listed are kept.
+
 ## [0.1.0-beta.17] - 2026-12-29
 
 ### Fixed
