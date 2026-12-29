@@ -581,7 +581,7 @@ class Manager:
             _LOGGER.debug("Tracking %s: %s", parcel.id, err.reason)
             self._engine_state(True)
             parcel.error = "browser_needed" if self._lacks_browser(parcel) else "carrier_unavailable"
-            parcel.reason = err.reason if re.fullmatch(r"[a-z_-]{1,40}", err.reason) else "other"
+            parcel.reason = err.reason if re.fullmatch(r"[a-z_-]{1,40}|browser_[a-z]+: [\w/=.+, -]{1,400}", err.reason) else "other"
             parcel.failures += 1
             wait = max(err.retry or 0, RETRY.total_seconds() * min(parcel.failures, 8))
             self._plan(parcel, now, wait)

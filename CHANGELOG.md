@@ -2,6 +2,13 @@
 
 Notable changes of each version. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). While the version starts with 0, behavior can change in a minor version; it is then stated at the top of that version.
 
+## [0.1.0-beta.12] - 2026-12-29
+
+### Changed
+
+- DHL, first try with a real parcel: the page opened, but what it received could not be read. The diagnostics now tell what kind of answer it was, with the names of its fields and never their content.
+- A DHL number written with spaces, or without its first two zeros, is recognized in the answer.
+
 ## [0.1.0-beta.11] - 2026-12-29
 
 ### Added

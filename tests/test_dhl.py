@@ -35,7 +35,8 @@ def answer(*events, delivered=False, back=False, **shipment):
 
 def browser(mock, *, opened=None, again=None, status=200):
     """The browser app: what the page heard from DHL, then what it got by asking again."""
-    heard = {"capturedResponses": [{"url": "https://www.dhl.de/int-verfolgen/data/search?x=1", "status": 200, "body": None}]}
+    heard = {"capturedResponses": [{"url": "https://www.dhl.de/int-verfolgen/data/search?x=1", "status": 200, "body": None,
+                                    "headers": {"content-type": "application/json;charset=UTF-8"}}]}
     mock.post(f"{BROWSER}/sessions", json={"id": "x"}, status=201)
     mock.post(f"{BROWSER}/scrape", json=heard if opened is None else opened, status=status)
     mock.post(re.compile("/eval$"), json={"value": again})
@@ -87,15 +88,25 @@ def test_what_is_kept() -> None:
     [
         (answer(), NotFound, "not_found"),
         (answer(plzBenoetigt=True), EngineError, "browser_postcode"),
-        ({"sendungen": []}, EngineError, "browser_answer"),
-        ({"sendungen": [{"id": "OTHER"}]}, EngineError, "browser_answer"),
-        ([], EngineError, "browser_answer"),
+        ({"rateLimited": True}, EngineError, "browser_limited"),
+        ({"sendungen": []}, EngineError, "browser_answer: 0 shipments, sendungen"),
+        (
+            {"sendungen": [{"id": "OTHER", "plzBenoetigt": True, "1 Example St": "Jane"}]}, EngineError,
+            "browser_answer: 1 shipments, sendungen id plzBenoetigt=true",
+        ),
+        ({"message": "Jane Example"}, EngineError, "browser_answer: no shipments, message"),
+        ([], EngineError, "browser_answer: list"),
     ],
 )
 def test_no_tracking(body, error, reason) -> None:
     with pytest.raises(error) as raised:
         dhl.parse(body, NUMBER)
     assert raised.value.reason == reason
+
+
+@pytest.mark.parametrize("number", ["340430000000000000", "0034 0430 0000 0000 0000"])
+def test_the_same_number_written_otherwise(number) -> None:
+    assert dhl.parse(answer("Posted"), number)["result"]["events"]
 
 
 @pytest.fixture
@@ -129,8 +140,12 @@ async def test_the_page_answers(hass, refused, aioclient_mock) -> None:
         ({"opened": {"capturedResponses": [{"status": 403}]}}, "browser_refused", False),
         ({"opened": {}}, "browser_silent", False),
         ({"opened": {"error": "Max tier reached without success"}, "status": 500}, "browser_page", False),
-        ({"again": {"status": 403, "body": ""}}, "browser_refused", True),
-        ({"again": {"status": 200, "body": "<html>"}}, "browser_answer", True),
+        (
+            {"opened": {"capturedResponses": [{"status": 200, "headers": {"content-type": "text/html; charset=utf-8"}}]}},
+            "browser_refused: text/html", False,
+        ),
+        ({"again": {"status": 403, "body": ""}}, "browser_refused: again", True),
+        ({"again": {"status": 200, "type": "text/html", "body": "<html>"}}, "browser_refused: again, text/html", True),
     ],
 )
 async def test_the_page_is_refused_too(hass, refused, aioclient_mock, reply, reason, asked_again) -> None:

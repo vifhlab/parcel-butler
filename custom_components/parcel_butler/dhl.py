@@ -27,7 +27,7 @@ _AGAIN = """(async () => {
     const { verfolgenCsrfToken: token, initialWG: group } = await (await fetch("/int-verfolgen/data/config?domain=de&language=en")).json();
     const headers = { "verfolgen-CSRF-token": String(token), "verfolgen-wg": String(group ?? 0) };
     const answer = await fetch(%s, { headers });
-    return { status: answer.status, body: await answer.text() };
+    return { status: answer.status, type: answer.headers.get("content-type"), body: await answer.text() };
 })()"""
 _PAGE_SECONDS = 45
 _WAIT_SECONDS = 20
@@ -69,16 +69,40 @@ def _time(value: Any) -> str | None:
     return value if when.tzinfo else None
 
 
+def _kind(value: Any) -> str:
+    """The type of an answer, such as text/html."""
+    return found.group() if (found := re.match(r"[a-z]+/[a-z.+-]+", str(value).lower())) else "unknown type"
+
+
+def _number(value: Any) -> str:
+    number = re.sub(r"[\s.-]", "", _text(value)).upper()
+    return f"00{number}" if re.fullmatch(r"34043\d{13}", number) else number
+
+
+def _shape(answer: Any) -> str:
+    """The names in an answer that could not be read, for the diagnostics: never a value, which can be personal."""
+    if not isinstance(answer, dict):
+        return type(answer).__name__
+    shipments = answer.get("sendungen")
+    inside = shipments[0] if isinstance(shipments, list) and shipments else None
+    count = len(shipments) if isinstance(shipments, list) else "no"
+    names = [f"{k}{'=true' if v is True else ''}" for k, v in (*answer.items(), *_dict(inside).items())]
+    return f"{count} shipments, {' '.join(n for n in names if re.fullmatch(r'[A-Za-z]{1,40}(=true)?', n))}"[:400]
+
+
 def parse(answer: Any, number: str) -> dict[str, Any]:
     """DHL's answer, in the shape of the engine's. The recipient's name and address are left out."""
+    if _dict(answer).get("rateLimited") is True or _dict(answer).get("isRateLimited") is True:
+        raise EngineError("browser_limited")
+    shipments = _dict(answer).get("sendungen")
     found = [
-        s for s in _dict(answer).get("sendungen") or [] if isinstance(s, dict) and number in (
-            s.get("id"), _dict(s.get("sendungsinfo")).get("gesuchteSendungsnummer"),
-            _dict(_dict(s.get("sendungsdetails")).get("sendungsnummern")).get("sendungsnummer"),
+        s for s in (shipments if isinstance(shipments, list) else []) if isinstance(s, dict) and _number(number) in (
+            _number(s.get("id")), _number(_dict(s.get("sendungsinfo")).get("gesuchteSendungsnummer")),
+            _number(_dict(_dict(s.get("sendungsdetails")).get("sendungsnummern")).get("sendungsnummer")),
         )
     ]
     if len(found) != 1:
-        raise EngineError("browser_answer")
+        raise EngineError(f"browser_answer: {_shape(answer)}")
     shipment, details = found[0], _dict(found[0].get("sendungsdetails"))
     course = _dict(details.get("sendungsverlauf"))
     events = [
@@ -140,6 +164,9 @@ async def track(session: ClientSession, browser_url: str, number: str, language:
             raise EngineError("browser_silent")
         if not (accepted := [a for a in answers if a.get("status") == 200]):
             raise EngineError("browser_refused")
+        # A check of DHL can also answer 200, with a page instead of data.
+        if "json" not in (kind := _kind(_dict(accepted[-1].get("headers")).get("content-type"))):
+            raise EngineError(f"browser_refused: {kind}")
         # The browser does not hand over a compressed answer. DHL has just accepted the page: it asks the same again.
         asked = _AGAIN % json.dumps(str(accepted[-1].get("url")))
         again = _dict((await _ask(
@@ -149,9 +176,9 @@ async def track(session: ClientSession, browser_url: str, number: str, language:
         with suppress(EngineError):
             await _ask(session, "DELETE", f"{browser_url}/sessions/{tab}")
     if again.get("status") != 200:
-        raise EngineError("browser_refused")
+        raise EngineError("browser_refused: again")
     try:
         answer = json.loads(again.get("body") or "")
     except (TypeError, ValueError) as err:
-        raise EngineError("browser_answer") from err
+        raise EngineError(f"browser_refused: again, {_kind(again.get('type'))}") from err
     return parse(answer, number)
