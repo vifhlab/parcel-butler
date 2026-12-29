@@ -1,13 +1,9 @@
-<!-- 0.1.0-beta.6 -->
-This version fixes "Open the mail" with Gmail.
+<!-- 0.1.0-beta.7 -->
+This version completes the fix of "Open the mail" with Gmail on phones.
 
-- **On a computer**: the button opens the mail itself, even in the trash. It used to start a search, which could find nothing.
-- **On a phone**: it opens the mail too, in the browser, instead of the inbox. A mail in the trash still leads to the inbox there.
-- **On a tablet**: the button is hidden for Gmail, as this has not been tried.
+- **Mails in the trash**: the button opens them on a phone too, instead of the inbox. A mail you have just moved to the trash, or back, is known at the next reading of the mailbox.
 
-**After the update**, press "Read mails again" on your Gmail mailbox once: the button comes back for the parcels already listed, if their mail is still in a folder that is read.
-
-Coming from beta 4 or earlier? See the [notes of beta 5](https://github.com/vifhlab/parcel-butler/releases/tag/0.1.0-beta.5).
+Coming from beta 5 or earlier? See the [notes of beta 6](https://github.com/vifhlab/parcel-butler/releases/tag/0.1.0-beta.6): press "Read mails again" on your Gmail mailbox once after the update.
 
 **This is a test version.** It has run on one real Home Assistant OS, with one Gmail and one Outlook mailbox. Other mail providers were only tried in simulations, so expect some mails to be missed or misread. With real carriers, La Poste (Colissimo), Chronopost, Yanwen and Mondial Relay answered; DHL refused, even through the browser. Please [report it](https://github.com/vifhlab/parcel-butler/issues) when something is wrong, without personal data.
 
