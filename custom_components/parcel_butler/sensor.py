@@ -12,7 +12,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.util import dt as dt_util
 
-from .const import DELIVERED, OUT_FOR_DELIVERY, PROBLEMS, READY
+from .const import DELIVERED, PROBLEMS, READY
 from .entity import MailboxEntity, ParcelEntity
 from .manager import Mailbox, Manager, ParcelButlerEntry
 from .parcels import Parcel
@@ -20,28 +20,17 @@ from .parcels import Parcel
 SHOWN_EVENTS = 8
 
 
-def day_of(value: str | None) -> date | None:
-    """The local day of a date or datetime."""
-    if not value:
-        return None
-    if len(value) > 10 and (moment := dt_util.parse_datetime(value)):
-        return dt_util.as_local(moment).date() if moment.tzinfo else moment.date()
-    return dt_util.parse_date(value[:10])
+def _today(manager: Manager, parcel: Parcel) -> bool:
+    return not parcel.final and parcel.stage != READY and manager.expected_day(parcel) == dt_util.now().date()
 
 
-def _today(parcel: Parcel) -> bool:
-    return not parcel.final and parcel.stage != READY and (
-        parcel.stage == OUT_FOR_DELIVERY or day_of(parcel.expected) == dt_util.now().date()
-    )
-
-
-COUNTS: dict[str, Callable[[Parcel], bool]] = {
-    "in_progress": lambda p: not p.final,
+COUNTS: dict[str, Callable[[Manager, Parcel], bool]] = {
+    "in_progress": lambda _, p: not p.final,
     "today": _today,
-    "to_collect": lambda p: p.stage == READY,
-    "to_complete": lambda p: bool(p.needs) and not p.final,
-    "problems": lambda p: p.stage in PROBLEMS,
-    "delivered": lambda p: p.stage == DELIVERED,
+    "to_collect": lambda _, p: p.stage == READY,
+    "to_complete": lambda _, p: bool(p.needs) and not p.final,
+    "problems": lambda _, p: p.stage in PROBLEMS,
+    "delivered": lambda _, p: p.stage == DELIVERED,
 }
 
 
@@ -65,7 +54,7 @@ class CountSensor(ParcelEntity, SensorEntity):
         self._wanted = COUNTS[key]
 
     def _parcels(self) -> list[Parcel]:
-        return [p for p in self.manager.shown if self._wanted(p)]
+        return [p for p in self.manager.shown if self._wanted(self.manager, p)]
 
     @property
     def native_value(self) -> int:
@@ -73,7 +62,7 @@ class CountSensor(ParcelEntity, SensorEntity):
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
-        parcels = sorted(self._parcels(), key=lambda p: (p.expected or "9999", p.added))
+        parcels = sorted(self._parcels(), key=lambda p: (str(self.manager.expected_day(p) or "9999"), p.added))
         return {"parcels": [{**self.manager.summary(p), "events": p.events[:SHOWN_EVENTS]} for p in parcels]}
 
 
@@ -88,7 +77,7 @@ class NextDeliverySensor(ParcelEntity, SensorEntity):
     @property
     def native_value(self) -> date | None:
         today = dt_util.now().date()
-        days = [day_of(p.expected) for p in self.manager.shown if not p.final and p.stage != READY]
+        days = [self.manager.expected_day(p) for p in self.manager.shown if not p.final and p.stage != READY]
         return min((d for d in days if d and d >= today), default=None)
 
 

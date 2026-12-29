@@ -76,7 +76,7 @@ RETURNED = "returned"
 FAILED = "failed_attempt"
 EXCEPTION = "exception"
 FINAL = frozenset({DELIVERED, RETURNED})
-PROBLEMS = frozenset({FAILED, EXCEPTION, "customs", RETURNED})
+PROBLEMS = frozenset({FAILED, EXCEPTION, RETURNED})  # customs are a step like another for a parcel from abroad
 
 # Progress: a mail never moves a parcel backwards.
 RANK = {

@@ -89,9 +89,10 @@ OTHER_FOLDERS = ("folders-with-another-provider", "dossiers-avec-une-autre-messa
 
 
 def _count(least: int, most: int, unit: str) -> NumberSelector:
-    return NumberSelector(
-        NumberSelectorConfig(min=least, max=most, step=1, mode=NumberSelectorMode.BOX, unit_of_measurement=unit)
-    )
+    """`unit` is translated."""
+    return NumberSelector(NumberSelectorConfig(
+        min=least, max=most, step=1, mode=NumberSelectorMode.BOX, unit_of_measurement=unit, translation_key="duration",
+    ))
 
 
 def _guide(hass: HomeAssistant, sections: tuple[str, str]) -> str:
@@ -230,9 +231,9 @@ class ParcelButlerOptionsFlow(OptionsFlow):
             } if managed else {}),
             vol.Required(CONF_SHOW_UNNUMBERED, default=False): bool,
             vol.Required(CONF_KEEP_UNCONFIRMED, default=False): bool,
-            vol.Required(CONF_SCAN_MINUTES, default=DEFAULT_SCAN_MINUTES): _count(5, 240, "min"),
-            vol.Required(CONF_KEEP_DAYS, default=DEFAULT_KEEP_DAYS): _count(1, 60, "j"),
-            vol.Required(CONF_LOOKBACK_DAYS, default=DEFAULT_LOOKBACK_DAYS): _count(1, 60, "j"),
+            vol.Required(CONF_SCAN_MINUTES, default=DEFAULT_SCAN_MINUTES): _count(5, 240, "minutes"),
+            vol.Required(CONF_KEEP_DAYS, default=DEFAULT_KEEP_DAYS): _count(1, 60, "days"),
+            vol.Required(CONF_LOOKBACK_DAYS, default=DEFAULT_LOOKBACK_DAYS): _count(1, 60, "days"),
         })
         return self.async_show_form(
             step_id="init", data_schema=self.add_suggested_values_to_schema(schema, self.config_entry.options)

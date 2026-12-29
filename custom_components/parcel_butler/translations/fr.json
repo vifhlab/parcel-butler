@@ -386,6 +386,10 @@
       "title": "{mailbox} refuse la connexion",
       "description": "Le mot de passe ou l'autorisation n'est plus accepté. Dans Parcel Butler, modifie cette boîte mail pour te reconnecter."
     },
+    "mailbox_folder": {
+      "title": "{mailbox} : un dossier est introuvable",
+      "description": "Le dossier « {folder} » n'existe plus, ou a changé de nom. En attendant, aucun mail de cette boîte n'est lu. Dans Parcel Butler, modifie cette boîte mail pour choisir de nouveau ses dossiers."
+    },
     "google_removed": {
       "title": "{mailbox} a besoin d'un mot de passe d'application",
       "description": "Parcel Butler ne se connecte plus avec Google. [Crée un mot de passe d'application]({url}), puis modifie cette boîte mail dans Parcel Butler pour le saisir. Tes colis sont conservés."
@@ -393,6 +397,14 @@
     "browser_unavailable": {
       "title": "Le navigateur n'a pas pu être installé",
       "description": "{error}\n\nLes transporteurs qui l'exigent, comme Mondial Relay et DPD France, ne marchent pas pour l'instant. Vérifie l'espace disque libre. Un nouvel essai a lieu à chaque démarrage de Home Assistant."
+    }
+  },
+  "selector": {
+    "duration": {
+      "unit_of_measurement": {
+        "minutes": "minutes",
+        "days": "jours"
+      }
     }
   }
 }

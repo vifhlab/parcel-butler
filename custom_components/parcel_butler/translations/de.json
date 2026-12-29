@@ -386,6 +386,10 @@
       "title": "{mailbox} lehnt die Anmeldung ab",
       "description": "Das Passwort oder die Autorisierung wird nicht mehr akzeptiert. Bearbeite dieses Postfach in Parcel Butler, um dich neu anzumelden."
     },
+    "mailbox_folder": {
+      "title": "{mailbox}: Ein Ordner fehlt",
+      "description": "Der Ordner „{folder}“ existiert nicht mehr oder heißt anders. Bis dahin wird keine E-Mail dieses Postfachs gelesen. Bearbeite dieses Postfach in Parcel Butler, um seine Ordner neu auszuwählen."
+    },
     "google_removed": {
       "title": "{mailbox} braucht ein App-Passwort",
       "description": "Parcel Butler meldet sich nicht mehr mit Google an. [Erstelle ein App-Passwort]({url}) und bearbeite dann dieses Postfach in Parcel Butler, um es einzugeben. Deine Pakete bleiben erhalten."
@@ -393,6 +397,14 @@
     "browser_unavailable": {
       "title": "Der Browser konnte nicht installiert werden",
       "description": "{error}\n\nPaketdienste, die ihn verlangen, wie Mondial Relay und DPD Frankreich, funktionieren vorerst nicht. Prüfe den freien Speicherplatz. Bei jedem Start von Home Assistant wird es erneut versucht."
+    }
+  },
+  "selector": {
+    "duration": {
+      "unit_of_measurement": {
+        "minutes": "Minuten",
+        "days": "Tage"
+      }
     }
   }
 }

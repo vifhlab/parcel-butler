@@ -386,6 +386,10 @@
       "title": "{mailbox} refuses the sign-in",
       "description": "The password or authorization is no longer accepted. In Parcel Butler, edit this mailbox to sign in again."
     },
+    "mailbox_folder": {
+      "title": "{mailbox}: a folder is missing",
+      "description": "The folder “{folder}” no longer exists, or has another name. No mail of this mailbox is read until then. In Parcel Butler, edit this mailbox to choose its folders again."
+    },
     "google_removed": {
       "title": "{mailbox} needs an app password",
       "description": "Parcel Butler no longer signs in with Google. [Create an app password]({url}), then edit this mailbox in Parcel Butler to enter it. Your parcels are kept."
@@ -393,6 +397,14 @@
     "browser_unavailable": {
       "title": "The browser could not be installed",
       "description": "{error}\n\nCarriers that require it, such as Mondial Relay and DPD France, do not work for now. Check the free disk space. It is tried again each time Home Assistant starts."
+    }
+  },
+  "selector": {
+    "duration": {
+      "unit_of_measurement": {
+        "minutes": "minutes",
+        "days": "days"
+      }
     }
   }
 }

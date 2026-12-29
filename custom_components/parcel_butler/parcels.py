@@ -60,7 +60,9 @@ class Parcel:
     updated: str | None = None
     delivered: str | None = None
     learned: str | None = None
-    """When we heard of a delivery that was already old, to leave the time to see it."""
+    """When its carrier told us that it was finished, to leave the time to see it."""
+    quiet: bool = False
+    """Found in an old mail, it may have been delivered since: announced once its carrier says that it was not."""
     checked: str | None = None
     next_check: str | None = None
     failures: int = 0

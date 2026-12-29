@@ -153,7 +153,7 @@ const STEP = {
   registered: 1, shipped: 1, accepted: 1, in_transit: 2, customs: 2, exception: 2, failed_attempt: 3, out_for_delivery: 3,
   ready_for_pickup: 3, delivered: 4, returned: 4,
 };
-const BAD = new Set(["customs", "exception", "failed_attempt", "returned"]);
+const BAD = new Set(["exception", "failed_attempt", "returned"]);
 const FIELD = {
   number: "number", carrier: "carrier", postcode: "postcode", phoneDigits: "phone_digits", houseNumber: "house_number",
   trackingUrl: "tracking_url",
@@ -257,7 +257,7 @@ class ParcelButlerCard extends HTMLElement {
   }
 
   _update() {
-    const lists = ["in_progress", "delivered"].map((key) => this._sensor(key)?.attributes.parcels);
+    const lists = ["in_progress", "delivered", "problems"].map((key) => this._sensor(key)?.attributes.parcels);
     const now = JSON.stringify([lists, this._hass.locale?.language, new Date().toDateString()]);
     if (now === this._shown) return;
     if (!this._list) this._build();
@@ -341,7 +341,7 @@ class ParcelButlerCard extends HTMLElement {
     return err.message || String(err);
   }
 
-  _fill(active, delivered) {
+  _fill(active, delivered, problems) {
     const t = this._t;
     this._open ||= new Set();
     this._title.textContent = this._config.title || t.title;
@@ -351,7 +351,8 @@ class ParcelButlerCard extends HTMLElement {
       return;
     }
     const todo = active.filter((p) => p.needs);
-    const rest = active.filter((p) => !p.needs);
+    // A returned parcel is no longer in progress, nor delivered: it must not vanish for all that.
+    const rest = [...active.filter((p) => !p.needs), ...(problems || []).filter((p) => p.stage === "returned")];
     const done = this._config.show_delivered ? delivered || [] : [];
     const section = (title, parcels) =>
       parcels.length ? [title && el("h3", { text: title }), ...parcels.map((p) => this._parcel(p))] : [];
@@ -359,7 +360,7 @@ class ParcelButlerCard extends HTMLElement {
       ...[
         ...section(t.complete, todo),
         ...section(todo.length ? t.active : "", rest),
-        !active.length && el("div", { class: "empty", text: t.none }),
+        !todo.length && !rest.length && el("div", { class: "empty", text: t.none }),
         ...section(t.delivered, done),
       ].filter(Boolean),
     );
@@ -386,10 +387,11 @@ class ParcelButlerCard extends HTMLElement {
   _parcel(p) {
     const t = this._t;
     const final = p.stage === "delivered" || p.stage === "returned";
-    const when = final ? this._day(p.delivered || p.updated) : this._day(p.expected);
+    const when = final ? this._day(p.delivered || p.updated) : p.stage === "ready_for_pickup" ? "" : this._day(p.expected);
     const needs = final ? "" : p.needs;
     const sub = needs === "number" ? p.subject : [p.title !== p.shop && p.shop, p.carrier_name, p.title !== p.number && p.number].filter(Boolean).join(", ");
-    const latest = needs ? t.needs[needs] || needs : t.errors[p.error] || p.status;
+    const ask = [p.error === "invalid_number" && t.errors.invalid_number, t.needs[needs] || needs].filter(Boolean).join(". ");
+    const latest = needs ? ask : (!final && t.errors[p.error]) || p.status;
     const more = el("div", { class: "more", id: `d-${p.id}`, hidden: !this._open.has(p.id) });
     const row = el(
       "button",
@@ -476,7 +478,7 @@ class ParcelButlerCard extends HTMLElement {
       events.length
         ? el("ol", {}, ...events.map((e) =>
             el("li", { text: e.text }, el("span", { text: [this._time(e.time), e.place].filter(Boolean).join(", ") }))))
-        : p.number && el("div", { class: "sub", text: t.noEvents }),
+        : p.number && !final && el("div", { class: "sub", text: t.noEvents }),
       el(
         "div", { class: "actions" },
         p.url?.startsWith("https://") && el("a", { class: "btn", href: p.url, target: "_blank", rel: "noopener noreferrer", text: t.open }),

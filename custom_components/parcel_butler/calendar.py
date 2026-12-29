@@ -11,8 +11,7 @@ from homeassistant.util import dt as dt_util
 
 from .const import READY
 from .entity import ParcelEntity
-from .manager import ParcelButlerEntry
-from .sensor import day_of
+from .manager import ParcelButlerEntry, day_of
 
 
 async def async_setup_entry(
@@ -25,7 +24,7 @@ class DeliveryCalendar(ParcelEntity, CalendarEntity):
     def _events(self) -> list[CalendarEvent]:
         events = []
         for parcel in self.manager.shown:
-            day = day_of(parcel.delivered) if parcel.final else day_of(parcel.expected)
+            day = day_of(parcel.delivered) if parcel.final else self.manager.expected_day(parcel)
             if not day or parcel.stage == READY:
                 continue
             carrier = self.manager.carrier_name(parcel.carrier)
