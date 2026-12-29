@@ -1,17 +1,18 @@
 """DHL's own tracking page, opened in the browser app when DHL refuses the engine.
 
-The page asks DHL about the parcel by itself, as for any visitor, and the browser hands over the answer it received.
+The page asks DHL about the parcel by itself, as for any visitor. Once DHL has accepted, its answer is read in the page.
 Nothing is solved or worked around: if DHL refuses the page too, the parcel stays without tracking.
 """
 
 from __future__ import annotations
 
-from base64 import b64decode
+from contextlib import suppress
 from datetime import datetime
 import json
 import re
 from typing import Any
 from urllib.parse import urlencode
+from uuid import uuid4
 
 from aiohttp import ClientError, ClientSession, ClientTimeout
 
@@ -21,6 +22,13 @@ from .engine import EngineError, NotFound
 CARRIER = "dhl"
 _PAGE = "https://www.dhl.de/{language}/privatkunden/dhl-sendungsverfolgung.html?{query}"
 _ANSWER = "/int-verfolgen/data/search"
+# What the page itself does: DHL gives it a token, which goes with the question.
+_AGAIN = """(async () => {
+    const { verfolgenCsrfToken: token, initialWG: group } = await (await fetch("/int-verfolgen/data/config?domain=de&language=en")).json();
+    const headers = { "verfolgen-CSRF-token": String(token), "verfolgen-wg": String(group ?? 0) };
+    const answer = await fetch(%s, { headers });
+    return { status: answer.status, body: await answer.text() };
+})()"""
 _PAGE_SECONDS = 45
 _WAIT_SECONDS = 20
 
@@ -102,32 +110,48 @@ def parse(answer: Any, number: str) -> dict[str, Any]:
     }
 
 
-async def track(session: ClientSession, browser_url: str, number: str, language: str) -> dict[str, Any]:
-    """Open the page of this parcel. The reasons of a failure start with "browser_", to tell them from the engine's."""
-    number = re.sub(r"[\s.-]", "", number).upper()
-    page = _PAGE.format(language="de" if language.startswith("de") else "en", query=urlencode({"piececode": number}))
+async def _ask(session: ClientSession, method: str, address: str, /, **body: Any) -> dict[str, Any]:
     try:
-        async with session.post(
-            f"{browser_url}/scrape",
-            json={
-                "url": page, "skipHttp": True, "maxTier": 3, "maxTimeout": _PAGE_SECONDS * 1000,
-                "solveEmbeddedCaptchas": False, "captureResponses": [_ANSWER], "settleTimeout": _WAIT_SECONDS * 1000,
-            },
-            timeout=ClientTimeout(total=_PAGE_SECONDS + _WAIT_SECONDS),
+        async with session.request(
+            method, address, json=body or None, timeout=ClientTimeout(total=_PAGE_SECONDS + _WAIT_SECONDS)
         ) as response:
             data = _dict(await response.json(content_type=None))
     except (ClientError, TimeoutError, ValueError) as err:
         raise EngineError("browser_unreachable") from err
-    if response.status != 200 or data.get("error"):
+    if response.status >= 400 or data.get("error"):
         raise EngineError("browser_page")
-    answers = [a for a in data.get("capturedResponses") or [] if isinstance(a, dict)]
-    if not answers:
-        raise EngineError("browser_silent")
-    if not (read := [a for a in answers if a.get("status") == 200 and a.get("body")]):
-        raise EngineError("browser_refused")
-    body = read[-1]["body"]
+    return data
+
+
+async def track(session: ClientSession, browser_url: str, number: str, language: str) -> dict[str, Any]:
+    """Open the page of this parcel. The reasons of a failure start with "browser_", to tell them from the engine's."""
+    number = re.sub(r"[\s.-]", "", number).upper()
+    page = _PAGE.format(language="de" if language.startswith("de") else "en", query=urlencode({"piececode": number}))
+    tab = f"parcel-butler-{uuid4().hex}"
+    await _ask(session, "POST", f"{browser_url}/sessions", id=tab, keepPage=True)
     try:
-        answer = json.loads(b64decode(body) if read[-1].get("base64Encoded") else body)
-    except ValueError as err:
-        raise EngineError("browser_refused") from err
+        opened = await _ask(
+            session, "POST", f"{browser_url}/scrape", sessionId=tab, url=page, skipHttp=True, maxTier=3,
+            maxTimeout=_PAGE_SECONDS * 1000, solveEmbeddedCaptchas=False, captureResponses=[_ANSWER],
+            settleTimeout=_WAIT_SECONDS * 1000,
+        )
+        answers = [a for a in opened.get("capturedResponses") or [] if isinstance(a, dict)]
+        if not answers:
+            raise EngineError("browser_silent")
+        if not (accepted := [a for a in answers if a.get("status") == 200]):
+            raise EngineError("browser_refused")
+        # The browser does not hand over a compressed answer. DHL has just accepted the page: it asks the same again.
+        asked = _AGAIN % json.dumps(str(accepted[-1].get("url")))
+        again = _dict((await _ask(
+            session, "POST", f"{browser_url}/sessions/{tab}/eval", expression=asked, maxTimeout=_WAIT_SECONDS * 1000,
+        )).get("value"))
+    finally:
+        with suppress(EngineError):
+            await _ask(session, "DELETE", f"{browser_url}/sessions/{tab}")
+    if again.get("status") != 200:
+        raise EngineError("browser_refused")
+    try:
+        answer = json.loads(again.get("body") or "")
+    except (TypeError, ValueError) as err:
+        raise EngineError("browser_answer") from err
     return parse(answer, number)

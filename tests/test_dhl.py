@@ -1,7 +1,7 @@
 """DHL's page, read in the browser app when DHL refuses the engine. Numbers and people are invented."""
 
-from base64 import b64encode
 import json
+import re
 from unittest.mock import patch
 
 from aiohttp import ClientError
@@ -33,11 +33,17 @@ def answer(*events, delivered=False, back=False, **shipment):
     }]}
 
 
-def page(body, status=200, encoded=False):
-    text = json.dumps(body)
-    return {"capturedResponses": [{
-        "status": status, "body": b64encode(text.encode()).decode() if encoded else text, "base64Encoded": encoded,
-    }]}
+def browser(mock, *, opened=None, again=None, status=200):
+    """The browser app: what the page heard from DHL, then what it got by asking again."""
+    heard = {"capturedResponses": [{"url": "https://www.dhl.de/int-verfolgen/data/search?x=1", "status": 200, "body": None}]}
+    mock.post(f"{BROWSER}/sessions", json={"id": "x"}, status=201)
+    mock.post(f"{BROWSER}/scrape", json=heard if opened is None else opened, status=status)
+    mock.post(re.compile("/eval$"), json={"value": again})
+    mock.delete(re.compile(f"{BROWSER}/sessions/.+"), json={"status": "ok"})
+
+
+def calls(mock):
+    return [(method, url.path.split("/")[-1] if method == "POST" else "") for method, url, *_ in mock.mock_calls]
 
 
 @pytest.mark.parametrize(
@@ -105,33 +111,43 @@ async def refused(hass, engine, aioclient_mock, new_entry):
     return entry
 
 
-@pytest.mark.parametrize("encoded", [True, False])
-async def test_the_page_answers(hass, refused, aioclient_mock, encoded) -> None:
-    aioclient_mock.post(f"{BROWSER}/scrape", json=page(answer("Posted", "Loaded onto the delivery vehicle"), encoded=encoded))
+async def test_the_page_answers(hass, refused, aioclient_mock) -> None:
+    browser(aioclient_mock, again={"status": 200, "body": json.dumps(answer("Posted", "Loaded onto the delivery vehicle"))})
     await act(hass, "add_parcel", number=NUMBER, carrier="dhl")
     (parcel,) = await parcels(hass)
     assert (parcel["stage"], parcel["error"]) == ("out_for_delivery", "")
-    sent = aioclient_mock.mock_calls[-1][2]
-    assert sent["url"] == f"https://www.dhl.de/en/privatkunden/dhl-sendungsverfolgung.html?piececode={NUMBER}"
-    assert sent["solveEmbeddedCaptchas"] is False
+    assert calls(aioclient_mock) == [("POST", "sessions"), ("POST", "scrape"), ("POST", "eval"), ("DELETE", "")]
+    tab, opened, asked = (call[2] for call in aioclient_mock.mock_calls[:3])
+    assert opened["url"] == f"https://www.dhl.de/en/privatkunden/dhl-sendungsverfolgung.html?piececode={NUMBER}"
+    assert (opened["sessionId"], opened["solveEmbeddedCaptchas"]) == (tab["id"], False)
+    assert '"https://www.dhl.de/int-verfolgen/data/search?x=1"' in asked["expression"]
 
 
 @pytest.mark.parametrize(
-    ("reply", "reason"),
+    ("reply", "reason", "asked_again"),
     [
-        ({"json": page({}, status=403)}, "browser_refused"),
-        ({"json": {"capturedResponses": [{"status": 200, "body": "<html>"}]}}, "browser_refused"),
-        ({"json": {"capturedResponses": []}}, "browser_silent"),
-        ({"status": 500, "json": {"error": "Max tier reached without success"}}, "browser_page"),
-        ({"exc": ClientError()}, "browser_unreachable"),
+        ({"opened": {"capturedResponses": [{"status": 403}]}}, "browser_refused", False),
+        ({"opened": {}}, "browser_silent", False),
+        ({"opened": {"error": "Max tier reached without success"}, "status": 500}, "browser_page", False),
+        ({"again": {"status": 403, "body": ""}}, "browser_refused", True),
+        ({"again": {"status": 200, "body": "<html>"}}, "browser_answer", True),
     ],
 )
-async def test_the_page_is_refused_too(hass, refused, aioclient_mock, reply, reason) -> None:
-    aioclient_mock.post(f"{BROWSER}/scrape", **reply)
+async def test_the_page_is_refused_too(hass, refused, aioclient_mock, reply, reason, asked_again) -> None:
+    browser(aioclient_mock, **reply)
     await act(hass, "add_parcel", number=NUMBER, carrier="dhl")
     (parcel,) = (await async_get_config_entry_diagnostics(hass, refused))["parcels"]
     assert (parcel["error"], parcel["reason"]) == ("carrier_unavailable", reason)
-    assert aioclient_mock.call_count == 1
+    # The tab is always closed, and nothing is asked again after a refusal.
+    assert calls(aioclient_mock)[-1][0] == "DELETE"
+    assert (("POST", "eval") in calls(aioclient_mock)) is asked_again
+
+
+async def test_no_browser_at_that_address(hass, refused, aioclient_mock) -> None:
+    aioclient_mock.post(f"{BROWSER}/sessions", exc=ClientError())
+    await act(hass, "add_parcel", number=NUMBER, carrier="dhl")
+    (parcel,) = (await async_get_config_entry_diagnostics(hass, refused))["parcels"]
+    assert parcel["reason"] == "browser_unreachable"
 
 
 async def test_only_when_dhl_refuses_and_with_the_browser(hass, engine, refused, aioclient_mock) -> None:
