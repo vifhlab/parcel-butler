@@ -729,8 +729,9 @@ class Manager:
             self._ignored[parcel.number] = None
         if key := self._ignored_key(parcel):
             self._ignored[key] = None
-        if parcel.message_id and not parcel.number:
-            self._ignored[parcel.message_id] = None
+        # Even with a number: given by the user, it is not in the mail, which would bring the parcel back.
+        for ident in filter(None, (parcel.message_id, parcel.shown_id)):
+            self._ignored[ident] = None
 
     # --- What the user sees ---
 

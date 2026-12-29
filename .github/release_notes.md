@@ -2,6 +2,7 @@
 This version reads the tracking page of DHL (Germany) as it shows in the browser app.
 
 - **DHL**: the page showed the history of a real parcel, and Parcel Butler now reads it there instead of asking DHL a second time. This reading has only been tried on invented pages so far. It needs the setting "Use a browser for carriers that require one".
+- **"Read mails again"** no longer brings back a finished parcel whose number you had entered by hand.
 
 Coming from beta 13 or earlier? See the [notes of beta 14](https://github.com/vifhlab/parcel-butler/releases/tag/0.1.0-beta.14).
 

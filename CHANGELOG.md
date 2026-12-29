@@ -8,6 +8,10 @@ Notable changes of each version. The format follows [Keep a Changelog](https://k
 
 - DHL: Parcel Butler reads the history that the tracking page of DHL shows in the browser app, instead of asking DHL a second time. The page did show one for a real parcel, but this way of reading it has only been tried on invented pages. The expected delivery day is not read.
 
+### Fixed
+
+- A parcel that you had completed with its number, then delivered or removed, came back without it with "Read mails again".
+
 ## [0.1.0-beta.14] - 2026-12-29
 
 ### Fixed

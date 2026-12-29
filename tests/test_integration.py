@@ -256,6 +256,18 @@ async def test_reading_mails_again(hass, engine, inbox, new_entry) -> None:
     assert inbox.call_args.args[1] != {}
 
 
+async def test_a_parcel_completed_by_hand_does_not_come_back(hass, engine, inbox, new_entry) -> None:
+    """Its mail does not give the number: it is by the mail that it is recognized."""
+    mail = open_mail(raw("Boutique <info@boutique.example>", "Votre colis est en cours d'acheminement", "Bonjour", ident="<x@test>"))
+    inbox.return_value = {"INBOX": Scan([mail], {"validity": 1, "uid": 1})}
+    await new_entry(MAILBOX)
+    (parcel,) = await parcels(hass)
+    await act(hass, "update_parcel", parcel=parcel["id"], number=UPS)
+    await act(hass, "remove_parcel", parcel=UPS)
+    await press_reread(hass)
+    assert await parcels(hass) == []
+
+
 async def test_reading_again_corrects_a_wrong_stage(hass, engine, inbox, new_entry) -> None:
     inbox.return_value = mails("amazon steps", "vinted no number", "zalando")
     entry = await new_entry(MAILBOX)
