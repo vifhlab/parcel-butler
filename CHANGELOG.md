@@ -2,7 +2,11 @@
 
 Notable changes of each version. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). While the version starts with 0, behavior can change in a minor version; it is then stated at the top of that version.
 
-## [0.1.0-beta.7] - 2026-12-29
+## [0.1.0-beta.8] - 2026-12-29
+
+### Added
+
+- "Open the mail" with Outlook, Hotmail, Live and Microsoft 365. Microsoft asks for one more permission at sign-in, to see the list of mails without their content: it is what gives the address of a mail. For a mailbox already added, use "Reconfigure" to sign in again. Without it, the mailbox keeps working, without the button.
 
 ### Fixed
 

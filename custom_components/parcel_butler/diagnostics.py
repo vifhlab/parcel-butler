@@ -22,6 +22,7 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: ParcelB
         "mailboxes": [
             {
                 "provider": b.subentry.data.get("provider"), "error": b.error, "found": b.found,
+                "links_allowed": None if b.link_token is None else bool(b.link_token),
                 "last_scan": b.last_scan.isoformat() if b.last_scan else None,
             }
             for b in manager.mailboxes.values()

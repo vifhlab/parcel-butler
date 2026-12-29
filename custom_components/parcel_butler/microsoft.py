@@ -12,6 +12,11 @@ from aiohttp import ClientError, ClientSession, ClientTimeout
 from .signin import SIGNED_OUT, SignInAuthError, SignInError, is_fresh, token_from
 
 SCOPE = "https://outlook.office.com/IMAP.AccessAsUser.All offline_access"
+# Subjects and senders, without the content: enough to get the address of a mail, which IMAP does not give.
+LINK_SCOPE = "https://graph.microsoft.com/Mail.ReadBasic offline_access"
+# Both are asked at once. The token is for the first one.
+SIGN_IN_SCOPE = SCOPE.replace("offline_access", LINK_SCOPE)
+_MESSAGES = "https://graph.microsoft.com/v1.0/me/messages"
 _GRANT = "urn:ietf:params:oauth:grant-type:device_code"
 
 
@@ -41,7 +46,9 @@ class Microsoft:
 
     async def code(self) -> Code:
         try:
-            status, body = await self._post("devicecode", scope=SCOPE)
+            status, body = await self._post("devicecode", scope=SIGN_IN_SCOPE)
+            if status == 400:
+                status, body = await self._post("devicecode", scope=SCOPE)
             if status != 200:
                 raise SignInError("microsoft_refused")
             return Code(
@@ -61,7 +68,9 @@ class Microsoft:
             except (ClientError, TimeoutError, ValueError):
                 continue
             if status == 200 and body.get("access_token"):
-                return token_from(body)
+                if "IMAP." in body.get("scope", "IMAP."):
+                    return token_from(body)
+                return await self._renew(body.get("refresh_token", ""), SCOPE)
             error = body.get("error")
             if error == "slow_down":
                 interval += 5
@@ -75,16 +84,37 @@ class Microsoft:
 
     async def refresh(self, token: dict[str, Any]) -> dict[str, Any]:
         """A valid token, renewed when it expires soon."""
-        if is_fresh(token):
-            return token
+        return token if is_fresh(token) else await self._renew(token.get("refresh_token", ""), SCOPE)
+
+    async def link_token(self, token: dict[str, Any]) -> dict[str, Any]:
+        """A token to ask for the address of a mail. SignInAuthError if the user has not allowed it."""
+        return await self._renew(token.get("refresh_token", ""), LINK_SCOPE)
+
+    async def link(self, token: dict[str, Any], message_id: str) -> str:
+        """The address of a mail in Outlook on the web, empty if it is no longer there."""
+        wanted = message_id.replace("'", "''")
+        try:
+            async with self._session.get(
+                _MESSAGES, params={"$filter": f"internetMessageId eq '{wanted}'", "$select": "webLink"},
+                headers={"Authorization": f"Bearer {token['access_token']}"}, timeout=ClientTimeout(total=30),
+            ) as response:
+                if response.status != 200:
+                    raise SignInError(f"microsoft_graph_{response.status}")
+                found = (await response.json(content_type=None))["value"]
+                url = found[0]["webLink"] if found else ""
+        except (ClientError, TimeoutError, KeyError, TypeError, ValueError) as err:
+            raise SignInError("microsoft_unreachable") from err
+        return url if url.startswith("https://outlook.") else ""
+
+    async def _renew(self, refresh_token: str, scope: str) -> dict[str, Any]:
         try:
             status, body = await self._post(
-                "token", grant_type="refresh_token", refresh_token=token.get("refresh_token", ""), scope=SCOPE
+                "token", grant_type="refresh_token", refresh_token=refresh_token, scope=scope
             )
         except (ClientError, TimeoutError, ValueError) as err:
             raise SignInError("microsoft_unreachable") from err
         if status == 200 and body.get("access_token"):
-            return token_from(body, token.get("refresh_token", ""))
+            return token_from(body, refresh_token)
         if body.get("error") in SIGNED_OUT:
             raise SignInAuthError("microsoft_signed_out")
         raise SignInError("microsoft_unreachable")

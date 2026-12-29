@@ -68,7 +68,7 @@ from .mail.parse import LABEL, LINK, PATTERN, SCHEMA, Mail, Reading, read_mail
 from .mail.providers import PROVIDERS, mail_url, usernames
 from .microsoft import Microsoft
 from .parcels import MAX_EVENTS, Parcel, interval, references, same_order
-from .signin import SignInAuthError, SignInError
+from .signin import SignInAuthError, SignInError, is_fresh
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -90,6 +90,8 @@ class Mailbox:
     found: int = 0
     again: bool = False
     """Read the mails again, even those already read."""
+    link_token: dict[str, Any] | None = None
+    """To ask Microsoft for the address of a mail. Empty if the user has not allowed it, None before it is asked."""
     lock: asyncio.Lock = field(default_factory=asyncio.Lock)
 
 
@@ -245,13 +247,17 @@ class Manager:
         else:
             service = Microsoft(session, data[CONF_CLIENT_ID], data.get(CONF_TENANT, "common"))
         token = await service.refresh(data[CONF_TOKEN])
-        if token != data[CONF_TOKEN]:
-            # Microsoft rotates the refresh token: the old one eventually stops working.
+        self._keep_token(box, token)
+        return token["access_token"]
+
+    @callback
+    def _keep_token(self, box: Mailbox, token: dict[str, Any]) -> None:
+        """Microsoft rotates the refresh token: the old one eventually stops working."""
+        if token != box.subentry.data[CONF_TOKEN]:
             self.hass.config_entries.async_update_subentry(
-                self.entry, box.subentry, data={**data, CONF_TOKEN: token}
+                self.entry, box.subentry, data={**box.subentry.data, CONF_TOKEN: token}
             )
             box.subentry = self.entry.subentries[box.subentry.subentry_id]
-        return token["access_token"]
 
     async def _async_scan_box(self, box: Mailbox) -> None:
         key = box.subentry.subentry_id
@@ -289,6 +295,7 @@ class Manager:
             if not any(result.more for result in scans.values()):
                 box.again = False
                 await self._async_find_trashed(box, account)
+                await self._async_find_links(box)
                 return
 
     async def _async_find_trashed(self, box: Mailbox, account: Account) -> None:
@@ -305,6 +312,25 @@ class Manager:
             return
         for parcel in parcels:
             parcel.mail_trashed = parcel.mail_thread in found
+        self._changed()
+
+    async def _async_find_links(self, box: Mailbox) -> None:
+        """The address of each mail at Microsoft. It changes when the mail moves to another folder."""
+        data = box.subentry.data
+        parcels = [p for p in self.parcels.values() if p.message_id and p.mailbox == box.subentry.title]
+        if data[CONF_PROVIDER] != "outlook" or CONF_TOKEN not in data or box.link_token == {}:
+            return
+        microsoft = Microsoft(async_get_clientsession(self.hass), data[CONF_CLIENT_ID], data.get(CONF_TENANT, "common"))
+        try:
+            if box.link_token is None or (parcels and not is_fresh(box.link_token)):
+                box.link_token = await microsoft.link_token(data[CONF_TOKEN])
+                self._keep_token(box, {**data[CONF_TOKEN], "refresh_token": box.link_token["refresh_token"]})
+            for parcel in parcels:
+                parcel.mail_link = await microsoft.link(box.link_token, parcel.message_id)
+        except SignInAuthError:
+            box.link_token = {}  # signed in before this was asked: not again until the next sign-in
+        except SignInError as err:
+            _LOGGER.debug("No links to the mails of %s: %s", box.subentry.title, err)
         self._changed()
 
     async def _async_read(self, scans: dict[str, Scan], box: Mailbox) -> None:
@@ -728,6 +754,8 @@ class Manager:
         for box in self.mailboxes.values():
             if box.subentry.title == parcel.mailbox:
                 data = box.subentry.data
+                if data[CONF_PROVIDER] == "outlook":
+                    return parcel.mail_link
                 return mail_url(data[CONF_PROVIDER], data[CONF_EMAIL], parcel.message_id, parcel.mail_thread)
         return ""
 

@@ -49,6 +49,8 @@ class Parcel:
     """The first mail about this parcel, in `mailbox`."""
     mail_thread: str = ""
     """Its conversation, at Gmail."""
+    mail_link: str = ""
+    """Its address, that only Microsoft gives."""
     mail_trashed: bool = False
     """On a phone, Gmail has another address for the mails in the trash."""
     added: str = ""
@@ -96,6 +98,7 @@ class Parcel:
         if not self.message_id:
             self.message_id, self.mailbox, self.subject = other.message_id, other.mailbox, other.subject
             self.mail_thread, self.mail_trashed = other.mail_thread, other.mail_trashed
+            self.mail_link = other.mail_link
         return self.advance(other.stage, now)
 
     def advance(self, stage: str | None, now: datetime) -> bool:

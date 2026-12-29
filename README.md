@@ -76,7 +76,7 @@ Each mailbox has a **Read mails again** button. It goes back as far as the last 
 
 What several mails say about the same parcel is combined, whichever comes first and whichever mailbox it is in: the shop, the order, the number, the delivery day. This is only done when they give the same tracking number or the same order number, for every shop and carrier. When in doubt, for example when an order comes in several parcels, nothing is changed: a shop that never gives an order number can then have several lines for the same parcel.
 
-In the card, open a parcel to see its history. **Open the mail** leads to the mail it comes from, with Gmail, Fastmail and iCloud. For Gmail, it opens in the browser, on a computer or a phone. On a phone, a mail you have just moved to the trash, or back, leads to the inbox until the next reading of the mailbox. The button does not show on tablets, where it has not been tried. For iCloud, it only shows on an iPhone, iPad or Mac, and opens the Mail app, where the account must be set up. No link to a given mail is known for the other providers. **View the order** leads to the order at the shop, when its mail links to it. For Amazon, whose mails do not, the address is made from the order number. The shop may ask you to sign in.
+In the card, open a parcel to see its history. **Open the mail** leads to the mail it comes from, with Gmail, Outlook, Fastmail and iCloud. For Gmail, it opens in the browser, on a computer or a phone. On a phone, a mail you have just moved to the trash, or back, leads to the inbox until the next reading of the mailbox. The button does not show on tablets, where it has not been tried. For Outlook, it opens in the browser too. If the mailbox was added before version 0.1.0-beta.8, reconfigure it to sign in again. For iCloud, it only shows on an iPhone, iPad or Mac, and opens the Mail app, where the account must be set up. No link to a given mail is known for the other providers. **View the order** leads to the order at the shop, when its mail links to it. For Amazon, whose mails do not, the address is made from the order number. The shop may ask you to sign in.
 
 The interface and the card follow the language of your Home Assistant: English, French, German, Spanish or Italian, and English for any other. The last three have not been reviewed by native speakers yet: corrections are welcome.
 
@@ -138,7 +138,7 @@ If the browser comes back to the wrong Home Assistant, correct its address on ht
 Microsoft no longer accepts passwords over IMAP: you sign in on its page, with nothing to create.
 
 1. In Parcel Butler, choose Outlook and enter your address.
-2. Open the page it shows, enter the code and sign in. Microsoft asks whether Parcel Butler may read your mails over IMAP, and may say that its publisher is not verified.
+2. Open the page it shows, enter the code and sign in. Microsoft asks whether Parcel Butler may read your mails over IMAP, and see their list without their content, which gives the links to the mails. It may say that its publisher is not verified.
 3. If the mailbox then refuses access, turn IMAP on in the Outlook.com settings, under Mail, Forwarding and IMAP.
 
 Your Home Assistant talks to Microsoft directly, and the access stays there. You can withdraw it in [your Microsoft account](https://account.live.com/consent/Manage). A work or school account may need its administrator's approval. If it is refused, create an Outlook rule that **redirects** delivery mails to another mailbox read here. Do not use "forward", which replaces the original sender.

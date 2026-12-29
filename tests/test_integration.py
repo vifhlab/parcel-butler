@@ -313,6 +313,48 @@ async def test_link_to_the_mail_of_a_parcel_from_an_earlier_version(hass, engine
     assert (await parcels(hass))[0]["mail_url"].endswith("#all/thread-f:100")
 
 
+async def test_link_to_the_mail_at_microsoft(hass, engine, inbox, new_entry, aioclient_mock) -> None:
+    """Given by Microsoft, and asked again as it changes when the mail moves."""
+    login, messages = "https://login.microsoftonline.com/common/oauth2/v2.0/token", "https://graph.microsoft.com/v1.0/me/messages"
+    token = {"access_token": "a", "refresh_token": "r", "expires_at": dt_util.utcnow().timestamp() + 3000}
+    box = {"provider": "outlook", "server": "x", "email": "test@example.org", "client_id": "c", "token": token}
+    link = "https://outlook.live.com/owa/?ItemID="
+    aioclient_mock.post(login, json={"access_token": "g", "refresh_token": "r2"})
+    aioclient_mock.get(messages, json={"value": [{"webLink": link + "1"}]})
+    inbox.return_value = mails("cdiscount ups")
+    entry = await new_entry(box)
+    assert (await parcels(hass))[0]["mail_url"] == link + "1"
+    (saved,) = entry.subentries.values()
+    assert (saved.data["token"]["access_token"], saved.data["token"]["refresh_token"]) == ("a", "r2")
+
+    inbox.return_value = {}
+    for answer, expected in (
+        ({"json": {"value": [{"webLink": link + "2"}]}}, link + "2"), ({"status": 503}, link + "2"), ({"json": {"value": []}}, ""),
+    ):
+        aioclient_mock.clear_requests()
+        aioclient_mock.get(messages, **answer)
+        await act(hass, "refresh")
+        assert (await parcels(hass))[0]["mail_url"] == expected
+
+
+async def test_no_link_when_microsoft_was_not_asked(hass, engine, inbox, new_entry, aioclient_mock) -> None:
+    """Signed in with an earlier version: the mailbox still works, and Microsoft is not asked over and over."""
+    token = {"access_token": "a", "refresh_token": "r", "expires_at": dt_util.utcnow().timestamp() + 3000}
+    aioclient_mock.post(
+        "https://login.microsoftonline.com/common/oauth2/v2.0/token", status=400, json={"error": "invalid_grant"}
+    )
+    inbox.return_value = mails("cdiscount ups")
+    entry = await new_entry(
+        {"provider": "outlook", "server": "x", "email": "test@example.org", "client_id": "c", "token": token}
+    )
+    await act(hass, "refresh")
+    assert (await parcels(hass))[0]["mail_url"] == ""
+    assert aioclient_mock.call_count == 1
+    (box,) = entry.runtime_data.mailboxes.values()
+    assert box.error == ""
+    assert box.link_token == {}
+
+
 async def test_mail_moved_to_the_trash_and_back(hass, engine, inbox, new_entry) -> None:
     inbox.return_value = mails("cdiscount ups")
     await new_entry(MAILBOX)

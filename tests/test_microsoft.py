@@ -4,11 +4,12 @@ import time
 
 import pytest
 
-from custom_components.parcel_butler.microsoft import Code, Microsoft
+from custom_components.parcel_butler.microsoft import LINK_SCOPE, SCOPE, SIGN_IN_SCOPE, Code, Microsoft
 from custom_components.parcel_butler.signin import SignInAuthError, SignInError
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 BASE = "https://login.microsoftonline.com/common/oauth2/v2.0"
+MESSAGES = "https://graph.microsoft.com/v1.0/me/messages"
 CODE = Code("ABC", "https://microsoft.com/devicelogin", "device", 0, 5)
 
 
@@ -45,3 +46,36 @@ async def test_failed_renewal(microsoft, aioclient_mock, status, error, kind) ->
     with pytest.raises(SignInError) as caught:
         await microsoft.refresh({"refresh_token": "r"})
     assert type(caught.value) is kind
+
+
+async def test_both_permissions_are_asked_at_once(microsoft, aioclient_mock) -> None:
+    assert SIGN_IN_SCOPE.split() == [SCOPE.split()[0], *LINK_SCOPE.split()]
+    answer = {"user_code": "ABC", "verification_uri": "https://microsoft.com/devicelogin", "device_code": "d"}
+    aioclient_mock.post(f"{BASE}/devicecode", json=answer)
+    await microsoft.code()
+    assert aioclient_mock.mock_calls[-1][2]["scope"] == SIGN_IN_SCOPE
+
+
+async def test_a_token_for_something_else_is_exchanged(microsoft, aioclient_mock) -> None:
+    aioclient_mock.post(f"{BASE}/token", json={"access_token": "a", "refresh_token": "r", "scope": "Mail.ReadBasic"})
+    await microsoft.wait(CODE)
+    assert aioclient_mock.mock_calls[-1][2]["scope"] == SCOPE
+
+
+@pytest.mark.parametrize(("found", "link"), [
+    ([{"webLink": "https://outlook.live.com/owa/?ItemID=1"}], "https://outlook.live.com/owa/?ItemID=1"),
+    ([{"webLink": "https://example.org/"}], ""),
+    ([], ""),
+])
+async def test_address_of_a_mail(microsoft, aioclient_mock, found, link) -> None:
+    aioclient_mock.get(MESSAGES, json={"value": found})
+    assert await microsoft.link({"access_token": "a"}, "<it's+1@test>") == link
+    _, url, _, headers = aioclient_mock.mock_calls[-1]
+    assert url.query["$filter"] == "internetMessageId eq '<it''s+1@test>'"
+    assert headers["Authorization"] == "Bearer a"
+
+
+async def test_address_refused(microsoft, aioclient_mock) -> None:
+    aioclient_mock.get(MESSAGES, status=403, json={})
+    with pytest.raises(SignInError, match="403"):
+        await microsoft.link({"access_token": "a"}, "<1@test>")
