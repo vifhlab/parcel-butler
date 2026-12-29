@@ -480,7 +480,7 @@ class ParcelButlerCard extends HTMLElement {
       el(
         "div", { class: "actions" },
         p.url?.startsWith("https://") && el("a", { class: "btn", href: p.url, target: "_blank", rel: "noopener noreferrer", text: t.open }),
-        canOpenMail(p.mail_url) && el("a", { class: "btn", href: p.mail_url, target: "_blank", rel: "noopener noreferrer", text: t.openMail }),
+        mailLink(p.mail_url) && el("a", { class: "btn", href: mailLink(p.mail_url), target: "_blank", rel: "noopener noreferrer", text: t.openMail }),
         p.order_url?.startsWith("https://") && p.order_url !== p.url
           && el("a", { class: "btn", href: p.order_url, target: "_blank", rel: "noopener noreferrer", text: t.openOrder }),
         !final && act(t.done, "mark_delivered"),
@@ -491,13 +491,18 @@ class ParcelButlerCard extends HTMLElement {
 }
 
 /**
- * Whether the link leads to the mail on this device. message: links open Apple's Mail app: only Apple devices know them.
- * On a phone, Gmail was seen showing its inbox instead of the mail.
+ * The link that leads to the mail on this device, empty if there is none.
+ * message: links open Apple's Mail app: only Apple devices know them.
+ * On a phone, Gmail has its own addresses, and shows its inbox for the others. Tablets get one site or the other.
  */
-const canOpenMail = (url) =>
-  url?.startsWith("message:")
-    ? /Macintosh|iPhone|iPad/.test(navigator.userAgent)
-    : url?.startsWith("https://") && !(url.startsWith("https://mail.google.com/") && /Android|iPhone|iPad/.test(navigator.userAgent));
+const mailLink = (url, agent = navigator.userAgent) => {
+  if (url?.startsWith("message:")) return /Macintosh|iPhone|iPad/.test(agent) ? url : "";
+  if (!url?.startsWith("https://")) return "";
+  if (!url.startsWith("https://mail.google.com/") || !/Android|iPhone|iPad/.test(agent)) return url;
+  const [, account, thread] = url.match(/\?authuser=([^#&]+)#all\/thread-f:(\d+)$/) || [];
+  if (!thread || !/iPhone|Android.*Mobile/.test(agent)) return "";
+  return `https://mail.google.com/mail/mu/mp/?authuser=${account}#cv/Inbox/${BigInt(thread).toString(16)}`;
+};
 
 /** The page in the sidebar: the same card, full page. */
 class ParcelButlerPanel extends HTMLElement {

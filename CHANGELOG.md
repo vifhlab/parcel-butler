@@ -11,7 +11,7 @@ Notable changes of each version. The format follows [Keep a Changelog](https://k
 ### Fixed
 
 - With Gmail, "Open the mail" opens the mail itself, even in the trash. It used to start a search, which could find nothing. For the parcels already listed, the button comes back once you press "Read mails again" on the mailbox, if their mail is still in a folder that is read.
-- "Open the mail" is no longer shown for Gmail on phones and tablets, where it opened the inbox instead of the mail.
+- With Gmail on a phone, "Open the mail" opens the mail too, in the browser, instead of the inbox. A mail in the trash still leads to the inbox there. On tablets, where this has not been tried, the button is no longer shown.
 
 ## [0.1.0-beta.5] - 2026-12-29
 
