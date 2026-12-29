@@ -1,7 +1,7 @@
 """DHL's own tracking page, opened in the browser app when DHL refuses the engine.
 
-The page asks DHL about the parcel by itself, as for any visitor. Once DHL has accepted, its answer is read in the page.
-Nothing is solved or worked around: if DHL refuses the page too, the parcel stays without tracking.
+The page asks DHL about the parcel by itself, as for any visitor, and what it then shows is read: DHL is asked nothing
+else. Nothing is solved or worked around: if DHL refuses the page too, the parcel stays without tracking.
 """
 
 from __future__ import annotations
@@ -16,27 +16,54 @@ from uuid import uuid4
 
 from aiohttp import ClientError, ClientSession, ClientTimeout
 
-from .const import DELIVERED, EXCEPTION, FAILED, OUT_FOR_DELIVERY, READY, REGISTERED, RETURNED
-from .engine import EngineError, NotFound
+from homeassistant.util import dt as dt_util
+
+from .const import DELIVERED, EXCEPTION, FAILED, OUT_FOR_DELIVERY, READY, REGISTERED
+from .engine import EngineError
 
 CARRIER = "dhl"
 _PAGE = "https://www.dhl.de/{language}/privatkunden/dhl-sendungsverfolgung.html?{query}"
 _ANSWER = "/int-verfolgen/data/search"
-# What the page itself does: DHL gives it a token, which goes with the question. When the answer is no data, the names
-# of what is around the dates that the page shows tell how to read it: only names, as what it shows can be personal.
-_AGAIN = """(async () => {
-    const accept = { Accept: "application/json, text/plain, */*" };
-    const setup = await fetch("/int-verfolgen/data/config?domain=de&language=en", { headers: accept });
-    const { verfolgenCsrfToken: token, initialWG: group } = await setup.json().catch(() => ({}));
-    const headers = { ...accept, ...(token ? { "verfolgen-CSRF-token": token, "verfolgen-wg": String(group ?? 0) } : {}) };
-    const answer = await fetch(%s, { headers });
-    const type = answer.headers.get("content-type"), body = await answer.text();
-    if (type?.includes("json")) return { status: answer.status, type, body };
-    const dated = [...document.querySelectorAll("body *")].filter((e) => [...e.childNodes].some(
-        (n) => n.nodeType === 3 && /\\d{1,2}[./]\\d{1,2}[./]\\d{4}|\\d{4}-\\d{2}-\\d{2}/.test(n.data)));
+_ZONE = dt_util.get_time_zone("Europe/Berlin")
+# The history that the page shows. Its class names change, but each step has its date in a <time>. What goes with a date
+# is the largest block around it without another date, and what follows until the next one.
+# The largest group of neighbors is the history: the date at the top of the page is not in it. Nothing else of the page
+# is handed over, as it can name the recipient. If no step can be read, the names of the elements tell how to do it.
+_HISTORY = """(async () => {
+    const number = %s, words = (text) => (text ?? "").replace(/\\s+/g, " ").trim();
+    let times = [];
+    for (let i = 0; i < 40 && !times.length; i++) {
+        if (i) await new Promise((done) => setTimeout(done, 250));
+        times = [...document.querySelectorAll("time")];
+    }
+    const others = (e) => e.querySelectorAll("time").length + (e.localName === "time" ? 1 : 0);
+    const groups = new Map();
+    for (const time of times) {
+        let block = time;
+        while (block.parentElement && block.parentElement !== document.body && others(block.parentElement) === 1)
+            block = block.parentElement;
+        const texts = [], walk = (e) => {
+            for (const n of e.childNodes) {
+                if (n === time || /^(script|style|svg)$/.test(n.localName)) continue;
+                if (n.nodeType === 3) texts.push(words(n.data));
+                else if (n.nodeType === 1)
+                    n.children.length && !/^(p|a|span|b|strong)$/.test(n.localName) || n.contains(time) ? walk(n) : texts.push(words(n.textContent));
+            }
+        };
+        walk(block);
+        for (let next = block.nextElementSibling; next && !others(next); next = next.nextElementSibling)
+            texts.push(words(next.textContent));
+        const group = groups.get(block.parentElement) ?? [];
+        groups.set(block.parentElement, group);
+        group.push({ time: time.getAttribute("datetime") ?? "", shown: words(time.textContent), texts: texts.filter(Boolean).slice(0, 6) });
+    }
+    const steps = [...groups.values()].reduce((most, group) => group.length >= most.length ? group : most, []);
     const name = (e) => [e?.localName, ...(e?.classList ?? [])].join(".");
-    const around = dated.slice(0, 3).map((e) => [e.parentElement?.parentElement, e.parentElement, e].map(name).join("/"));
-    return { status: answer.status, type, body: "", token: Boolean(token), dates: dated.length, around };
+    return {
+        same: document.body.innerText.replace(/[\\s.-]/g, "").toUpperCase().includes(number),
+        dates: times.length, steps: steps.slice(0, 60),
+        around: times.slice(0, 3).map((e) => [e.parentElement?.parentElement, e.parentElement, e].map(name).join("/")),
+    };
 })()"""
 _PAGE_SECONDS = 45
 _WAIT_SECONDS = 20
@@ -47,13 +74,17 @@ _STAGES = tuple(
     for pattern, stage in (
         (r"will be .*(deliver|pick)|shortly|in kürze|wird .*(zugestellt|vorbereitet)", "in_transit"),
         (r"return(ed)? to (the )?sender|zurück an den absender|an den absender zurück|zurückgesandt", EXCEPTION),
-        (r"(not|unable to) be delivered|delivery (was )?not possible|unsuccessful"
-         r"|nicht (zugestellt|möglich)|erfolglos", FAILED),
+        (r"(not|unable to) be (delivered|found)|(not|unable to) deliver|not possible|unsuccessful"
+         r"|nicht (zugestellt|gefunden|möglich)|erfolglos", FAILED),
         (r"(ready|available) for (pick-?up|collection)|can be (picked up|collected)|abholbereit|zur abholung bereit", READY),
-        (r"loaded onto the delivery vehicle|out for delivery|in das zustellfahrzeug geladen|in zustellung", OUT_FOR_DELIVERY),
+        (r"loaded (on|in)to the delivery vehicle|out for delivery|in das zustellfahrzeug geladen|in zustellung", OUT_FOR_DELIVERY),
         (r"(cleared|released|completed).*customs|customs.*(cleared|released|completed)|verzollung.*abgeschlossen", "in_transit"),
         (r"\bcustoms\b|\bzoll\b|verzollung", "customs"),
         (r"electronically|instruction data|elektronisch", REGISTERED),
+        # Final, so only what cannot be read otherwise.
+        (r"(shipment|parcel|item) (has been|was) (successfully )?delivered(?! (to|at) (the |a )?"
+         r"(sender|retail|branch|post|parcel|packstation|dhl|delivery|carrier))"
+         r"|^pick-?up from packstation|^abholung aus packstation|sendung wurde (erfolgreich )?zugestellt", DELIVERED),
     )
 )
 
@@ -66,16 +97,34 @@ def _dict(value: Any) -> dict[str, Any]:
     return value if isinstance(value, dict) else {}
 
 
-def _text(value: Any) -> str:
-    return " ".join(re.sub(r"<[^>]*>", "", value).split()) if isinstance(value, str) else ""
+_SHOWN = re.compile(r"(\d{1,2})([./])(\d{1,2})\2(\d{4})(?:\D{1,6}(\d{1,2}):(\d{2})(?::\d{2})?\s*([ap]m)?)?", re.I)
 
 
-def _time(value: Any) -> str | None:
-    try:
-        when = datetime.fromisoformat(value)
-    except (TypeError, ValueError):
+def _month_first(shown: list[str]) -> bool | None:
+    """With 12/28/2026, whether the month comes first in this page. None if nothing tells."""
+    dates = [m for text in shown if (m := _SHOWN.search(text)) and m[2] == "/"]
+    if any(int(m[3]) > 12 for m in dates):
+        return True
+    return False if any(int(m[1]) > 12 for m in dates) else None
+
+
+def _time(machine: Any, shown: str, month_first: bool | None) -> str | None:
+    """When, from what the page says for machines or shows. None if it is not sure."""
+    when = None
+    with suppress(TypeError, ValueError):
+        when = datetime.fromisoformat(machine)
+    if when is None and (seen := _SHOWN.search(shown)) and (seen[2] == "." or month_first is not None):
+        day, month = int(seen[1]), int(seen[3])
+        if seen[2] == "/" and month_first:
+            day, month = month, day
+        hour = int(seen[5] or 0)
+        if half := (seen[7] or "").lower():
+            hour = hour % 12 + (12 if half == "pm" else 0)
+        with suppress(ValueError):
+            when = datetime(int(seen[4]), month, day, hour, int(seen[6] or 0))
+    if when is None:
         return None
-    return value if when.tzinfo else None
+    return (when if when.tzinfo else when.replace(tzinfo=_ZONE)).isoformat()
 
 
 def _kind(value: Any) -> str:
@@ -83,69 +132,43 @@ def _kind(value: Any) -> str:
     return found.group() if (found := re.match(r"[a-z]+/[a-z.+-]+", str(value).lower())) else "unknown type"
 
 
-def _seen(again: dict[str, Any]) -> str:
-    """Whether DHL gave its token, and the names around the dates of the page. For the diagnostics."""
-    names = " ".join(str(n) for n in again.get("around") or [])
-    token = "token" if again.get("token") is True else "no token"
-    return f"{token}, {int(again.get('dates') or 0)} dates {re.sub(r'[^A-Za-z0-9_./ -]', '', names)}".strip()[:300]
+def _names(page: dict[str, Any]) -> str:
+    """How the page is built, for the diagnostics: never what it shows, which can be personal."""
+    names = re.sub(r"[^A-Za-z0-9_./ -]", "", " ".join(str(n) for n in page.get("around") or []))
+    same = "same number" if page.get("same") is True else "no number"
+    steps = page.get("steps") or [{}]
+    written = re.sub(r"[^\W\d_]", "a", re.sub(r"\d", "0", str(_dict(steps[0]).get("shown") or "")))
+    written = re.sub(r"[^a0/., -]", ".", written)[:40]
+    return f"{same}, {int(page.get('dates') or 0)} dates {written} {names}".strip()[:300]
 
 
-def _number(value: Any) -> str:
-    number = re.sub(r"[\s.-]", "", _text(value)).upper()
-    return f"00{number}" if re.fullmatch(r"34043\d{13}", number) else number
-
-
-def _shape(answer: Any) -> str:
-    """The names in an answer that could not be read, for the diagnostics: never a value, which can be personal."""
-    if not isinstance(answer, dict):
-        return type(answer).__name__
-    shipments = answer.get("sendungen")
-    inside = shipments[0] if isinstance(shipments, list) and shipments else None
-    count = len(shipments) if isinstance(shipments, list) else "no"
-    names = [f"{k}{'=true' if v is True else ''}" for k, v in (*answer.items(), *_dict(inside).items())]
-    return f"{count} shipments, {' '.join(n for n in names if re.fullmatch(r'[A-Za-z]{1,40}(=true)?', n))}"[:400]
-
-
-def parse(answer: Any, number: str) -> dict[str, Any]:
-    """DHL's answer, in the shape of the engine's. The recipient's name and address are left out."""
-    if _dict(answer).get("rateLimited") is True or _dict(answer).get("isRateLimited") is True:
-        raise EngineError("browser_limited")
-    shipments = _dict(answer).get("sendungen")
-    found = [
-        s for s in (shipments if isinstance(shipments, list) else []) if isinstance(s, dict) and _number(number) in (
-            _number(s.get("id")), _number(_dict(s.get("sendungsinfo")).get("gesuchteSendungsnummer")),
-            _number(_dict(_dict(s.get("sendungsdetails")).get("sendungsnummern")).get("sendungsnummer")),
-        )
-    ]
-    if len(found) != 1:
-        raise EngineError(f"browser_answer: {_shape(answer)}")
-    shipment, details = found[0], _dict(found[0].get("sendungsdetails"))
-    course = _dict(details.get("sendungsverlauf"))
-    events = [
-        {"time": _time(e.get("datum")), "description": _text(e.get("status")), "location": _text(e.get("ort"))}
-        for e in course.get("events") or [] if isinstance(e, dict) and _text(e.get("status"))
-    ]
-    if not events:
-        if shipment.get("plzBenoetigt") is True:
-            raise EngineError("browser_postcode")
-        raise NotFound("not_found")
-    for event in events:
-        event["stage"] = _stage(event["description"])
-    events.sort(key=lambda e: datetime.fromisoformat(e["time"]).timestamp() if e["time"] else 0, reverse=True)
-    stage = events[0]["stage"]
-    # DHL also calls "delivered" a parcel it handed over to customs.
-    if details.get("istZugestellt") is True and stage != "customs":
-        stage = events[0]["stage"] = RETURNED if details.get("ruecksendung") is True else DELIVERED
-    window = _dict(details.get("zustellung"))
-    expected = _text(window.get("zustellzeitfensterBis")) or _text(window.get("zustellzeitfensterVon"))
+def parse(page: Any) -> dict[str, Any]:
+    """The history that the page shows, in the shape of the engine's."""
+    page = _dict(page)
+    steps = [_dict(step) for step in page.get("steps") or []]
+    month_first = _month_first([str(step.get("shown")) for step in steps])
+    events = []
+    for step in steps:
+        texts = [t for t in step.get("texts") or [] if isinstance(t, str) and re.search(r"[^\W\d_]{2}", t)]
+        if not texts:
+            continue
+        text = max(texts, key=len)
+        place = next((t.strip(" ,;|") for t in texts if t != text), "")
+        events.append({
+            "time": _time(step.get("time"), str(step.get("shown")), month_first), "description": text, "location": place,
+            "stage": _stage(text),
+        })
+    # Another parcel, or a page built otherwise: better nothing than something wrong.
+    if page.get("same") is not True or not events or not any(e["time"] for e in events):
+        raise EngineError(f"browser_answer: {_names(page)}")
+    events = sorted(
+        (e for e in events if e["time"]), key=lambda e: datetime.fromisoformat(e["time"]).timestamp(), reverse=True
+    )
     return {
         "carrier": CARRIER,
         "result": {
-            "current_stage": stage,
-            "last_status_text": _text(course.get("status")) or events[0]["description"],
-            "last_update": events[0]["time"],
-            "expected_delivery": expected[:10] or None,
-            "events": events,
+            "current_stage": events[0]["stage"], "last_status_text": events[0]["description"],
+            "last_update": events[0]["time"], "events": events,
         },
     }
 
@@ -183,18 +206,11 @@ async def track(session: ClientSession, browser_url: str, number: str, language:
         # A check of DHL can also answer 200, with a page instead of data.
         if "json" not in (kind := _kind(_dict(accepted[-1].get("headers")).get("content-type"))):
             raise EngineError(f"browser_refused: {kind}")
-        # The browser does not hand over a compressed answer. DHL has just accepted the page: it asks the same again.
-        asked = _AGAIN % json.dumps(str(accepted[-1].get("url")))
-        again = _dict((await _ask(
-            session, "POST", f"{browser_url}/sessions/{tab}/eval", expression=asked, maxTimeout=_WAIT_SECONDS * 1000,
-        )).get("value"))
+        shown = await _ask(
+            session, "POST", f"{browser_url}/sessions/{tab}/eval", expression=_HISTORY % json.dumps(number),
+            maxTimeout=_WAIT_SECONDS * 1000,
+        )
     finally:
         with suppress(EngineError):
             await _ask(session, "DELETE", f"{browser_url}/sessions/{tab}")
-    if again.get("status") != 200:
-        raise EngineError("browser_refused: again")
-    try:
-        answer = json.loads(again.get("body") or "")
-    except (TypeError, ValueError) as err:
-        raise EngineError(f"browser_refused: again, {_kind(again.get('type'))}, {_seen(again)}") from err
-    return parse(answer, number)
+    return parse(shown.get("value"))

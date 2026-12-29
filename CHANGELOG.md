@@ -2,6 +2,12 @@
 
 Notable changes of each version. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). While the version starts with 0, behavior can change in a minor version; it is then stated at the top of that version.
 
+## [0.1.0-beta.15] - 2026-12-29
+
+### Changed
+
+- DHL: Parcel Butler reads the history that the tracking page of DHL shows in the browser app, instead of asking DHL a second time. The page did show one for a real parcel, but this way of reading it has only been tried on invented pages. The expected delivery day is not read.
+
 ## [0.1.0-beta.14] - 2026-12-29
 
 ### Fixed

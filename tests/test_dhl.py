@@ -1,6 +1,5 @@
 """DHL's page, read in the browser app when DHL refuses the engine. Numbers and people are invented."""
 
-import json
 import re
 from unittest.mock import patch
 
@@ -9,7 +8,7 @@ import pytest
 
 from custom_components.parcel_butler import dhl
 from custom_components.parcel_butler.diagnostics import async_get_config_entry_diagnostics
-from custom_components.parcel_butler.engine import EngineError, NotFound
+from custom_components.parcel_butler.engine import EngineError
 
 from .test_integration import act, parcels
 
@@ -17,24 +16,16 @@ NUMBER = "00340430000000000000"
 BROWSER = "http://browser:8191"
 
 
-def answer(*events, delivered=False, back=False, **shipment):
-    return {"sendungen": [{
-        "id": NUMBER,
-        "sendungsdetails": {
-            "istZugestellt": delivered, "ruecksendung": back,
-            "zustellung": {"zustellzeitfensterVon": "2026-12-30T09:00:00+01:00"},
-            "panEmpfaenger": {"name": "Jane Example"},
-            "sendungsverlauf": {
-                "status": "On its way",
-                "events": [{"datum": f"2026-12-2{i}T10:00:00+01:00", "status": text, "ort": "Bonn"} for i, text in enumerate(events)],
-            },
-        },
-        **shipment,
-    }]}
+def shown(*texts, **page):
+    """What the page shows, the latest first."""
+    steps = [
+        {"time": f"2026-12-{28 - i}T10:00:00+01:00", "shown": "", "texts": ["Bonn", text]} for i, text in enumerate(texts)
+    ]
+    return {"same": True, "dates": len(steps) + 1, "steps": steps, "around": ["ul.a/li/time"], **page}
 
 
 def browser(mock, *, opened=None, again=None, status=200):
-    """The browser app: what the page heard from DHL, then what it got by asking again."""
+    """The browser app: what the page heard from DHL, then what it shows."""
     heard = {"capturedResponses": [{"url": "https://www.dhl.de/int-verfolgen/data/search?x=1", "status": 200, "body": None,
                                     "headers": {"content-type": "application/json;charset=UTF-8"}}]}
     mock.post(f"{BROWSER}/sessions", json={"id": "x"}, status=201)
@@ -61,52 +52,66 @@ def calls(mock):
         ("Die Sendung wird voraussichtlich morgen zugestellt.", "in_transit"),
         ("The shipment could not be delivered", "failed_attempt"),
         ("Die Sendung konnte nicht zugestellt werden.", "failed_attempt"),
-        ("The shipment is returned to the sender", "exception"),
+        ("Unfortunately delivery of the shipment was not possible. The shipment is returned to the sender.", "exception"),
+        ("The recipient could not be found at the address on the shipment.", "failed_attempt"),
+        ("The shipment has been delivered to the sender", "in_transit"),
+        ("The shipment has been delivered to the retail outlet", "in_transit"),
+        ("The shipment has been successfully delivered", "delivered"),
+        ("Die Sendung wurde erfolgreich zugestellt.", "delivered"),
+        ("Abholung aus Packstation", "delivered"),
         ("The shipment has been handed over to customs", "customs"),
         ("The shipment has been cleared by customs", "in_transit"),
     ],
 )
 def test_stages(text, stage) -> None:
-    result = dhl.parse(answer("First scan", text), NUMBER)["result"]
-    assert (result["current_stage"], result["events"][0]["description"]) == (stage, text)
+    result = dhl.parse(shown(text, "First scan"))["result"]
+    assert (result["current_stage"], result["last_status_text"]) == (stage, text)
 
 
 def test_what_is_kept() -> None:
-    data = dhl.parse(answer("Posted", "Delivered <b>today</b>", delivered=True), NUMBER)
-    assert data["carrier"] == "dhl"
-    result = data["result"]
-    assert (result["current_stage"], result["expected_delivery"]) == ("delivered", "2026-12-30")
-    assert result["events"][0] == {
-        "time": "2026-12-21T10:00:00+01:00", "description": "Delivered today", "location": "Bonn", "stage": "delivered",
-    }
-    assert "Jane" not in json.dumps(data)
-    assert dhl.parse(answer("Back", delivered=True, back=True), NUMBER)["result"]["current_stage"] == "returned"
+    page = shown("The shipment has been delivered", "Posted at the retail outlet")
+    page["steps"][1].update(time="", shown="Mon, 21.12.2026, 08:05", texts=["Posted at the retail outlet"])
+    page["steps"].append({"time": "", "shown": "12/11/2026", "texts": ["Announced"]})  # which month?
+    page["steps"].append({"time": "2026-12-01", "shown": "", "texts": ["10:00", "-"]})
+    data = dhl.parse({**page, "steps": page["steps"][::-1]})
+    assert data["result"]["events"] == [
+        {"time": "2026-12-28T10:00:00+01:00", "description": "The shipment has been delivered", "location": "Bonn", "stage": "delivered"},
+        {"time": "2026-12-21T08:05:00+01:00", "description": "Posted at the retail outlet", "location": "", "stage": "in_transit"},
+    ]
 
 
 @pytest.mark.parametrize(
-    ("body", "error", "reason"),
+    ("first", "second", "expected"),
     [
-        (answer(), NotFound, "not_found"),
-        (answer(plzBenoetigt=True), EngineError, "browser_postcode"),
-        ({"rateLimited": True}, EngineError, "browser_limited"),
-        ({"sendungen": []}, EngineError, "browser_answer: 0 shipments, sendungen"),
-        (
-            {"sendungen": [{"id": "OTHER", "plzBenoetigt": True, "1 Example St": "Jane"}]}, EngineError,
-            "browser_answer: 1 shipments, sendungen id plzBenoetigt=true",
-        ),
-        ({"message": "Jane Example"}, EngineError, "browser_answer: no shipments, message"),
-        ([], EngineError, "browser_answer: list"),
+        ("12/28/2026, 1:05 PM", "12/11/2026", ["2026-12-28T13:05:00+01:00", "2026-12-11T00:00:00+01:00"]),
+        ("28/12/2026 13:05", "12/11/2026", ["2026-12-28T13:05:00+01:00", "2026-11-12T00:00:00+01:00"]),
     ],
 )
-def test_no_tracking(body, error, reason) -> None:
-    with pytest.raises(error) as raised:
-        dhl.parse(body, NUMBER)
+def test_dates_as_shown(first, second, expected) -> None:
+    steps = [{"time": "", "shown": text, "texts": ["Processed"]} for text in (first, second)]
+    events = dhl.parse({"same": True, "steps": steps})["result"]["events"]
+    assert [e["time"] for e in events] == expected
+
+
+def test_dates_that_cannot_be_read() -> None:
+    with pytest.raises(EngineError) as raised:
+        dhl.parse({"same": True, "dates": 1, "steps": [{"time": None, "shown": "Mon, 12/11/2026 10:00", "texts": ["Jane"]}]})
+    assert raised.value.reason == "browser_answer: same number, 1 dates aaa, 00/00/0000 00.00"
+
+
+@pytest.mark.parametrize(
+    ("page", "reason"),
+    [
+        (shown("Posted", same=False), "browser_answer: no number, 2 dates  ul.a/li/time"),
+        (shown(), "browser_answer: same number, 1 dates  ul.a/li/time"),
+        (None, "browser_answer: no number, 0 dates"),
+        ({"around": ["p.x:<Jane>/time"], "same": True}, "browser_answer: same number, 0 dates  p.xJane/time"),
+    ],
+)
+def test_no_tracking(page, reason) -> None:
+    with pytest.raises(EngineError) as raised:
+        dhl.parse(page)
     assert raised.value.reason == reason
-
-
-@pytest.mark.parametrize("number", ["340430000000000000", "0034 0430 0000 0000 0000"])
-def test_the_same_number_written_otherwise(number) -> None:
-    assert dhl.parse(answer("Posted"), number)["result"]["events"]
 
 
 @pytest.fixture
@@ -123,7 +128,7 @@ async def refused(hass, engine, aioclient_mock, new_entry):
 
 
 async def test_the_page_answers(hass, refused, aioclient_mock) -> None:
-    browser(aioclient_mock, again={"status": 200, "body": json.dumps(answer("Posted", "Loaded onto the delivery vehicle"))})
+    browser(aioclient_mock, again=shown("Loaded into the delivery vehicle", "Posted"))
     await act(hass, "add_parcel", number=NUMBER, carrier="dhl")
     (parcel,) = await parcels(hass)
     assert (parcel["stage"], parcel["error"]) == ("out_for_delivery", "")
@@ -131,7 +136,7 @@ async def test_the_page_answers(hass, refused, aioclient_mock) -> None:
     tab, opened, asked = (call[2] for call in aioclient_mock.mock_calls[:3])
     assert opened["url"] == f"https://www.dhl.de/en/privatkunden/dhl-sendungsverfolgung.html?piececode={NUMBER}"
     assert (opened["sessionId"], opened["solveEmbeddedCaptchas"]) == (tab["id"], False)
-    assert '"https://www.dhl.de/int-verfolgen/data/search?x=1"' in asked["expression"]
+    assert f'"{NUMBER}"' in asked["expression"]
 
 
 @pytest.mark.parametrize(
@@ -144,11 +149,7 @@ async def test_the_page_answers(hass, refused, aioclient_mock) -> None:
             {"opened": {"capturedResponses": [{"status": 200, "headers": {"content-type": "text/html; charset=utf-8"}}]}},
             "browser_refused: text/html", False,
         ),
-        ({"again": {"status": 403, "body": ""}}, "browser_refused: again", True),
-        (
-            {"again": {"status": 200, "type": "text/html", "body": "", "token": True, "dates": 2, "around": ["ul.a/li/b:c"]}},
-            "browser_refused: again, text/html, token, 2 dates ul.a/li/bc", True,
-        ),
+        ({"again": {"same": True, "dates": 0}}, "browser_answer: same number, 0 dates", True),
     ],
 )
 async def test_the_page_is_refused_too(hass, refused, aioclient_mock, reply, reason, asked_again) -> None:
