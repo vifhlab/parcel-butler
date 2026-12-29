@@ -2,6 +2,12 @@
 
 Notable changes of each version. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). While the version starts with 0, behavior can change in a minor version; it is then stated at the top of that version.
 
+## [Unreleased]
+
+### Fixed
+
+- With Gmail on a phone, "Open the mail" also opens the mails in the trash. A mail you have just moved there, or back, is known at the next reading of the mailbox.
+
 ## [0.1.0-beta.6] - 2026-12-29
 
 ### Changed

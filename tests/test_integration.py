@@ -10,7 +10,7 @@ from pytest_homeassistant.common import async_capture_events
 from custom_components.parcel_butler.const import DOMAIN
 from custom_components.parcel_butler.diagnostics import async_get_config_entry_diagnostics
 from custom_components.parcel_butler.engine import EngineError, EngineUnreachable, InputRequired, NotFound
-from custom_components.parcel_butler.mail.imap import MailAuthError, Scan
+from custom_components.parcel_butler.mail.imap import MailAuthError, MailError, Scan
 from custom_components.parcel_butler.mail.parse import open_mail
 from homeassistant.components.frontend import DATA_PANELS
 from homeassistant.exceptions import ServiceValidationError
@@ -311,6 +311,17 @@ async def test_link_to_the_mail_of_a_parcel_from_an_earlier_version(hass, engine
     assert (await parcels(hass))[0]["mail_url"] == ""
     await press_reread(hass)
     assert (await parcels(hass))[0]["mail_url"].endswith("#all/thread-f:100")
+
+
+async def test_mail_moved_to_the_trash_and_back(hass, engine, inbox, new_entry) -> None:
+    inbox.return_value = mails("cdiscount ups")
+    await new_entry(MAILBOX)
+    inbox.return_value = {}
+    for found, expected in (({"100"}, True), (None, True), (MailError("gone"), True), (set(), False)):
+        with patch("custom_components.parcel_butler.manager.trashed", side_effect=[found]) as trashed:
+            await act(hass, "refresh")
+        assert trashed.call_args.args[1] == {"100"}
+        assert (await parcels(hass))[0]["mail_trashed"] is expected
 
 
 async def test_no_link_when_the_provider_has_none(hass, engine, inbox, new_entry) -> None:

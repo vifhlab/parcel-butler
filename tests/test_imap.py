@@ -31,7 +31,7 @@ class Server:
 
     def select(self, folder, readonly=False):
         assert readonly
-        return ("OK" if folder in ('"INBOX"', '"Envoy&AOk-s"') else "NO"), []
+        return ("OK" if folder in ('"INBOX"', '"Envoy&AOk-s"', '"[Gmail]/Corbeille"') else "NO"), []
 
     def list(self):
         return "OK", [
@@ -46,6 +46,8 @@ class Server:
     def uid(self, command, *args):
         self.log.append(f"{command} {args[0]}")
         if command == "SEARCH":
+            if thread := re.match(r"X-GM-THRID (\d+)", args[0]):
+                return "OK", [b"5" if thread[1] == "11" else b""]
             resume = re.match(r"UID (\d+)", args[0])
             uids = [u for u in MAILS if not resume or u >= int(resume[1])] or [max(MAILS)]
             return "OK", [b" ".join(b"%d" % u for u in uids)]
@@ -80,6 +82,12 @@ def test_only_gmail_tells_the_conversation(server) -> None:
     assert {m.thread for m in imap.scan(ACCOUNT, {}, date(2026, 1, 5))["INBOX"].mails} == {""}
     server.capabilities += ("X-GM-EXT-1",)
     assert [m.thread for m in imap.scan(ACCOUNT, {}, date(2026, 1, 5))["INBOX"].mails] == ["11", "33"]
+
+
+def test_conversations_in_the_trash(server) -> None:
+    assert imap.trashed(ACCOUNT, {"11", "33"}) is None
+    server.capabilities += ("X-GM-EXT-1",)
+    assert imap.trashed(ACCOUNT, {"11", "33"}) == {"11"}
 
 
 def test_a_rebuilt_mailbox_is_read_again(server) -> None:

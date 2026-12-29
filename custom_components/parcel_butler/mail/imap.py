@@ -147,10 +147,10 @@ def _plain(name: str) -> str:
     return re.sub(r"&([^-]*)-", decode, name)
 
 
-def _folders(client: imaplib.IMAP4_SSL) -> list[str]:
-    """The folders that can be read, as the user sees them."""
+def _listed(client: imaplib.IMAP4_SSL) -> list[tuple[str, bytes]]:
+    """The folders that can be read, as the user sees them, with their flags in lower case."""
     status, lines = client.list()
-    names = []
+    folders = []
     for line in lines if status == "OK" else []:
         # A name with special characters may come apart from the rest of its line.
         listed = _LISTED.match(line[0] if isinstance(line, tuple) else line or b"")
@@ -160,10 +160,14 @@ def _folders(client: imaplib.IMAP4_SSL) -> list[str]:
         if not isinstance(line, tuple) and name.startswith(b'"'):
             name = re.sub(rb"\\(.)", rb"\1", name[1:-1])
         try:
-            names.append(_plain(name.decode()))
+            folders.append((_plain(name.decode()), listed["flags"].lower()))
         except UnicodeDecodeError:
             continue
-    return sorted(names, key=lambda name: (name.upper() != "INBOX", name.casefold()))
+    return folders
+
+
+def _folders(client: imaplib.IMAP4_SSL) -> list[str]:
+    return sorted((name for name, _ in _listed(client)), key=lambda name: (name.upper() != "INBOX", name.casefold()))
 
 
 def check(account: Account) -> None:
@@ -186,6 +190,28 @@ def scan(account: Account, cursors: dict[str, dict[str, int]], since: date) -> d
     client = _login(account)
     try:
         return {folder: _scan(client, folder, cursors.get(folder, {}), since) for folder in account.folders}
+    except (OSError, imaplib.IMAP4.error) as err:
+        raise MailError(str(err)) from err
+    finally:
+        _close(client)
+
+
+def trashed(account: Account, threads: set[str]) -> set[str] | None:
+    """Which of these Gmail conversations are in the trash. None if it cannot be told."""
+    client = _login(account)
+    try:
+        trash = next((name for name, flags in _listed(client) if b"\\trash" in flags.split()), None)
+        if trash is None or "X-GM-EXT-1" not in client.capabilities:
+            return None
+        _select(client, trash)
+        found = set()
+        for thread in threads:
+            status, data = client.uid("SEARCH", f"X-GM-THRID {thread}")
+            if status != "OK":
+                raise MailError(f"SEARCH {trash}")
+            if data and data[0]:
+                found.add(thread)
+        return found
     except (OSError, imaplib.IMAP4.error) as err:
         raise MailError(str(err)) from err
     finally:

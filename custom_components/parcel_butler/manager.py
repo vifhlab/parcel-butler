@@ -63,7 +63,7 @@ from .engine import (
     NotFound,
 )
 from .google import Google
-from .mail.imap import Account, MailAuthError, MailError, Scan, scan
+from .mail.imap import Account, MailAuthError, MailError, Scan, scan, trashed
 from .mail.parse import LABEL, LINK, PATTERN, SCHEMA, Mail, Reading, read_mail
 from .mail.providers import PROVIDERS, mail_url, usernames
 from .microsoft import Microsoft
@@ -288,7 +288,24 @@ class Manager:
             self._changed()
             if not any(result.more for result in scans.values()):
                 box.again = False
+                await self._async_find_trashed(box, account)
                 return
+
+    async def _async_find_trashed(self, box: Mailbox, account: Account) -> None:
+        """Mails move to the trash, and back, after they were read. Only the link to the mail depends on it."""
+        parcels = [p for p in self.parcels.values() if p.mail_thread and p.mailbox == box.subentry.title]
+        if not parcels:
+            return
+        try:
+            found = await self.hass.async_add_executor_job(trashed, account, {p.mail_thread for p in parcels})
+        except MailError as err:
+            _LOGGER.debug("The trash of %s could not be read: %s", box.subentry.title, err)
+            return
+        if found is None:
+            return
+        for parcel in parcels:
+            parcel.mail_trashed = parcel.mail_thread in found
+        self._changed()
 
     async def _async_read(self, scans: dict[str, Scan], box: Mailbox) -> None:
         mails = [mail for result in scans.values() for mail in result.mails]
@@ -736,6 +753,7 @@ class Manager:
             "mailbox": parcel.mailbox,
             "subject": parcel.subject,
             "mail_url": self.mail_url(parcel),
+            "mail_trashed": parcel.mail_trashed,
             "url": self.tracking_url(parcel),
             "order_url": parcel.order_url,
         }

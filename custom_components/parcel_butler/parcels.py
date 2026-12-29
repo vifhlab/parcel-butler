@@ -49,6 +49,8 @@ class Parcel:
     """The first mail about this parcel, in `mailbox`."""
     mail_thread: str = ""
     """Its conversation, at Gmail."""
+    mail_trashed: bool = False
+    """On a phone, Gmail has another address for the mails in the trash."""
     added: str = ""
     updated: str | None = None
     delivered: str | None = None
@@ -93,7 +95,7 @@ class Parcel:
         self.mail_date = max(self.mail_date or "", other.mail_date or "") or None
         if not self.message_id:
             self.message_id, self.mailbox, self.subject = other.message_id, other.mailbox, other.subject
-            self.mail_thread = other.mail_thread
+            self.mail_thread, self.mail_trashed = other.mail_thread, other.mail_trashed
         return self.advance(other.stage, now)
 
     def advance(self, stage: str | None, now: datetime) -> bool:

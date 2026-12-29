@@ -91,7 +91,10 @@ def engine():
 @pytest.fixture
 def inbox():
     """What reading the mailbox returns."""
-    with patch("custom_components.parcel_butler.manager.scan", return_value={}) as scan:
+    with (
+        patch("custom_components.parcel_butler.manager.scan", return_value={}) as scan,
+        patch("custom_components.parcel_butler.manager.trashed", return_value=None),
+    ):
         yield scan
 
 
