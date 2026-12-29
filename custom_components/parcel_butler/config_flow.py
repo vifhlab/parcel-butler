@@ -64,7 +64,7 @@ from .const import (
 )
 from .engine import Engine, EngineAuthError, EngineError
 from .mail.imap import MailAuthError, MailError, MailFolderError, check
-from .mail.providers import PROVIDERS
+from .mail.providers import PROVIDERS, listed_for
 from .manager import account_from
 from .microsoft import LINK_SCOPE, SCOPE, Code, Microsoft
 from .shop_flow import ShopFlow
@@ -257,7 +257,9 @@ class MailboxFlow(ConfigSubentryFlow):
         if user_input is not None:
             self._data = {CONF_PROVIDER: user_input[CONF_PROVIDER]}
             return await self._async_ask()
-        options = [SelectOptionDict(value=key, label=p.name) for key, p in PROVIDERS.items()]
+        options = [
+            SelectOptionDict(value=key, label=PROVIDERS[key].name) for key in listed_for(self.hass.config.country)
+        ]
         return self.async_show_form(
             step_id="user",
             data_schema=vol.Schema({

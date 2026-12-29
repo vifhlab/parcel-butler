@@ -9,7 +9,7 @@
           "postcode": "Il tuo codice postale"
         },
         "data_description": {
-          "postcode": "Alcuni corrieri, come Mondial Relay, ne hanno bisogno per mostrare un pacco. Viene inviato solo al corriere."
+          "postcode": "Alcuni corrieri, come GLS, PostNL o Mondial Relay, ne hanno bisogno per mostrare un pacco. Viene inviato solo al corriere."
         }
       },
       "engine_failed": {
@@ -26,7 +26,7 @@
         },
         "data_description": {
           "engine_token": "Solo se hai protetto il motore con un token.",
-          "postcode": "Alcuni corrieri, come Mondial Relay, ne hanno bisogno per mostrare un pacco. Viene inviato solo al corriere."
+          "postcode": "Alcuni corrieri, come GLS, PostNL o Mondial Relay, ne hanno bisogno per mostrare un pacco. Viene inviato solo al corriere."
         }
       },
       "reconfigure": {
@@ -65,7 +65,7 @@
           "lookback_days": "Quando si aggiunge o si rilegge una casella, guardare indietro di"
         },
         "data_description": {
-          "browser": "Necessario per Mondial Relay e DPD Francia, i cui siti rifiutano tutto il resto. Aiuta anche quando DHL, UPS o Chronopost rifiuta una richiesta. Installa l'app \"Parcel Browser\", circa 3,5 GB, con fino a 1 GB di memoria durante la lettura di una pagina. Un sito può comunque rifiutarlo.",
+          "browser": "Necessario per i corrieri i cui siti rifiutano tutto il resto, come Mondial Relay, DPD Francia, Kolay Gelsin o Loggi. Aiuta anche quando un altro, come DHL o UPS, rifiuta una richiesta. Installa l'app \"Parcel Browser\", circa 3,5 GB, con fino a 1 GB di memoria durante la lettura di una pagina. Un sito può comunque rifiutarlo.",
           "postal_union": "Quando un corriere non ha risposte, il numero del pacco viene inviato anche all'Unione postale universale, l'organizzazione dei servizi postali del mondo. Utile per le spedizioni internazionali.",
           "show_unnumbered": "Un negozio non indica sempre il numero nella sua e-mail. Se questa impostazione è disattivata, il pacco viene tenuto da parte, senza notifica, e appare non appena un'e-mail con lo stesso numero d'ordine lo indica.",
           "keep_unconfirmed": "Per i pacchi senza numero di tracciamento, quando vengono mostrati. Alcuni negozi, come Amazon, non sempre comunicano la consegna. Se questa impostazione è disattivata, il pacco esce dall'elenco alcuni giorni dopo il giorno di consegna. Se è attivata, resta finché un'e-mail conferma la consegna o lo rimuovi."
@@ -233,7 +233,7 @@
         },
         "vinted_go": {
           "title": "Vinted Go",
-          "description": "Vinted Go è il corriere di Vinted. Inserisci l'indirizzo del tuo account Vinted: Vinted Go vi invia un link di accesso. Vengono trovati solo i pacchi trasportati da Vinted Go, non quelli spediti con Mondial Relay, per esempio.",
+          "description": "Vinted Go è il corriere di Vinted. Inserisci l'indirizzo del tuo account Vinted: Vinted Go vi invia un link di accesso. Vengono trovati solo i pacchi trasportati da Vinted Go, non quelli degli altri corrieri.",
           "data": {
             "email": "Indirizzo email"
           }
@@ -454,7 +454,7 @@
     },
     "browser_unavailable": {
       "title": "Non è stato possibile installare il browser",
-      "description": "{error}\n\nI corrieri che lo richiedono, come Mondial Relay e DPD Francia, per ora non funzionano. Controlla lo spazio libero su disco. Si riprova a ogni avvio di Home Assistant."
+      "description": "{error}\n\nI corrieri che lo richiedono, come Mondial Relay, DPD Francia, Kolay Gelsin o Loggi, per ora non funzionano. Controlla lo spazio libero su disco. Si riprova a ogni avvio di Home Assistant."
     },
     "shop_auth": {
       "title": "{account} rifiuta l'accesso",

@@ -2,6 +2,30 @@
 
 Notable changes of each version. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). While the version starts with 0, behavior can change in a minor version; it is then stated at the top of that version.
 
+## [0.2.0-beta.3] - 2026-12-29
+
+A review of the whole project for people outside France.
+
+### Added
+
+- Expected delivery day in German, Spanish and Italian mails. It was only understood in French and English. Also in Dutch, Portuguese, Polish, Swedish, Danish and Norwegian.
+- Many more ways to say that a parcel was sent, is out for delivery, can be collected or was delivered, in the same languages.
+- About 60 carriers recognized by the address of their mails, and as many by their name in the mail of a shop, on all continents.
+- About 50 shops of other countries recognized by name.
+- 32 mail providers of other countries. Those of the country set in Home Assistant come right after the largest ones.
+
+### Changed
+
+- DPD, GLS, Hermes, GOFO and Correos are another company in each country. Their name alone always meant the one of France, Germany or Spain. It now depends on the country of the shop and on yours. When they do not agree, only the number tells.
+- In English mails, 01/02 was always read as February 1. It is January 2 for an American shop, and no day is shown when nothing tells.
+
+### Fixed
+
+- "Après-demain" was read as tomorrow, and an English day such as "5th January" was not read.
+- Amazon: the days of the history were not read on the sites that write the month first, such as amazon.com.
+- DHL Express was taken for the German parcel service of DHL.
+- Phone numbers of other countries could be taken for a possible tracking number.
+
 ## [0.2.0-beta.2] - 2026-12-29
 
 ### Fixed

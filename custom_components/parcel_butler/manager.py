@@ -510,7 +510,7 @@ class Manager:
         for mail in sorted(mails, key=lambda m: dt_util.as_utc(m.when) if m.when else oldest):
             if mail.message_id and mail.message_id in self._seen and not box.again:
                 continue
-            reading = await self.hass.async_add_executor_job(read_mail, mail)
+            reading = await self.hass.async_add_executor_job(read_mail, mail, self.hass.config.country or "")
             if reading:
                 await self.async_apply(mail, reading, box.subentry.title)
                 box.found += 1
@@ -543,6 +543,8 @@ class Manager:
             carrier = seen.carrier if seen.sure else None
             if not carrier and reading.carrier and (reading.carrier in choices):
                 carrier = reading.carrier
+            elif not carrier and len(same := [c for c in choices if c in reading.family]) == 1:
+                carrier = same[0]  # the only one of this brand that has such numbers
             if candidate.kind == LINK:
                 # A carrier link carries its number. A help or home page link gives none.
                 if not seen.from_link or not seen.sure:
@@ -654,6 +656,7 @@ class Manager:
     def _complete(parcel: Parcel, reading: Reading, words: set[str]) -> None:
         """Whatever a mail adds, to be found by the next one."""
         parcel.shop = parcel.shop or reading.shop
+        parcel.carrier_text = parcel.carrier_text or reading.carrier_text
         parcel.order = parcel.order or reading.order
         if parcel.order == reading.order:
             parcel.order_url = parcel.order_url or reading.order_url
@@ -774,7 +777,9 @@ class Manager:
         if seen.sure and seen.carrier:
             return seen.carrier
         name = told.carrier_text.lower()
-        named = carrier_named(name) or next((k for k, c in self.carriers.items() if c["name"].lower() == name), None)
+        named, known = carrier_named(name, self.hass.config.country or "")
+        if not known:
+            named = next((k for k, c in self.carriers.items() if c["name"].lower() == name), None)
         return named if named in self.carriers and (named in seen.candidates or not seen.candidates) else None
 
     def _shop_twin(self, told: ShopParcel) -> Parcel | None:

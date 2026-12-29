@@ -21,7 +21,7 @@ import aiohttp
 from bs4 import BeautifulSoup, SoupStrainer, Tag
 
 from ..const import DELIVERED, OUT_FOR_DELIVERY, READY, SHIPPED
-from ..mail.parse import _DAY_MONTH, _MONTHS, expected_in
+from ..mail.parse import expected_in, written_day
 from . import AMAZON, NAMES, ShopAuthError, ShopCaptchaError, ShopError, ShopParcel
 from .amazon_auth import USER_AGENT, AmazonAuth
 
@@ -105,11 +105,11 @@ def parse_orders(html: str, base_url: str) -> list[tuple[str, list[tuple[str, st
 
 def _day(text: str, today: date) -> date | None:
     """A past day, written without its year."""
-    if not (match := _DAY_MONTH.search(text)):
+    if not (written := written_day(text)):
         return None
     for year in (today.year, today.year - 1):
         try:
-            day = date(int(match[3] or year), _MONTHS[match[2].lower()], int(match[1]))
+            day = date(written[3] or year, written[2], written[1])
         except ValueError:
             continue
         if day <= today + timedelta(days=1):
