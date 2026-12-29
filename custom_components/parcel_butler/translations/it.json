@@ -250,7 +250,8 @@
         "amazon_auth": "Amazon ha rifiutato l'accesso: {said}",
         "shop_captcha": "Amazon chiede di dimostrare che non sei un robot. Parcel Butler non aggira questo controllo. Accedi ad Amazon nel tuo browser, poi riprova più tardi.",
         "shop_unreachable": "Il negozio non risponde. Riprova più tardi.",
-        "vinted_go_link": "Questo link è rifiutato o è scaduto. Copialo per intero, oppure ricomincia per riceverne un altro."
+        "vinted_go_link": "Questo link è rifiutato o è scaduto. Copialo per intero, oppure ricomincia per riceverne un altro.",
+        "amazon_page": "Amazon mostra una pagina che Parcel Butler non conosce. Se Amazon non ti chiede nulla nel tuo account, segnalala con questo testo, che non contiene nulla di personale: {said}"
       },
       "abort": {
         "already_configured": "Questo account è già letto.",

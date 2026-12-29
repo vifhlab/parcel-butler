@@ -250,7 +250,8 @@
         "amazon_auth": "Amazon a refusé la connexion : {said}",
         "shop_captcha": "Amazon demande de prouver que tu n'es pas un robot. Parcel Butler ne contourne pas ce contrôle. Connecte-toi à Amazon dans ton navigateur, puis réessaie plus tard.",
         "shop_unreachable": "Le marchand ne répond pas. Réessaie plus tard.",
-        "vinted_go_link": "Ce lien est refusé ou a expiré. Copie-le en entier, ou recommence pour en recevoir un autre."
+        "vinted_go_link": "Ce lien est refusé ou a expiré. Copie-le en entier, ou recommence pour en recevoir un autre.",
+        "amazon_page": "Amazon affiche une page que Parcel Butler ne connaît pas. Si Amazon ne te demande rien dans ton compte, signale-la avec ce texte, qui ne contient rien de personnel : {said}"
       },
       "abort": {
         "already_configured": "Ce compte est déjà suivi.",

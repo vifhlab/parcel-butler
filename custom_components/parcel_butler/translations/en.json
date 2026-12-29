@@ -250,7 +250,8 @@
         "amazon_auth": "Amazon refused the sign-in: {said}",
         "shop_captcha": "Amazon asks to prove that you are not a robot. Parcel Butler does not get past this check. Sign in to Amazon in your browser, then try again later.",
         "shop_unreachable": "The shop does not answer. Try again later.",
-        "vinted_go_link": "This link is refused or has expired. Copy it whole, or start again to receive another one."
+        "vinted_go_link": "This link is refused or has expired. Copy it whole, or start again to receive another one.",
+        "amazon_page": "Amazon shows a page that Parcel Butler does not know. If it is not asking you for something in your account, please report it with this text, which holds nothing personal: {said}"
       },
       "abort": {
         "already_configured": "This account is already read.",

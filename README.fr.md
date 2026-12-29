@@ -223,19 +223,19 @@ Aucun des deux marchands ne propose d'accès officiel pour cela. Parcel Butler l
 
 - **Les [conditions d'utilisation d'Amazon.com](https://www.amazon.com/gp/help/customer/display.html?nodeId=508088) interdisent les programmes qui lisent son site**, et celles des autres sites peuvent le faire aussi. Amazon pourrait demander des vérifications ou bloquer ton compte. Nous n'en connaissons pas d'exemple, mais le risque est pour toi.
 - **L'accès porte sur tout ton compte Amazon**, pas seulement sur tes commandes. Il reste dans ton Home Assistant, et dans ses sauvegardes. Ton mot de passe et ton code servent une fois et ne sont pas gardés.
-- **La validation en deux étapes avec une application d'authentification est obligatoire.** Les codes reçus par SMS ne marchent pas.
+- **La validation en deux étapes avec une application d'authentification est obligatoire.** Les codes reçus par SMS ne marchent pas. Si tu as plusieurs méthodes, choisis l'application comme méthode préférée dans ton compte Amazon.
 
 Parcel Butler se connecte comme un appareil, à la façon de l'intégration Alexa Devices de Home Assistant. Il apparaît sous le nom « Parcel Butler » dans les appareils de ton compte. Il ouvre la liste de tes commandes des 30 derniers jours et la page de suivi de celles qui ne sont pas encore livrées.
 
 Beaucoup de colis sont livrés par Amazon lui-même. Aucun transporteur ne connaît leur numéro : leurs étapes viennent alors de la page de suivi d'Amazon.
 
-Sites : amazon.fr, .de, .it, .es, .nl, .com.be, .pl, .se, .ie, .co.uk, .com et .ca. Le programme repris ici n'avait été essayé par son auteur qu'avec amazon.it.
+Sites : amazon.ae, .ca, .co.uk, .co.za, .com, .com.au, .com.be, .com.br, .com.mx, .com.tr, .de, .es, .fr, .ie, .in, .it, .nl, .pl, .sa, .se et .sg. Pas le Japon, dont les comptes se connectent autrement. Le jour prévu n'est compris qu'en français, anglais, allemand, espagnol et italien. Le programme repris ici n'avait été essayé par son auteur qu'avec amazon.it.
 
 ### Vinted Go
 
 Saisis l'adresse de ton compte Vinted. Vinted Go envoie un mail avec un lien : copie le lien sans l'ouvrir, et colle-le dans Parcel Butler. Il n'y a pas de mot de passe.
 
-Seuls les colis transportés par Vinted Go sont trouvés. Un achat Vinted envoyé avec Mondial Relay, par exemple, dépend toujours de ses mails. Les mails de Vinted ne donnent pas de numéro de commande : si tu affiches les colis sans numéro de suivi, un achat peut alors avoir deux lignes, une venue du mail et une de Vinted Go.
+Seuls les colis transportés par Vinted Go sont trouvés. Un achat Vinted envoyé avec Mondial Relay, par exemple, dépend toujours de ses mails, ou du numéro que tu ajoutes. Le compte est lu chez Vinted Go, le transporteur, car Vinted lui-même n'offre aucun accès aux acheteurs : le sien est [réservé à des vendeurs professionnels choisis](https://pro-docs.svc.vinted.com), et son site est protégé contre les programmes, une protection que Parcel Butler ne contourne pas. Les mails de Vinted ne donnent pas de numéro de commande : si tu affiches les colis sans numéro de suivi, un achat peut alors avoir deux lignes, une venue du mail et une de Vinted Go.
 
 ### Si un marchand refuse
 
@@ -288,7 +288,7 @@ Code sous [licence MIT](LICENSE), © 2026 vifhlab.
 
 Le moteur, [universal-parcel-scraper](https://github.com/plhery/universal-parcel-scraper), est un projet séparé sous PolyForm Noncommercial 1.0.0 : usage personnel autorisé, usage commercial interdit. Le navigateur facultatif, [TRAWL](https://github.com/germondai/trawl), en est un autre, sous AGPL-3.0.
 
-Les comptes marchands reprennent du code de [ha-amazon-orders](https://github.com/LordHenry76/ha-amazon-orders) (MIT), [aioamazondevices](https://github.com/chemelli74/aioamazondevices) (Apache-2.0) et [ha-vinted-go](https://github.com/ha-parcel-integrations/ha-vinted-go) (MIT). Leurs mentions sont dans [NOTICE.md](custom_components/parcel_butler/shops/NOTICE.md).
+Les comptes marchands reprennent du code de [ha-amazon-orders](https://github.com/LordHenry76/ha-amazon-orders) (MIT), [aioamazondevices](https://github.com/chemelli74/aioamazondevices) (Apache-2.0), [amazon-auth](https://github.com/alexdlaird/amazon-auth) (MIT) et [ha-vinted-go](https://github.com/ha-parcel-integrations/ha-vinted-go) (MIT). Leurs mentions sont dans [NOTICE.md](custom_components/parcel_butler/shops/NOTICE.md).
 
 Ce projet n'est affilié ni à Home Assistant, ni à Nabu Casa, ni à Peek, ni à aucune boutique ou transporteur.
 

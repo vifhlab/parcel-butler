@@ -31,9 +31,14 @@ _LOGGER = logging.getLogger(__name__)
 SITES = {
     "amazon.fr": "fr-FR", "amazon.de": "de-DE", "amazon.it": "it-IT", "amazon.es": "es-ES", "amazon.co.uk": "en-GB",
     "amazon.com": "en-US", "amazon.ca": "en-CA", "amazon.com.be": "fr-BE", "amazon.nl": "nl-NL", "amazon.ie": "en-IE",
-    "amazon.pl": "pl-PL", "amazon.se": "sv-SE",
+    "amazon.pl": "pl-PL", "amazon.se": "sv-SE", "amazon.com.tr": "tr-TR", "amazon.com.au": "en-AU",
+    "amazon.com.mx": "es-MX", "amazon.com.br": "pt-BR", "amazon.in": "en-IN", "amazon.sg": "en-SG",
+    "amazon.ae": "en-AE", "amazon.sa": "en-AE", "amazon.co.za": "en-ZA",
+}  # not Japan, whose accounts sign in elsewhere
+COUNTRIES = {
+    "GB": "amazon.co.uk", "US": "amazon.com", "BE": "amazon.com.be", "TR": "amazon.com.tr", "AU": "amazon.com.au",
+    "MX": "amazon.com.mx", "BR": "amazon.com.br", "ZA": "amazon.co.za",
 }
-COUNTRIES = {"GB": "amazon.co.uk", "US": "amazon.com", "BE": "amazon.com.be"}
 
 ORDERS_PATH = "/your-orders/orders?timeFilter=last30"
 TRACKING_PATH = "/progress-tracker/"
