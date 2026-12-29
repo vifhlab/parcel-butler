@@ -202,6 +202,60 @@
         "microsoft_expired": "Le code a expiré avant d'être saisi. Recommence.",
         "microsoft_refused": "Microsoft a refusé la connexion."
       }
+    },
+    "shop": {
+      "initiate_flow": {
+        "user": "Ajouter un compte marchand",
+        "reconfigure": "Se reconnecter"
+      },
+      "entry_type": "Compte marchand",
+      "step": {
+        "user": {
+          "title": "Ton compte marchand",
+          "description": "Le compte s'ajoute à tes mails, et donne les numéros de suivi qui leur manquent. Il est lu par ton Home Assistant, toutes les 30 minutes environ.",
+          "menu_options": {
+            "amazon": "Amazon",
+            "vinted_go": "Vinted Go"
+          }
+        },
+        "amazon": {
+          "title": "Amazon",
+          "description": "Avant de continuer :\n\n- **Amazon interdit les programmes sur son site** dans ses conditions d'utilisation. Il pourrait demander des vérifications, ou bloquer ton compte. Nous n'en connaissons pas d'exemple, mais le risque est pour toi.\n- Un accès à **tout ton compte Amazon** est gardé dans Home Assistant, pas seulement à tes commandes. Ton mot de passe et ton code servent une fois et ne sont pas gardés.\n- La validation en deux étapes avec une **application d'authentification** est obligatoire. Les codes reçus par SMS ne marchent pas.\n\nAmazon affichera un appareil nommé « Parcel Butler » dans ton compte.",
+          "data": {
+            "site": "Site Amazon",
+            "email": "Adresse mail",
+            "password": "Mot de passe",
+            "code": "Code de l'application d'authentification"
+          },
+          "data_description": {
+            "code": "Les 6 chiffres affichés en ce moment."
+          }
+        },
+        "vinted_go": {
+          "title": "Vinted Go",
+          "description": "Vinted Go est le transporteur de Vinted. Saisis l'adresse de ton compte Vinted : Vinted Go y envoie un lien de connexion. Seuls les colis transportés par Vinted Go sont trouvés, pas ceux envoyés avec Mondial Relay, par exemple.",
+          "data": {
+            "email": "Adresse mail"
+          }
+        },
+        "vinted_go_link": {
+          "title": "Lien reçu par mail",
+          "description": "Vinted Go a envoyé un mail à {email}. N'ouvre pas son lien : copie-le et colle-le ici.",
+          "data": {
+            "link": "Lien"
+          }
+        }
+      },
+      "error": {
+        "amazon_auth": "Amazon a refusé la connexion : {said}",
+        "shop_captcha": "Amazon demande de prouver que tu n'es pas un robot. Parcel Butler ne contourne pas ce contrôle. Connecte-toi à Amazon dans ton navigateur, puis réessaie plus tard.",
+        "shop_unreachable": "Le marchand ne répond pas. Réessaie plus tard.",
+        "vinted_go_link": "Ce lien est refusé ou a expiré. Copie-le en entier, ou recommence pour en recevoir un autre."
+      },
+      "abort": {
+        "already_configured": "Ce compte est déjà suivi.",
+        "reconfigure_successful": "Compte reconnecté."
+      }
     }
   },
   "entity": {
@@ -264,6 +318,9 @@
       },
       "mailbox": {
         "name": "Dernière relève"
+      },
+      "shop": {
+        "name": "Dernière lecture"
       }
     }
   },
@@ -397,6 +454,14 @@
     "browser_unavailable": {
       "title": "Le navigateur n'a pas pu être installé",
       "description": "{error}\n\nLes transporteurs qui l'exigent, comme Mondial Relay et DPD France, ne marchent pas pour l'instant. Vérifie l'espace disque libre. Un nouvel essai a lieu à chaque démarrage de Home Assistant."
+    },
+    "shop_auth": {
+      "title": "{account} refuse la connexion",
+      "description": "L'accès n'est plus accepté. Dans Parcel Butler, reconnecte-toi à ce compte. Tes mails sont toujours lus."
+    },
+    "shop_captcha": {
+      "title": "{account} demande une vérification",
+      "description": "Le marchand veut s'assurer que tu n'es pas un robot. Parcel Butler ne contourne pas ce contrôle : il laisse le marchand tranquille pendant 6 heures, puis réessaie. Te connecter au marchand dans ton navigateur peut aider. Tes mails sont toujours lus."
     }
   },
   "selector": {

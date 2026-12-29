@@ -202,6 +202,60 @@
         "microsoft_expired": "The code expired before it was entered. Try again.",
         "microsoft_refused": "Microsoft refused the sign-in."
       }
+    },
+    "shop": {
+      "initiate_flow": {
+        "user": "Add a shop account",
+        "reconfigure": "Sign in again"
+      },
+      "entry_type": "Shop account",
+      "step": {
+        "user": {
+          "title": "Your shop account",
+          "description": "The account adds to your mails, and gives the tracking numbers that they lack. It is read by your Home Assistant, about every 30 minutes.",
+          "menu_options": {
+            "amazon": "Amazon",
+            "vinted_go": "Vinted Go"
+          }
+        },
+        "amazon": {
+          "title": "Amazon",
+          "description": "Before you go on:\n\n- **Amazon forbids programs on its site** in its conditions of use. It could ask for checks, or block your account. No such case is known to us, but the risk is yours.\n- An access to your **whole Amazon account** is kept in Home Assistant, not only to your orders. Your password and code are used once and not kept.\n- Two-step verification with an **authenticator app** is required. Codes sent by SMS do not work.\n\nAmazon will list a device named \"Parcel Butler\" in your account.",
+          "data": {
+            "site": "Amazon site",
+            "email": "Email address",
+            "password": "Password",
+            "code": "Code from the authenticator app"
+          },
+          "data_description": {
+            "code": "The 6 digits shown right now."
+          }
+        },
+        "vinted_go": {
+          "title": "Vinted Go",
+          "description": "Vinted Go is Vinted's own carrier. Enter the address of your Vinted account: Vinted Go sends a sign-in link to it. Only the parcels that Vinted Go carries are found, not those sent with Mondial Relay, for example.",
+          "data": {
+            "email": "Email address"
+          }
+        },
+        "vinted_go_link": {
+          "title": "Link received by mail",
+          "description": "Vinted Go sent a mail to {email}. Do not open its link: copy it and paste it here.",
+          "data": {
+            "link": "Link"
+          }
+        }
+      },
+      "error": {
+        "amazon_auth": "Amazon refused the sign-in: {said}",
+        "shop_captcha": "Amazon asks to prove that you are not a robot. Parcel Butler does not get past this check. Sign in to Amazon in your browser, then try again later.",
+        "shop_unreachable": "The shop does not answer. Try again later.",
+        "vinted_go_link": "This link is refused or has expired. Copy it whole, or start again to receive another one."
+      },
+      "abort": {
+        "already_configured": "This account is already read.",
+        "reconfigure_successful": "Signed in again."
+      }
     }
   },
   "entity": {
@@ -263,6 +317,9 @@
         "name": "Next delivery"
       },
       "mailbox": {
+        "name": "Last read"
+      },
+      "shop": {
         "name": "Last read"
       }
     }
@@ -397,6 +454,14 @@
     "browser_unavailable": {
       "title": "The browser could not be installed",
       "description": "{error}\n\nCarriers that require it, such as Mondial Relay and DPD France, do not work for now. Check the free disk space. It is tried again each time Home Assistant starts."
+    },
+    "shop_auth": {
+      "title": "{account} refuses the sign-in",
+      "description": "The access is no longer accepted. In Parcel Butler, sign in to this account again. Your mails are still read."
+    },
+    "shop_captcha": {
+      "title": "{account} asks for a check",
+      "description": "The shop wants to make sure that you are not a robot. Parcel Butler does not get past this check: it leaves the shop alone for 6 hours, then tries again. Signing in to the shop in your browser can help. Your mails are still read."
     }
   },
   "selector": {

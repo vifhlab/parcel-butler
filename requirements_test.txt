@@ -3,5 +3,7 @@
 pytest-homeassistant==2026.12.3
 # Dependency of Home Assistant's Supervisor integration, which installs the engine.
 aiohasupervisor
+# Reads the pages of the shops (see manifest.json).
+beautifulsoup4>=4.12.0
 # Code checks.
 ruff==0.17.8

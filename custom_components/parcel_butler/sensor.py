@@ -13,8 +13,8 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.util import dt as dt_util
 
 from .const import DELIVERED, PROBLEMS, READY
-from .entity import MailboxEntity, ParcelEntity
-from .manager import Mailbox, Manager, ParcelButlerEntry
+from .entity import MailboxEntity, ParcelEntity, ShopEntity
+from .manager import Mailbox, Manager, ParcelButlerEntry, ShopAccount
 from .parcels import Parcel
 
 SHOWN_EVENTS = 8
@@ -41,6 +41,8 @@ async def async_setup_entry(
     async_add_entities([*(CountSensor(manager, key) for key in COUNTS), NextDeliverySensor(manager)])
     for key, box in manager.mailboxes.items():
         async_add_entities([MailboxSensor(manager, box)], config_subentry_id=key)
+    for key, account in manager.accounts.items():
+        async_add_entities([ShopSensor(manager, account)], config_subentry_id=key)
 
 
 class CountSensor(ParcelEntity, SensorEntity):
@@ -97,3 +99,21 @@ class MailboxSensor(MailboxEntity, SensorEntity):
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
         return {"error": self._box.error or None, "mails_found": self._box.found}
+
+
+class ShopSensor(ShopEntity, SensorEntity):
+    """When the account at a shop was last read."""
+
+    _attr_device_class = SensorDeviceClass.TIMESTAMP
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+
+    def __init__(self, manager: Manager, account: ShopAccount) -> None:
+        super().__init__(manager, account, "shop")
+
+    @property
+    def native_value(self) -> datetime | None:
+        return self._account.last_scan
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        return {"error": self._account.error or None, "parcels_found": self._account.found}

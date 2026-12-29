@@ -202,6 +202,60 @@
         "microsoft_expired": "El código ha caducado antes de introducirlo. Inténtalo de nuevo.",
         "microsoft_refused": "Microsoft ha rechazado el inicio de sesión."
       }
+    },
+    "shop": {
+      "initiate_flow": {
+        "user": "Añadir una cuenta de tienda",
+        "reconfigure": "Volver a iniciar sesión"
+      },
+      "entry_type": "Cuenta de tienda",
+      "step": {
+        "user": {
+          "title": "Tu cuenta de tienda",
+          "description": "La cuenta se suma a tus correos y da los números de seguimiento que les faltan. La lee tu Home Assistant, cada 30 minutos aproximadamente.",
+          "menu_options": {
+            "amazon": "Amazon",
+            "vinted_go": "Vinted Go"
+          }
+        },
+        "amazon": {
+          "title": "Amazon",
+          "description": "Antes de continuar:\n\n- **Amazon prohíbe los programas en su sitio** en sus condiciones de uso. Podría pedir comprobaciones o bloquear tu cuenta. No conocemos ningún caso, pero el riesgo es tuyo.\n- En Home Assistant se guarda un acceso a **toda tu cuenta de Amazon**, no solo a tus pedidos. Tu contraseña y tu código se usan una vez y no se guardan.\n- Es obligatoria la verificación en dos pasos con una **aplicación de autenticación**. Los códigos por SMS no funcionan.\n\nAmazon mostrará un dispositivo llamado «Parcel Butler» en tu cuenta.",
+          "data": {
+            "site": "Sitio de Amazon",
+            "email": "Dirección de correo",
+            "password": "Contraseña",
+            "code": "Código de la aplicación de autenticación"
+          },
+          "data_description": {
+            "code": "Las 6 cifras que se muestran ahora."
+          }
+        },
+        "vinted_go": {
+          "title": "Vinted Go",
+          "description": "Vinted Go es el transportista de Vinted. Introduce la dirección de tu cuenta de Vinted: Vinted Go le envía un enlace de acceso. Solo se encuentran los paquetes que transporta Vinted Go, no los enviados con Mondial Relay, por ejemplo.",
+          "data": {
+            "email": "Dirección de correo"
+          }
+        },
+        "vinted_go_link": {
+          "title": "Enlace recibido por correo",
+          "description": "Vinted Go ha enviado un correo a {email}. No abras su enlace: cópialo y pégalo aquí.",
+          "data": {
+            "link": "Enlace"
+          }
+        }
+      },
+      "error": {
+        "amazon_auth": "Amazon ha rechazado el inicio de sesión: {said}",
+        "shop_captcha": "Amazon pide demostrar que no eres un robot. Parcel Butler no elude este control. Inicia sesión en Amazon con tu navegador y vuelve a intentarlo más tarde.",
+        "shop_unreachable": "La tienda no responde. Vuelve a intentarlo más tarde.",
+        "vinted_go_link": "Este enlace se ha rechazado o ha caducado. Cópialo entero, o empieza de nuevo para recibir otro."
+      },
+      "abort": {
+        "already_configured": "Esta cuenta ya se lee.",
+        "reconfigure_successful": "Sesión iniciada de nuevo."
+      }
     }
   },
   "entity": {
@@ -263,6 +317,9 @@
         "name": "Próxima entrega"
       },
       "mailbox": {
+        "name": "Última lectura"
+      },
+      "shop": {
         "name": "Última lectura"
       }
     }
@@ -397,6 +454,14 @@
     "browser_unavailable": {
       "title": "No se pudo instalar el navegador",
       "description": "{error}\n\nLos transportistas que lo exigen, como Mondial Relay y DPD Francia, no funcionan por ahora. Comprueba el espacio libre en disco. Se vuelve a intentar cada vez que se inicia Home Assistant."
+    },
+    "shop_auth": {
+      "title": "{account} rechaza el inicio de sesión",
+      "description": "El acceso ya no se acepta. En Parcel Butler, vuelve a iniciar sesión en esta cuenta. Tus correos se siguen leyendo."
+    },
+    "shop_captcha": {
+      "title": "{account} pide una comprobación",
+      "description": "La tienda quiere asegurarse de que no eres un robot. Parcel Butler no elude este control: deja tranquila a la tienda durante 6 horas y luego vuelve a intentarlo. Iniciar sesión en la tienda con tu navegador puede ayudar. Tus correos se siguen leyendo."
     }
   },
   "selector": {

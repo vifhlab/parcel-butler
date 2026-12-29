@@ -6,7 +6,7 @@ from typing import Any
 
 from homeassistant.core import HomeAssistant
 
-from .const import CONF_BROWSER, CONF_KEEP_UNCONFIRMED, CONF_SHOW_UNNUMBERED
+from .const import CONF_BROWSER, CONF_KEEP_UNCONFIRMED, CONF_SHOP, CONF_SHOW_UNNUMBERED, CONF_SITE
 from .manager import UNAVAILABLE, ParcelButlerEntry
 
 
@@ -27,11 +27,20 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: ParcelB
             }
             for b in manager.mailboxes.values()
         ],
+        "shops": [
+            {
+                "shop": a.subentry.data[CONF_SHOP], "site": a.subentry.data.get(CONF_SITE), "error": a.error,
+                "found": a.found, "unknown_states": sorted(a.client.unknown),
+                "last_scan": a.last_scan.isoformat() if a.last_scan else None,
+            }
+            for a in manager.accounts.values()
+        ],
         "parcels": [
             {
                 "carrier": p.carrier, "stage": p.stage, "needs": p.needs, "error": p.error,
                 "reason": p.reason if p.error in UNAVAILABLE else "", "failures": p.failures,
-                "events": len(p.events), "from_mail": bool(p.mailbox), "next_check": p.next_check,
+                "events": len(p.events), "from_mail": bool(p.mailbox), "from_shop": bool(p.shipment),
+                "followed": p.followed, "next_check": p.next_check,
             }
             for p in manager.parcels.values()
         ],

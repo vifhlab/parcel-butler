@@ -1,0 +1,253 @@
+"""Amazon: the parcels of an account, read from the pages that its site shows to the customer.
+
+Amazon has no interface for its customers' orders. The parsers and the reading of the pages are adapted from
+ha-amazon-orders (https://github.com/LordHenry76/ha-amazon-orders), Copyright 2026 LordHenry76, MIT License. See NOTICE.md.
+"""
+
+from __future__ import annotations
+
+import asyncio
+from collections.abc import Mapping
+from dataclasses import replace
+from datetime import date, datetime, timedelta
+import json
+import logging
+import re
+from typing import Any
+from urllib.parse import urljoin, urlsplit
+from zoneinfo import ZoneInfo
+
+import aiohttp
+from bs4 import BeautifulSoup, SoupStrainer, Tag
+
+from ..const import DELIVERED, OUT_FOR_DELIVERY, READY, SHIPPED
+from ..mail.parse import _DAY_MONTH, _MONTHS, expected_in
+from . import AMAZON, NAMES, ShopAuthError, ShopCaptchaError, ShopError, ShopParcel
+from .amazon_auth import USER_AGENT, AmazonAuth
+
+_LOGGER = logging.getLogger(__name__)
+
+# The sites, and the language their pages are asked in.
+SITES = {
+    "amazon.fr": "fr-FR", "amazon.de": "de-DE", "amazon.it": "it-IT", "amazon.es": "es-ES", "amazon.co.uk": "en-GB",
+    "amazon.com": "en-US", "amazon.ca": "en-CA", "amazon.com.be": "fr-BE", "amazon.nl": "nl-NL", "amazon.ie": "en-IE",
+    "amazon.pl": "pl-PL", "amazon.se": "sv-SE",
+}
+COUNTRIES = {"GB": "amazon.co.uk", "US": "amazon.com", "BE": "amazon.com.be"}
+
+ORDERS_PATH = "/your-orders/orders?timeFilter=last30"
+TRACKING_PATH = "/progress-tracker/"
+SIGN_IN_PATH = "/ap/signin"
+MAX_PAGES = 20  # tracking pages per reading: the first one meets a month of finished parcels
+PAUSE = 1.0  # seconds between two pages
+MAX_REDIRECTS = 5
+TIMEOUT = aiohttp.ClientTimeout(total=30)
+
+# Amazon's codes for the state of a parcel, the same in every language. The others are not known yet.
+NOT_SHIPPED = frozenset({"ORDER_PLACED", "ORDERED"})
+STAGES = {
+    "SHIPPED": SHIPPED, "IN_TRANSIT": "in_transit", "OUT_FOR_DELIVERY": OUT_FOR_DELIVERY, "DELIVERED": DELIVERED,
+    "PICKED_UP": DELIVERED, "AVAILABLE_FOR_PICKUP": READY, "READY_FOR_PICKUP": READY,
+}
+
+_ORDER_ID = re.compile(r"\b\d{3}-\d{7}-\d{7}\b")
+# While parsing, a filter sees the class attribute as one string: a plain string would have to equal all of it.
+_ORDER_CARD = re.compile(r"(?:^|\s)js-order-card(?:\s|$)")
+_PAGE_STATE = re.compile(r'<script\b[^>]*\bdata-a-state="[^"]*page-state[^"]*"[^>]*>(.*?)</script>', re.S)
+_CAPTCHA = ("/errors/validateCaptcha", "auth-captcha-image")
+_SHIPMENT = re.compile(r"shipmentId(?:=|%3D)([A-Za-z0-9]+)")
+_CARRIER_CUE = re.compile(
+    r"^(?:exp[ée]di[ée]e? (?:avec|par|via)|livr[ée]e? par|livraison (?:par|avec|assur[ée]e par)|transporteur ?:|"
+    r"shipped with|delivered by|delivery by|carrier ?:|versand (?:mit|durch)|zustellung durch|geliefert von|"
+    r"enviado (?:con|por)|entrega (?:de|por)|entregado por|spedito con|consegna (?:da|di|con)|consegnato da)\s+", re.I
+)
+_TIME = re.compile(r"\b(\d{1,2})[:h](\d{2})\s*([ap]m)?\b", re.I)
+
+
+def site_for(country: str | None) -> str:
+    """The Amazon site of a country, or else the main one."""
+    site = COUNTRIES.get(country or "", f"amazon.{(country or '').lower()}")
+    return site if site in SITES else "amazon.com"
+
+
+def shipment_in(url: str) -> str:
+    """The identifier of the shipment in a tracking link, as in Amazon's mails."""
+    return match[1] if (match := _SHIPMENT.search(url)) else ""
+
+
+def _text(element: Tag | None) -> str:
+    return "" if element is None else " ".join(element.get_text(" ").split())
+
+
+def parse_orders(html: str, base_url: str) -> list[tuple[str, list[tuple[str, str]]]]:
+    """The list of orders: the number of each, and the tracking link and contents of its parcels."""
+    if "your-orders-content-container" not in html:
+        raise ShopError("the list of orders was not recognized")
+    soup = BeautifulSoup(html, "html.parser", parse_only=SoupStrainer(class_=_ORDER_CARD))
+    orders = []
+    for card in soup.find_all(class_="js-order-card"):
+        order = _ORDER_ID.search(_text(card.select_one(".yohtmlc-order-id")))
+        if not order:
+            continue
+        parcels = []
+        for box in card.select(".delivery-box"):
+            link = box.select_one(f'a[href*="{TRACKING_PATH}"]')
+            items = [_text(item) for item in box.select(".yohtmlc-product-title")]
+            parcels.append((urljoin(base_url, str(link["href"])) if link else "", ", ".join(filter(None, items))[:160]))
+        orders.append((order[0], parcels))
+    return orders
+
+
+def _day(text: str, today: date) -> date | None:
+    """A past day, written without its year."""
+    if not (match := _DAY_MONTH.search(text)):
+        return None
+    for year in (today.year, today.year - 1):
+        try:
+            day = date(int(match[3] or year), _MONTHS[match[2].lower()], int(match[1]))
+        except ValueError:
+            continue
+        if day <= today + timedelta(days=1):
+            return day
+    return None
+
+
+def _events(page: Tag, zone: str, now: datetime) -> list[dict[str, Any]]:
+    """The history: a day, then one row per event of that day."""
+    events: list[dict[str, Any]] = []
+    try:
+        tz = ZoneInfo(zone)
+    except (ValueError, OSError):
+        return []
+    day: date | None = None
+    for element in page.select(
+        ".tracking-event-date, .tracking-event-time, .tracking-event-message, .tracking-event-location"
+    ):
+        classes, text = element.get("class") or [], _text(element)
+        if "tracking-event-date" in classes:
+            day = _day(text, now.astimezone(tz).date())
+        elif "tracking-event-time" in classes:
+            when = None
+            if day and (clock := _TIME.search(text)):
+                hour = int(clock[1]) % 12 + 12 * (clock[3].lower() == "pm") if clock[3] else int(clock[1])
+                if hour < 24 and int(clock[2]) < 60:
+                    when = datetime(day.year, day.month, day.day, hour, int(clock[2]), tzinfo=tz).isoformat()
+            events.append({"time": when, "text": "", "place": "", "stage": None})
+        elif events and "tracking-event-message" in classes:
+            events[-1]["text"] = text[:300]
+        elif events:
+            events[-1]["place"] = text.rstrip(" ,")[:120]
+    return [e for e in events if e["text"]]
+
+
+def parse_tracking(html: str, now: datetime) -> tuple[ShopParcel, str]:
+    """A "Track package" page, and Amazon's code for its state."""
+    match = _PAGE_STATE.search(html)
+    try:
+        state = json.loads(match[1]) if match else None
+    except ValueError:
+        state = None
+    if not isinstance(state, dict):
+        raise ShopError("the tracking page was not recognized")
+
+    def told(value: Any) -> str:
+        return value if isinstance(value, str) else ""
+
+    promise, progress = (v if isinstance(v := state.get(k), dict) else {} for k in ("promise", "progressTracker"))
+    code = told(state.get("shortStatus")) or told(progress.get("lastReachedMilestone"))
+    number = re.sub(r"\s", "", told(state.get("trackingId"))).upper()
+    stage = STAGES.get(code) or (SHIPPED if number and code not in NOT_SHIPPED else None)
+    message = told(promise.get("promiseMessage"))
+    page = BeautifulSoup(html, "html.parser", parse_only=SoupStrainer(id="tracking-events-container"))
+    header = _text(page.select_one(".tracking-event-carrier-header"))
+    events = _events(page, told(state.get("timezone")) or "UTC", now)
+    day = None if stage in (DELIVERED, None) else expected_in(f"arrive {message}", now.date())
+    return ShopParcel(
+        key=told(state.get("shipmentId")), shop=NAMES[AMAZON], number=number, order=told(state.get("orderId")),
+        carrier_text=_CARRIER_CUE.sub("", header)[:60], own_delivery="amazon" in header.lower(), stage=stage,
+        done=stage == DELIVERED, status=(events[0]["text"] if events else message)[:300],
+        expected=day.isoformat() if day else None, events=events,
+    ), code
+
+
+class Amazon:
+    """An account at Amazon, already signed in."""
+
+    def __init__(self, data: Mapping[str, Any]) -> None:
+        self._site = data["site"] if data["site"] in SITES else "amazon.com"
+        self._base = f"https://www.{self._site}"
+        self._token = data["token"]
+        self._cookies: dict[str, str] = {}
+        self.unknown: set[str] = set()
+        """Codes that are not in STAGES yet, for the diagnostics."""
+
+    async def async_read(self, session: aiohttp.ClientSession, done: set[str], now: datetime) -> list[ShopParcel]:
+        """The parcels of the last 30 days, without those in `done`. `session` must not keep cookies."""
+        orders = await asyncio.to_thread(parse_orders, await self._async_page(session, self._base + ORDERS_PATH), self._base)
+        found: list[ShopParcel] = []
+        pages, failure = 0, None
+        for order, parcels in orders:
+            for url, contents in parcels:
+                if not url or shipment_in(url) in done:
+                    continue
+                if pages >= MAX_PAGES:
+                    return found  # the next reading goes on: by then, the finished ones are known
+                pages += 1
+                await asyncio.sleep(PAUSE)
+                page = await self._async_page(session, url)
+                try:
+                    parcel, code = await asyncio.to_thread(parse_tracking, page, now)
+                except ShopError as err:
+                    failure = err
+                    continue
+                if code and code not in STAGES and code not in NOT_SHIPPED:
+                    self.unknown.add(code[:40])
+                found.append(replace(
+                    parcel, key=parcel.key or shipment_in(url), order=order, alone=len(parcels) == 1, contents=contents,
+                    url=url, order_url=f"{self._base}/your-orders/order-details?orderID={order}",
+                ))
+        if failure and not found:
+            raise failure
+        return found
+
+    async def _async_page(self, session: aiohttp.ClientSession, url: str) -> str:
+        """A page for signed-in customers. The session is renewed once if Amazon asks to sign in."""
+        for _ in range(2):
+            if not self._cookies:
+                self._cookies = await AmazonAuth(session).async_get_cookies(self._token, self._site)
+            if (html := await self._async_fetch(session, url)) is not None:
+                if any(mark in html for mark in _CAPTCHA):
+                    raise ShopCaptchaError("Amazon asks for a CAPTCHA")
+                return html
+            self._cookies = {}
+        raise ShopAuthError("Amazon asks to sign in, even with a renewed session")
+
+    async def _async_fetch(self, session: aiohttp.ClientSession, url: str) -> str | None:
+        """None: Amazon asks to sign in. Redirects are followed here, so that the cookies never leave its site."""
+        language = SITES[self._site]
+        headers = {
+            "User-Agent": USER_AGENT, "Accept": "text/html,application/xhtml+xml",
+            "Accept-Language": f"{language},{language[:2]};q=0.9",
+            "Cookie": "; ".join(f"{k}={v}" for k, v in self._cookies.items()),
+        }
+        for _ in range(MAX_REDIRECTS + 1):
+            parts = urlsplit(url)
+            if f"{parts.scheme}://{parts.netloc}" != self._base:
+                raise ShopError("Amazon leads to another site")
+            if parts.path.startswith(SIGN_IN_PATH):
+                return None
+            try:
+                async with session.get(url, headers=headers, allow_redirects=False, timeout=TIMEOUT) as response:
+                    if response.status in (301, 302, 303, 307, 308):
+                        url = urljoin(url, response.headers.get("Location", ""))
+                        continue
+                    if response.status != 200:
+                        raise ShopError(f"Amazon answered HTTP {response.status}")
+                    return await response.text()
+            except (aiohttp.ClientError, TimeoutError) as err:
+                raise ShopError(f"Amazon does not answer: {type(err).__name__}") from err
+        raise ShopError("too many redirects")
+
+    async def async_sign_out(self, session: aiohttp.ClientSession) -> None:
+        """Remove our device from the account."""
+        await AmazonAuth(session).async_deregister(self._token, self._site)

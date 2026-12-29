@@ -6,6 +6,7 @@ DOMAIN = "parcel_butler"
 MANUFACTURER = "vifhlab"
 PANEL_URL = "parcel-butler"
 SUBENTRY_MAILBOX = "mailbox"
+SUBENTRY_SHOP = "shop"
 
 CONF_ENGINE_URL = "engine_url"
 CONF_ENGINE_TOKEN = "engine_token"
@@ -22,6 +23,8 @@ CONF_CLIENT_ID = "client_id"
 CONF_CLIENT_SECRET = "client_secret"  # Gmail mailboxes signed in with Google, up to 0.1.0-beta.17
 CONF_TENANT = "tenant"
 CONF_TOKEN = "token"
+CONF_SHOP = "shop"
+CONF_SITE = "site"
 
 # Parcel Butler's own app registration at Microsoft, shared by everyone: an identifier, not a secret.
 # A mailbox added with the user's own registration keeps it.

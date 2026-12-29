@@ -196,6 +196,13 @@ _NAME_TO_ID = {
     "hermes": "hermes-de", "postnl": "spring-gds", "cainiao": "aliexpress",
 }
 
+
+def carrier_named(text: str) -> str | None:
+    """The only carrier that a short text names, if we know its name."""
+    named = {_NAME_TO_ID.get(name.lower(), name.lower()) for name in _CARRIER_NAMES.findall(text)}
+    return named.pop() if len(named) == 1 else None
+
+
 # --- Expected date ---
 
 _MONTHS = {
@@ -458,7 +465,8 @@ def _labelled(text: str) -> list[str]:
     return list(dict.fromkeys(found))
 
 
-def _expected(text: str, sent: date) -> date | None:
+def expected_in(text: str, sent: date) -> date | None:
+    """The delivery day that a text written on `sent` announces."""
     for cue in _ETA_CUE.finditer(text):
         zone = text[cue.start() : cue.end() + 60]
         after = zone.lower()
@@ -575,7 +583,7 @@ def read_mail(mail: Mail) -> Reading | None:
         from_carrier=bool(sender_carrier),
         shop=shop,
         order=orders[0] if orders else "",
-        expected=_expected(whole[:6000], sent),
+        expected=expected_in(whole[:6000], sent),
         candidates=list(dict.fromkeys(candidates))[:24],
         track_url=track_url,
         order_url="" if sender_carrier else _order_url(mail, orders[0] if orders else ""),

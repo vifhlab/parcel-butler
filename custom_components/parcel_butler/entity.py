@@ -5,9 +5,10 @@ from __future__ import annotations
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity import Entity
 
-from .const import BROWSER_VERSION, CONF_BROWSER, CONF_ENGINE_APP, CONF_PROVIDER, DOMAIN, ENGINE_VERSION, MANUFACTURER, PANEL_URL
+from .const import BROWSER_VERSION, CONF_BROWSER, CONF_ENGINE_APP, CONF_PROVIDER, CONF_SHOP, DOMAIN, ENGINE_VERSION, MANUFACTURER, PANEL_URL
 from .mail.providers import PROVIDERS
-from .manager import Mailbox, Manager
+from .manager import Mailbox, Manager, ShopAccount
+from .shops import NAMES
 
 
 def _model(manager: Manager) -> str:
@@ -50,4 +51,18 @@ class MailboxEntity(ParcelEntity):
             identifiers={(DOMAIN, box.subentry.subentry_id)}, name=box.subentry.title,
             entry_type=DeviceEntryType.SERVICE, manufacturer=MANUFACTURER,
             model=PROVIDERS[box.subentry.data[CONF_PROVIDER]].name, sw_version=manager.version,
+        )
+
+
+class ShopEntity(ParcelEntity):
+    """An entity of one account at a shop."""
+
+    def __init__(self, manager: Manager, account: ShopAccount, key: str) -> None:
+        super().__init__(manager, key)
+        self._account = account
+        self._attr_unique_id = f"{account.subentry.subentry_id}_{key}"
+        self._attr_device_info = DeviceInfo(
+            identifiers={(DOMAIN, account.subentry.subentry_id)}, name=account.subentry.title,
+            entry_type=DeviceEntryType.SERVICE, manufacturer=MANUFACTURER,
+            model=NAMES[account.subentry.data[CONF_SHOP]], sw_version=manager.version,
         )
