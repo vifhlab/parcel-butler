@@ -111,6 +111,8 @@ BAD = [
      "Commandé\n\nExpédié\n\nEn cours de livraison\n\nLivré\n\nArrive le mercredi\nN° de commande\n171-7654321-1234567"),
     ("order received", "Boutique <info@boutique.example>", "Votre commande sur Boutique a été reçue !",
      "Merci ! Votre colis est expédié sous 48 h."),
+    ("release", "robot <notifications@github.com>", "[someone/parcel-butler] Pre-release 0.1.0",
+     "Your parcel is ready for pickup. Commit: a1b2c3d4"),
     ("tracking to come", "Maker Shop <no-reply@maker.example>", "Your order #7001234567 has been received",
      "You will get tracking information for your order by mail."),
 ]

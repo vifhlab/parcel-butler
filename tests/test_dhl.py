@@ -145,7 +145,10 @@ async def test_the_page_answers(hass, refused, aioclient_mock) -> None:
             "browser_refused: text/html", False,
         ),
         ({"again": {"status": 403, "body": ""}}, "browser_refused: again", True),
-        ({"again": {"status": 200, "type": "text/html", "body": "<html>"}}, "browser_refused: again, text/html", True),
+        (
+            {"again": {"status": 200, "type": "text/html", "body": "", "token": True, "dates": 2, "around": ["ul.a/li/b:c"]}},
+            "browser_refused: again, text/html, token, 2 dates ul.a/li/bc", True,
+        ),
     ],
 )
 async def test_the_page_is_refused_too(hass, refused, aioclient_mock, reply, reason, asked_again) -> None:

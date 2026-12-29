@@ -22,12 +22,21 @@ from .engine import EngineError, NotFound
 CARRIER = "dhl"
 _PAGE = "https://www.dhl.de/{language}/privatkunden/dhl-sendungsverfolgung.html?{query}"
 _ANSWER = "/int-verfolgen/data/search"
-# What the page itself does: DHL gives it a token, which goes with the question.
+# What the page itself does: DHL gives it a token, which goes with the question. When the answer is no data, the names
+# of what is around the dates that the page shows tell how to read it: only names, as what it shows can be personal.
 _AGAIN = """(async () => {
-    const { verfolgenCsrfToken: token, initialWG: group } = await (await fetch("/int-verfolgen/data/config?domain=de&language=en")).json();
-    const headers = { "verfolgen-CSRF-token": String(token), "verfolgen-wg": String(group ?? 0) };
+    const accept = { Accept: "application/json, text/plain, */*" };
+    const setup = await fetch("/int-verfolgen/data/config?domain=de&language=en", { headers: accept });
+    const { verfolgenCsrfToken: token, initialWG: group } = await setup.json().catch(() => ({}));
+    const headers = { ...accept, ...(token ? { "verfolgen-CSRF-token": token, "verfolgen-wg": String(group ?? 0) } : {}) };
     const answer = await fetch(%s, { headers });
-    return { status: answer.status, type: answer.headers.get("content-type"), body: await answer.text() };
+    const type = answer.headers.get("content-type"), body = await answer.text();
+    if (type?.includes("json")) return { status: answer.status, type, body };
+    const dated = [...document.querySelectorAll("body *")].filter((e) => [...e.childNodes].some(
+        (n) => n.nodeType === 3 && /\\d{1,2}[./]\\d{1,2}[./]\\d{4}|\\d{4}-\\d{2}-\\d{2}/.test(n.data)));
+    const name = (e) => [e?.localName, ...(e?.classList ?? [])].join(".");
+    const around = dated.slice(0, 3).map((e) => [e.parentElement?.parentElement, e.parentElement, e].map(name).join("/"));
+    return { status: answer.status, type, body: "", token: Boolean(token), dates: dated.length, around };
 })()"""
 _PAGE_SECONDS = 45
 _WAIT_SECONDS = 20
@@ -72,6 +81,13 @@ def _time(value: Any) -> str | None:
 def _kind(value: Any) -> str:
     """The type of an answer, such as text/html."""
     return found.group() if (found := re.match(r"[a-z]+/[a-z.+-]+", str(value).lower())) else "unknown type"
+
+
+def _seen(again: dict[str, Any]) -> str:
+    """Whether DHL gave its token, and the names around the dates of the page. For the diagnostics."""
+    names = " ".join(str(n) for n in again.get("around") or [])
+    token = "token" if again.get("token") is True else "no token"
+    return f"{token}, {int(again.get('dates') or 0)} dates {re.sub(r'[^A-Za-z0-9_./ -]', '', names)}".strip()[:300]
 
 
 def _number(value: Any) -> str:
@@ -180,5 +196,5 @@ async def track(session: ClientSession, browser_url: str, number: str, language:
     try:
         answer = json.loads(again.get("body") or "")
     except (TypeError, ValueError) as err:
-        raise EngineError(f"browser_refused: again, {_kind(again.get('type'))}") from err
+        raise EngineError(f"browser_refused: again, {_kind(again.get('type'))}, {_seen(again)}") from err
     return parse(answer, number)

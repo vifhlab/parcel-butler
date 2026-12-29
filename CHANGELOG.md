@@ -2,6 +2,13 @@
 
 Notable changes of each version. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). While the version starts with 0, behavior can change in a minor version; it is then stated at the top of that version.
 
+## [0.1.0-beta.14] - 2026-12-29
+
+### Fixed
+
+- The mails of GitHub about a repository, such as the one that announces a version of Parcel Butler, are no longer taken for a parcel. Remove by hand the one that may be in your list.
+- DHL accepts its tracking page in the browser, then answers the second question of Parcel Butler with a page instead of data. The question now asks for data, as the page does. If this is not enough, the diagnostics tell how the page is built, without its content.
+
 ## [0.1.0-beta.13] - 2026-12-29
 
 ### Changed

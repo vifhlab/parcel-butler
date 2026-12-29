@@ -395,9 +395,13 @@ def open_mail(raw: bytes) -> Mail:
     return mail
 
 
+# "[owner/repository] ...": GitHub and others, about software. This one has "parcel" in its name.
+_REPOSITORY = re.compile(r"(re: ?)?\[[\w.-]+/[\w.-]+\]", re.I)
+
+
 def worth_opening(mail: Mail) -> bool:
     """From sender and subject only: can this mail be about a parcel?"""
-    if _IGNORE_SUBJECT.search(mail.subject):
+    if _IGNORE_SUBJECT.search(mail.subject) or _REPOSITORY.match(mail.subject):
         return False
     return bool(carrier_of(mail.sender) or SUBJECT_WORDS.search(mail.subject))
 
