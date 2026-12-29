@@ -250,7 +250,8 @@
         "amazon_auth": "Amazon hat die Anmeldung abgelehnt: {said}",
         "shop_captcha": "Amazon verlangt den Nachweis, dass du kein Roboter bist. Parcel Butler umgeht diese Prüfung nicht. Melde dich im Browser bei Amazon an und versuche es später erneut.",
         "shop_unreachable": "Der Shop antwortet nicht. Versuche es später erneut.",
-        "vinted_go_link": "Dieser Link wird abgelehnt oder ist abgelaufen. Kopiere ihn vollständig, oder beginne von vorn, um einen neuen zu erhalten."
+        "vinted_go_link": "Dieser Link wird abgelehnt oder ist abgelaufen. Kopiere ihn vollständig, oder beginne von vorn, um einen neuen zu erhalten.",
+        "amazon_page": "Amazon zeigt eine Seite, die Parcel Butler nicht kennt. Falls Amazon in deinem Konto nichts von dir verlangt, melde sie bitte mit diesem Text, der nichts Persönliches enthält: {said}"
       },
       "abort": {
         "already_configured": "Dieses Konto wird bereits gelesen.",

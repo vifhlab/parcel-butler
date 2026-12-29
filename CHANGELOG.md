@@ -2,6 +2,17 @@
 
 Notable changes of each version. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). While the version starts with 0, behavior can change in a minor version; it is then stated at the top of that version.
 
+## [0.2.0-beta.2] - 2026-12-29
+
+### Fixed
+
+- Amazon: the sign-in stopped with "Amazon showed an unexpected page". It now follows the latest pages of Amazon: the address alone, then the password, then the code, with a passkey offered or several ways to get a code.
+
+### Added
+
+- Amazon sites of Australia, Brazil, India, Mexico, Saudi Arabia, Singapore, South Africa, Turkey and the United Arab Emirates.
+- When Amazon shows a page that is still not known, the message and the log say which one, without personal data.
+
 ## [0.2.0-beta.1] - 2026-12-29
 
 ### Added

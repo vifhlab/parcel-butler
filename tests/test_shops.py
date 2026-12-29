@@ -17,9 +17,9 @@ import pytest_socket
 
 from custom_components.parcel_butler.diagnostics import async_get_config_entry_diagnostics
 from custom_components.parcel_butler.manager import async_sign_out
-from custom_components.parcel_butler.shops import ShopAuthError, ShopCaptchaError, ShopError, ShopParcel
-from custom_components.parcel_butler.shops.amazon import Amazon, parse_orders, parse_tracking, shipment_in, site_for
-from custom_components.parcel_butler.shops.amazon_auth import AmazonAuth
+from custom_components.parcel_butler.shops import ShopAuthError, ShopCaptchaError, ShopError, ShopPageError, ShopParcel
+from custom_components.parcel_butler.shops.amazon import SITES, Amazon, parse_orders, parse_tracking, shipment_in, site_for
+from custom_components.parcel_butler.shops.amazon_auth import _AMAZON_HOST, AmazonAuth
 from custom_components.parcel_butler.shops.vinted_go import API, VintedGo, parcel_from, token_in
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import issue_registry as ir
@@ -133,8 +133,9 @@ def shipped_mail(shipment: str = "SHIP1", ident: str = "<one@test>", order: str 
 
 
 def test_sites() -> None:
-    assert [site_for(c) for c in ("FR", "GB", "US", "BE", "JP", None)] == [
-        "amazon.fr", "amazon.co.uk", "amazon.com", "amazon.com.be", "amazon.com", "amazon.com",
+    assert [site_for(c) for c in ("FR", "GB", "US", "BE", "AU", "IN", "JP", None)] == [
+        "amazon.fr", "amazon.co.uk", "amazon.com", "amazon.com.be", "amazon.com.au", "amazon.in",
+        "amazon.com", "amazon.com",
     ]
     assert shipment_in("https://x/?U=a%26shipmentId%3DTabc1%26vt") == shipment_in("/p?shipmentId=Tabc1&vt=1") == "Tabc1"
 
@@ -158,6 +159,18 @@ def test_tracking() -> None:
     assert "PRIVATE" not in repr(parcel)
     with pytest.raises(ShopError):
         parse_tracking("<html></html>", NOW)
+
+
+def test_any_language() -> None:
+    page = tracking_page(number="X1", promise="Dostawa jutro").replace("lundi 28 décembre", "poniedziałek, 28 grudnia")
+    parcel, _ = parse_tracking(page, NOW)
+    assert (parcel.stage, parcel.number, parcel.expected) == ("in_transit", "X1", None)
+    assert (parcel.events[0]["time"], parcel.events[0]["text"]) == (None, "Colis arrivé")
+
+
+def test_only_amazon_gets_the_password() -> None:
+    assert all(_AMAZON_HOST.fullmatch(f"www.{site}") for site in SITES)
+    assert not any(_AMAZON_HOST.fullmatch(host) for host in ("amazon.example", "myamazon.com", "www.amazon.com.evil.net"))
 
 
 @pytest.mark.parametrize(
@@ -444,7 +457,8 @@ async def test_adding_amazon(hass, engine, new_entry, told) -> None:
     with patch.object(AmazonAuth, "async_login") as login:
         result = await begin(hass, entry, "amazon")
         for error, key in (
-            (ShopCaptchaError(), "shop_captcha"), (ShopAuthError("Wrong password"), "amazon_auth"), (ShopError(), "shop_unreachable")
+            (ShopCaptchaError(), "shop_captcha"), (ShopAuthError("Wrong password"), "amazon_auth"),
+            (ShopPageError("/ap/new"), "amazon_page"), (ShopError(), "shop_unreachable"),
         ):
             login.side_effect = error
             result = await hass.config_entries.subentries.async_configure(result["flow_id"], answers)
@@ -498,38 +512,37 @@ async def test_adding_vinted_go(hass, engine, new_entry, told, aioclient_mock) -
 
 # --- Signing in to Amazon, on a small imitation of its pages ---
 
+EMAIL, PASSWORD, CODE = '<input type="text" name="email">', '<input type="password" name="password">', '<input name="otpCode">'
+PASSKEY = (
+    '<form id="unified-passkey-form" method="post" action="/ax/claim/passkey"><input type="hidden" name="x"></form>'
+    '<a href="/page?selectedChallengeType=password">Password</a>'
+)
+METHODS = '<input type="radio" name="otpDeviceContext" value="1, SMS"><input type="radio" name="otpDeviceContext" value="2, TOTP">'
+ERROR = '<div id="auth-error-message-box">{}</div>'
+OTHER = '<form id="search"><input name="q"></form>'  # a form that has nothing to do with it
 
-def form(token: str, field: str, extra: str = "", action: str = "/ap/signin") -> web.Response:
-    return web.Response(content_type="text/html", text=(
-        f'<form name="signIn" method="post" action="{action}"><input type="hidden" name="appActionToken" value="{token}">'
-        f"{field}{extra}</form>"
-    ))
+
+def form(content: str, action: str = "/ap/signin") -> str:
+    return f'{OTHER}<form name="signIn" method="post" action="{action}"><input type="hidden" name="step" value="1">{content}</form>'
 
 
 @pytest.fixture
 async def amazon_site():
-    """Asks for a password, then a code, then registers the device."""
+    """Shows the `pages` one after the other, then lands with a code. Keeps what it is `sent`."""
     from aiohttp.test_utils import TestServer
 
-    site: dict = {"extra": "", "action": "/ap/signin", "passwords": 0}
-    password = '<input type="password" name="password">'
-    error = '<div id="auth-error-message-box">{}</div>'
+    site: dict = {"pages": [], "sent": []}
 
-    async def ask(request):
-        site["challenge"] = request.query["openid.oa2.code_challenge"]
-        return form("one", password, action=site["action"])
-
-    async def answer(request):
-        data = await request.post()
-        code = '<input type="tel" id="auth-mfa-otpcode" name="otpCode">'
-        if "otpCode" in data:
-            if (data["appActionToken"], data["otpCode"]) != ("two", "123456"):
-                return form("two", code, error.format("Wrong code"))
+    async def show(request):
+        if "openid.oa2.code_challenge" in request.query:
+            site["challenge"] = request.query["openid.oa2.code_challenge"]
+        else:
+            data = dict(await request.post())
+            assert request.method == "GET" or data.pop("step") == "1"
+            site["sent"].append(data)
+        if not site["pages"]:
             raise web.HTTPFound("/ap/maplanding?openid.oa2.authorization_code=CODE")
-        site["passwords"] += 1
-        if site["extra"] or (data["appActionToken"], data["password"]) != ("one", "secret"):
-            return form("one", password, site["extra"] or error.format("Wrong password"))
-        return form("two", code)
+        return web.Response(content_type="text/html", text=f"<title>A page</title>{site['pages'].pop(0)}")
 
     async def register(request):
         body = await request.json()
@@ -538,8 +551,13 @@ async def amazon_site():
         site["device"] = body["registration_data"]["device_name"]
         return web.json_response({"response": {"success": {"tokens": {"bearer": {"refresh_token": "TOKEN"}}}}})
 
+    async def landing(request):
+        return web.Response(status=404)
+
     app = web.Application()
-    app.add_routes([web.get("/ap/signin", ask), web.post("/ap/signin", answer), web.post("/auth/register", register)])
+    app.add_routes([
+        web.post("/auth/register", register), web.get("/ap/maplanding", landing), web.route("*", "/{path:.*}", show),
+    ])
     pytest_socket.enable_socket()
     server = TestServer(app)
     await server.start_server()
@@ -550,23 +568,66 @@ async def amazon_site():
     await server.close()
 
 
-async def test_signing_in(amazon_site) -> None:
-    assert await amazon_site["auth"].async_login("test@example.org", "secret", "123456") == "TOKEN"
-    assert amazon_site["device"].endswith("Parcel Butler")
+OLD_CODE = {"otpCode": "123456", "mfaSubmit": "Submit", "rememberDevice": "false"}
 
 
 @pytest.mark.parametrize(
-    ("password", "code", "extra", "action", "error", "said"),
+    ("pages", "sent"),
     [
-        ("wrong", "123456", "", "/ap/signin", ShopAuthError, "Wrong password"),
-        ("secret", "000000", "", "/ap/signin", ShopAuthError, "Wrong code"),
-        ("secret", "123456", '<img id="auth-captcha-image">', "/ap/signin", ShopCaptchaError, ""),
-        ("secret", "123456", "", "https://amazon.example/ap/signin", ShopError, "another site"),
+        # One form for both, then the code.
+        ([form(EMAIL + PASSWORD), form(CODE)], [{"email": "me", "password": "secret"}, OLD_CODE]),
+        # No code asked.
+        ([form(EMAIL + PASSWORD)], [{"email": "me", "password": "secret"}]),
+        # The address alone, even next to a password field, then the former form.
+        (
+            [form(EMAIL + PASSWORD, "/ax/claim"), form(EMAIL + PASSWORD), form(CODE)],
+            [{"email": "me"}, {"email": "me", "password": "secret"}, OLD_CODE],
+        ),
+        # The latest pages: one for each answer.
+        (
+            [form(EMAIL + PASSWORD, "/ax/claim"), form(PASSWORD, "/ax/claim/auth"), form(CODE, "/ax/claim/auth")],
+            [{"email": "me"}, {"password": "secret"}, {"otpCode": "123456"}],
+        ),
+        # The same, with a passkey offered first, and several ways to get a code.
+        (
+            [form(EMAIL, "/ax/claim"), PASSKEY, form(PASSWORD, "/ax/claim/auth"), form(METHODS), form(CODE)],
+            [{"email": "me"}, {}, {"password": "secret"}, {"otpDeviceContext": "2, TOTP"}, OLD_CODE],
+        ),
+        # An error box that is there, but not shown.
+        ([form(EMAIL + PASSWORD) + f'<div class="aok-hidden">{ERROR.format("x")}</div>'], [{"email": "me", "password": "secret"}]),
     ],
 )
-async def test_sign_in_refused(amazon_site, password, code, extra, action, error, said) -> None:
-    amazon_site.update(extra=extra, action=action)
+async def test_signing_in(amazon_site, pages, sent) -> None:
+    amazon_site["pages"] = pages
+    assert await amazon_site["auth"].async_login("me", "secret", "123456") == "TOKEN"
+    assert amazon_site["device"].endswith("Parcel Butler")
+    assert amazon_site["sent"] == sent
+
+
+@pytest.mark.parametrize(
+    ("pages", "error", "said"),
+    [
+        ([form(EMAIL + PASSWORD), form(EMAIL + PASSWORD + ERROR.format("Wrong password"))], ShopAuthError, "Wrong password"),
+        ([form(EMAIL + PASSWORD), form(CODE), form(CODE + ERROR.format("Wrong code"))], ShopAuthError, "Wrong code"),
+        ([form(EMAIL + PASSWORD), form(EMAIL + PASSWORD)], ShopPageError, "A page"),
+        ([form(EMAIL, "/ax/claim"), PASSKEY, PASSKEY], ShopPageError, "unified-passkey-form"),
+        ([form(EMAIL + PASSWORD), form('<img id="auth-captcha-image">')], ShopCaptchaError, ""),
+        ([form(EMAIL + PASSWORD, "https://amazon.example/ap/signin")], ShopError, "another site"),
+    ],
+)
+async def test_sign_in_refused(amazon_site, pages, error, said) -> None:
+    amazon_site["pages"] = pages
     with pytest.raises(error, match=said) as caught:
-        await amazon_site["auth"].async_login("test@example.org", password, code)
+        await amazon_site["auth"].async_login("me", "secret", "123456")
     assert type(caught.value) is error
-    assert amazon_site["passwords"] <= 1  # a refused password is never sent twice
+    # A refused password is never sent twice.
+    assert sum("password" in data for data in amazon_site["sent"]) <= 1
+
+
+async def test_an_unknown_page_is_described_without_anything_personal(amazon_site, caplog) -> None:
+    page = '<form id="new-form"><b>me@example.org</b><input name="answer" value="PRIVATE"><input type="hidden" name="h"></form>'
+    amazon_site["pages"] = [form(EMAIL + PASSWORD, "/ap/new?arb=PRIVATE"), page]
+    with pytest.raises(ShopPageError) as caught:
+        await amazon_site["auth"].async_login("me", "secret", "123456")
+    assert str(caught.value) == "/ap/new | A page | new-form | answer"
+    assert str(caught.value) in caplog.text

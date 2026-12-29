@@ -250,7 +250,8 @@
         "amazon_auth": "Amazon ha rechazado el inicio de sesión: {said}",
         "shop_captcha": "Amazon pide demostrar que no eres un robot. Parcel Butler no elude este control. Inicia sesión en Amazon con tu navegador y vuelve a intentarlo más tarde.",
         "shop_unreachable": "La tienda no responde. Vuelve a intentarlo más tarde.",
-        "vinted_go_link": "Este enlace se ha rechazado o ha caducado. Cópialo entero, o empieza de nuevo para recibir otro."
+        "vinted_go_link": "Este enlace se ha rechazado o ha caducado. Cópialo entero, o empieza de nuevo para recibir otro.",
+        "amazon_page": "Amazon muestra una página que Parcel Butler no conoce. Si Amazon no te pide nada en tu cuenta, avísanos con este texto, que no contiene nada personal: {said}"
       },
       "abort": {
         "already_configured": "Esta cuenta ya se lee.",

@@ -8,7 +8,9 @@ The sign-in flow and its parameters are adapted from aioamazondevices
 (https://github.com/chemelli74/aioamazondevices), Copyright 2024 Simone Chemelli
 and contributors, licensed under the Apache License 2.0. This file comes from
 ha-amazon-orders (https://github.com/LordHenry76/ha-amazon-orders), Copyright
-2026 LordHenry76, under the MIT License, and was changed here. See NOTICE.md.
+2026 LordHenry76, under the MIT License, and was changed here. What tells Amazon's
+latest pages apart comes from amazon-auth (https://github.com/alexdlaird/amazon-auth),
+Copyright 2026 Alex Laird, under the MIT License. See NOTICE.md.
 """
 
 from __future__ import annotations
@@ -16,6 +18,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import json
+import logging
 import re
 import secrets
 import uuid
@@ -26,7 +29,9 @@ import aiohttp
 from bs4 import BeautifulSoup, Tag
 from yarl import URL
 
-from . import ShopAuthError, ShopCaptchaError, ShopError
+from . import ShopAuthError, ShopCaptchaError, ShopError, ShopPageError
+
+_LOGGER = logging.getLogger(__name__)
 
 # Sign-in is global: every account signs in on amazon.com, whatever its country.
 SIGNIN_URL = "https://www.amazon.com"
@@ -49,8 +54,8 @@ USER_AGENT = (
 )
 REQUEST_TIMEOUT = aiohttp.ClientTimeout(total=30)
 
-_OTP_INPUT_ID = "auth-mfa-otpcode"
 _CLAIM_PATH = "/ax/claim"
+MAX_SIGNIN_PAGES = 8
 _ERROR_BOX_IDS = ("auth-error-message-box", "auth-warning-message-box")
 _CAPTCHA_MARKERS = ("auth-captcha-image", "cvf-aamation-challenge-form")
 _AUTH_CODE_PARAM = "openid.oa2.authorization_code"
@@ -60,7 +65,9 @@ def _b64url(data: bytes) -> str:
     return base64.urlsafe_b64encode(data).rstrip(b"=").decode()
 
 
-_AMAZON_HOST = re.compile(r"(?:[\w-]+\.)*amazon\.(?:com|ca|fr|de|it|es|nl|pl|se|ie|co\.uk|com\.be)")
+_AMAZON_HOST = re.compile(
+    r"(?:[\w-]+\.)*amazon\.(?:com|ca|fr|de|it|es|nl|pl|se|ie|in|sg|ae|sa|co\.(?:uk|za)|com\.(?:be|tr|au|mx|br))"
+)
 
 
 def _client_id(serial: str) -> str:
@@ -73,61 +80,58 @@ def _auth_code(url: str) -> str | None:
     return values[0] if values else None
 
 
-def _signin_form(page: BeautifulSoup, page_url: str) -> tuple[str, str, dict[str, str]]:
-    """Return method, target URL and hidden fields of the sign-in form."""
-    form = page.find("form", {"name": "signIn"}) or page.find("form")
-    if not isinstance(form, Tag):
-        raise _login_failure(page)
-
-    method = form.get("method")
-    action = form.get("action")
-    if not isinstance(method, str) or not isinstance(action, str):
-        raise ShopAuthError("The sign-in form has an unexpected format")
-
-    fields: dict[str, str] = {}
-    for element in form.find_all("input"):
-        if not isinstance(element, Tag) or element.get("type") != "hidden":
-            continue
-        name = element.get("name")
-        value = element.get("value", "")
-        if isinstance(name, str) and isinstance(value, str):
-            fields[name] = value
-    return method.upper(), urljoin(page_url, action), fields
-
-
-def _refusal(page: BeautifulSoup) -> ShopAuthError | ShopCaptchaError | None:
-    """Return the CAPTCHA or the error a sign-in page shows, if any."""
-    html = str(page)
-    if any(marker in html for marker in _CAPTCHA_MARKERS):
-        return ShopCaptchaError("Amazon asked for a CAPTCHA during sign-in")
-    for box_id in _ERROR_BOX_IDS:
-        box = page.find(id=box_id)
-        if isinstance(box, Tag):
-            message = " ".join(box.get_text(" ").split())
-            if message:
-                return ShopAuthError(message)
+def _field(page: BeautifulSoup, name: str) -> Tag | None:
+    """The field of this name that a person would fill in."""
+    for element in page.find_all("input", {"name": name}):
+        if element.get("type") != "hidden" and element.find_parent("form"):
+            return element
     return None
 
 
-def _login_failure(page: BeautifulSoup) -> ShopAuthError | ShopCaptchaError:
-    """Explain why a sign-in page is not the one that was expected."""
-    return _refusal(page) or ShopAuthError(
-        "Amazon showed an unexpected page during sign-in"
-    )
+def _form_of(element: Tag, page_url: str) -> tuple[str, str, dict[str, str]]:
+    """Return method, target URL and hidden fields of the form that holds an element."""
+    form = element.find_parent("form")
+    fields = {
+        str(i["name"]): str(i.get("value", ""))
+        for i in form.find_all("input", {"type": "hidden"}) if i.get("name")
+    }
+    # Always POST: nothing that is typed must end up in an address.
+    return "POST", urljoin(page_url, str(form.get("action") or "")), fields
 
 
-def _asks_password_again(posted_url: str, page: BeautifulSoup) -> bool:
-    """Tell if Amazon wants the password once more after the claim form.
+def _is_hidden(element: Tag) -> bool:
+    return any("aok-hidden" in (e.get("class") or []) for e in (element, *element.parents))
 
-    Never when the page shows an error: sending a refused password again would
-    count as a second failed attempt on the account.
-    """
-    return (
-        urlsplit(posted_url).path == _CLAIM_PATH
-        and page.find("input", id=_OTP_INPUT_ID) is None
-        and page.find("input", {"type": "password"}) is not None
-        and _refusal(page) is None
-    )
+
+def _error_shown(page: BeautifulSoup) -> str:
+    """What Amazon says is wrong, such as a password that is refused."""
+    for box_id in _ERROR_BOX_IDS:
+        box = page.find(id=box_id)
+        if isinstance(box, Tag) and not _is_hidden(box) and (message := " ".join(box.get_text(" ").split())):
+            return message
+    return ""
+
+
+def _describe(page: BeautifulSoup, page_url: str) -> str:
+    """What identifies a page that we do not know, and nothing personal: no value, and no address in full."""
+    title = " ".join(page.title.get_text().split()) if page.title else "?"
+    forms = sorted({str(f.get("id") or f.get("name")) for f in page.find_all("form") if f.get("id") or f.get("name")})
+    names = sorted({
+        str(i["name"]) for i in page.find_all("input") if i.get("name") and i.get("type") not in ("hidden", "submit")
+    })
+    return f"{urlsplit(page_url).path} | {title[:80]} | {', '.join(forms[:6])} | {', '.join(names[:8])}"
+
+
+def _failure(page: BeautifulSoup, page_url: str) -> ShopAuthError | ShopCaptchaError:
+    """Explain why the sign-in cannot go on from this page."""
+    html = str(page)
+    if any(marker in html for marker in _CAPTCHA_MARKERS):
+        return ShopCaptchaError("Amazon asked for a CAPTCHA during sign-in")
+    if message := _error_shown(page):
+        return ShopAuthError(message)
+    about = _describe(page, page_url)
+    _LOGGER.warning("Amazon showed a page that is not known during the sign-in: %s", about)
+    return ShopPageError(about)
 
 
 class AmazonAuth:
@@ -190,31 +194,51 @@ class AmazonAuth:
             },
         )
 
-        method, target, fields = _signin_form(page, url)
-        fields["email"] = email
-        fields["password"] = password
-        page, url = await self._signin_request(method, target, data=fields)
-
-        code = _auth_code(url)
-        if code is None and _asks_password_again(target, page):
-            method, target, fields = _signin_form(page, url)
-            fields["email"] = email
-            fields["password"] = password
-            page, url = await self._signin_request(method, target, data=fields)
-            code = _auth_code(url)
-        if code is None:
-            if page.find("input", id=_OTP_INPUT_ID) is None:
-                raise _login_failure(page)
-            method, target, fields = _signin_form(page, url)
-            fields["otpCode"] = otp
-            fields["mfaSubmit"] = "Submit"
-            fields["rememberDevice"] = "false"
-            page, url = await self._signin_request(method, target, data=fields)
-            code = _auth_code(url)
-            if code is None:
-                raise _login_failure(page)
-
+        code = await self._async_pages(page, url, {"email": email, "password": password, "otpCode": otp})
         return await self._register_device(serial, client_id, code, code_verifier, frc)
+
+    async def _async_pages(self, page: BeautifulSoup, url: str, answers: dict[str, str]) -> str:
+        """Answer the pages of the sign-in, whichever Amazon shows. Return the authorization code.
+
+        Amazon has several versions of them: one form or a page for each answer, sometimes after the offer of a
+        passkey. Each answer is given once: sending a refused password again would count as another failed attempt.
+        """
+        email = answers["email"]
+        declined = chosen = False
+        for _ in range(MAX_SIGNIN_PAGES):
+            if code := _auth_code(url):
+                return code
+            if _error_shown(page):
+                break
+            asked = next((n for n in ("email", "password", "otpCode") if n in answers and _field(page, n)), None)
+            link = page.select_one("a[href*='selectedChallengeType=password']")
+            devices = page.select("form input[name='otpDeviceContext']")
+            app = next((d for d in devices if "TOTP" in str(d.get("value"))), None)
+            if asked:
+                method, target, fields = _form_of(_field(page, asked), url)
+                form = _field(page, asked).find_parent("form")
+                claim = urlsplit(target).path.startswith(_CLAIM_PATH)
+                fields[asked] = answers.pop(asked)
+                if asked == "email" and not claim and form.find("input", {"name": "password", "type": "password"}):
+                    fields["password"] = answers.pop("password")
+                elif asked == "password" and form.find("input", {"name": "email"}):
+                    fields["email"] = email
+                elif asked == "otpCode" and not claim:
+                    fields |= {"mfaSubmit": "Submit", "rememberDevice": "false"}
+                page, url = await self._signin_request(method, target, data=fields)
+            elif link and "password" in answers and not declined:
+                declined = True  # a passkey needs the user's own device
+                page, url = await self._signin_request("GET", urljoin(url, str(link["href"])))
+            elif app and "otpCode" in answers and not chosen:
+                chosen = True  # among SMS and others, the authenticator app
+                method, target, fields = _form_of(app, url)
+                fields["otpDeviceContext"] = str(app["value"])
+                page, url = await self._signin_request(method, target, data=fields)
+            else:
+                break
+        if code := _auth_code(url):
+            return code
+        raise _failure(page, url)
 
     def _set_app_cookies(self) -> str:
         """Set the cookies Amazon's apps send while signing in. Return ``frc``."""

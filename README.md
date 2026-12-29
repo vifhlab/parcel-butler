@@ -225,19 +225,19 @@ Read this before you add the account:
 
 - **The [conditions of use of Amazon.com](https://www.amazon.com/gp/help/customer/display.html?nodeId=508088) forbid programs that read its site**, and those of the other sites may too. Amazon could ask for checks or block your account. We know of no such case, but the risk is yours.
 - **The access covers your whole Amazon account**, not only your orders. It stays in your Home Assistant, and in its backups. Your password and code are used once and not kept.
-- **Two-step verification with an authenticator app is required.** Codes sent by SMS do not work.
+- **Two-step verification with an authenticator app is required.** Codes sent by SMS do not work. If you have several methods, make the app the preferred one in your Amazon account.
 
 Parcel Butler signs in as a device, as the Alexa Devices integration of Home Assistant does. It shows as "Parcel Butler" among the devices of your account. It opens the list of your orders of the last 30 days and the tracking page of those that are not delivered yet.
 
 Many parcels are delivered by Amazon itself. No carrier knows their number: their steps then come from the tracking page of Amazon.
 
-Sites: amazon.fr, .de, .it, .es, .nl, .com.be, .pl, .se, .ie, .co.uk, .com and .ca. The program this is based on had only been tried with amazon.it by its author.
+Sites: amazon.ae, .ca, .co.uk, .co.za, .com, .com.au, .com.be, .com.br, .com.mx, .com.tr, .de, .es, .fr, .ie, .in, .it, .nl, .pl, .sa, .se and .sg. Not Japan, whose accounts sign in differently. The expected day is only understood in English, French, German, Spanish and Italian. The program this is based on had only been tried with amazon.it by its author.
 
 ### Vinted Go
 
 Enter the address of your Vinted account. Vinted Go sends a mail with a link: copy the link without opening it, and paste it in Parcel Butler. There is no password.
 
-Only the parcels that Vinted Go carries are found. A Vinted purchase sent with Mondial Relay, for example, still depends on its mails. The mails of Vinted give no order number: if you show parcels without a tracking number, a purchase can then have two lines, one from the mail and one from Vinted Go.
+Only the parcels that Vinted Go carries are found. A Vinted purchase sent with Mondial Relay, for example, still depends on its mails, or on the number you add. The account is read at Vinted Go, the carrier, because Vinted itself offers buyers no access: its own is [for selected professional sellers](https://pro-docs.svc.vinted.com), and its site is protected against programs, a protection that Parcel Butler does not get past. The mails of Vinted give no order number: if you show parcels without a tracking number, a purchase can then have two lines, one from the mail and one from Vinted Go.
 
 ### If a shop refuses
 
@@ -298,7 +298,7 @@ Code under the [MIT license](LICENSE), © 2026 vifhlab.
 
 The engine, [universal-parcel-scraper](https://github.com/plhery/universal-parcel-scraper), is a separate project under PolyForm Noncommercial 1.0.0: personal use is allowed, commercial use is not. The optional browser, [TRAWL](https://github.com/germondai/trawl), is another one, under AGPL-3.0.
 
-The shop accounts reuse code from [ha-amazon-orders](https://github.com/LordHenry76/ha-amazon-orders) (MIT), [aioamazondevices](https://github.com/chemelli74/aioamazondevices) (Apache-2.0) and [ha-vinted-go](https://github.com/ha-parcel-integrations/ha-vinted-go) (MIT). Their notices are in [NOTICE.md](custom_components/parcel_butler/shops/NOTICE.md).
+The shop accounts reuse code from [ha-amazon-orders](https://github.com/LordHenry76/ha-amazon-orders) (MIT), [aioamazondevices](https://github.com/chemelli74/aioamazondevices) (Apache-2.0), [amazon-auth](https://github.com/alexdlaird/amazon-auth) (MIT) and [ha-vinted-go](https://github.com/ha-parcel-integrations/ha-vinted-go) (MIT). Their notices are in [NOTICE.md](custom_components/parcel_butler/shops/NOTICE.md).
 
 This project is not affiliated with Home Assistant, Nabu Casa, Peek, or any shop or carrier.
 

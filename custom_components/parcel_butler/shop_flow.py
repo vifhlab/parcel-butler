@@ -20,7 +20,7 @@ from homeassistant.helpers.selector import (
 
 from .const import CONF_SHOP, CONF_SITE, CONF_TOKEN
 from .manager import shop_session
-from .shops import AMAZON, NAMES, VINTED_GO, ShopAuthError, ShopCaptchaError, ShopError
+from .shops import AMAZON, NAMES, VINTED_GO, ShopAuthError, ShopCaptchaError, ShopError, ShopPageError
 from .shops.amazon import SITES, site_for
 from .shops.amazon_auth import AmazonAuth
 from .shops.vinted_go import VintedGo
@@ -80,6 +80,8 @@ class ShopFlow(ConfigSubentryFlow):
                     )
             except ShopCaptchaError:
                 errors["base"] = "shop_captcha"
+            except ShopPageError as err:
+                errors["base"], said = "amazon_page", str(err)
             except ShopAuthError as err:
                 errors["base"], said = "amazon_auth", str(err)
             except ShopError:
