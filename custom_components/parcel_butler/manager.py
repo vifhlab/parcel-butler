@@ -674,17 +674,21 @@ class Manager:
             parcel.stage = SHIPPED if stage in (PENDING, "registered") and before == SHIPPED else stage
         if parcel.stage == DELIVERED and before != DELIVERED:
             parcel.delivered = parcel.updated or now.isoformat()
-            if not was_known and self._expired(parcel, now):
-                # An old parcel found in the mails: not worth announcing.
-                self._forget(parcel)
-                return
+            if self._expired(parcel, now):
+                if parcel.mailbox and not was_known and not parcel.checked:
+                    # An old parcel just found in the mails: not worth announcing.
+                    self._forget(parcel)
+                    self._changed()
+                    return
+                # The user added it, or saw it in the list: it must not vanish without a word.
+                parcel.learned = now.isoformat()
         if parcel.stage != before:
             self._stage_event(parcel)
 
     @callback
     def _expired(self, parcel: Parcel, now: datetime) -> bool:
         keep = timedelta(days=int(self._settings.get(CONF_KEEP_DAYS, DEFAULT_KEEP_DAYS)))
-        when = _parse(parcel.delivered or parcel.updated)
+        when = _parse(parcel.learned or parcel.delivered or parcel.updated)
         return bool(when) and now - when > keep
 
     def _overdue(self, parcel: Parcel, now: datetime) -> bool:
@@ -893,6 +897,7 @@ class Manager:
                 parcel.number, parcel.carrier = value, detected
                 parcel.choices, parcel.url = [] if detected else choices, url or parcel.url
                 parcel.events, parcel.status = [], ""
+                parcel.checked = dt_util.utcnow().isoformat()  # known to the user, whatever its carrier says
                 recheck = True
         if chosen:
             parcel.carrier, parcel.choices, recheck = chosen, [], True

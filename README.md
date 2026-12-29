@@ -67,7 +67,7 @@ These settings can be changed later on the integration page:
 | Show parcels without a tracking number | off | Off, those known from a mail that does not give their number are kept aside: page, card, sensors, calendar and events leave them out. They show once a mail with the same order number gives it. Some shops, such as Amazon, rarely give it |
 | Keep parcels whose delivery is not confirmed | off | Only for parcels without a tracking number, when they are shown. On, they stay until a mail confirms the delivery or you remove them, instead of leaving the list by themselves |
 | Read mailboxes every | 10 min | |
-| Keep delivered parcels for | 3 days | Also how long a parcel without a number stays after its delivery day, as some shops never say it was delivered |
+| Keep delivered parcels for | 3 days | Counted from the day Parcel Butler learns it, when the carrier only answers later. Also how long a parcel without a number stays after its delivery day, as some shops never say it was delivered |
 | When a mailbox is added or read again, look back | 14 days | |
 
 Carriers are asked more or less often depending on the parcel, to avoid being blocked: every 15 minutes when it is out for delivery, 30 minutes on its delivery day, an hour in transit, 2 hours when it is ready for pickup or just announced, and 6 hours when it is still only announced after 3 days. The **Refresh** button asks at once.

@@ -65,7 +65,7 @@ Ces réglages se changent ensuite sur la page de l'intégration :
 | Afficher les colis sans numéro de suivi | désactivé | Désactivé, ceux connus par un mail qui ne donne pas leur numéro sont gardés de côté : ils n'apparaissent ni sur la page, ni dans la carte, les capteurs, le calendrier et les événements. Ils s'affichent quand un mail avec le même numéro de commande le donne. Certaines boutiques, comme Amazon, le donnent rarement |
 | Garder les colis dont la livraison n'est pas confirmée | désactivé | Seulement pour les colis sans numéro de suivi, quand ils sont affichés. Activé, ils restent jusqu'à ce qu'un mail confirme la livraison ou que tu les retires, au lieu de quitter la liste tout seuls |
 | Relever les boîtes mail toutes les | 10 min | |
-| Garder les colis livrés pendant | 3 jours | Aussi la durée pendant laquelle un colis sans numéro reste après son jour de livraison, car certaines boutiques ne disent jamais qu'il est livré |
+| Garder les colis livrés pendant | 3 jours | À partir du jour où Parcel Butler l'apprend, si le transporteur ne répond que plus tard. Aussi la durée pendant laquelle un colis sans numéro reste après son jour de livraison, car certaines boutiques ne disent jamais qu'il est livré |
 | À l'ajout ou à la relecture d'une boîte, remonter sur | 14 jours | |
 
 Les transporteurs sont interrogés plus ou moins souvent selon le colis, pour éviter d'être bloqué : toutes les 15 minutes quand il est en cours de livraison, 30 minutes le jour prévu, une heure en transit, 2 heures quand il est prêt à retirer ou juste annoncé, et 6 heures s'il est encore seulement annoncé après 3 jours. Le bouton **Actualiser** les interroge tout de suite.

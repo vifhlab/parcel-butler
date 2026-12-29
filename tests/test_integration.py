@@ -164,6 +164,34 @@ async def test_the_carrier_completes_the_parcel_of_its_order(hass, engine, inbox
     assert (parcel["shop"], parcel["number"], parcel["needs"]) == ("Amazon", UPS, "")
 
 
+async def test_a_parcel_delivered_long_ago(hass, engine, inbox, new_entry) -> None:
+    """Just found in a mail, it is left out. Known to the user, it shows for a while instead of vanishing."""
+    old = {"carrier": "ups", "result": {"current_stage": "delivered", "last_update": "2026-01-05T10:00:00+00:00"}}
+    engine.answer = old
+    inbox.return_value = mails("ebay en")
+    entry = await new_entry(MAILBOX)
+    assert await parcels(hass) == []
+
+    await act(hass, "add_parcel", number=UPS)
+    (parcel,) = await parcels(hass)
+    assert (parcel["stage"], parcel["delivered"], count(hass, "delivered")) == ("delivered", "2026-01-05T10:00:00+00:00", 1)
+    entry.runtime_data.get(parcel["id"]).learned = (dt_util.utcnow() - timedelta(days=4)).isoformat()
+    await entry.runtime_data.async_track_due()
+    assert await parcels(hass) == []
+
+
+async def test_a_late_answer_does_not_hide_the_parcel(hass, engine, inbox, new_entry) -> None:
+    engine.answer = EngineError("timeout")
+    inbox.return_value = mails("ebay en")
+    entry = await new_entry(MAILBOX)
+    assert len(await parcels(hass)) == 1
+    engine.answer = {"carrier": "ups", "result": {"current_stage": "delivered", "last_update": "2026-01-05T10:00:00+00:00"}}
+    await entry.runtime_data.async_retry()
+    await hass.async_block_till_done(wait_background_tasks=True)
+    (parcel,) = await parcels(hass)
+    assert (parcel["stage"], count(hass, "delivered")) == ("delivered", 1)
+
+
 async def test_the_name_of_the_shop_is_not_enough(hass, engine, inbox, new_entry) -> None:
     """A carrier that only names Amazon may be about another parcel, even with a single one on its way."""
     inbox.return_value = mails("amazon weekday")

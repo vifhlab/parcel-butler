@@ -59,6 +59,8 @@ class Parcel:
     added: str = ""
     updated: str | None = None
     delivered: str | None = None
+    learned: str | None = None
+    """When we heard of a delivery that was already old, to leave the time to see it."""
     checked: str | None = None
     next_check: str | None = None
     failures: int = 0

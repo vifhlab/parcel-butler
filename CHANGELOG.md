@@ -2,6 +2,12 @@
 
 Notable changes of each version. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). While the version starts with 0, behavior can change in a minor version; it is then stated at the top of that version.
 
+## [0.1.0-beta.17] - 2026-12-29
+
+### Fixed
+
+- A parcel in your list, or that you add by hand, vanished without a word when its carrier answered that it had been delivered more days ago than you keep them. It now shows as delivered, for as long as you keep delivered parcels.
+
 ## [0.1.0-beta.16] - 2026-12-29
 
 ### Fixed

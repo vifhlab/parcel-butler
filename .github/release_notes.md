@@ -1,9 +1,9 @@
-<!-- 0.1.0-beta.16 -->
-This version gives the tracking page of DHL (Germany) more time.
+<!-- 0.1.0-beta.17 -->
+This version no longer makes a parcel vanish when its carrier says that it was delivered days ago.
 
-- **DHL**: Parcel Butler gave up when the page was slow to receive its data. It now waits for the page to show the history. Reading that history is still to be confirmed with a real parcel.
+- A parcel in your list, or that you add by hand, now shows as delivered, for as long as you keep delivered parcels (3 days unless you changed it). Before, it left the list without a word.
 
-Coming from beta 14 or earlier? See the [notes of beta 15](https://github.com/vifhlab/parcel-butler/releases/tag/0.1.0-beta.15).
+Coming from beta 15 or earlier? See the [notes of beta 16](https://github.com/vifhlab/parcel-butler/releases/tag/0.1.0-beta.16).
 
 **This is a test version.** It has run on one real Home Assistant OS, with one Gmail and one Outlook mailbox. Other mail providers were only tried in simulations, so expect some mails to be missed or misread. With real carriers, La Poste (Colissimo), Chronopost, Yanwen and Mondial Relay answered; DHL refused, even through the browser, before this version. Please [report it](https://github.com/vifhlab/parcel-butler/issues) when something is wrong, without personal data.
 
