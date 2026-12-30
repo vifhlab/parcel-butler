@@ -11,6 +11,7 @@ from custom_components.parcel_butler.engine import EngineAuthError, EngineUnreac
 from custom_components.parcel_butler.mail.imap import MailAuthError, MailError, MailFolderError
 from custom_components.parcel_butler.mail.providers import PROVIDERS
 from homeassistant.components.hassio import AddonError
+from homeassistant.config_entries import ConfigFlow
 from homeassistant.data_entry_flow import FlowResultType
 
 from .conftest import MAILBOX, URL
@@ -98,6 +99,16 @@ async def test_without_apps(hass, engine) -> None:
     assert result["data"] == {"engine_url": URL}
     assert not {"postal_union", "browser"} & result["options"].keys()  # set in the environment of the engine
     assert (result["options"]["postcode"], result["options"]["keep_days"]) == ("", 5)
+
+
+@pytest.mark.skipif(not hasattr(ConfigFlow, "async_on_create_entry"), reason="Home Assistant does not chain them yet")
+async def test_the_first_mailbox_comes_next(hass, engine, inbox) -> None:
+    """Without a mailbox, a new user would see an empty page, and not know what to do."""
+    result = await go_on(hass, await start(hass), {"engine_url": URL})
+    kind, flow_id = result["next_flow"]
+    assert kind == "config_subentries_flow"
+    (flow,) = hass.config_entries.subentries.async_progress()
+    assert (flow["flow_id"], flow["step_id"], flow["handler"]) == (flow_id, "user", (result["result"].entry_id, "mailbox"))
 
 
 async def test_only_once(hass, engine, new_entry) -> None:

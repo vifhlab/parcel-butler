@@ -87,6 +87,28 @@ async def test_number_changed_while_the_carrier_is_asked(hass, engine, new_entry
     assert parcel.stage == "in_transit"
 
 
+async def test_the_calendar_says_what_is_still_to_come(hass, engine, new_entry) -> None:
+    """It said "Delivery today" for a parcel already there, beside a counter that said that none was expected."""
+    entry = await new_entry()
+    engine.answer = answer("out_for_delivery", last_update=ago(seconds=1))
+    await act(hass, "add_parcel", number=UPS)
+    parcel = entry.runtime_data.get(UPS)
+    parcel.shop, parcel.contents = "Shop", "A lamp"
+    entry.runtime_data._changed()
+    await hass.async_block_till_done()
+    (state,) = hass.states.async_all("calendar")
+    assert (state.state, state.attributes["message"]) == ("on", "A lamp")  # named as on the card
+    await act(hass, "mark_delivered", parcel=UPS)
+    assert (count(hass, "arriving_today"), hass.states.async_all("calendar")[0].state) == (0, "off")
+    now = dt_util.now()
+    said = await hass.services.async_call(
+        "calendar", "get_events",
+        {"entity_id": state.entity_id, "start_date_time": now - timedelta(days=1), "end_date_time": now + timedelta(days=1)},
+        blocking=True, return_response=True,
+    )
+    assert [e["summary"] for e in said[state.entity_id]["events"]] == ["A lamp"]  # its day stays in the calendar
+
+
 async def test_out_for_delivery_is_today(hass, engine, new_entry) -> None:
     """The counter said one parcel today, the next delivery and the calendar said nothing."""
     today = dt_util.now().date().isoformat()

@@ -25,14 +25,17 @@ window.calls = [];
 window.refuse = null;
 window.carriers = [{id: "ups", name: "UPS"}, {id: "la-poste", name: "La Poste"}];
 window.photo = null;
+window.user = {is_admin: true};
+window.sources = ["mailbox"];
 window.give = (parcels, language) => {
   const states = {}, entities = {};
   for (const [key, list] of Object.entries(parcels)) {
     states[`sensor.${key}`] = {state: String(list.length), attributes: {parcels: list}};
     entities[`sensor.${key}`] = {platform: "parcel_butler", translation_key: key};
   }
+  for (const key of sources) entities[`sensor.${key}`] = {platform: "parcel_butler", translation_key: key};
   document.querySelector("#it").hass = {
-    states, entities, language, locale: {language},
+    states, entities, user, language, locale: {language},
     localize: (key) => key,
     callService: async (domain, service, data) => {
       calls.push([`${domain}.${service}`, data]);

@@ -1,4 +1,10 @@
-<!-- 0.4.0-beta.5 -->
+<!-- 0.4.0-beta.6 -->
+**New in 0.4 beta 6**: a review of every screen, to make them clearer.
+
+- After the installation, the window to **add your first mailbox** opens by itself, on the versions of Home Assistant that allow it. Without a mailbox, the empty page says what to do.
+- On the card, **Mark delivered** asks for a confirmation, an error shows beside the button you pressed, and the refresh button turns while it works.
+- The **calendar** names parcels as the card does, by what was bought when it is known. If an automation reads the title of its events, check it. Its state no longer says "Delivery today" once the parcel is there.
+
 **New in 0.4 beta 5**: Home Assistant tells you when a source stops working.
 
 When a mailbox, an account or a carrier that worked can no longer be read for 24 hours, a **repair** shows, with a link to report it here. Until then, a site that had changed could look like a site with no parcel. It goes away by itself once the source answers again. [Read more](https://github.com/vifhlab/parcel-butler#when-a-source-stops-working).

@@ -51,7 +51,7 @@ Jusqu'à 2026.2, l'intégration n'a pas d'icône.
 [![Ouvrir ton Home Assistant et commencer à configurer l'intégration.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=parcel_butler)
 
 1. Paramètres, Appareils et services, Ajouter une intégration : **Parcel Butler**. Vérifie les [réglages](#réglages), puis laisse-la installer et démarrer son moteur, ce qui peut prendre plusieurs minutes la première fois. Le navigateur, si tu le laisses activé, s'installe ensuite en arrière-plan.
-2. Sur la page de l'intégration, utilise **Ajouter une boîte mail**, une fois par boîte.
+2. Ajoute ta première boîte mail dans la fenêtre qui suit. Pour les autres, ou si cette fenêtre ne s'ouvre pas (Home Assistant plus ancien), utilise **Ajouter une boîte mail** sur la page de l'intégration.
 3. Ouvre **Mes colis** dans la barre latérale. La page est là dès que l'intégration est ajoutée : tes colis s'y affichent, et c'est là que tu les ajoutes, les complètes et les actualises. Si elle manque, recharge la page.
 
 Home Assistant ne permet pas à une intégration d'afficher une carte sur sa propre page dans les paramètres, d'où cette page dans la barre latérale. Pour l'enlever, ouvre ton profil et modifie la barre latérale.
@@ -69,7 +69,7 @@ Ils s'affichent à l'ajout de l'intégration, et se changent ensuite sur sa page
 | Interroger l'Union postale universelle en dernier recours | activé | Lui envoie aussi le numéro d'un colis pour lequel un transporteur n'a pas de réponse. Utile pour le courrier international |
 | Afficher les commandes pas encore expédiées | activé | Voir [Commandes](#commandes-pas-encore-expédiées). Désactivé, elles sont gardées de côté, sans notification, jusqu'à leur expédition |
 | Afficher les colis sans numéro de suivi | activé | Désactivé, ceux connus par un mail qui ne donne pas leur numéro sont gardés de côté : ils n'apparaissent ni sur la page, ni dans la carte, les capteurs, le calendrier et les événements. Ils s'affichent quand un mail avec le même numéro de commande le donne. Certaines boutiques, comme Amazon, le donnent rarement |
-| Garder les colis dont la livraison n'est pas confirmée | activé | Seulement pour les colis sans numéro de suivi, quand ils sont affichés. Activé, ils restent jusqu'à ce qu'un mail confirme la livraison ou que tu les retires. Désactivé, ils quittent la liste tout seuls quelques jours après leur jour de livraison, et sont gardés de côté 90 jours au cas où tu le réactives |
+| Garder les colis dont la livraison n'est pas confirmée | activé | Seulement pour les colis sans numéro de suivi, quand ils sont affichés. Activé, ils restent jusqu'à ce qu'un mail confirme la livraison ou que tu les enlèves de la liste. Désactivé, ils quittent la liste tout seuls quelques jours après leur jour de livraison, et sont gardés de côté 90 jours au cas où tu le réactives |
 | Mode cadeau : masquer le contenu des colis | désactivé | Voir [Mode cadeau](#mode-cadeau) |
 | Mode cadeau : masquer aussi le nom de la boutique | désactivé | Ne compte que si le mode cadeau est activé |
 | Relever les boîtes mail toutes les | 10 min | |
@@ -80,7 +80,7 @@ Les réglages à cocher peuvent changer à tout moment, et s'appliquent aussitô
 
 Les transporteurs sont interrogés plus ou moins souvent selon le colis, pour éviter d'être bloqué : toutes les 15 minutes quand il est en cours de livraison, 30 minutes le jour prévu, une heure en transit, 2 heures quand il est prêt à retirer ou juste annoncé, et 6 heures s'il est encore seulement annoncé après 3 jours. Le bouton **Actualiser** les interroge tout de suite.
 
-Chaque boîte mail a un bouton **Relire les mails**. Il remonte sur la durée du dernier réglage, complète ou corrige les colis déjà listés et ajoute ceux qui ont été manqués. Les colis que tu as retirés ne reviennent pas, sauf un colis qui n'avait pas de numéro de suivi, si un mail suivant le donne. Si tu retires un colis en route, les autres colis de sa commande ne s'affichent pas non plus tant qu'ils n'ont pas de numéro ; si tu retires un colis déjà livré, ils s'affichent.
+Chaque boîte mail a un bouton **Relire les mails**. Il remonte sur la durée du dernier réglage, complète ou corrige les colis déjà listés et ajoute ceux qui ont été manqués. Les colis que tu as enlevés de la liste ne reviennent pas, sauf un colis qui n'avait pas de numéro de suivi, si un mail suivant le donne. Si tu enlèves un colis en route, les autres colis de sa commande ne s'affichent pas non plus tant qu'ils n'ont pas de numéro ; si tu enlèves un colis déjà livré, ils s'affichent.
 
 Ce que plusieurs mails disent du même colis est combiné, quel que soit leur ordre d'arrivée et la boîte où ils se trouvent : la boutique, la commande, le numéro, le jour de livraison. Cela n'est fait que s'ils donnent le même numéro de suivi ou le même numéro de commande, pour toutes les boutiques et tous les transporteurs. Un numéro de commande de moins de 8 caractères ne compte que dans la même boutique, car beaucoup utilisent les mêmes. Dans le doute, par exemple quand une commande arrive en plusieurs colis, rien n'est modifié : une boutique qui ne donne jamais de numéro de commande peut alors avoir plusieurs lignes pour le même colis.
 

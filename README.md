@@ -53,7 +53,7 @@ Up to 2026.2, the integration has no icon.
 [![Open your Home Assistant and start setting up the integration.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=parcel_butler)
 
 1. Settings, Devices & services, Add integration: **Parcel Butler**. Check the [settings](#settings), then let it install and start its engine, which can take several minutes the first time. The browser, if you leave it on, then installs in the background.
-2. On the integration page, use **Add a mailbox**, once per mailbox.
+2. Add your first mailbox in the window that follows. For the others, or if that window does not open (older Home Assistant), use **Add a mailbox** on the integration page.
 3. Open **My parcels** in the sidebar. The page is there as soon as the integration is added: your parcels show up on it, and you add, complete and refresh them there. If it is missing, reload the page.
 
 Home Assistant does not let an integration show a card on its own page in the settings, hence this page in the sidebar. To remove it from your sidebar, open your profile and edit the sidebar.

@@ -676,6 +676,11 @@
     }
   },
   "selector": {
+    "provider": {
+      "options": {
+        "custom": "Andere (IMAP)"
+      }
+    },
     "duration": {
       "unit_of_measurement": {
         "minutes": "Minuten",
