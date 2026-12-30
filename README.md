@@ -13,6 +13,7 @@ All your parcels in Home Assistant, tracked from your own home, with no account 
 - **Your Amazon and Vinted Go accounts**, if you add them, give the numbers that the mails lack. See [Shop accounts](#shop-accounts) first.
 - **Your DHL (Germany) and InPost (Poland, Italy) accounts**, if you add them, list the parcels sent to you. See [Carrier accounts](#carrier-accounts).
 - **A parcel shipped without a number in the mail** shows up under "To complete", where you paste the number or link. If you prefer to see it only once another mail gives its number, turn off "Show parcels without a tracking number" in the settings.
+- **An order that has not shipped yet** shows as "Ordered" as soon as a mail confirms it, and becomes a parcel once it ships. See [Orders](#orders-that-have-not-shipped-yet).
 - **Carriers** are queried directly from your home by an engine that the integration installs for you.
 
 > Early version. Mails are understood in English, French, German, Spanish and Italian, and the usual ones in Dutch, Portuguese, Polish, Swedish, Danish and Norwegian. This was checked on real mails that other projects published, mostly German, and on hand-written samples for the rest. If a mail is missed or misread, please open an issue, without any personal data.
@@ -66,6 +67,7 @@ These settings can be changed later on the integration page:
 | Your postcode | empty | Some carriers need it to show a parcel |
 | Use a browser for carriers that require one | off | Installs the Parcel Browser app, for [these carriers](#carriers-that-require-a-browser) |
 | Ask the Universal Postal Union as a last resort | on | Also sends it the number of a parcel that a carrier has no answer for. Useful for international post |
+| Show orders that have not shipped yet | on | See [Orders](#orders-that-have-not-shipped-yet). Off, they are kept aside, without a notification, until they ship |
 | Show parcels without a tracking number | on | Off, those known from a mail that does not give their number are kept aside: page, card, sensors, calendar and events leave them out. They show once a mail with the same order number gives it. Some shops, such as Amazon, rarely give it |
 | Keep parcels whose delivery is not confirmed | on | Only for parcels without a tracking number, when they are shown. On, they stay until a mail confirms the delivery or you remove them. Off, they leave the list by themselves some days after their delivery day |
 | Read mailboxes every | 10 min | |
@@ -78,7 +80,7 @@ Each mailbox has a **Read mails again** button. It goes back as far as the last 
 
 What several mails say about the same parcel is combined, whichever comes first and whichever mailbox it is in: the shop, the order, the number, the delivery day. This is only done when they give the same tracking number or the same order number, for every shop and carrier. When in doubt, for example when an order comes in several parcels, nothing is changed: a shop that never gives an order number can then have several lines for the same parcel.
 
-The card starts with the parcels to complete. Then come those in progress: to collect first, then out for delivery, then the others by expected day, and those without a day last. Delivered parcels end the list, the latest first.
+The card starts with the parcels to complete. Then come those in progress: to collect first, then out for delivery, then the others by expected day, orders that have not shipped yet included, and those without a day last. Delivered parcels end the list, the latest first.
 
 In the card, open a parcel to see its history. **Open the mail** leads to the latest mail that says where it is, with Gmail, Outlook, Fastmail and iCloud. For Gmail, it opens in the browser, on a computer or a phone. On a phone, a mail you have just moved to the trash, or back, leads to the inbox until the next reading of the mailbox. The button does not show on tablets, where it has not been tried. For Outlook, it opens in the browser too. If the mailbox was added before version 0.1.0-beta.9, reconfigure it to sign in again and allow the links. For iCloud, it only shows on an iPhone, iPad or Mac, and opens the Mail app, where the account must be set up. No link to a given mail is known for the other providers. **View the order** leads to the order at the shop, when its mail links to it. For Amazon, whose mails do not, the address is made from the order number. The shop may ask you to sign in.
 
@@ -300,7 +302,7 @@ Many were looked at. Their parcels are still found in your mails, or with the nu
 
 ## Shops and carriers
 
-Mails from any shop are read when they announce a shipment, whether it is in this list or not. These are recognized by name:
+Mails from any shop are read when they confirm an order or announce a shipment, whether it is in this list or not. These are recognized by name:
 
 | Mostly in | Shops |
 | --- | --- |
@@ -318,6 +320,17 @@ The engine's catalog lists more than 5,500 carriers, from all over the world: DH
 
 **Parcels without a number**, as is common with Amazon, are shown unless you turn that setting off. An [Amazon account](#amazon) gives their number. They still move forward from the mails themselves: shipped, out for delivery, delivered.
 
+### Orders that have not shipped yet
+
+They come from the mails that confirm an order, and from your [Amazon account](#amazon). One order makes one line, even if it then ships in several parcels.
+
+- **The mail has to give the order number**, or the title of the article for Vinted. Without it, nothing could link the order to its parcel, so it is not shown.
+- **If the shipping mail does not repeat this number**, the parcel shows beside its order. Remove the order by hand, or let it leave by itself.
+- **An order leaves the list** if a mail says that it was cancelled, or 30 days after its expected day, or after its mail if it has none. If it ships later, it comes back.
+- **Meals, tickets and downloads** are left out as far as the mail allows it. One that still shows can be removed.
+
+Mails already read before this setting existed are not read again by themselves: use **Read mails again** on the mailbox.
+
 ### Languages and countries
 
 Mails are read in the languages given at the top of this page. The words of another language are not recognized: only mails from a carrier, or with a word in one of these languages, are then read.
@@ -329,7 +342,7 @@ The country set in Home Assistant (Settings, System, General) helps where a mail
 
 ## Automations
 
-The "Parcel" event entity changes at every step: `added`, `number_missing`, `status_changed`, `out_for_delivery`, `ready_for_pickup`, `delivered`, `problem`. The same data is fired as a `parcel_butler_event` event. `problem` covers a missed delivery, an incident, a return, and a carrier that asks you for something, such as your postcode. When a mailbox is read, each parcel is announced where it is now, not at every step it went through, and those delivered long ago are not announced. `number_missing`, as in this example, needs the setting "Show parcels without a tracking number".
+The "Parcel" event entity changes at every step: `ordered`, `added`, `number_missing`, `status_changed`, `out_for_delivery`, `ready_for_pickup`, `delivered`, `problem`. The same data is fired as a `parcel_butler_event` event. `problem` covers a missed delivery, an incident, a return, and a carrier that asks you for something, such as your postcode. When a mailbox is read, each parcel is announced where it is now, not at every step it went through, and those delivered long ago are not announced. `number_missing`, as in this example, needs the setting "Show parcels without a tracking number".
 
 ```yaml
 triggers:

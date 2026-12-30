@@ -46,6 +46,7 @@ from .const import (
     CONF_KEEP_DAYS,
     CONF_KEEP_UNCONFIRMED,
     CONF_LOOKBACK_DAYS,
+    CONF_SHOW_ORDERED,
     CONF_SHOW_UNNUMBERED,
     CONF_POSTAL_UNION,
     CONF_POSTCODE,
@@ -57,6 +58,7 @@ from .const import (
     DEFAULT_KEEP_UNCONFIRMED,
     DEFAULT_LOOKBACK_DAYS,
     DEFAULT_SCAN_MINUTES,
+    DEFAULT_SHOW_ORDERED,
     DEFAULT_SHOW_UNNUMBERED,
     DOMAIN,
     ENGINE_PORT,
@@ -234,6 +236,7 @@ class ParcelButlerOptionsFlow(OptionsFlow):
             **({
                 vol.Required(CONF_BROWSER, default=False): bool, vol.Required(CONF_POSTAL_UNION, default=True): bool,
             } if managed else {}),
+            vol.Required(CONF_SHOW_ORDERED, default=DEFAULT_SHOW_ORDERED): bool,
             vol.Required(CONF_SHOW_UNNUMBERED, default=DEFAULT_SHOW_UNNUMBERED): bool,
             vol.Required(CONF_KEEP_UNCONFIRMED, default=DEFAULT_KEEP_UNCONFIRMED): bool,
             vol.Required(CONF_SCAN_MINUTES, default=DEFAULT_SCAN_MINUTES): _count(5, 240, "minutes"),

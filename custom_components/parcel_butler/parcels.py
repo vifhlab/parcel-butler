@@ -10,7 +10,7 @@ import re
 from typing import Any
 import uuid
 
-from .const import DELIVERED, FINAL, OUT_FOR_DELIVERY, PENDING, RANK, READY, SHIPPED
+from .const import DELIVERED, FINAL, ORDERED, OUT_FOR_DELIVERY, PENDING, RANK, READY, SHIPPED
 
 MAX_EVENTS = 40
 MAX_REFERENCES = 100
@@ -97,6 +97,12 @@ class Parcel:
     def title(self) -> str:
         return self.name or self.shop or self.sender or self.number or self.subject
 
+    def identify(self, number: str) -> None:
+        """Give it its number: an order that has one is a parcel."""
+        self.number = number
+        if self.stage == ORDERED:
+            self.stage = PENDING
+
     def note(self, words: set[str]) -> None:
         """Keep the references of a carrier's mail."""
         new = sorted(fingerprint(w) for w in words if w != self.number)
@@ -127,6 +133,10 @@ class Parcel:
         """Move the parcel forward from a mail. A mail never moves it backwards."""
         if not stage or RANK.get(stage, 0) <= RANK.get(self.stage, 0):
             return False
+        if stage == ORDERED and self.number:
+            return False
+        if not self.number:
+            self.needs = "" if stage == ORDERED else "number"  # nothing to complete before it leaves
         self.stage = stage
         self.updated = now.isoformat()
         if stage == DELIVERED:

@@ -158,15 +158,10 @@ BAD = [
     ("personal", "Paul <paul@example.org>", "Dîner samedi", "On se voit samedi ? Mon numéro 0612345678"),
     ("review", "Darty <x@darty.com>", "Donnez votre avis sur votre livraison", "Votre colis a été livré"),
     ("cancelled", "Temu <x@temu.com>", "Votre commande a été annulée", "Le colis expédié..."),
-    ("order with steps", "Amazon.fr <confirmation-commande@amazon.fr>", "Commandé : « Chaussettes... »",
-     "Merci pour votre commande.\nCommandé\n\nExpédié\n\nEn cours de livraison\n\nLivré\n\nArrive le mardi\nN° de commande\n171-7654321-1234567"),
     ("update with steps", "Amazon.fr <shipment-tracking@amazon.fr>", "Mise à jour concernant la livraison : « Switch... »",
      "Commandé\n\nExpédié\n\nEn cours de livraison\n\nLivré\n\nArrive le mercredi\nN° de commande\n171-7654321-1234567"),
     ("order received", "Boutique <info@boutique.example>", "Votre commande sur Boutique a été reçue !",
      "Merci ! Votre colis est expédié sous 48 h."),
-    ("receipt", "Vinted <no-reply@vinted.fr>", "Ton reçu pour la commande « Un livre »",
-     "Ton paiement a été reçu.\nNous t'enverrons un message dès que Paul aura expédié l'article.\n"
-     "Cet e-mail t'a été envoyé par Vinted."),
     ("mail that was sent", "Shop <no-reply@shop.example>", "Your order", "This email has been sent to you by Shop."),
     ("mail that was sent, in German", "Shop <no-reply@shop.example>", "Deine Bestellung",
      "Diese E-Mail wurde an test@example.org versendet."),
@@ -176,6 +171,41 @@ BAD = [
      "Questa e-mail è stata spedita da Shop."),
     ("release", "robot <notifications@github.com>", "[someone/parcel-butler] Pre-release 0.1.0",
      "Your parcel is ready for pickup. Commit: a1b2c3d4"),
-    ("tracking to come", "Maker Shop <no-reply@maker.example>", "Your order #7001234567 has been received",
-     "You will get tracking information for your order by mail."),
+]
+
+# Nothing has left yet: (name, sender, subject, text, what links it to the next mails).
+ORDERED = [
+    ("amazon", "Amazon.fr <confirmation-commande@amazon.fr>", "Commandé : « Chaussettes... »",
+     "Merci pour votre commande.\nCommandé\n\nExpédié\n\nEn cours de livraison\n\nLivré\n\nArrive le mardi\nN° de commande\n171-7654321-1234567",
+     "171-7654321-1234567"),
+    ("vinted", "Vinted <no-reply@vinted.fr>", "Ton reçu pour la commande « Un livre »",
+     "Ton paiement a été reçu.\nNous t'enverrons un message dès que Paul aura expédié l'article.\n"
+     "Cet e-mail t'a été envoyé par Vinted.", "Un livre"),
+    ("english", "Maker Shop <no-reply@maker.example>", "Your order #7001234567 has been received",
+     "You will get tracking information for your order by mail.", "7001234567"),
+    ("german", "Shop <info@shop.example>", "Bestellbestätigung",
+     "Vielen Dank für Ihre Bestellung Nr. 123456789. Sobald sie versandt wurde, erhalten Sie eine E-Mail.", "123456789"),
+    ("spanish", "Tienda <info@tienda.example>", "Confirmación de tu pedido 123456789", "Te avisaremos cuando lo enviemos. Entrega en casa.", "123456789"),
+    ("italian", "Negozio <info@negozio.example>", "Grazie per il tuo ordine", "Ordine n. 123456789. Ti scriveremo quando sarà spedito.", "123456789"),
+    ("dutch", "Winkel <info@winkel.example>", "Bevestiging van je bestelling", "Bestelnummer 123456789. Bezorging: vrijdag.", "123456789"),
+    ("polish", "Sklep <info@sklep.example>", "Potwierdzenie zamówienia 123456789", "Zamówienie nr 123456789. Dostawa kurierem.", "123456789"),
+    ("purchase", "Shop <info@shop.example>", "Thank you for your purchase!", "Order #2212345678\nShipping address: 1 Example Street", "2212345678"),
+    ("only in the text", "Boutique <info@boutique.example>", "Votre commande n° 2212345678",
+     "Bonjour, nous avons bien reçu votre commande.\nVotre commande est confirmée. Livraison à domicile.", "2212345678"),
+]
+
+# No parcel will come from these, or nothing could link them to it.
+NOT_ORDERED = [
+    ("no number", "Fnac <no-reply@fnac.com>", "Confirmation de votre commande", "Vous recevrez un mail dès son expédition."),
+    ("meal", "Uber Eats <noreply@uber.com>", "Votre commande est confirmée", "Commande n° 2212345678. Livraison dans 30 min."),
+    ("ticket", "Theatre <info@theatre.example>", "Order confirmation", "Order number 2212345678. Your seats: A1, A2."),
+    ("download", "Amazon.fr <digital-no-reply@amazon.fr>", "Merci pour votre commande", "Commande n° D01-1234567-1234567"),
+    ("own sale", "Etsy <transaction@etsy.com>", "You received an order! Order #2212345678", "Your order has been received. Ship it by Friday."),
+]
+
+CANCELLED = [
+    ("french", "Temu <x@temu.com>", "Votre commande a été annulée", "Commande n° 2212345678. Le colis expédié..."),
+    ("english", "Shop <x@shop.example>", "Your order #2212345678 has been cancelled", "You will be refunded."),
+    ("german", "Shop <x@shop.example>", "Stornierung deiner Bestellung", "Bestellnummer 2212345678"),
+    ("in the text", "Shop <x@shop.example>", "Your order #2212345678", "Your order was canceled by the shop."),
 ]

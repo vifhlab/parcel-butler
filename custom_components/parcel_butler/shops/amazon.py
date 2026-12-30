@@ -20,7 +20,7 @@ from zoneinfo import ZoneInfo
 import aiohttp
 from bs4 import BeautifulSoup, SoupStrainer, Tag
 
-from ..const import DELIVERED, OUT_FOR_DELIVERY, READY, SHIPPED
+from ..const import DELIVERED, ORDERED, OUT_FOR_DELIVERY, READY, SHIPPED
 from ..mail.parse import expected_in, written_day
 from . import AMAZON, NAMES, ShopAuthError, ShopCaptchaError, ShopError, ShopParcel
 from .amazon_auth import USER_AGENT, AmazonAuth
@@ -160,8 +160,8 @@ def parse_tracking(html: str, now: datetime) -> tuple[ShopParcel, str]:
 
     promise, progress = (v if isinstance(v := state.get(k), dict) else {} for k in ("promise", "progressTracker"))
     code = told(state.get("shortStatus")) or told(progress.get("lastReachedMilestone"))
-    number = re.sub(r"\s", "", told(state.get("trackingId"))).upper()
-    stage = STAGES.get(code) or (SHIPPED if number and code not in NOT_SHIPPED else None)
+    number = "" if code in NOT_SHIPPED else re.sub(r"\s", "", told(state.get("trackingId"))).upper()
+    stage = ORDERED if code in NOT_SHIPPED else STAGES.get(code) or (SHIPPED if number else None)
     message = told(promise.get("promiseMessage"))
     page = BeautifulSoup(html, "html.parser", parse_only=SoupStrainer(id="tracking-events-container"))
     header = _text(page.select_one(".tracking-event-carrier-header"))

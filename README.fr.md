@@ -13,6 +13,7 @@ Tous tes colis dans Home Assistant, suivis depuis chez toi, sans compte à crée
 - **Tes comptes Amazon et Vinted Go**, si tu les ajoutes, donnent les numéros qui manquent dans les mails. Lis d'abord [Comptes marchands](#comptes-marchands).
 - **Tes comptes DHL (Allemagne) et InPost (Pologne, Italie)**, si tu les ajoutes, listent les colis qui te sont envoyés. Voir [Comptes de transporteurs](#comptes-de-transporteurs).
 - **Un colis expédié sans numéro dans le mail** apparaît dans « À compléter », où tu colles le numéro ou le lien. Si tu préfères ne le voir qu'une fois son numéro donné par un autre mail, désactive « Afficher les colis sans numéro de suivi » dans les réglages.
+- **Une commande pas encore expédiée** apparaît comme « Commandé » dès qu'un mail la confirme, et devient un colis à son expédition. Voir [Commandes](#commandes-pas-encore-expédiées).
 - **Les transporteurs** sont interrogés directement depuis chez toi, par un moteur que l'intégration installe pour toi.
 
 > Version de test. Les mails sont compris en français, anglais, allemand, espagnol et italien, et les plus courants en néerlandais, portugais, polonais, suédois, danois et norvégien. Cela a été vérifié sur de vrais mails publiés par d'autres projets, surtout allemands, et sur des exemples écrits à la main pour le reste. Si un mail est ignoré ou mal lu, ouvre un ticket, sans aucune donnée personnelle.
@@ -64,6 +65,7 @@ Ces réglages se changent ensuite sur la page de l'intégration :
 | Ton code postal | vide | Certains transporteurs le demandent pour montrer un colis |
 | Utiliser un navigateur pour les transporteurs qui l'exigent | désactivé | Installe l'application Parcel Browser, pour [ces transporteurs](#les-transporteurs-qui-exigent-un-navigateur) |
 | Interroger l'Union postale universelle en dernier recours | activé | Lui envoie aussi le numéro d'un colis pour lequel un transporteur n'a pas de réponse. Utile pour le courrier international |
+| Afficher les commandes pas encore expédiées | activé | Voir [Commandes](#commandes-pas-encore-expédiées). Désactivé, elles sont gardées de côté, sans notification, jusqu'à leur expédition |
 | Afficher les colis sans numéro de suivi | activé | Désactivé, ceux connus par un mail qui ne donne pas leur numéro sont gardés de côté : ils n'apparaissent ni sur la page, ni dans la carte, les capteurs, le calendrier et les événements. Ils s'affichent quand un mail avec le même numéro de commande le donne. Certaines boutiques, comme Amazon, le donnent rarement |
 | Garder les colis dont la livraison n'est pas confirmée | activé | Seulement pour les colis sans numéro de suivi, quand ils sont affichés. Activé, ils restent jusqu'à ce qu'un mail confirme la livraison ou que tu les retires. Désactivé, ils quittent la liste tout seuls quelques jours après leur jour de livraison |
 | Relever les boîtes mail toutes les | 10 min | |
@@ -76,7 +78,7 @@ Chaque boîte mail a un bouton **Relire les mails**. Il remonte sur la durée du
 
 Ce que plusieurs mails disent du même colis est combiné, quel que soit leur ordre d'arrivée et la boîte où ils se trouvent : la boutique, la commande, le numéro, le jour de livraison. Cela n'est fait que s'ils donnent le même numéro de suivi ou le même numéro de commande, pour toutes les boutiques et tous les transporteurs. Dans le doute, par exemple quand une commande arrive en plusieurs colis, rien n'est modifié : une boutique qui ne donne jamais de numéro de commande peut alors avoir plusieurs lignes pour le même colis.
 
-La carte commence par les colis à compléter. Viennent ensuite les colis en cours : d'abord ceux à retirer, puis ceux en livraison, puis les autres par date prévue, et enfin ceux sans date. Les colis livrés terminent la liste, du plus récent au plus ancien.
+La carte commence par les colis à compléter. Viennent ensuite les colis en cours : d'abord ceux à retirer, puis ceux en livraison, puis les autres par date prévue, commandes pas encore expédiées comprises, et enfin ceux sans date. Les colis livrés terminent la liste, du plus récent au plus ancien.
 
 Dans la carte, ouvre un colis pour voir son historique. **Ouvrir le mail** mène au dernier mail qui dit où il en est, avec Gmail, Outlook, Fastmail et iCloud. Pour Gmail, il s'ouvre dans le navigateur, sur un ordinateur ou un téléphone. Sur un téléphone, un mail que tu viens de mettre à la corbeille, ou d'en sortir, mène à la boîte de réception jusqu'à la relève suivante. Le bouton n'apparaît pas sur les tablettes, où il n'a pas été essayé. Pour Outlook, il s'ouvre aussi dans le navigateur. Si la boîte a été ajoutée avant la version 0.1.0-beta.9, reconfigure-la pour te reconnecter et autoriser les liens. Pour iCloud, il n'apparaît que sur iPhone, iPad ou Mac, et ouvre l'app Mail, où le compte doit être configuré. Pour les autres messageries, aucun lien vers un mail précis n'est connu. **Voir la commande** mène à la commande sur le site de la boutique, quand son mail en donne le lien. Pour Amazon, dont les mails ne le donnent pas, l'adresse est composée à partir du numéro de commande. La boutique peut te demander de te connecter.
 
@@ -298,7 +300,7 @@ Beaucoup ont été étudiés. Leurs colis sont toujours trouvés dans tes mails,
 
 ## Boutiques et transporteurs
 
-Les mails de toute boutique sont lus quand ils annoncent une expédition, qu'elle soit dans cette liste ou non. Celles-ci sont reconnues par leur nom :
+Les mails de toute boutique sont lus quand ils confirment une commande ou annoncent une expédition, qu'elle soit dans cette liste ou non. Celles-ci sont reconnues par leur nom :
 
 | Surtout en | Boutiques |
 | --- | --- |
@@ -316,6 +318,17 @@ Le catalogue du moteur compte plus de 5 500 transporteurs, du monde entier : DHL
 
 **Les colis sans numéro**, fréquents avec Amazon, s'affichent, sauf si tu désactives ce réglage. Un [compte Amazon](#amazon) donne leur numéro. Ils avancent quand même grâce aux mails : expédié, en livraison, livré.
 
+### Commandes pas encore expédiées
+
+Elles viennent des mails qui confirment une commande, et de ton [compte Amazon](#amazon). Une commande fait une seule ligne, même si elle part ensuite en plusieurs colis.
+
+- **Le mail doit donner le numéro de commande**, ou le titre de l'article pour Vinted. Sans lui, rien ne pourrait relier la commande à son colis, elle n'est donc pas affichée.
+- **Si le mail d'expédition ne répète pas ce numéro**, le colis apparaît à côté de sa commande. Retire la commande à la main, ou laisse-la partir toute seule.
+- **Une commande quitte la liste** si un mail dit qu'elle est annulée, ou 30 jours après son jour prévu, ou après son mail si elle n'en a pas. Si elle est expédiée plus tard, elle revient.
+- **Les repas, billets et téléchargements** sont écartés autant que le mail le permet. Si l'un d'eux apparaît quand même, tu peux le retirer.
+
+Les mails déjà lus avant l'arrivée de ce réglage ne sont pas relus tout seuls : utilise **Relire les mails** sur la boîte.
+
 ### Langues et pays
 
 Les mails sont lus dans les langues citées en haut de cette page. Les mots d'une autre langue ne sont pas reconnus : seuls les mails d'un transporteur, ou avec un mot de l'une de ces langues, sont alors lus.
@@ -327,7 +340,7 @@ Le pays réglé dans Home Assistant (Paramètres, Système, Général) aide quan
 
 ## Automatisations
 
-L'entité événement « Colis » change à chaque étape : `added`, `number_missing`, `status_changed`, `out_for_delivery`, `ready_for_pickup`, `delivered`, `problem`. Les mêmes données sont envoyées dans un événement `parcel_butler_event`. `problem` couvre un passage manqué, un incident, un renvoi, et un transporteur qui te demande quelque chose, comme ton code postal. À la lecture d'une boîte mail, chaque colis est annoncé là où il en est, et non à chaque étape déjà passée, et ceux livrés depuis longtemps ne sont pas annoncés. `number_missing`, comme dans cet exemple, demande le réglage « Afficher les colis sans numéro de suivi ».
+L'entité événement « Colis » change à chaque étape : `ordered`, `added`, `number_missing`, `status_changed`, `out_for_delivery`, `ready_for_pickup`, `delivered`, `problem`. Les mêmes données sont envoyées dans un événement `parcel_butler_event`. `problem` couvre un passage manqué, un incident, un renvoi, et un transporteur qui te demande quelque chose, comme ton code postal. À la lecture d'une boîte mail, chaque colis est annoncé là où il en est, et non à chaque étape déjà passée, et ceux livrés depuis longtemps ne sont pas annoncés. `number_missing`, comme dans cet exemple, demande le réglage « Afficher les colis sans numéro de suivi ».
 
 ```yaml
 triggers:

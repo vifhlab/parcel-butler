@@ -46,7 +46,7 @@ class ShopParcel:
     """The only parcel of its order, or on its way with this title at Vinted Go."""
     contents: str = ""
     stage: str | None = None
-    """None: not shipped yet, or unknown."""
+    """None: unknown."""
     done: bool = False
     """Nothing more to expect from the shop."""
     ended: str = ""

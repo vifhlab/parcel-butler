@@ -4,7 +4,7 @@ import pytest
 
 from custom_components.parcel_butler.mail.parse import open_mail, read_mail
 
-from .samples import BAD, GOOD, raw
+from .samples import BAD, CANCELLED, GOOD, NOT_ORDERED, ORDERED, raw
 
 
 @pytest.mark.parametrize("case", GOOD, ids=[c[0] for c in GOOD])
@@ -16,6 +16,28 @@ def test_good(case):
         assert reading.shop == shop
     if number:
         assert any(number in c.text for c in reading.candidates)
+
+
+@pytest.mark.parametrize("case", ORDERED, ids=[c[0] for c in ORDERED])
+def test_orders_that_have_not_shipped(case):
+    reading = read_mail(open_mail(raw(*case[1:4])))
+    assert (reading.stage, reading.order or reading.article, reading.candidates) == ("ordered", case[4], [])
+
+
+@pytest.mark.parametrize("case", CANCELLED, ids=[c[0] for c in CANCELLED])
+def test_cancelled_orders(case):
+    reading = read_mail(open_mail(raw(*case[1:])))
+    assert (reading.stage, reading.order) == ("cancelled", "2212345678")
+
+
+def test_a_confirmation_that_says_how_to_cancel():
+    text = "Votre commande n° 2212345678 est confirmée. Votre commande peut être annulée avant sa livraison."
+    assert read_mail(open_mail(raw("Shop <x@shop.example>", "Merci pour votre commande", text))).stage == "ordered"
+
+
+@pytest.mark.parametrize("case", NOT_ORDERED, ids=[c[0] for c in NOT_ORDERED])
+def test_orders_without_a_parcel(case):
+    assert read_mail(open_mail(raw(*case[1:]))) is None
 
 
 @pytest.mark.parametrize("case", BAD, ids=[c[0] for c in BAD])
@@ -148,11 +170,13 @@ def test_the_article_of_vinted(sender, subject, text, title) -> None:
     assert read_mail(open_mail(raw(sender, subject, text))).article == title
 
 
-@pytest.mark.parametrize("text", [
-    "Ta commande a été annulée. Tu vas recevoir un remboursement.", "Le vendeur n'a pas expédié ta commande.",
+@pytest.mark.parametrize(("text", "stage"), [
+    ("Ta commande a été annulée. Tu vas recevoir un remboursement.", "cancelled"),
+    ("Le vendeur n'a pas expédié ta commande.", None),
 ])
-def test_vinted_purchases_that_never_come(text) -> None:
-    assert read_mail(open_mail(raw("Vinted <no-reply@vinted.fr>", "Commande mise à jour pour Robe", text))) is None
+def test_vinted_purchases_that_never_come(text, stage) -> None:
+    reading = read_mail(open_mail(raw("Vinted <no-reply@vinted.fr>", "Commande mise à jour pour Robe", text)))
+    assert (reading and reading.stage) == stage
 
 
 def test_the_words_of_the_seller_do_not_count() -> None:

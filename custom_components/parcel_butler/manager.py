@@ -39,6 +39,7 @@ from .const import (
     CONF_KEEP_DAYS,
     CONF_KEEP_UNCONFIRMED,
     CONF_LOOKBACK_DAYS,
+    CONF_SHOW_ORDERED,
     CONF_SHOW_UNNUMBERED,
     CONF_POSTCODE,
     CONF_PROVIDER,
@@ -50,10 +51,12 @@ from .const import (
     DEFAULT_KEEP_UNCONFIRMED,
     DEFAULT_LOOKBACK_DAYS,
     DEFAULT_SCAN_MINUTES,
+    DEFAULT_SHOW_ORDERED,
     DEFAULT_SHOW_UNNUMBERED,
     DELIVERED,
     DOMAIN,
     EVENT_PARCEL,
+    ORDERED,
     OUT_FOR_DELIVERY,
     PENDING,
     PROBLEMS,
@@ -73,7 +76,7 @@ from .engine import (
     NotFound,
 )
 from .mail.imap import Account, MailAuthError, MailError, MailFolderError, Scan, scan, trashed
-from .mail.parse import LABEL, LINK, PATTERN, SCHEMA, Mail, Reading, carrier_named, read_mail
+from .mail.parse import CANCELLED, LABEL, LINK, PATTERN, SCHEMA, Mail, Reading, carrier_named, read_mail
 from .mail.providers import PROVIDERS, mail_url, usernames
 from .microsoft import Microsoft
 from .parcels import MAX_EVENTS, Parcel, article_mark, fingerprint, interval, references, same_article, same_order
@@ -91,6 +94,7 @@ SEEN_MAX = 3000
 IGNORED_MAX = 1000
 NOT_FOUND_DAYS = 45
 PICKUP_DAYS = 15  # how long a pickup point may keep a parcel
+ORDER_DAYS = 30  # how long an order is waited for, after its day or else its last news
 RETRY = timedelta(minutes=30)
 SHOP_EVERY = 30 * 60  # seconds between two readings of an account at a shop: as few requests as is useful
 SHOP_AT_ONCE = 5 * 60  # the same, when the user asks for it
@@ -391,7 +395,8 @@ class Manager:
             if parcel.number and (_parse(parcel.mail_date) or now) < now - self._keep:
                 parcel.quiet = True
                 return
-            self._event("added" if parcel.number else "number_missing", parcel)
+            if parcel.stage != ORDERED:
+                self._event("added" if parcel.number else "number_missing", parcel)
             if kind == "status_changed":
                 return
         self._event(kind, parcel)
@@ -581,16 +586,21 @@ class Manager:
 
     async def async_apply(self, mail: Mail, reading: Reading, mailbox: str) -> None:
         """File what a mail says."""
-        numbers = await self._async_numbers(reading)
         now = dt_util.utcnow()
         when = dt_util.as_utc(mail.when) if mail.when and mail.when.tzinfo else now
         when = min(when, now)
+        if reading.stage in (ORDERED, CANCELLED):
+            self._apply_order(mail, reading, mailbox, when, now)
+            return
+        numbers = await self._async_numbers(reading)
         words = references(f"{mail.subject} {mail.text[:3000]}") if reading.from_carrier else set()
         related = same_order(self.parcels.values(), reading.order, words)
         if shipment := shipment_in(reading.track_url):
             # Amazon says which parcel of the order: this one if we know it, and never another one.
             theirs = {p.id: p.shipment or shipment_in(p.url) for p in related}
-            related = [p for p in related if theirs[p.id] == shipment] or [p for p in related if not theirs[p.id]]
+            related = [p for p in related if theirs[p.id] == shipment] or [
+                p for p in related if not theirs[p.id] or p.stage == ORDERED
+            ]
         # Delivered before this mail announces the next one: the order comes in several parcels.
         moving = reading.stage not in (None, DELIVERED)
         if not related and reading.article:
@@ -615,17 +625,19 @@ class Manager:
                 if reading.stage == DELIVERED:
                     # Delivered before we ever knew about it: nothing to track.
                     if twin:
-                        twin.number, twin.carrier, twin.needs = found.number, found.carrier or twin.carrier, ""
+                        twin.identify(found.number)
+                        twin.carrier, twin.needs = found.carrier or twin.carrier, ""
                         twin.url = twin.url or found.url
                         self._mail_link(twin, mail, reading, mailbox, when)
                         self._mail_stage(twin, reading, when)
                     self._ignored[found.number] = None
                     continue
                 if twin:
-                    parcel = twin
-                    parcel.number, parcel.carrier, parcel.choices = found.number, found.carrier, list(found.choices)
+                    parcel, ordered = twin, twin.stage == ORDERED
+                    parcel.identify(found.number)
+                    parcel.carrier, parcel.choices = found.carrier, list(found.choices)
                     parcel.needs, parcel.next_check = "", None
-                    if not self._show_unnumbered:
+                    if ordered or not self._show_unnumbered:
                         self._tell(parcel, new=True)  # nobody has heard of it until now
                 else:
                     parcel = self._new(mail, reading, mailbox, when)
@@ -649,6 +661,9 @@ class Manager:
             if not parcel.number and parcel.added == when.isoformat():
                 # The mail this parcel comes from, read again: the carrier may be better known now.
                 parcel.carrier = reading.carrier
+            elif parcel.stage == ORDERED:
+                # It leaves: this mail knows how.
+                parcel.carrier, parcel.url = reading.carrier, reading.track_url or parcel.url
             self._complete(parcel, reading, words)
             self._mail_link(parcel, mail, reading, mailbox, when)
             self._mail_stage(parcel, reading, when)
@@ -663,6 +678,42 @@ class Manager:
         parcel.carrier, parcel.needs = reading.carrier, "number"
         parcel.url = reading.track_url
         self._complete(parcel, reading, words)
+        self._mail_stage(parcel, reading, when)
+        self.parcels[parcel.id] = parcel
+        self._tell(parcel, new=True)
+
+    @callback
+    def _apply_order(self, mail: Mail, reading: Reading, mailbox: str, when: datetime, now: datetime) -> None:
+        """An order that has not shipped, or that was cancelled. It never touches a parcel that has left."""
+        related = same_order(self.parcels.values(), reading.order, set())
+        if not related:
+            # Delivered before this mail: an earlier purchase with the same title.
+            related = [
+                p for p in same_article(self.parcels.values(), reading.article, False)
+                if not (p.final and when > (_parse(p.delivered) or when))
+            ]
+        if reading.stage == CANCELLED:
+            waiting = [p for p in related if p.stage == ORDERED]
+            if len(waiting) == 1:
+                # Not forgotten: if only a part was cancelled, the next mail of the shop brings it back.
+                del self.parcels[waiting[0].id]
+            return
+        if len(related) > 1:
+            return
+        if related:
+            parcel = related[0]
+            self._complete(parcel, reading, set())
+            if not parcel.number and parcel.stage in (PENDING, ORDERED):
+                self._mail_link(parcel, mail, reading, mailbox, when)
+                self._mail_stage(parcel, reading, when)
+            return
+        key = self._ignored_key(reading)
+        if {key, f"ordered:{key}", mail.message_id} & self._ignored.keys():
+            return
+        parcel = self._new(mail, reading, mailbox, when)
+        if self._article_finished(reading.article, when) or self._overdue(replace(parcel, stage=ORDERED), now):
+            return
+        self._complete(parcel, reading, set())
         self._mail_stage(parcel, reading, when)
         self.parcels[parcel.id] = parcel
         self._tell(parcel, new=True)
@@ -727,8 +778,9 @@ class Manager:
             parcel.expected = day.isoformat()
         self._confirmed.add(parcel.id)
         known = RANK.get(self._redone[parcel.id][0], 0) if parcel.id in self._redone else -1
+        ordered = parcel.stage == ORDERED
         if parcel.advance(reading.stage, when) and RANK.get(parcel.stage, 0) > known:
-            self._tell(parcel)
+            self._tell(parcel, new=ordered)
         parcel.mail_date = max(parcel.mail_date or "", when.isoformat())
 
     # --- Reading accounts at shops ---
@@ -816,9 +868,13 @@ class Manager:
             # Finished before the first mail: an earlier purchase with the same title.
             ended, since = _parse(told.ended), _parse(same[0].added)
             return same[0] if not told.done or (ended and since and ended >= since) else None
+        related = same_order(self.parcels.values(), told.order, set())
+        # What stands for the whole order becomes the first of its parcels.
+        ordered = [p for p in related if p.stage == ORDERED and (told.alone or not p.shipment)]
+        if len(ordered) == 1:
+            return ordered[0]
         if not told.alone:
             return None  # the order comes in several parcels: its number is not enough
-        related = same_order(self.parcels.values(), told.order, set())
         twin = related[0] if len(related) == 1 and not related[0].number else None
         if twin and (twin.shipment or shipment_in(twin.url)) and told.key:
             return None  # another shipment
@@ -832,13 +888,16 @@ class Manager:
             if twin:
                 self.parcels.pop(twin.id, None)  # it was this one all along: finished, or removed by the user
             return
+        ordered = twin is not None and twin.stage == ORDERED
         if parcel is None and twin is None:
             if told.stage in (None, DELIVERED):
                 if told.by_carrier and told.stage == DELIVERED:
                     self._ignored[told.number] = None  # said once: a mail read later would bring it back as on its way
                 if not told.by_carrier and told.shop == NAMES[VINTED_GO] and (ended := _parse(told.ended)):
                     self._finish_article(told.contents, ended)
-                return  # not shipped yet, or finished before we ever knew about it
+                if told.stage == DELIVERED and told.alone and told.order:
+                    self._ignored[f"ordered:{told.shop}|{told.order}"] = None  # its confirmation, read later, is no news
+                return  # unknown, or finished before we ever knew about it
             if not told.number and (
                 same_order(self.parcels.values(), told.order, set()) or f"{told.shop}|{told.order}" in self._ignored
             ):
@@ -853,12 +912,13 @@ class Manager:
         elif parcel is None:
             parcel = twin or Parcel(added=now.isoformat(), mail_date=now.isoformat(), needs="number")
             if told.number:
-                parcel.number, parcel.carrier, parcel.choices = told.number, carrier, []
+                parcel.identify(told.number)
+                parcel.carrier, parcel.choices = carrier, []
                 parcel.needs, parcel.next_check = "", None
                 if told.stage != DELIVERED:
                     parcel.mail_date = now.isoformat()  # on its way for sure, however old its mail
             self.parcels[parcel.id] = parcel
-            if not twin or (told.number and not self._show_unnumbered):
+            if not twin or (told.number and (ordered or not self._show_unnumbered)):
                 self._tell(parcel, new=True)
         if told.number and not parcel.carrier:
             # No carrier to ask: the shop says where it is.
@@ -869,9 +929,11 @@ class Manager:
             parcel.carrier, parcel.choices, parcel.needs, parcel.next_check, parcel.error = told.carrier, [], "", None, ""
         if told.tells_all and parcel.carrier == told.carrier:
             parcel.followed, parcel.needs, parcel.error, parcel.failures = account, "", "", 0
+        if ordered:
+            parcel.url = told.url or parcel.url
         self._shop_details(parcel, told, bool(parcel.followed) and parcel.followed in (told.shop, account))
         if parcel.advance(told.stage, now):
-            self._tell(parcel)
+            self._tell(parcel, new=ordered)
             parcel.mail_date = now.isoformat()  # what the shop just said is newer than what the carrier's site may show
 
     @callback
@@ -1098,6 +1160,8 @@ class Manager:
         Some shops, such as Amazon, may never say that a parcel was delivered. One to collect waits longer.
         """
         keep, day = self._keep, dt_util.parse_date((parcel.expected or "")[:10])
+        if parcel.stage == ORDERED:
+            keep, day = timedelta(days=ORDER_DAYS), day or day_of(parcel.mail_date)
         if parcel.stage == READY:
             keep, day = max(keep, timedelta(days=PICKUP_DAYS)), day_of(parcel.updated or parcel.mail_date)
         return bool(day) and not parcel.number and not parcel.final and dt_util.as_local(now).date() - day > keep
@@ -1105,9 +1169,9 @@ class Manager:
     def _kept_by_choice(self, parcel: Parcel) -> bool:
         """Nothing says that it was delivered, and the user wants to remove such a parcel themselves.
 
-        Only those that show: nobody could remove the others.
+        Only those that show: nobody could remove the others. An order may be for something that is never sent.
         """
-        unconfirmed = not parcel.number and not parcel.final
+        unconfirmed = not parcel.number and not parcel.final and parcel.stage != ORDERED
         return unconfirmed and self._show_unnumbered and bool(self._settings.get(CONF_KEEP_UNCONFIRMED, DEFAULT_KEEP_UNCONFIRMED))
 
     def _shop_finished(self, url: str) -> bool:
@@ -1143,7 +1207,7 @@ class Manager:
                 del self.parcels[parcel.id]
                 self._changed()
             elif (parcel.final and self._expired(parcel, now)) or (
-                silent and now - silent > timedelta(days=NOT_FOUND_DAYS)
+                parcel.stage != ORDERED and silent and now - silent > timedelta(days=NOT_FOUND_DAYS)
             ):
                 self._forget(parcel)
                 self._changed()
@@ -1168,11 +1232,13 @@ class Manager:
         return bool(self._settings.get(CONF_SHOW_UNNUMBERED, DEFAULT_SHOW_UNNUMBERED))
 
     def _is_shown(self, parcel: Parcel) -> bool:
+        if parcel.stage == ORDERED:
+            return bool(self._settings.get(CONF_SHOW_ORDERED, DEFAULT_SHOW_ORDERED))
         return bool(parcel.number) or self._show_unnumbered
 
     @property
     def shown(self) -> list[Parcel]:
-        """The parcels to show. Those without a number are left out unless asked for: they stay known, and show with their number."""
+        """The parcels to show. Those that the settings leave out stay known: they show with their number, or once they ship."""
         return [p for p in self.parcels.values() if self._is_shown(p)]
 
     def expected_day(self, parcel: Parcel) -> date | None:
@@ -1189,7 +1255,7 @@ class Manager:
     @staticmethod
     def _kind(parcel: Parcel) -> str:
         return {
-            OUT_FOR_DELIVERY: "out_for_delivery", READY: "ready_for_pickup", DELIVERED: "delivered",
+            ORDERED: "ordered", OUT_FOR_DELIVERY: "out_for_delivery", READY: "ready_for_pickup", DELIVERED: "delivered",
         }.get(parcel.stage, "problem" if parcel.stage in PROBLEMS else "status_changed")
 
     @callback
@@ -1334,7 +1400,8 @@ class Manager:
                 self._ignored.pop(value, None)
                 if not detected and parcel.carrier in choices:
                     detected = parcel.carrier  # the one the mail named
-                parcel.number, parcel.carrier, parcel.followed = value, detected, ""
+                parcel.identify(value)
+                parcel.carrier, parcel.followed = detected, ""
                 parcel.choices, parcel.url = [] if detected else choices, url or parcel.url
                 parcel.events, parcel.status = [], ""
                 parcel.checked = dt_util.utcnow().isoformat()  # known to the user, whatever its carrier says

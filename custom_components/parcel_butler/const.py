@@ -18,6 +18,7 @@ CONF_LOOKBACK_DAYS = "lookback_days"
 CONF_SCAN_MINUTES = "scan_minutes"
 CONF_SHOW_UNNUMBERED = "show_unnumbered"
 CONF_KEEP_UNCONFIRMED = "keep_unconfirmed"
+CONF_SHOW_ORDERED = "show_ordered"
 
 CONF_PROVIDER = "provider"
 CONF_FOLDERS = "folders"
@@ -36,6 +37,7 @@ MICROSOFT_CLIENT_ID = "46d60b60-1479-43fb-a1f3-f0026da30a3e"
 DEFAULT_KEEP_DAYS = 5
 DEFAULT_KEEP_UNCONFIRMED = True
 DEFAULT_SHOW_UNNUMBERED = True
+DEFAULT_SHOW_ORDERED = True
 DEFAULT_LOOKBACK_DAYS = 14
 DEFAULT_SCAN_MINUTES = 10
 
@@ -64,6 +66,7 @@ BROWSER_CARRIERS = frozenset({
 
 EVENT_PARCEL = f"{DOMAIN}_event"
 EVENT_TYPES = [
+    "ordered",
     "added",
     "number_missing",
     "status_changed",
@@ -73,8 +76,9 @@ EVENT_TYPES = [
     "problem",
 ]
 
-# Stages of a parcel: the engine's own, plus "shipped" for a parcel known from a mail only.
+# Stages of a parcel: the engine's own, plus "shipped" for a parcel known from a mail only, and "ordered" for one that has not left.
 PENDING = "pending"
+ORDERED = "ordered"
 SHIPPED = "shipped"
 REGISTERED = "registered"
 OUT_FOR_DELIVERY = "out_for_delivery"
@@ -89,6 +93,7 @@ PROBLEMS = frozenset({FAILED, EXCEPTION, RETURNED})  # customs are a step like a
 # Progress: a mail never moves a parcel backwards.
 RANK = {
     PENDING: 0,
+    ORDERED: 0.5,
     REGISTERED: 1,
     SHIPPED: 2,
     "accepted": 2,
