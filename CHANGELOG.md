@@ -2,6 +2,17 @@
 
 Notable changes of each version. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). While the version starts with 0, behavior can change in a minor version; it is then stated at the top of that version.
 
+## [0.3.0-beta.10] - 2026-12-30
+
+### Changed
+
+- The expected day and the last day to collect stand out on the card.
+- The hours that Chronopost gives with the day are shown.
+
+### Fixed
+
+- The day given by a shop, such as Amazon, is no longer lost when the carrier takes back its own.
+
 ## [0.3.0-beta.9] - 2026-12-30
 
 ### Changed

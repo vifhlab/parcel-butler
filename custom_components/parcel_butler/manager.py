@@ -106,6 +106,8 @@ SHOP_DONE_MAX = 300
 FINISH_EVERY = 6 * 3600  # seconds between two questions about the end of a delivered parcel, for a day
 DELIVERY_DAY_TIMEOUT = 30  # seconds: accounts and mails wait for this answer
 UNAVAILABLE = frozenset({"carrier_unavailable", "browser_needed"})
+# Chronopost gives its hours after the day: 2027-01-06 08:00–13:00.
+_HOURS = re.compile(r"(\d{4}-\d\d-\d\d)[ T](\d\d:\d\d)\s*[-–]\s*(\d\d:\d\d)")
 
 
 class Outdated(Exception):
@@ -1056,7 +1058,7 @@ class Manager:
         if told.pickup and (told.by_carrier or not parcel.pickup_sure):
             parcel.pickup, parcel.pickup_sure = told.pickup, told.by_carrier
         parcel.pickup_until = told.pickup_until or parcel.pickup_until
-        if told.expected and (follows or told.expected != parcel.told_expected):
+        if told.expected and (follows or not parcel.expected or told.expected != parcel.told_expected):
             parcel.expect(told.expected, now, follows, told.expected_from, told.expected_until)
             parcel.told_expected = told.expected
 
@@ -1253,8 +1255,10 @@ class Manager:
         parcel.updated = said or (now.isoformat() if stage != before else parcel.updated)
         if result.get("expected_delivery"):
             day, start = str(result["expected_delivery"]), str(result.get("expected_delivery_from") or "")
+            if hours := _HOURS.fullmatch(day):
+                start, day = f"{hours[1]}T{hours[2]}", f"{hours[1]}T{hours[3]}"
             parcel.expect(day, now, True, start, day)
-        elif result.get("expected_delivery_withdrawn"):
+        elif result.get("expected_delivery_withdrawn") and parcel.expected_sure:  # its own day, not that of a shop
             parcel.expected, parcel.expected_said, parcel.expected_sure = None, now.isoformat(), False
             parcel.expected_from = parcel.expected_until = None
         # A mail newer than the last scan ("out for delivery today") beats a mere "announced".

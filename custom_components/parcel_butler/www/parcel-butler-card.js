@@ -208,7 +208,9 @@ const CSS = `
   }
   .stage.alert { background: color-mix(in srgb, var(--error-color) 85%, black); color: white; }
   .news { display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: 12px; }
-  .sub.day { color: inherit; }
+  .day { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; }
+  .day b { font-weight: 600; }
+  .row .day ha-icon { --mdc-icon-size: 18px; color: inherit; }
   .under { grid-column: 2 / -1; }
   .bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin: 8px 0 4px; }
   .bar i { height: 4px; border-radius: 2px; background: var(--divider-color); }
@@ -439,7 +441,7 @@ class ParcelButlerCard extends HTMLElement {
     const t = this._t;
     const final = p.stage === "delivered" || p.stage === "returned";
     const when = final ? this._day(p.delivered || p.updated) : p.stage === "ready_for_pickup" ? "" : this._expected(p);
-    const until = p.stage === "ready_for_pickup" && p.pickup_until ? `${t.until} ${this._day(p.pickup_until)}` : "";
+    const last = p.stage === "ready_for_pickup" && p.pickup_until ? this._day(p.pickup_until) : "";
     const needs = final ? "" : p.needs;
     // What was bought says more than the shop, but not more than the name given by the user.
     const named = p.title && ![p.shop, p.number, p.subject].includes(p.title);
@@ -450,7 +452,11 @@ class ParcelButlerCard extends HTMLElement {
     const sub = mail || [...new Set([p.shop, p.carrier_name, number])].filter((text) => text && text !== name).join(", ");
     const ask = [p.error === "invalid_number" && t.errors.invalid_number, t.needs[needs] || needs].filter(Boolean).join(". ");
     const latest = needs ? ask : (!final && !(p.error === "not_found" && p.status) && t.errors[p.error]) || p.status;
-    const day = until || (when && (final ? when : `${t.expected} ${when}`));
+    const day = last || when;
+    const date = day && (final
+      ? el("div", { class: "sub", text: day })
+      : el("div", { class: "day" }, el("ha-icon", { icon: last ? "mdi:calendar-alert" : "mdi:calendar" }),
+          el("span", { text: `${last ? t.until : t.expected} ` }, el("b", { text: day }))));
     const beside = final && !latest && day ? sub : ""; // no line of its own for the day
     const more = el("div", { class: "more", id: `d-${p.id}`, hidden: !this._open.has(p.id) });
     const box = el("div", { class: BAD.has(p.stage) ? "parcel bad" : "parcel" });
@@ -472,7 +478,7 @@ class ParcelButlerCard extends HTMLElement {
         what && el("div", { class: "sub what", text: what }),
         sub && !beside && el("div", { class: "sub", text: sub }),
         !final && el("div", { class: "bar", "aria-hidden": "true" }, ...[1, 2, 3, 4].map((i) => el("i", { class: i <= (STEP[p.stage] || 0) ? "on" : "" }))),
-        (latest || day) && el("div", { class: "news" }, el("div", { class: "sub", text: latest || beside }), day && el("div", { class: "sub day", text: day })),
+        (latest || day) && el("div", { class: "news" }, el("div", { class: "sub", text: latest || beside }), date),
         p.stage === "ready_for_pickup" && p.pickup_point && el("div", { class: "sub", text: p.pickup_point }),
       ),
     );
