@@ -62,6 +62,7 @@
           "show_unnumbered": "Mostrare i pacchi senza numero di tracciamento",
           "keep_unconfirmed": "Conservare i pacchi la cui consegna non è confermata",
           "gift_mode": "Modalità regalo: nascondere il contenuto dei pacchi",
+          "gift_hide_shop": "Modalità regalo: nascondere anche il nome del negozio",
           "scan_minutes": "Leggere le caselle ogni",
           "keep_days": "Conservare i pacchi consegnati per",
           "lookback_days": "Quando si aggiunge o si rilegge una casella, guardare indietro di"
@@ -72,7 +73,8 @@
           "show_ordered": "Dalle e-mail che confermano un ordine, quando ne indicano il numero, e dal tuo account Amazon. L'ordine diventa un pacco appena viene spedito. Esce dall'elenco se un'e-mail dice che è stato annullato, o da solo dopo 30 giorni senza spedizione. Se questa impostazione è disattivata, viene tenuto da parte, senza notifica, finché non viene spedito.",
           "show_unnumbered": "Un negozio non indica sempre il numero nella sua e-mail. Se questa impostazione è disattivata, il pacco viene tenuto da parte, senza notifica, e appare non appena un'e-mail con lo stesso numero d'ordine lo indica.",
           "keep_unconfirmed": "Per i pacchi senza numero di tracciamento, quando vengono mostrati. Alcuni negozi, come Amazon, non sempre comunicano la consegna. Se questa impostazione è disattivata, il pacco esce dall'elenco alcuni giorni dopo il giorno di consegna. Se è attivata, resta finché un'e-mail conferma la consegna o lo rimuovi.",
-          "gift_mode": "Per non rovinare una sorpresa. Ciò che hai ordinato e l'oggetto delle e-mail non appaiono da nessuna parte: pagina, scheda, sensori, calendario ed eventi. Sono nascosti anche i pulsanti che portano all'e-mail, all'ordine o alla pagina del negozio. Il negozio, il corriere, il tracciamento e i nomi che dai restano visibili. Disattiva questa impostazione per rivedere tutto."
+          "gift_mode": "Per non rovinare una sorpresa. Ciò che hai ordinato e l'oggetto delle e-mail non appaiono da nessuna parte: pagina, scheda, sensori, calendario ed eventi. Sono nascosti anche i pulsanti che portano all'e-mail, all'ordine o alla pagina del negozio. Il negozio, il corriere, il tracciamento e i nomi che dai restano visibili. Disattiva questa impostazione per rivedere tutto.",
+          "gift_hide_shop": "Vale solo se la modalità regalo è attiva. Il pacco prende allora il suo numero di tracciamento o il nome del corriere, e viene nascosto anche il numero d'ordine, che spesso rivela il negozio."
         }
       }
     }

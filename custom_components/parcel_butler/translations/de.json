@@ -62,6 +62,7 @@
           "show_unnumbered": "Pakete ohne Sendungsnummer anzeigen",
           "keep_unconfirmed": "Pakete ohne bestätigte Zustellung behalten",
           "gift_mode": "Geschenkmodus: Inhalt der Pakete verbergen",
+          "gift_hide_shop": "Geschenkmodus: auch den Namen des Shops verbergen",
           "scan_minutes": "Postfächer lesen alle",
           "keep_days": "Zugestellte Pakete behalten für",
           "lookback_days": "Beim Hinzufügen oder erneuten Lesen eines Postfachs zurückblicken"
@@ -72,7 +73,8 @@
           "show_ordered": "Aus den E-Mails, die eine Bestellung bestätigen, wenn sie die Bestellnummer nennen, und aus deinem Amazon-Konto. Die Bestellung wird zum Paket, sobald sie versandt ist. Sie verschwindet aus der Liste, wenn eine E-Mail ihre Stornierung meldet, oder von selbst nach 30 Tagen ohne Versand. Ist diese Einstellung aus, wird sie ohne Benachrichtigung zurückgestellt, bis sie versandt wird.",
           "show_unnumbered": "Ein Shop nennt die Nummer nicht immer in seiner E-Mail. Ist diese Einstellung aus, wird ein solches Paket ohne Benachrichtigung zurückgestellt und erscheint, sobald eine E-Mail mit derselben Bestellnummer sie nennt.",
           "keep_unconfirmed": "Für Pakete ohne Sendungsnummer, wenn sie angezeigt werden. Manche Shops, etwa Amazon, melden die Zustellung nicht immer. Ist diese Einstellung aus, verschwindet ein solches Paket einige Tage nach seinem Liefertag aus der Liste. Ist sie an, bleibt es, bis eine E-Mail die Zustellung bestätigt oder du es entfernst.",
-          "gift_mode": "Um keine Überraschung zu verderben. Was du bestellt hast und der Betreff der E-Mails erscheinen nirgends: Seite, Karte, Sensoren, Kalender und Ereignisse. Auch die Schaltflächen, die zur E-Mail, zur Bestellung oder zur Seite des Shops führen, werden ausgeblendet. Der Shop, der Paketdienst, die Sendungsverfolgung und die von dir vergebenen Namen bleiben sichtbar. Schalte diese Einstellung aus, um alles wieder zu sehen."
+          "gift_mode": "Um keine Überraschung zu verderben. Was du bestellt hast und der Betreff der E-Mails erscheinen nirgends: Seite, Karte, Sensoren, Kalender und Ereignisse. Auch die Schaltflächen, die zur E-Mail, zur Bestellung oder zur Seite des Shops führen, werden ausgeblendet. Der Shop, der Paketdienst, die Sendungsverfolgung und die von dir vergebenen Namen bleiben sichtbar. Schalte diese Einstellung aus, um alles wieder zu sehen.",
+          "gift_hide_shop": "Gilt nur, wenn der Geschenkmodus an ist. Das Paket trägt dann seine Sendungsnummer oder den Namen des Paketdienstes. Auch die Bestellnummer wird ausgeblendet, da sie oft den Shop verrät."
         }
       }
     }

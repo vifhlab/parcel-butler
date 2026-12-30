@@ -8,12 +8,14 @@ from homeassistant.core import HomeAssistant
 
 from .const import (
     CONF_BROWSER,
+    CONF_GIFT_HIDE_SHOP,
     CONF_GIFT_MODE,
     CONF_KEEP_UNCONFIRMED,
     CONF_SHOP,
     CONF_SHOW_ORDERED,
     CONF_SHOW_UNNUMBERED,
     CONF_SITE,
+    DEFAULT_GIFT_HIDE_SHOP,
     DEFAULT_GIFT_MODE,
     DEFAULT_KEEP_UNCONFIRMED,
     DEFAULT_SHOW_ORDERED,
@@ -32,6 +34,7 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: ParcelB
         "show_unnumbered": entry.options.get(CONF_SHOW_UNNUMBERED, DEFAULT_SHOW_UNNUMBERED),
         "keep_unconfirmed": entry.options.get(CONF_KEEP_UNCONFIRMED, DEFAULT_KEEP_UNCONFIRMED),
         "gift_mode": entry.options.get(CONF_GIFT_MODE, DEFAULT_GIFT_MODE),
+        "gift_hide_shop": entry.options.get(CONF_GIFT_HIDE_SHOP, DEFAULT_GIFT_HIDE_SHOP),
         "engine_ok": manager.engine_ok,
         "carriers": len(manager.carriers),
         "mailboxes": [

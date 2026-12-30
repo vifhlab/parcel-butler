@@ -94,3 +94,32 @@ async def test_the_last_event_before_a_restart(hass, engine, new_entry) -> None:
     state = hass.states.get("event.parcel_butler_parcel")
     assert (state.attributes["event_type"], state.attributes["title"]) == ("ordered", "Amazon")
     assert SECRET not in everything(hass)
+
+
+async def test_the_shop_too(hass, engine, inbox, new_entry) -> None:
+    events = async_capture_events(hass, "parcel_butler_event")
+    entry = await new_entry(MAILBOX, gift_mode=True, gift_hide_shop=True)
+    await mails(hass, entry, inbox, shipped())
+    (known,) = entry.runtime_data.parcels.values()
+    known.told_events = [{"time": None, "text": "Left the AMAZON centre", "place": "Amazon Paris", "stage": None}]
+    known.told_status = "Left the AMAZON centre"
+    known.carrier_text = "Amazon Logistics"
+    await entry.runtime_data.async_refresh()
+    await hass.async_block_till_done(wait_background_tasks=True)
+    (parcel,) = await parcels(hass)
+    assert (parcel["title"], parcel["shop"], parcel["order"], parcel["carrier_name"]) == ("Parcel Butler", "", "", "")
+    assert (parcel["status"], parcel["events"][0]["place"]) == ("Left the … centre", "… Paris")
+    for text in (everything(hass), str(parcel), str([e.data for e in events]), await calendar(hass)):
+        assert "amazon" not in text.lower() and ORDER not in text and SECRET not in text
+    known.number, known.carrier, known.carrier_text = UPS, "ups", ""
+    (parcel,) = await parcels(hass)
+    assert (parcel["title"], parcel["carrier_name"], parcel["url"]) == (UPS, "UPS", f"https://ups.example/{UPS}")
+    known.name = "For Alex"
+    assert (await parcels(hass))[0]["title"] == "For Alex"
+
+
+async def test_the_shop_only_hides_with_the_gift_mode(hass, engine, inbox, new_entry) -> None:
+    entry = await new_entry(MAILBOX, gift_hide_shop=True)
+    await mails(hass, entry, inbox, shipped())
+    (parcel,) = await parcels(hass)
+    assert (parcel["shop"], parcel["contents"]) == ("Amazon", SECRET)

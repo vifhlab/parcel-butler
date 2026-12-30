@@ -38,6 +38,7 @@ from .const import (
     CONF_ENGINE_URL,
     CONF_FOLDERS,
     CONF_KEEP_DAYS,
+    CONF_GIFT_HIDE_SHOP,
     CONF_GIFT_MODE,
     CONF_KEEP_UNCONFIRMED,
     CONF_LOOKBACK_DAYS,
@@ -50,6 +51,7 @@ from .const import (
     CONF_TENANT,
     CONF_TOKEN,
     DEFAULT_KEEP_DAYS,
+    DEFAULT_GIFT_HIDE_SHOP,
     DEFAULT_GIFT_MODE,
     DEFAULT_KEEP_UNCONFIRMED,
     DEFAULT_LOOKBACK_DAYS,
@@ -1507,21 +1509,48 @@ class Manager:
             "mail_trashed": parcel.mail_trashed,
             "url": self.tracking_url(parcel),
             "order_url": parcel.order_url,
-        })
+        }, parcel.sender)
 
-    def veiled(self, data: dict[str, Any]) -> dict[str, Any]:
-        """A summary, without what tells the contents of the parcel when the gift mode is on.
+    @property
+    def _gift_mode(self) -> bool:
+        return bool(self._settings.get(CONF_GIFT_MODE, DEFAULT_GIFT_MODE))
 
-        The contents stay known here, as they link the mails to the parcels. The name that the user gave stays too. The
+    @property
+    def _shop_hidden(self) -> bool:
+        return self._gift_mode and bool(self._settings.get(CONF_GIFT_HIDE_SHOP, DEFAULT_GIFT_HIDE_SHOP))
+
+    def steps(self, parcel: Parcel) -> list[dict[str, Any]]:
+        """The history to show."""
+        events = self.history(parcel)[0]
+        if not self._shop_hidden:
+            return events
+        names = (parcel.shop, parcel.sender)
+        return [{**e, "text": _unnamed(e["text"], names), "place": _unnamed(e["place"], names)} for e in events]
+
+    def veiled(self, data: dict[str, Any], sender: str = "") -> dict[str, Any]:
+        """A summary, without what tells the contents of the parcel when the gift mode is on, nor its shop if asked.
+
+        All of it stays known here, as it links the mails to the parcels. The name that the user gave stays too. The
         mail, the order and the page of a shop show what was bought: of the links, only the carrier's own page is left.
         """
-        if not self._settings.get(CONF_GIFT_MODE, DEFAULT_GIFT_MODE):
+        if not self._gift_mode:
             return data
+        data, shop, title = dict(data), data.get("shop") or "", data.get("title")
+        unnamed = not title or title == data.get("subject")
+        if self._shop_hidden:
+            names = (shop, sender)
+            unnamed = unnamed or title in names
+            for key in ("status", "place", "pickup_point"):
+                data[key] = _unnamed(data.get(key) or "", names)
+            carrier = data.get("carrier_name") or ""
+            if _unnamed(carrier, names) != carrier or any(_unnamed(n, (carrier,)) != n for n in names):
+                data["carrier"], data["carrier_name"] = None, ""  # the shop delivers it itself
+            # The numbers of the orders of a shop are easy to recognize.
+            data["shop"] = data["order"] = ""
+        if unnamed:
+            data["title"] = data.get("number") or data.get("carrier_name") or "Parcel Butler"
         page = self._carrier_page(data.get("carrier"), data.get("number") or "")
-        title = data.get("title")
-        if not title or title == data.get("subject"):  # nothing else was known to name it
-            title = data.get("carrier_name") or "Parcel Butler"
-        return {**data, "title": title, "contents": "", "subject": "", "mail_url": "", "order_url": "", "url": page}
+        return {**data, "contents": "", "subject": "", "mail_url": "", "order_url": "", "url": page}
 
     # --- User actions ---
 
@@ -1707,6 +1736,13 @@ def _place(value: Any) -> str:
     """The name and the address of a pickup point, on one line."""
     lines = value.splitlines() if isinstance(value, str) else []
     return ", ".join(line for part in lines if (line := " ".join(part.split()).strip(" ,")))[:200]
+
+
+def _unnamed(text: str, names: Collection[str]) -> str:
+    """A text without the names of the shop. A short name is only recognized as it is written: it can be a word."""
+    for name in filter(None, names):
+        text = re.sub(rf"(?<!\w){re.escape(name)}(?!\w)", "…", text, flags=0 if len(name) < 4 else re.IGNORECASE)
+    return text
 
 
 def _status(result: dict[str, Any], events: list[dict[str, Any]]) -> str:

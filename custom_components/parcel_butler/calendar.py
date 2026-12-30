@@ -27,11 +27,12 @@ class DeliveryCalendar(ParcelEntity, CalendarEntity):
             day = day_of(parcel.delivered) if parcel.final else self.manager.expected_day(parcel)
             if not day or parcel.stage == READY:
                 continue
-            carrier = self.manager.carrier_name(parcel.carrier)
+            shown = self.manager.summary(parcel)
+            carrier = shown["carrier_name"] if parcel.carrier else ""
             events.append(
                 CalendarEvent(
-                    start=day, end=day + timedelta(days=1), summary=self.manager.summary(parcel)["title"],
-                    description=" ".join(filter(None, (carrier, parcel.number, parcel.status))), uid=parcel.id,
+                    start=day, end=day + timedelta(days=1), summary=shown["title"],
+                    description=" ".join(filter(None, (carrier, parcel.number, shown["status"]))), uid=parcel.id,
                 )
             )
         return sorted(events, key=lambda e: e.start)
