@@ -11,6 +11,7 @@ All your parcels in Home Assistant, tracked from your own home, with no account 
 
 - **Your mailboxes** are read by your Home Assistant, read-only. Tracking numbers are found and added for you.
 - **Your Amazon and Vinted Go accounts**, if you add them, give the numbers that the mails lack. See [Shop accounts](#shop-accounts) first.
+- **Your DHL (Germany) and InPost (Poland, Italy) accounts**, if you add them, list the parcels sent to you. See [Carrier accounts](#carrier-accounts).
 - **A parcel shipped without a number in the mail** is kept aside until another mail gives it. If you prefer to see it, turn on "Show parcels without a tracking number" in the settings: it shows up under "To complete", where you paste the number or link.
 - **Carriers** are queried directly from your home by an engine that the integration installs for you.
 
@@ -260,6 +261,41 @@ When a shop wants to check that you are not a robot, Parcel Butler does not get 
 
 To withdraw the access, delete the account on the integration page: Parcel Butler also tells the shop to forget it. For Amazon, check in the devices of your account that "Parcel Butler" is gone.
 
+## Carrier accounts
+
+Optional, and new: **neither has been tried with a real account yet**. Your own account at a carrier lists the parcels sent to you, so they arrive in Parcel Butler with their number, even when no mail gives it. It adds to your mailboxes and shop accounts: the same tracking number makes one parcel. On the integration page, use **Add a carrier account**. It is read as often as a shop account.
+
+You sign in on the carrier's own page, in your browser, and answer any check yourself. The password never comes to Parcel Butler. You then copy the address of the last page and paste it. Do not share this address.
+
+Neither carrier offers an official access for this. Parcel Butler signs in to the service of their app, with the public identifier of that app, and says for the rest that it is Home Assistant. The carrier can stop this at any time.
+
+### DHL (Germany)
+
+For the customer accounts of dhl.de. **DHL only answers in Germany**: your Home Assistant must be connected to the Internet from there. Accounts of DHL in other countries and of DHL Express are something else.
+
+The address of the last page starts with `dhllogin://` and no browser shows it in its address bar, so you need a computer:
+
+1. Open a new tab, press `F12` (on a Mac: `Cmd+Option+I`), choose **Network** and turn on **Preserve log** (**Persist Logs** in Firefox).
+2. In this tab, open the sign-in page that Parcel Butler gives, and sign in. The page then seems to stop, which is expected.
+3. Find the line that starts with `dhllogin:` and copy its **Request URL**, whole. Firefox does not list this line: select the last one, and copy the **Location** response header.
+4. Paste it in Parcel Butler within a few minutes.
+
+The account gives every step, in German, and the expected time. These parcels no longer need the [browser app](#carriers-that-require-a-browser). Letters, archived parcels and those you sent are left out.
+
+### InPost (Poland and Italy)
+
+Choose the country of the account, open the sign-in page and sign in with your phone number. The address bar then shows an address that starts with `https://account.inpost-group.com/callback`: copy it whole and paste it.
+
+The author of the program this is based on had not seen an Italian parcel yet, so Italy is the less certain of the two.
+
+### Other carriers
+
+Many were looked at. Their parcels are still found in your mails, or with the number you add.
+
+- **UPS My Choice, FedEx Delivery Manager, La Poste and Chronopost**: no usable access to the list of an account was found.
+- **Mondial Relay, DPD, Hermes, bpost, PostNord, Posti and USPS**: it would take keys taken from their app, passing for this app, or getting past a check against programs. Parcel Butler does not do this.
+- **PostNL**: possible, but its sign-in has not been checked yet.
+
 ## Shops and carriers
 
 Mails from any shop are read when they announce a shipment, whether it is in this list or not. These are recognized by name:
@@ -310,7 +346,7 @@ Actions: `parcel_butler.add_parcel`, `update_parcel`, `remove_parcel`, `mark_del
 
 ## Your data
 
-If you add a [shop account](#shop-accounts), Home Assistant keeps its address and an access token, and for each parcel its number, contents, order number and steps. They are only exchanged with that shop.
+If you add a [shop account](#shop-accounts), Home Assistant keeps its address and an access token, and for each parcel its number, contents, order number and steps. They are only exchanged with that shop. The same goes for a [carrier account](#carrier-accounts), which is named by your mail address or phone number.
 
 Home Assistant stores passwords and tokens in its configuration, as for any integration: protect your backups. For mails that announce a parcel, only the subject, date, mail identifier, shop, order number and tracking details are kept, with fingerprints of the references in the mails of carriers, to recognize an order number later. The tracking number, and the postcode if you give it, are only sent to the tracking sites the engine queries. When a carrier has no answer, the number alone is also sent to the Universal Postal Union, the organization of the world's postal services, unless you turn that setting off. No commercial tracking service is used. When it starts, the optional browser asks a public service, such as ipify.org, for your public IP address, to set its time zone.
 
@@ -334,7 +370,7 @@ Code under the [MIT license](LICENSE), © 2026 vifhlab.
 
 The engine, [universal-parcel-scraper](https://github.com/plhery/universal-parcel-scraper), is a separate project under PolyForm Noncommercial 1.0.0: personal use is allowed, commercial use is not. The optional browser, [TRAWL](https://github.com/germondai/trawl), is another one, under AGPL-3.0.
 
-The shop accounts reuse code from [ha-amazon-orders](https://github.com/LordHenry76/ha-amazon-orders) (MIT), [aioamazondevices](https://github.com/chemelli74/aioamazondevices) (Apache-2.0) and [ha-vinted-go](https://github.com/ha-parcel-integrations/ha-vinted-go) (MIT). Their notices are in [NOTICE.md](custom_components/parcel_butler/shops/NOTICE.md).
+The shop and carrier accounts reuse code from [ha-amazon-orders](https://github.com/LordHenry76/ha-amazon-orders) (MIT), [aioamazondevices](https://github.com/chemelli74/aioamazondevices) (Apache-2.0), [ha-vinted-go](https://github.com/ha-parcel-integrations/ha-vinted-go), [ha-dhl](https://github.com/ha-parcel-integrations/ha-dhl) and [ha-inpost](https://github.com/ha-parcel-integrations/ha-inpost) (MIT). Their notices are in [NOTICE.md](custom_components/parcel_butler/shops/NOTICE.md).
 
 This project is not affiliated with Home Assistant, Nabu Casa, Peek, or any shop or carrier.
 

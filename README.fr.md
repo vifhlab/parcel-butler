@@ -11,6 +11,7 @@ Tous tes colis dans Home Assistant, suivis depuis chez toi, sans compte à crée
 
 - **Tes boîtes mail** sont lues par ton Home Assistant, en lecture seule. Les numéros de suivi sont trouvés et ajoutés pour toi.
 - **Tes comptes Amazon et Vinted Go**, si tu les ajoutes, donnent les numéros qui manquent dans les mails. Lis d'abord [Comptes marchands](#comptes-marchands).
+- **Tes comptes DHL (Allemagne) et InPost (Pologne, Italie)**, si tu les ajoutes, listent les colis qui te sont envoyés. Voir [Comptes de transporteurs](#comptes-de-transporteurs).
 - **Un colis expédié sans numéro dans le mail** est gardé de côté jusqu'à ce qu'un autre mail le donne. Si tu préfères le voir, active « Afficher les colis sans numéro de suivi » dans les réglages : il apparaît dans « À compléter », où tu colles le numéro ou le lien.
 - **Les transporteurs** sont interrogés directement depuis chez toi, par un moteur que l'intégration installe pour toi.
 
@@ -258,6 +259,41 @@ Quand un marchand veut vérifier que tu n'es pas un robot, Parcel Butler ne cont
 
 Pour retirer l'accès, supprime le compte sur la page de l'intégration : Parcel Butler demande aussi au marchand de l'oublier. Pour Amazon, vérifie dans les appareils de ton compte que « Parcel Butler » a disparu.
 
+## Comptes de transporteurs
+
+Facultatif, et nouveau : **aucun des deux n'a encore été essayé avec un vrai compte**. Ton propre compte chez un transporteur liste les colis qui te sont envoyés : ils arrivent dans Parcel Butler avec leur numéro, même quand aucun mail ne le donne. Il s'ajoute à tes boîtes mail et à tes comptes marchands : un même numéro de suivi fait un seul colis. Sur la page de l'intégration, utilise **Ajouter un compte de transporteur**. Il est lu aussi souvent qu'un compte marchand.
+
+Tu te connectes sur la page du transporteur, dans ton navigateur, et tu réponds toi-même à ses vérifications. Le mot de passe n'arrive jamais dans Parcel Butler. Tu copies ensuite l'adresse de la dernière page et tu la colles. Ne partage pas cette adresse.
+
+Aucun des deux transporteurs ne propose d'accès officiel pour cela. Parcel Butler se connecte au service de leur application, avec l'identifiant public de celle-ci, et dit pour le reste qu'il est Home Assistant. Le transporteur peut l'arrêter à tout moment.
+
+### DHL (Allemagne)
+
+Pour les comptes clients de dhl.de. **DHL ne répond qu'en Allemagne** : ton Home Assistant doit être connecté à Internet depuis ce pays. Les comptes de DHL dans d'autres pays et ceux de DHL Express sont autre chose.
+
+L'adresse de la dernière page commence par `dhllogin://` et aucun navigateur ne la montre dans sa barre d'adresse, il te faut donc un ordinateur :
+
+1. Ouvre un nouvel onglet, appuie sur `F12` (sur un Mac : `Cmd+Option+I`), choisis **Réseau** et active **Conserver le journal** (**Conserver les journaux** dans Firefox).
+2. Dans cet onglet, ouvre la page de connexion que donne Parcel Butler, et connecte-toi. La page semble ensuite s'arrêter, c'est normal.
+3. Trouve la ligne qui commence par `dhllogin:` et copie son **URL de requête**, en entier. Firefox n'affiche pas cette ligne : sélectionne la dernière, et copie l'en-tête de réponse **Location**.
+4. Colle-la dans Parcel Butler dans les minutes qui suivent.
+
+Le compte donne toutes les étapes, en allemand, et l'heure prévue. Ces colis n'ont plus besoin de l'[App navigateur](#les-transporteurs-qui-exigent-un-navigateur). Les lettres, les colis archivés et ceux que tu as envoyés sont laissés de côté.
+
+### InPost (Pologne et Italie)
+
+Choisis le pays du compte, ouvre la page de connexion et connecte-toi avec ton numéro de téléphone. La barre d'adresse montre alors une adresse qui commence par `https://account.inpost-group.com/callback` : copie-la en entier et colle-la.
+
+L'auteur du programme repris ici n'avait pas encore vu de colis italien : l'Italie est donc la moins sûre des deux.
+
+### Autres transporteurs
+
+Beaucoup ont été étudiés. Leurs colis sont toujours trouvés dans tes mails, ou avec le numéro que tu ajoutes.
+
+- **UPS My Choice, FedEx Delivery Manager, La Poste et Chronopost** : aucun accès utilisable à la liste d'un compte n'a été trouvé.
+- **Mondial Relay, DPD, Hermes, bpost, PostNord, Posti et USPS** : il faudrait des clés tirées de leur application, se faire passer pour elle, ou contourner un contrôle contre les programmes. Parcel Butler ne le fait pas.
+- **PostNL** : possible, mais sa connexion n'a pas encore été vérifiée.
+
 ## Boutiques et transporteurs
 
 Les mails de toute boutique sont lus quand ils annoncent une expédition, qu'elle soit dans cette liste ou non. Celles-ci sont reconnues par leur nom :
@@ -308,7 +344,7 @@ Actions : `parcel_butler.add_parcel`, `update_parcel`, `remove_parcel`, `mark_de
 
 ## Tes données
 
-Si tu ajoutes un [compte marchand](#comptes-marchands), Home Assistant garde son adresse et un jeton d'accès, et pour chaque colis son numéro, son contenu, son numéro de commande et ses étapes. Ils ne sont échangés qu'avec ce marchand.
+Si tu ajoutes un [compte marchand](#comptes-marchands), Home Assistant garde son adresse et un jeton d'accès, et pour chaque colis son numéro, son contenu, son numéro de commande et ses étapes. Ils ne sont échangés qu'avec ce marchand. Il en va de même pour un [compte de transporteur](#comptes-de-transporteurs), nommé par ton adresse mail ou ton numéro de téléphone.
 
 Home Assistant garde les mots de passe et les jetons dans sa configuration, comme pour toute intégration : protège tes sauvegardes. Pour les mails qui annoncent un colis, seuls l'objet, la date, l'identifiant du mail, la boutique, le numéro de commande et les informations de suivi sont gardés, avec des empreintes des références citées dans les mails des transporteurs, pour reconnaître plus tard un numéro de commande. Le numéro de suivi, et le code postal si tu le donnes, ne sont envoyés qu'aux sites de suivi que le moteur interroge. Quand un transporteur n'a pas de réponse, le numéro seul est aussi envoyé à l'Union postale universelle, l'organisme des services postaux du monde, sauf si tu désactives ce réglage. Aucun service de suivi commercial n'est utilisé. À son démarrage, le navigateur facultatif demande ton adresse IP publique à un service public, comme ipify.org, pour régler son fuseau horaire.
 
@@ -324,7 +360,7 @@ Code sous [licence MIT](LICENSE), © 2026 vifhlab.
 
 Le moteur, [universal-parcel-scraper](https://github.com/plhery/universal-parcel-scraper), est un projet séparé sous PolyForm Noncommercial 1.0.0 : usage personnel autorisé, usage commercial interdit. Le navigateur facultatif, [TRAWL](https://github.com/germondai/trawl), en est un autre, sous AGPL-3.0.
 
-Les comptes marchands reprennent du code de [ha-amazon-orders](https://github.com/LordHenry76/ha-amazon-orders) (MIT), [aioamazondevices](https://github.com/chemelli74/aioamazondevices) (Apache-2.0) et [ha-vinted-go](https://github.com/ha-parcel-integrations/ha-vinted-go) (MIT). Leurs mentions sont dans [NOTICE.md](custom_components/parcel_butler/shops/NOTICE.md).
+Les comptes marchands et de transporteurs reprennent du code de [ha-amazon-orders](https://github.com/LordHenry76/ha-amazon-orders) (MIT), [aioamazondevices](https://github.com/chemelli74/aioamazondevices) (Apache-2.0), [ha-vinted-go](https://github.com/ha-parcel-integrations/ha-vinted-go), [ha-dhl](https://github.com/ha-parcel-integrations/ha-dhl) et [ha-inpost](https://github.com/ha-parcel-integrations/ha-inpost) (MIT). Leurs mentions sont dans [NOTICE.md](custom_components/parcel_butler/shops/NOTICE.md).
 
 Ce projet n'est affilié ni à Home Assistant, ni à Nabu Casa, ni à Peek, ni à aucune boutique ou transporteur.
 

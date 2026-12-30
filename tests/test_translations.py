@@ -58,3 +58,9 @@ def test_every_action_is_described() -> None:
     declared = set(re.findall(r"^(\w+):", (FOLDER / "services.yaml").read_text("utf-8"), re.M))
     registered = set(re.findall(r'(?:register\(DOMAIN, |DOMAIN, )"(\w+)", \w+,', (FOLDER / "services.py").read_text("utf-8")))
     assert declared == registered == EN["services"].keys()
+
+
+@pytest.mark.parametrize("lang", sorted(TEXTS))
+def test_no_address_in_the_texts(lang: str) -> None:
+    """Home Assistant refuses them: they go in the placeholders."""
+    assert not [key for key, text in flat(TEXTS[lang]).items() if re.search(r"https?://\w", text)]

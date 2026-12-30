@@ -264,6 +264,64 @@
         "already_configured": "Ce compte est déjà suivi.",
         "reconfigure_successful": "Compte reconnecté."
       }
+    },
+    "carrier": {
+      "initiate_flow": {
+        "user": "Ajouter un compte de transporteur",
+        "reconfigure": "Se reconnecter"
+      },
+      "entry_type": "Compte de transporteur",
+      "step": {
+        "user": {
+          "title": "Ton compte de transporteur",
+          "description": "Ton propre compte chez un transporteur liste les colis qui te sont envoyés : ils arrivent ici tout seuls, avec leur numéro. Il s'ajoute à tes mails, et il est lu par ton Home Assistant toutes les 30 minutes environ.",
+          "menu_options": {
+            "dhl": "DHL (Allemagne)",
+            "inpost": "InPost"
+          }
+        },
+        "dhl": {
+          "title": "DHL (Allemagne)",
+          "description": "Avant de continuer :\n\n- Il s'agit d'un compte client de **DHL en Allemagne** (dhl.de). DHL ne répond que là-bas : ton Home Assistant doit être connecté à Internet depuis l'Allemagne.\n- Il te faut **un ordinateur**. La dernière adresse de la connexion ne s'affiche pas dans la barre d'adresse : tu la chercheras dans les outils du navigateur.\n- Un accès à ton compte DHL est gardé dans Home Assistant. Ton mot de passe reste entre toi et DHL.\n- DHL ne propose pas d'accès officiel pour cela : il pourrait le refuser un jour."
+        },
+        "dhl_link": {
+          "title": "Connexion sur le site de DHL",
+          "description": "1. Ouvre un nouvel onglet et appuie sur `F12` (sur un Mac : `Cmd+Option+I`). Choisis **Réseau**, puis active **Conserver le journal** (**Conserver les journaux** dans Firefox).\n2. Dans cet onglet, ouvre l'adresse de [la page de connexion de DHL]({url}) et connecte-toi comme d'habitude. La page semble ensuite s'arrêter : c'est normal.\n3. Dans la liste, cherche la ligne qui commence par `dhllogin:` et copie son adresse entière (**URL de requête**). Dans Firefox, sélectionne la dernière ligne et copie l'en-tête de réponse **Location**.\n4. Colle-la ici dans les minutes qui suivent. Ne la partage pas.",
+          "data": {
+            "link": "Dernière adresse"
+          },
+          "data_description": {
+            "link": "Elle commence par `dhllogin://` et contient `code=`."
+          }
+        },
+        "inpost": {
+          "title": "InPost",
+          "description": "InPost donne accès aux comptes de **Pologne et d'Italie**. Tu te connectes avec ton numéro de téléphone sur la page d'InPost.\n\nUn accès à ton compte InPost est gardé dans Home Assistant. InPost ne propose pas d'accès officiel pour cela : il pourrait le refuser un jour.",
+          "data": {
+            "market": "Pays du compte"
+          }
+        },
+        "inpost_link": {
+          "title": "Connexion sur le site de InPost",
+          "description": "1. [Ouvre la page de connexion d'InPost]({url}), de préférence sur un ordinateur, et connecte-toi avec ton numéro de téléphone. InPost peut te demander de prouver que tu n'es pas un robot.\n2. À la fin, la barre d'adresse montre une adresse qui commence par `{end}`, quoi que dise la page elle-même.\n3. Copie cette adresse entière et colle-la ici dans les minutes qui suivent. Ne la partage pas.\n\nSi l'application InPost s'ouvre à la place, utilise un ordinateur.",
+          "data": {
+            "link": "Dernière adresse"
+          },
+          "data_description": {
+            "link": "Elle contient `callback?code=`."
+          }
+        }
+      },
+      "error": {
+        "carrier_auth": "Le transporteur a refusé cette connexion : {said}. Recommence avec le nouveau lien ci-dessus.",
+        "carrier_unreachable": "Le transporteur ne répond pas comme prévu : {said}. Recommence avec le nouveau lien ci-dessus, maintenant ou plus tard.",
+        "dhl_link": "Ce n'est pas la dernière adresse de cette connexion : elle doit commencer par « dhllogin:// » et contenir « code= ». Copie-la en entier, après t'être connecté avec le lien ci-dessus.",
+        "inpost_link": "Ce n'est pas la dernière adresse de cette connexion : elle doit commencer par « {end} » et contenir « code= ». Copie-la en entier, après t'être connecté avec le lien ci-dessus."
+      },
+      "abort": {
+        "already_configured": "Ce compte est déjà suivi.",
+        "reconfigure_successful": "Compte reconnecté."
+      }
     }
   },
   "entity": {
@@ -477,6 +535,12 @@
       "unit_of_measurement": {
         "minutes": "minutes",
         "days": "jours"
+      }
+    },
+    "market": {
+      "options": {
+        "pl": "Pologne",
+        "it": "Italie"
       }
     }
   }

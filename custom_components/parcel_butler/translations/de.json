@@ -264,6 +264,64 @@
         "already_configured": "Dieses Konto wird bereits gelesen.",
         "reconfigure_successful": "Neu angemeldet."
       }
+    },
+    "carrier": {
+      "initiate_flow": {
+        "user": "Paketdienst-Konto hinzufügen",
+        "reconfigure": "Neu anmelden"
+      },
+      "entry_type": "Paketdienst-Konto",
+      "step": {
+        "user": {
+          "title": "Dein Konto beim Paketdienst",
+          "description": "Dein eigenes Konto bei einem Paketdienst listet die Pakete an dich auf: Sie erscheinen hier von selbst, mit ihrer Nummer. Es ergänzt deine E-Mails und wird von deinem Home Assistant etwa alle 30 Minuten gelesen.",
+          "menu_options": {
+            "dhl": "DHL (Deutschland)",
+            "inpost": "InPost"
+          }
+        },
+        "dhl": {
+          "title": "DHL (Deutschland)",
+          "description": "Bevor du weitermachst:\n\n- Gemeint ist ein Kundenkonto von **DHL in Deutschland** (dhl.de). DHL antwortet nur dort: Dein Home Assistant muss aus Deutschland mit dem Internet verbunden sein.\n- Du brauchst **einen Computer**. Die letzte Adresse der Anmeldung erscheint nicht in der Adressleiste: Du suchst sie in den Werkzeugen des Browsers.\n- In Home Assistant wird ein Zugang zu deinem DHL-Konto gespeichert. Dein Passwort bleibt zwischen dir und DHL.\n- DHL bietet dafür keinen offiziellen Zugang an und könnte ihn eines Tages ablehnen."
+        },
+        "dhl_link": {
+          "title": "Anmeldung auf der Website von DHL",
+          "description": "1. Öffne einen neuen Tab und drücke `F12` (auf dem Mac: `Cmd+Option+I`). Wähle **Netzwerk** und aktiviere **Protokoll beibehalten** (in Firefox: **Logs nicht leeren**).\n2. Öffne in diesem Tab die Adresse der [Anmeldeseite von DHL]({url}) und melde dich wie gewohnt an. Danach scheint die Seite stehen zu bleiben: Das ist normal.\n3. Suche in der Liste die Zeile, die mit `dhllogin:` beginnt, und kopiere ihre vollständige Adresse (**Anfrage-URL**). Wähle in Firefox die letzte Zeile und kopiere den Antwort-Header **Location**.\n4. Füge sie innerhalb weniger Minuten hier ein. Gib sie nicht weiter.",
+          "data": {
+            "link": "Letzte Adresse"
+          },
+          "data_description": {
+            "link": "Sie beginnt mit `dhllogin://` und enthält `code=`."
+          }
+        },
+        "inpost": {
+          "title": "InPost",
+          "description": "InPost gibt Zugang zu den Konten in **Polen und Italien**. Du meldest dich mit deiner Telefonnummer auf der Seite von InPost an.\n\nIn Home Assistant wird ein Zugang zu deinem InPost-Konto gespeichert. InPost bietet dafür keinen offiziellen Zugang an und könnte ihn eines Tages ablehnen.",
+          "data": {
+            "market": "Land des Kontos"
+          }
+        },
+        "inpost_link": {
+          "title": "Anmeldung auf der Website von InPost",
+          "description": "1. [Öffne die Anmeldeseite von InPost]({url}), am besten an einem Computer, und melde dich mit deiner Telefonnummer an. InPost kann den Nachweis verlangen, dass du kein Roboter bist.\n2. Am Ende zeigt die Adressleiste eine Adresse, die mit `{end}` beginnt, egal was auf der Seite selbst steht.\n3. Kopiere diese vollständige Adresse und füge sie innerhalb weniger Minuten hier ein. Gib sie nicht weiter.\n\nFalls sich stattdessen die InPost-App öffnet, verwende einen Computer.",
+          "data": {
+            "link": "Letzte Adresse"
+          },
+          "data_description": {
+            "link": "Sie enthält `callback?code=`."
+          }
+        }
+      },
+      "error": {
+        "carrier_auth": "Der Paketdienst hat diese Anmeldung abgelehnt: {said}. Beginne erneut mit dem neuen Link oben.",
+        "carrier_unreachable": "Der Paketdienst antwortet nicht wie erwartet: {said}. Beginne erneut mit dem neuen Link oben, jetzt oder später.",
+        "dhl_link": "Das ist nicht die letzte Adresse dieser Anmeldung: Sie muss mit „dhllogin://“ beginnen und „code=“ enthalten. Kopiere sie vollständig, nachdem du dich über den Link oben angemeldet hast.",
+        "inpost_link": "Das ist nicht die letzte Adresse dieser Anmeldung: Sie muss mit „{end}“ beginnen und „code=“ enthalten. Kopiere sie vollständig, nachdem du dich über den Link oben angemeldet hast."
+      },
+      "abort": {
+        "already_configured": "Dieses Konto wird bereits gelesen.",
+        "reconfigure_successful": "Neu angemeldet."
+      }
     }
   },
   "entity": {
@@ -477,6 +535,12 @@
       "unit_of_measurement": {
         "minutes": "Minuten",
         "days": "Tage"
+      }
+    },
+    "market": {
+      "options": {
+        "pl": "Polen",
+        "it": "Italien"
       }
     }
   }
