@@ -22,6 +22,7 @@ from custom_components.parcel_butler.shops.amazon import Amazon, parse_orders, p
 from custom_components.parcel_butler.shops.amazon_auth import AmazonAuth, SignIn
 from custom_components.parcel_butler.shops.vinted_go import API, VintedGo, parcel_from, token_in
 from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.util import dt as dt_util
 
@@ -605,11 +606,57 @@ async def test_not_read_at_every_scan(hass, new_shop, told) -> None:
     await entry.runtime_data.async_refresh()
     assert told.call_count == calls
     (account,) = entry.runtime_data.accounts.values()
-    account.next_read -= 6 * 60
+    account.last_try -= 6 * 60
     await entry.runtime_data.async_scan()
     assert told.call_count == calls
     await entry.runtime_data.async_refresh()
     assert told.call_count == calls + 1
+
+
+async def press_read_account(hass) -> None:
+    (button,) = (s.entity_id for s in hass.states.async_all("button") if s.entity_id.endswith("read_the_account_now"))
+    await hass.services.async_call("button", "press", {"entity_id": button}, blocking=True)
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+
+async def test_the_button_reads_this_account_alone(hass, inbox, new_shop, told) -> None:
+    entry = await new_shop()
+    (account,) = entry.runtime_data.accounts.values()
+    calls, mails = told.call_count, inbox.call_count
+    with pytest.raises(HomeAssistantError) as err:  # it was just read
+        await press_read_account(hass)
+    assert (err.value.translation_key, err.value.translation_placeholders["minutes"]) == ("account_too_soon", "5")
+    assert told.call_count == calls
+    account.last_try -= 6 * 60
+    told.return_value = [amazon_parcel()]
+    await press_read_account(hass)
+    assert (told.call_count, inbox.call_count) == (calls + 1, mails)
+    assert len(await parcels(hass)) == 1
+
+
+@pytest.mark.parametrize(("error", "key", "then"), [
+    (ShopAuthError("x"), "account_auth", "account_auth"),
+    (ShopCaptchaError("x"), "account_captcha", "account_captcha"),
+    (ShopError("x"), "account_unreachable", "account_too_soon"),
+    (EngineError("x"), "engine_unreachable", "account_too_soon"),
+])
+async def test_the_button_says_why_and_does_not_insist(hass, new_shop, told, error, key, then) -> None:
+    entry = await new_shop()
+    (account,) = entry.runtime_data.accounts.values()
+    account.last_try -= 6 * 60
+    if isinstance(error, EngineError):
+        told.return_value = [amazon_parcel()]
+        broken = patch.object(entry.runtime_data, "_async_apply_shop", AsyncMock(side_effect=error))
+    else:
+        broken = patch.object(told, "side_effect", error)
+    with broken:
+        for expected in (key, then):
+            with pytest.raises(HomeAssistantError) as err:
+                await press_read_account(hass)
+            assert err.value.translation_key == expected
+            calls = told.call_count
+        await entry.runtime_data.async_refresh()
+        assert told.call_count == calls
 
 
 async def test_diagnostics_hold_nothing_personal(hass, new_shop, told) -> None:

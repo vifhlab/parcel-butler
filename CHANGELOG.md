@@ -8,6 +8,7 @@ What each source says of a parcel was compared with what was kept, for the mails
 
 ### Added
 
+- "Read the account now", a button on each shop account and carrier account. It reads this account alone, at most every 5 minutes, and says why when it cannot.
 - The steps and the status given by an Amazon account show for every parcel, and no longer only for those that Amazon delivers itself. They complete those of the carrier, and replace them when it does not answer or does not know the parcel, or when there is no number.
 - What is in an Amazon parcel, from the subject of its mails, without an account.
 - A mail that only gives a new delivery day for a known order is now read.
@@ -15,6 +16,7 @@ What each source says of a parcel was compared with what was kept, for the mails
 
 ### Fixed
 
+- "Refresh" could ask an account again at once when the engine did not answer. It now always waits 5 minutes.
 - The expected day of a parcel with a number stayed the first one given, even if a later mail or the account changed it. The latest one now counts, unless the carrier gives its own.
 - Amazon: orders after the tenth of the last 30 days were not read, and a parcel ordered longer ago was no longer followed.
 - Amazon: the contents and the expected day are kept even when its state is not known to Parcel Butler.

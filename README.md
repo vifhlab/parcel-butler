@@ -235,7 +235,7 @@ These examples come from the documentation of the providers and from other users
 
 ## Shop accounts
 
-Optional. An account adds to your mailboxes and does not replace them: what the shop and the mails say about a parcel is combined, when they give the same tracking number, order number or shipment. On the integration page, use **Add a shop account**. It is read about every 30 minutes, and at most every 5 minutes when you select **Refresh**.
+Optional. An account adds to your mailboxes and does not replace them: what the shop and the mails say about a parcel is combined, when they give the same tracking number, order number or shipment. On the integration page, use **Add a shop account**. It is read about every 30 minutes, or when you press **Read the account now** on its page, or **Refresh** for everything. It is then asked at most every 5 minutes, to avoid being blocked: if you press too soon, a message says when to try again.
 
 Neither shop offers an official access for this. Parcel Butler reads the same pages as you do, so a change on their side can stop it until an update. Each has been tried with **one real account so far**, on Amazon.fr and Vinted Go in France. The other countries of Amazon have only been tried in simulations.
 
@@ -273,7 +273,7 @@ To withdraw the access, delete the account on the integration page: Parcel Butle
 
 ## Carrier accounts
 
-Optional, and new: **neither has been tried with a real account yet**. Your own account at a carrier lists the parcels sent to you, so they arrive in Parcel Butler with their number, even when no mail gives it. It adds to your mailboxes and shop accounts: the same tracking number makes one parcel. On the integration page, use **Add a carrier account**. It is read as often as a shop account.
+Optional, and new: **neither has been tried with a real account yet**. Your own account at a carrier lists the parcels sent to you, so they arrive in Parcel Butler with their number, even when no mail gives it. It adds to your mailboxes and shop accounts: the same tracking number makes one parcel. On the integration page, use **Add a carrier account**. It is read as often as a shop account, and has the same **Read the account now** button.
 
 You sign in on the carrier's own page, in your browser, and answer any check yourself. The password never comes to Parcel Butler. You then copy the address of the last page and paste it. Do not share this address.
 

@@ -333,6 +333,9 @@
       },
       "reread": {
         "name": "Releer los correos"
+      },
+      "read_account": {
+        "name": "Releer la cuenta"
       }
     },
     "calendar": {
@@ -501,6 +504,18 @@
     },
     "already_tracked": {
       "message": "Este paquete ya se está siguiendo."
+    },
+    "account_too_soon": {
+      "message": "{account} se consultó hace menos de 5 minutos. Para evitar un bloqueo, inténtalo de nuevo en {minutes} min."
+    },
+    "account_captcha": {
+      "message": "{account} pidió una comprobación contra robots. Se deja en paz otros {minutes} min."
+    },
+    "account_auth": {
+      "message": "{account} rechaza el inicio de sesión. Vuelve a iniciar sesión en esta cuenta en Parcel Butler."
+    },
+    "account_unreachable": {
+      "message": "{account} no responde. Inténtalo más tarde."
     }
   },
   "issues": {

@@ -333,6 +333,9 @@
       },
       "reread": {
         "name": "E-Mails erneut lesen"
+      },
+      "read_account": {
+        "name": "Konto jetzt abrufen"
       }
     },
     "calendar": {
@@ -501,6 +504,18 @@
     },
     "already_tracked": {
       "message": "Dieses Paket wird bereits verfolgt."
+    },
+    "account_too_soon": {
+      "message": "{account} wurde vor weniger als 5 Minuten abgefragt. Um eine Sperre zu vermeiden, versuche es in {minutes} Min. erneut."
+    },
+    "account_captcha": {
+      "message": "{account} hat eine Prüfung gegen Roboter verlangt. Es wird noch {minutes} Min. in Ruhe gelassen."
+    },
+    "account_auth": {
+      "message": "{account} lehnt die Anmeldung ab. Melde dich in Parcel Butler erneut bei diesem Konto an."
+    },
+    "account_unreachable": {
+      "message": "{account} antwortet nicht. Versuche es später erneut."
     }
   },
   "issues": {
