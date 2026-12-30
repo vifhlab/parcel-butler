@@ -1,11 +1,13 @@
 """The tracking pages of shops, which give the number that their mails lack."""
 
+from dataclasses import replace
 import json
 import pathlib
 
 import pytest
 
 from custom_components.parcel_butler.const import SHOP_LINKS_PORT
+from custom_components.parcel_butler.diagnostics import async_get_config_entry_diagnostics
 from custom_components.parcel_butler.engine import Detection, Engine, ShopLinks
 from custom_components.parcel_butler.mail.parse import open_mail, read_mail
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
@@ -134,7 +136,8 @@ async def test_request(hass, aioclient_mock) -> None:
     assert aioclient_mock.mock_calls[0][2] == {"links": [{"url": REDIRECT, "words": "Track"}], "session": ""}
     aioclient_mock.clear_requests()
     aioclient_mock.post(url, json={"parcels": [], "again": {"url": PAGE}})
-    assert await client.shop_links([(REDIRECT, "Track")]) == ShopLinks(again=PAGE)
+    assert await client.shop_links([(REDIRECT, "Track")]) == ShopLinks(again=PAGE, answered=True)
+    assert await client.reads_links()
 
 
 @pytest.mark.parametrize("answer", [{"status": 404, "text": "no"}, {"exc": TimeoutError()}, {"text": "<html>"}])
@@ -144,6 +147,7 @@ async def test_an_engine_without_it(hass, aioclient_mock, answer) -> None:
     session = async_get_clientsession(hass)
     assert await Engine(session, "http://engine:8080", "", SHOP_LINKS_PORT).shop_links([(REDIRECT, "Track")]) == ShopLinks()
     calls = len(aioclient_mock.mock_calls)
+    assert not await Engine(session, "http://engine:8080").reads_links()
     assert await Engine(session, "http://engine:8080").shop_links([(REDIRECT, "Track")]) == ShopLinks()
     assert len(aioclient_mock.mock_calls) == calls
 
@@ -151,3 +155,21 @@ async def test_an_engine_without_it(hass, aioclient_mock, answer) -> None:
 def test_same_port_in_the_app() -> None:
     script = (pathlib.Path(__file__).parent.parent / "parcel_engine/shop-links.mjs").read_text()
     assert f"const PORT = {json.dumps(SHOP_LINKS_PORT)};" in script
+
+
+async def test_diagnostics_tell_what_the_links_gave(hass, engine, new_entry, inbox) -> None:
+    """Without the address of any link: it opens an order."""
+    engine.linked = replace(FOUND, answered=True, opened=("redirect resolved",))
+    entry = await new_entry(MAILBOX)
+    await mails(hass, entry, inbox, shipped())
+    data = await async_get_config_entry_diagnostics(hass, entry)
+    assert data["shop_links"] == {"read_by_app": True, "mails": 1, "mails_with_number": 1, "page: redirect resolved": 1}
+    assert REDIRECT not in json.dumps(data) and not data["parcels"][0]["link_to_ask_again"]
+    assert entry.runtime_data._data()["links"]["mails"] == 1, "kept after a restart"
+
+
+async def test_diagnostics_tell_that_the_app_does_not_answer(hass, engine, new_entry, inbox) -> None:
+    entry = await new_entry(MAILBOX)
+    await mails(hass, entry, inbox, shipped())
+    links = (await async_get_config_entry_diagnostics(hass, entry))["shop_links"]
+    assert (links["mails"], links["mails_with_number"], links["not_answered"]) == (1, 0, 1)

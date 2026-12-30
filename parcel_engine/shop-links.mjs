@@ -54,19 +54,22 @@ function recognized(links) {
 /** The parcels of the first link that names some, or else the link to ask again later. */
 export async function parcelsOf({ links, session }) {
   let again;
+  const opened = []; // for the diagnostics: the kind of page and what it gave, never its address
   for (const link of recognized(links)) {
     const answer = await resolveShopTrackingLink(link, { fetcher: publicFetch, timeoutMs: TIMEOUT, ...(session ? { session: String(session) } : {}) });
+    opened.push(`${link.platform} ${answer.status === 'resolved' ? 'resolved' : answer.reason}`);
     if (answer.status === 'resolved') {
       return {
         parcels: answer.parcels.map((parcel) => ({
           number: parcel.trackingNumber, carrier: parcel.carrier, sure: parcel.confidence === 'high', url: parcel.trackingUrl,
         })),
+        opened,
       };
     }
     // The page that a redirect led to is asked in its place: no other click is counted.
     if (LATER.has(answer.reason)) again ??= { url: answer.link?.url ?? link.url, session: answer.session };
   }
-  return { parcels: [], again };
+  return { parcels: [], again, opened };
 }
 
 async function read(request) {

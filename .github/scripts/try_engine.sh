@@ -30,6 +30,7 @@ for setting in true false; do
         body: JSON.stringify({links: [{url: 'https://track.aftership.com/colissimo/6A12345678901', words: ''}]})})
         .then(r => r.text()).then(console.log)")"
     grep -q '"carrier":"la-poste"' <<< "$linked" || { echo "The links of shops are not read: $linked"; exit 1; }
+    grep -q ' resolved"\]' <<< "$linked" || { echo "What the links gave is not told: $linked"; exit 1; }
     asked=false
     if grep -q '"UPU"' <<< "$answer"; then asked=true; fi
     echo "Setting $setting: Universal Postal Union asked: $asked"

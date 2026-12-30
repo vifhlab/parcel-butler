@@ -64,6 +64,10 @@ class ShopLinks:
     """The link to ask again later: the shop has no number yet, or did not answer."""
     session: str = ""
     """What to give back with it, to be the same visitor: Shopify only shows an order to a few."""
+    answered: bool = False
+    """Did our app answer? Not with the published engine alone."""
+    opened: tuple[str, ...] = ()
+    """What each link that it understood is and gave, such as "narvar resolved". Only for the diagnostics."""
 
 
 class Engine:
@@ -142,7 +146,9 @@ class Engine:
         body = {"links": [{"url": url, "words": words} for url, words in links], "session": session}
         try:
             async with self._session.post(self._links_url, json=body, timeout=ClientTimeout(total=45)) as response:
-                data = await response.json(content_type=None) if response.status == 200 else {}
+                if response.status != 200:
+                    return ShopLinks()
+                data = await response.json(content_type=None)
         except (ClientError, TimeoutError, ValueError):
             return ShopLinks()
         again = data.get("again") or {}
@@ -154,8 +160,18 @@ class Engine:
                 )
                 for p in data.get("parcels") or [] if p.get("number")
             ),
-            again.get("url") or "", again.get("session") or "",
+            again.get("url") or "", again.get("session") or "", True, tuple(data.get("opened") or ()),
         )
+
+    async def reads_links(self) -> bool:
+        """Is our app there to read the links of shops? No link is opened to know it."""
+        if not self._links_url:
+            return False
+        try:
+            async with self._session.post(self._links_url, json={"links": []}, timeout=ClientTimeout(total=5)) as response:
+                return response.status == 200
+        except (ClientError, TimeoutError):
+            return False
 
     async def recognize(self, number: str) -> tuple[str | None, list[str]]:
         """Ask the possible carriers which one knows this number."""

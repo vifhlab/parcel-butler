@@ -65,6 +65,9 @@ class FakeEngine:
         self.links_asked.append((links, session))
         return self.linked
 
+    async def reads_links(self) -> bool:
+        return True
+
     async def recognize(self, number: str) -> tuple[str | None, list[str]]:
         return None, ["ups", "la-poste"]
 

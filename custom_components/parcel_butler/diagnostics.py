@@ -37,6 +37,7 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: ParcelB
         "gift_hide_shop": entry.options.get(CONF_GIFT_HIDE_SHOP, DEFAULT_GIFT_HIDE_SHOP),
         "engine_ok": manager.engine_ok,
         "carriers": len(manager.carriers),
+        "shop_links": {"read_by_app": await manager.engine.reads_links(), **manager.links},
         "mailboxes": [
             {
                 "provider": b.subentry.data.get("provider"), "error": b.error, "found": b.found,
@@ -60,6 +61,7 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: ParcelB
                 "reason": p.reason if p.error in UNAVAILABLE else "", "failures": p.failures,
                 "events": len(p.events), "shop_events": len(p.told_events), "from_mail": bool(p.mailbox), "from_shop": bool(p.shipment),
                 "handed_over_to": p.more.get("local_carrier"), "told": sorted(p.more),
+                "link_to_ask_again": bool(p.shop_link),
                 "followed": p.followed, "next_check": p.next_check,
             }
             for p in manager.parcels.values()

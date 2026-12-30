@@ -2,6 +2,12 @@
 
 Notable changes of each version. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). While the version starts with 0, behavior can change in a minor version; it is then stated at the top of that version.
 
+## [0.4.0-beta.2] - 2026-12-30
+
+### Added
+
+- The diagnostics tell whether the links in the mails of shops can be followed, how many mails had one, and what each kind of page gave. They hold no address.
+
 ## [0.4.0-beta.1] - 2026-12-30
 
 ### Added
