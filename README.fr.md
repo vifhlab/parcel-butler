@@ -68,6 +68,7 @@ Ces réglages se changent ensuite sur la page de l'intégration :
 | Afficher les commandes pas encore expédiées | activé | Voir [Commandes](#commandes-pas-encore-expédiées). Désactivé, elles sont gardées de côté, sans notification, jusqu'à leur expédition |
 | Afficher les colis sans numéro de suivi | activé | Désactivé, ceux connus par un mail qui ne donne pas leur numéro sont gardés de côté : ils n'apparaissent ni sur la page, ni dans la carte, les capteurs, le calendrier et les événements. Ils s'affichent quand un mail avec le même numéro de commande le donne. Certaines boutiques, comme Amazon, le donnent rarement |
 | Garder les colis dont la livraison n'est pas confirmée | activé | Seulement pour les colis sans numéro de suivi, quand ils sont affichés. Activé, ils restent jusqu'à ce qu'un mail confirme la livraison ou que tu les retires. Désactivé, ils quittent la liste tout seuls quelques jours après leur jour de livraison |
+| Mode cadeau : masquer le contenu des colis | désactivé | Voir [Mode cadeau](#mode-cadeau) |
 | Relever les boîtes mail toutes les | 10 min | |
 | Garder les colis livrés pendant | 5 jours | À partir du jour où Parcel Butler l'apprend, si le transporteur ne répond que plus tard. Aussi la durée pendant laquelle un colis sans numéro reste après son jour de livraison, quand « Garder les colis dont la livraison n'est pas confirmée » est désactivé. Un colis à retirer reste 15 jours |
 | À l'ajout ou à la relecture d'une boîte, remonter sur | 14 jours | |
@@ -92,6 +93,15 @@ Chaque colis porte le nom de ce que tu as commandé quand il est connu, avec la 
 Dans la carte, ouvre un colis pour voir son numéro de suivi, sa commande et son historique. **Ouvrir le mail** mène au dernier mail qui dit où il en est, avec Gmail, Outlook, Fastmail et iCloud. Pour Gmail, il s'ouvre dans le navigateur, sur un ordinateur ou un téléphone. Sur un téléphone, un mail que tu viens de mettre à la corbeille, ou d'en sortir, mène à la boîte de réception jusqu'à la relève suivante. Le bouton n'apparaît pas sur les tablettes, où il n'a pas été essayé. Pour Outlook, il s'ouvre aussi dans le navigateur. Si la boîte a été ajoutée avant la version 0.1.0-beta.9, reconfigure-la pour te reconnecter et autoriser les liens. Pour iCloud, il n'apparaît que sur iPhone, iPad ou Mac, et ouvre l'app Mail, où le compte doit être configuré. Pour les autres messageries, aucun lien vers un mail précis n'est connu. **Voir la commande** mène à la commande sur le site de la boutique, quand son mail en donne le lien. Pour Amazon, dont les mails ne le donnent pas, l'adresse est composée à partir du numéro de commande. La boutique peut te demander de te connecter.
 
 L'interface et la carte suivent la langue de ton Home Assistant : anglais, français, allemand, espagnol ou italien, et anglais pour toute autre langue. Les trois dernières n'ont pas encore été relues par des natifs : les corrections sont bienvenues.
+
+### Mode cadeau
+
+Pour ne pas gâcher une surprise, active **Mode cadeau** dans les réglages. Ce que tu as commandé n'apparaît alors nulle part : page, carte, capteurs, calendrier, événements et actions.
+
+- L'objet des mails est masqué aussi, car il nomme souvent l'article, tout comme les boutons **Ouvrir le mail** et **Voir la commande**. Le lien de suivi ne reste que s'il mène au site du transporteur.
+- La boutique, le transporteur, le numéro de suivi, le numéro de commande, les étapes et les noms que tu donnes toi-même restent visibles.
+- Il s'applique à tous les colis. Désactive-le pour tout revoir : rien n'est perdu, car Parcel Butler connaît toujours le contenu, pour relier les mails aux colis.
+- Ce que Home Assistant a enregistré avant son activation, comme les événements passés dans l'historique, y reste jusqu'à ce que Home Assistant l'efface, après 10 jours par défaut. Les notifications déjà envoyées restent aussi.
 
 ## Le moteur
 

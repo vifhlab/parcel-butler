@@ -30,7 +30,7 @@ class DeliveryCalendar(ParcelEntity, CalendarEntity):
             carrier = self.manager.carrier_name(parcel.carrier)
             events.append(
                 CalendarEvent(
-                    start=day, end=day + timedelta(days=1), summary=parcel.title,
+                    start=day, end=day + timedelta(days=1), summary=self.manager.summary(parcel)["title"],
                     description=" ".join(filter(None, (carrier, parcel.number, parcel.status))), uid=parcel.id,
                 )
             )

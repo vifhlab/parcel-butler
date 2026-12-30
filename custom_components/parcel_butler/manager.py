@@ -38,6 +38,7 @@ from .const import (
     CONF_ENGINE_URL,
     CONF_FOLDERS,
     CONF_KEEP_DAYS,
+    CONF_GIFT_MODE,
     CONF_KEEP_UNCONFIRMED,
     CONF_LOOKBACK_DAYS,
     CONF_SHOW_ORDERED,
@@ -49,6 +50,7 @@ from .const import (
     CONF_TENANT,
     CONF_TOKEN,
     DEFAULT_KEEP_DAYS,
+    DEFAULT_GIFT_MODE,
     DEFAULT_KEEP_UNCONFIRMED,
     DEFAULT_LOOKBACK_DAYS,
     DEFAULT_SCAN_MINUTES,
@@ -1423,11 +1425,14 @@ class Manager:
     def carrier_name(self, carrier: str | None) -> str:
         return self.carriers.get(carrier or "", {}).get("name", carrier or "")
 
+    def _carrier_page(self, carrier: str | None, number: str) -> str:
+        template = self.carriers.get(carrier or "", {}).get("url", "")
+        if number and template and re.findall(r"{(\w+)}", template) == ["trackingNumber"]:
+            return template.replace("{trackingNumber}", number)
+        return ""
+
     def tracking_url(self, parcel: Parcel) -> str:
-        template = self.carriers.get(parcel.carrier or "", {}).get("url", "")
-        if parcel.number and template and re.findall(r"{(\w+)}", template) == ["trackingNumber"]:
-            return template.replace("{trackingNumber}", parcel.number)
-        return parcel.url if parcel.url.startswith("https://") else ""
+        return self._carrier_page(parcel.carrier, parcel.number) or (parcel.url if parcel.url.startswith("https://") else "")
 
     def mail_url(self, parcel: Parcel) -> str:
         """Opens the latest mail about this parcel, if the provider allows it."""
@@ -1474,7 +1479,7 @@ class Manager:
             expected = day.isoformat()
         # Out for delivery on another day, or no longer to be delivered: its window means nothing.
         window = expected == parcel.expected and not parcel.final and parcel.stage != READY
-        return {
+        return self.veiled({
             "id": parcel.id,
             "title": parcel.title,
             "number": parcel.number,
@@ -1502,7 +1507,21 @@ class Manager:
             "mail_trashed": parcel.mail_trashed,
             "url": self.tracking_url(parcel),
             "order_url": parcel.order_url,
-        }
+        })
+
+    def veiled(self, data: dict[str, Any]) -> dict[str, Any]:
+        """A summary, without what tells the contents of the parcel when the gift mode is on.
+
+        The contents stay known here, as they link the mails to the parcels. The name that the user gave stays too. The
+        mail, the order and the page of a shop show what was bought: of the links, only the carrier's own page is left.
+        """
+        if not self._settings.get(CONF_GIFT_MODE, DEFAULT_GIFT_MODE):
+            return data
+        page = self._carrier_page(data.get("carrier"), data.get("number") or "")
+        title = data.get("title")
+        if not title or title == data.get("subject"):  # nothing else was known to name it
+            title = data.get("carrier_name") or "Parcel Butler"
+        return {**data, "title": title, "contents": "", "subject": "", "mail_url": "", "order_url": "", "url": page}
 
     # --- User actions ---
 

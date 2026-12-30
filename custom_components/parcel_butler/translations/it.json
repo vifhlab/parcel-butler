@@ -61,6 +61,7 @@
           "show_ordered": "Mostrare gli ordini non ancora spediti",
           "show_unnumbered": "Mostrare i pacchi senza numero di tracciamento",
           "keep_unconfirmed": "Conservare i pacchi la cui consegna non è confermata",
+          "gift_mode": "Modalità regalo: nascondere il contenuto dei pacchi",
           "scan_minutes": "Leggere le caselle ogni",
           "keep_days": "Conservare i pacchi consegnati per",
           "lookback_days": "Quando si aggiunge o si rilegge una casella, guardare indietro di"
@@ -70,7 +71,8 @@
           "postal_union": "Quando un corriere non ha risposte, il numero del pacco viene inviato anche all'Unione postale universale, l'organizzazione dei servizi postali del mondo. Utile per le spedizioni internazionali.",
           "show_ordered": "Dalle e-mail che confermano un ordine, quando ne indicano il numero, e dal tuo account Amazon. L'ordine diventa un pacco appena viene spedito. Esce dall'elenco se un'e-mail dice che è stato annullato, o da solo dopo 30 giorni senza spedizione. Se questa impostazione è disattivata, viene tenuto da parte, senza notifica, finché non viene spedito.",
           "show_unnumbered": "Un negozio non indica sempre il numero nella sua e-mail. Se questa impostazione è disattivata, il pacco viene tenuto da parte, senza notifica, e appare non appena un'e-mail con lo stesso numero d'ordine lo indica.",
-          "keep_unconfirmed": "Per i pacchi senza numero di tracciamento, quando vengono mostrati. Alcuni negozi, come Amazon, non sempre comunicano la consegna. Se questa impostazione è disattivata, il pacco esce dall'elenco alcuni giorni dopo il giorno di consegna. Se è attivata, resta finché un'e-mail conferma la consegna o lo rimuovi."
+          "keep_unconfirmed": "Per i pacchi senza numero di tracciamento, quando vengono mostrati. Alcuni negozi, come Amazon, non sempre comunicano la consegna. Se questa impostazione è disattivata, il pacco esce dall'elenco alcuni giorni dopo il giorno di consegna. Se è attivata, resta finché un'e-mail conferma la consegna o lo rimuovi.",
+          "gift_mode": "Per non rovinare una sorpresa. Ciò che hai ordinato e l'oggetto delle e-mail non appaiono da nessuna parte: pagina, scheda, sensori, calendario ed eventi. Sono nascosti anche i pulsanti che portano all'e-mail, all'ordine o alla pagina del negozio. Il negozio, il corriere, il tracciamento e i nomi che dai restano visibili. Disattiva questa impostazione per rivedere tutto."
         }
       }
     }

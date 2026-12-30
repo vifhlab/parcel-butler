@@ -1,0 +1,96 @@
+"""The gift mode: what is in the parcels shows nowhere."""
+
+from __future__ import annotations
+
+from datetime import timedelta
+import json
+
+from homeassistant.core import State
+from homeassistant.util import dt as dt_util
+from pytest_homeassistant.common import async_capture_events, mock_restore_cache_with_extra_data
+
+from custom_components.parcel_butler.diagnostics import async_get_config_entry_diagnostics
+from custom_components.parcel_butler.mail.parse import open_mail
+
+from .conftest import MAILBOX
+from .samples import UPS, raw
+from .test_all_sources import mails
+from .test_integration import act, parcels
+
+ORDER = "123-1234567-1234567"
+SECRET = "Surprise lamp"
+
+
+def shipped():
+    day = dt_util.now() + timedelta(days=2)
+    return raw(
+        "Amazon <shipment-tracking@amazon.com>", f'Shipped: "{SECRET}"',
+        f"Your package has shipped.\nOrder {ORDER}\nArriving {day:%B %d}", ident="<gift@test>",
+    )
+
+
+def everything(hass) -> str:
+    return json.dumps([s.as_dict() for s in hass.states.async_all()], default=str)
+
+
+async def calendar(hass) -> str:
+    start = dt_util.now()
+    return str(await hass.services.async_call(
+        "calendar", "get_events",
+        {"entity_id": hass.states.async_entity_ids("calendar")[0], "start_date_time": start - timedelta(days=9), "end_date_time": start + timedelta(days=9)},
+        blocking=True, return_response=True,
+    ))
+
+
+async def test_nothing_shows_it(hass, engine, inbox, new_entry) -> None:
+    events = async_capture_events(hass, "parcel_butler_event")
+    entry = await new_entry(MAILBOX, gift_mode=True)
+    await mails(hass, entry, inbox, shipped())
+    (parcel,) = await parcels(hass)
+    assert (parcel["title"], parcel["shop"], parcel["order"], parcel["needs"]) == ("Amazon", "Amazon", ORDER, "number")
+    assert [parcel[k] for k in ("contents", "subject", "mail_url", "order_url", "url")] == [""] * 5
+    assert events
+    shown = [everything(hass), str(parcel), str([e.data for e in events]), await calendar(hass)]
+    assert "Amazon" in shown[3]
+    assert not any(SECRET in text for text in shown)
+    # Still known, to link the mails to the parcels.
+    assert next(iter(entry.runtime_data.parcels.values())).contents == SECRET
+    assert (await async_get_config_entry_diagnostics(hass, entry))["gift_mode"] is True
+
+
+async def test_off_by_default_and_nothing_is_lost(hass, engine, inbox, new_entry) -> None:
+    entry = await new_entry(MAILBOX)
+    await mails(hass, entry, inbox, shipped())
+    assert (await parcels(hass))[0]["contents"] == SECRET
+    for on in (True, False):
+        hass.config_entries.async_update_entry(entry, options={"gift_mode": on})
+        await hass.async_block_till_done(wait_background_tasks=True)
+        assert ((await parcels(hass))[0]["contents"] == "") is on
+        # The last event, restored after the reload, included.
+        assert (SECRET in everything(hass)) is not on
+
+
+async def test_the_names_given_and_the_page_of_the_carrier_stay(hass, engine, new_entry) -> None:
+    await new_entry(gift_mode=True)
+    await act(hass, "add_parcel", number=UPS, name="For Alex")
+    (parcel,) = await parcels(hass)
+    assert (parcel["title"], parcel["url"]) == ("For Alex", f"https://ups.example/{UPS}")
+
+
+async def test_a_parcel_known_by_its_subject_only(hass, engine, new_entry) -> None:
+    entry = await new_entry(gift_mode=True)
+    parcel = open_mail(shipped())
+    veiled = entry.runtime_data.veiled({"title": parcel.subject, "subject": parcel.subject, "carrier_name": ""})
+    assert veiled["title"] == "Parcel Butler"
+
+
+async def test_the_last_event_before_a_restart(hass, engine, new_entry) -> None:
+    now = dt_util.utcnow().isoformat()
+    mock_restore_cache_with_extra_data(hass, [(
+        State("event.parcel_butler_parcel", now),
+        {"last_event_type": "ordered", "last_event_attributes": {"title": "Amazon", "contents": SECRET, "subject": SECRET}},
+    )])
+    await new_entry(gift_mode=True)
+    state = hass.states.get("event.parcel_butler_parcel")
+    assert (state.attributes["event_type"], state.attributes["title"]) == ("ordered", "Amazon")
+    assert SECRET not in everything(hass)

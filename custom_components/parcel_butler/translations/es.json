@@ -61,6 +61,7 @@
           "show_ordered": "Mostrar los pedidos aún no enviados",
           "show_unnumbered": "Mostrar los paquetes sin número de seguimiento",
           "keep_unconfirmed": "Conservar los paquetes cuya entrega no está confirmada",
+          "gift_mode": "Modo regalo: ocultar el contenido de los paquetes",
           "scan_minutes": "Leer los buzones cada",
           "keep_days": "Conservar los paquetes entregados durante",
           "lookback_days": "Al añadir o releer un buzón, mirar hacia atrás"
@@ -70,7 +71,8 @@
           "postal_union": "Cuando un transportista no tiene respuesta, el número del paquete también se envía a la Unión Postal Universal, la organización de los servicios postales del mundo. Útil para los envíos internacionales.",
           "show_ordered": "A partir de los correos que confirman un pedido, cuando indican su número, y de tu cuenta de Amazon. El pedido se convierte en paquete en cuanto se envía. Sale de la lista si un correo dice que se ha cancelado, o por sí solo tras 30 días sin envío. Si este ajuste está desactivado, se guarda aparte, sin notificación, hasta que se envíe.",
           "show_unnumbered": "Una tienda no siempre indica el número en su correo. Si este ajuste está desactivado, el paquete se guarda aparte, sin notificación, y aparece en cuanto un correo con el mismo número de pedido lo indica.",
-          "keep_unconfirmed": "Para los paquetes sin número de seguimiento, cuando se muestran. Algunas tiendas, como Amazon, no siempre avisan de la entrega. Si este ajuste está desactivado, el paquete sale de la lista unos días después de su día de entrega. Si está activado, permanece hasta que un correo confirme la entrega o lo quites."
+          "keep_unconfirmed": "Para los paquetes sin número de seguimiento, cuando se muestran. Algunas tiendas, como Amazon, no siempre avisan de la entrega. Si este ajuste está desactivado, el paquete sale de la lista unos días después de su día de entrega. Si está activado, permanece hasta que un correo confirme la entrega o lo quites.",
+          "gift_mode": "Para no estropear una sorpresa. Lo que has pedido y el asunto de los correos no aparecen en ningún sitio: página, tarjeta, sensores, calendario y eventos. También se ocultan los botones que llevan al correo, al pedido o a la página de la tienda. La tienda, el transportista, el seguimiento y los nombres que pones siguen visibles. Desactiva este ajuste para volver a verlo todo."
         }
       }
     }
