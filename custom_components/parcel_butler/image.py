@@ -44,6 +44,11 @@ class DeliveryPhoto(ParcelEntity, ImageEntity):
             when = dt_util.parse_datetime(parcel.delivered or "") if parcel else None
             self._attr_image_last_updated = (when if isinstance(when, datetime) else dt_util.utcnow()) if parcel else None
 
+    @property
+    def entity_picture(self) -> str | None:
+        """Without a photo, an address that gives nothing would show instead of the icon."""
+        return super().entity_picture if self._shown else None
+
     @callback
     def async_write_ha_state(self) -> None:
         self._follow()
