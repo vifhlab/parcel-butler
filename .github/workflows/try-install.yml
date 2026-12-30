@@ -19,6 +19,7 @@ jobs:
     env:
       HAOS: "18.4"
       RELEASE: ${{ inputs.release }}
+      BRANCH: ${{ github.ref_name }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -43,6 +44,12 @@ jobs:
             unzip -q "$RUNNER_TEMP/pb.zip" -d "$RUNNER_TEMP/pb/parcel_butler"
           else
             cp -r custom_components/parcel_butler/. "$RUNNER_TEMP/pb/parcel_butler/"
+            # The apps too are those of the branch: the Supervisor reads "address#branch", and derives their prefix from it.
+            repository="https://github.com/vifhlab/parcel-butler#$BRANCH"
+            slug="$(printf %s "${repository,,}" | sha1sum | cut -c1-8)"
+            sed -i -e "s|^ENGINE_REPOSITORY = .*|ENGINE_REPOSITORY = \"$repository\"|" \
+              -e "s|^ENGINE_REPOSITORY_SLUG = .*|ENGINE_REPOSITORY_SLUG = \"$slug\"|" "$RUNNER_TEMP/pb/parcel_butler/const.py"
+            grep -E "^ENGINE_REPOSITORY(_SLUG)? = " "$RUNNER_TEMP/pb/parcel_butler/const.py"
           fi
           cat "$RUNNER_TEMP/pb/parcel_butler/manifest.json"
       - name: Start Home Assistant OS
