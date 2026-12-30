@@ -34,7 +34,15 @@ Do not report a security flaw in a public issue: see [SECURITY.md](SECURITY.md).
 
    ```bash
    ruff check .
-   pytest -q
+   pytest -q --cov
+   ```
+
+   The tests must run at least 95 % of the code, or this fails. The card has its own tests, in a browser, with the same rule:
+
+   ```bash
+   pip install -r requirements_card.txt
+   playwright install chromium
+   pytest -q tests_card
    ```
 
 5. Add a test for what changes, and update the README and [CHANGELOG.md](CHANGELOG.md) if the behavior changes.

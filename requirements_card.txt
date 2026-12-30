@@ -1,0 +1,3 @@
+# What the tests of the card need. They run in a browser, without Home Assistant (see CONTRIBUTING.md).
+playwright==1.66.1
+pytest==9.2.0

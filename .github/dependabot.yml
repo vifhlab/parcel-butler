@@ -19,6 +19,8 @@ updates:
     allow:
       - dependency-name: pytest-homeassistant
       - dependency-name: ruff
+      - dependency-name: playwright
+      - dependency-name: pytest
     groups:
       test-tools:
         patterns: ["*"]
