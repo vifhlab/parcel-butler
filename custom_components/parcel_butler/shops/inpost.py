@@ -7,10 +7,12 @@ The addresses, the sign-in and the meaning of the states come from ha-inpost
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Any
 
 import aiohttp
+
+from homeassistant.util import dt as dt_util
 
 from ..const import DELIVERED, EXCEPTION, FAILED, OUT_FOR_DELIVERY, READY, REGISTERED, RETURNED
 from . import CONF_MARKET, INPOST, NAMES, ShopAuthError, ShopError, ShopParcel
@@ -70,14 +72,55 @@ STAGES_ITALY = {
     "awaiting_collection": READY, "delivered": DELIVERED, "not_delivered": EXCEPTION, "exception": EXCEPTION,
     "return": EXCEPTION,
 }
+_ZONE = dt_util.get_time_zone("Europe/Warsaw")
 
 
-def _parcel(number: Any, sender: Any, stage: str | None, last: str = "") -> ShopParcel | None:
+def _text(value: Any) -> str:
+    return " ".join(value.split()) if isinstance(value, str) else ""
+
+
+def _time(value: Any) -> datetime | None:
+    try:
+        when = datetime.fromtimestamp(value / 1000, UTC) if isinstance(value, (int, float)) else datetime.fromisoformat(str(value))
+    except (ValueError, OverflowError, OSError):
+        return None
+    return when if when.tzinfo else when.replace(tzinfo=UTC)
+
+
+def _steps(listed: Any, time: str, state: str, stages: dict[str, str]) -> list[dict[str, Any]]:
+    """The steps, the latest first. InPost only gives them as codes: "ADOPTED_AT_SORTING_CENTER"."""
+    steps = [
+        (when, code) for e in (listed if isinstance(listed, list) else [])
+        if isinstance(e, dict) and (when := _time(e.get(time))) and (code := _text(e.get(state)))
+    ]
+    return [
+        {"time": when.isoformat(), "text": code.replace("_", " ").capitalize()[:300], "place": "", "stage": stages.get(code.lower())}
+        for when, code in sorted(steps, key=lambda step: step[0], reverse=True)
+    ]
+
+
+def _point(place: Any) -> str:
+    """The name of the locker, where it stands, and its address."""
+    if not isinstance(place, dict):
+        return _text(place)
+    at = place.get("addressDetails")
+    at = at if isinstance(at, dict) else {}
+    street = f"{_text(at.get('street'))} {_text(at.get('buildingNumber'))}".strip()
+    town = f"{_text(at.get('postCode'))} {_text(at.get('city'))}".strip()
+    return ", ".join(filter(None, (_text(place.get("name")), _text(place.get("locationDescription")), street, town)))[:200]
+
+
+def _parcel(
+    number: Any, sender: Any, stage: str | None, events: list[dict[str, Any]], point: str, last: datetime | None = None,
+    until: datetime | None = None,
+) -> ShopParcel | None:
     if not isinstance(number, str) or not number:
         return None
     return ShopParcel(
         key=number, number=number.upper(), shop=sender.strip()[:80] if isinstance(sender, str) else "", carrier=CARRIER,
-        by_carrier=True, stage=stage, done=stage in (DELIVERED, RETURNED), ended=last if stage in (DELIVERED, RETURNED) else "",
+        by_carrier=True, stage=stage, done=stage in (DELIVERED, RETURNED), events=events, pickup=point,
+        status=events[0]["text"] if events else "", pickup_until=f"{until.astimezone(_ZONE):%Y-%m-%d}" if until and stage == READY else "",
+        ended=(last.isoformat() if last else events[0]["time"] if events else "") if stage in (DELIVERED, RETURNED) else "",
     )
 
 
@@ -87,27 +130,26 @@ def parcel_from(raw: dict[str, Any], unknown: set[str]) -> ShopParcel | None:
     if state and state not in STAGES:
         unknown.add(state[:60])
     stage = STAGES.get(state) or GROUPS.get(str(raw.get("statusGroup") or "").strip().lower())
-    return _parcel(raw.get("shipmentNumber"), sender.get("name") if isinstance(sender, dict) else sender, stage)
-
-
-def _when(event: dict[str, Any]) -> float:
-    try:
-        return datetime.fromisoformat(str(event.get("eventTime"))).timestamp()
-    except (ValueError, OverflowError):
-        return 0
+    ended = raw.get("returnedToSenderDate" if stage == RETURNED else "pickUpDate")
+    return _parcel(
+        raw.get("shipmentNumber"), sender.get("name") if isinstance(sender, dict) else sender, stage,
+        _steps(raw.get("eventLog"), "date", "name", STAGES), _point(raw.get("pickUpPoint")), _time(ended),
+        _time(raw.get("expiryDate")),
+    )
 
 
 def parcel_from_italy(raw: dict[str, Any], unknown: set[str]) -> ShopParcel | None:
     """A parcel of an Italian account: its state is the one of its last event."""
-    events = [e for e in raw.get("events") or [] if isinstance(e, dict)]
-    last = max(events, key=_when, default={})
-    state = str(last.get("status") or "").strip().lower()
+    events = _steps(raw.get("events"), "eventTime", "status", STAGES_ITALY)
+    state = events[0]["text"].replace(" ", "_").lower() if events else ""
     if state and state not in STAGES_ITALY:
         unknown.add(state[:60])
-    sender = raw.get("sender")
+    sender, place = raw.get("sender"), raw.get("pickUp")
+    place = place.get("location") if isinstance(place, dict) else None
+    place = place if isinstance(place, dict) else {}
     return _parcel(
         raw.get("primaryParcelNumber"), sender.get("representativeName") if isinstance(sender, dict) else None,
-        STAGES_ITALY.get(state), str(last["eventTime"]) if _when(last) else "",
+        STAGES_ITALY.get(state), events, _point(place.get("point")),
     )
 
 

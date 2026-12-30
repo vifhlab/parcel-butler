@@ -45,6 +45,9 @@ class Parcel:
     stage: str = PENDING
     status: str = ""
     expected: str | None = None
+    expected_from: str | None = None
+    """With `expected_until`, the window of the delivery, when it is known: hours of one day, or several days. Alone, the hour."""
+    expected_until: str | None = None
     expected_said: str = ""
     """When we were told, as the latest word counts."""
     expected_sure: bool = False
@@ -139,6 +142,7 @@ class Parcel:
             not self.expected or (other.expected_sure, other.expected_said) > (self.expected_sure, self.expected_said)
         ):
             self.expected, self.expected_said, self.expected_sure = other.expected, other.expected_said, other.expected_sure
+            self.expected_from, self.expected_until = other.expected_from, other.expected_until
         if not self.told_events and not self.told_status:
             self.told_events, self.told_status = other.told_events, other.told_status
             self.told_expected = self.told_expected or other.told_expected
@@ -161,12 +165,15 @@ class Parcel:
         self.message_id = self.message_id or other.message_id
         return self.advance(other.stage, now)
 
-    def expect(self, day: str | None, said: datetime, sure: bool = False) -> None:
-        """Take the day that a source gives: the carrier's while it answers, or else the latest one."""
+    def expect(
+        self, day: str | None, said: datetime, sure: bool = False, start: str | None = None, end: str | None = None
+    ) -> None:
+        """Take the day that a source gives, and its window: the carrier's while it answers, or else the latest one."""
         if not day or (self.expected_sure and self.expected and not self.error and not sure):
             return
         if sure or not self.expected or said.isoformat() >= self.expected_said:
             self.expected, self.expected_said, self.expected_sure = day, said.isoformat(), sure
+            self.expected_from, self.expected_until = (None, None) if not start or start == end else (start, end or None)
 
     def advance(self, stage: str | None, now: datetime) -> bool:
         """Move the parcel forward from a mail. A mail never moves it backwards."""

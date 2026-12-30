@@ -81,10 +81,11 @@ from .mail.parse import CANCELLED, LABEL, LINK, PATTERN, SCHEMA, Mail, Reading, 
 from .mail.providers import PROVIDERS, mail_url, usernames
 from .microsoft import Microsoft
 from .parcels import MAX_EVENTS, Parcel, article_mark, fingerprint, interval, references, same_article, same_order
-from .shops import AMAZON, DHL, INPOST, NAMES, VINTED_GO, ShopAuthError, ShopCaptchaError, ShopError, ShopParcel
+from .shops import AMAZON, DHL, INPOST, NAMES, POSTNL, VINTED_GO, ShopAuthError, ShopCaptchaError, ShopError, ShopParcel
 from .shops.amazon import Amazon, shipment_in
 from .shops.dhl_account import DhlAccount
 from .shops.inpost import InPost
+from .shops.postnl import PostNL
 from .shops.vinted_go import VintedGo
 from .signin import SignInAuthError, SignInError, is_fresh
 
@@ -150,7 +151,7 @@ class Found:
     url: str = ""
 
 
-type Client = Amazon | VintedGo | DhlAccount | InPost
+type Client = Amazon | VintedGo | DhlAccount | InPost | PostNL
 type ParcelButlerEntry = ConfigEntry[Manager]
 
 
@@ -169,7 +170,7 @@ def account_from(data: dict[str, Any], access_token: str = "") -> Account:
 def shop_client(data: Mapping[str, Any], keep: Callable[[str], None] | None = None) -> Client:
     if data[CONF_SHOP] == AMAZON:
         return Amazon(data)
-    return {VINTED_GO: VintedGo, DHL: DhlAccount, INPOST: InPost}[data[CONF_SHOP]](data, keep)
+    return {VINTED_GO: VintedGo, DHL: DhlAccount, INPOST: InPost, POSTNL: PostNL}[data[CONF_SHOP]](data, keep)
 
 
 @asynccontextmanager
@@ -847,6 +848,8 @@ class Manager:
                 p.shipment: (p.url, p.order)
                 for p in self.parcels.values() if p.account == key and p.shipment and not p.final
             }
+        elif isinstance(account.client, PostNL):
+            account.client.language = self.hass.config.language
         try:
             async with shop_session(self.hass) as session:
                 parcels = await account.client.async_read(session, set(done), now)
@@ -1000,13 +1003,27 @@ class Manager:
         if ordered:
             parcel.url = told.url or parcel.url
         self._shop_details(parcel, told, account, now)
-        if parcel.advance(told.stage, now):
+        latest = _parse(told.events[0]["time"]) if told.by_carrier and told.events else None
+        latest = min(latest, now) if latest else None
+        if parcel.advance(told.stage, now) or self._turn(parcel, told.stage, latest):
+            if latest:
+                parcel.updated = latest.isoformat()
+                parcel.delivered = parcel.updated if parcel.stage == DELIVERED else None
             if parcel.final and (ended := _parse(told.ended)) and ended <= now:
                 # The real day, and the time to see it from now on.
                 parcel.updated, parcel.learned = ended.isoformat(), now.isoformat()
                 parcel.delivered = parcel.updated if parcel.stage == DELIVERED else None
             self._tell(parcel, new=ordered)
             parcel.mail_date = now.isoformat()  # what the shop just said is newer than what the carrier's site may show
+
+    @staticmethod
+    def _turn(parcel: Parcel, stage: str | None, when: datetime | None) -> bool:
+        """The account of its carrier says that it does not go as planned: delivery put off, on its way back..."""
+        before = _parse(parcel.updated)
+        if not stage or not when or stage == parcel.stage or parcel.final or (before and when <= before):
+            return False
+        parcel.stage = stage
+        return True
 
     @callback
     def _leave_to_carrier(self, account: str, told: Collection[str] = ()) -> None:
@@ -1030,13 +1047,16 @@ class Manager:
             parcel.url = told.url  # the page itself, not the link of a mail that leads to it
         parcel.url, parcel.order_url = parcel.url or told.url, parcel.order_url or told.order_url
         if follows:
-            parcel.status, parcel.events = told.status, told.events[:MAX_EVENTS]
+            parcel.status, parcel.events = told.status or parcel.status, told.events[:MAX_EVENTS] or parcel.events
             if parcel.followed == told.shop:
                 parcel.told_status, parcel.told_events = "", []  # the same, from before
         elif told.status or told.events:
             parcel.told_status, parcel.told_events = told.status, told.events[:MAX_EVENTS]
+        if told.pickup and (told.by_carrier or not parcel.pickup_sure):
+            parcel.pickup, parcel.pickup_sure = told.pickup, told.by_carrier
+        parcel.pickup_until = told.pickup_until or parcel.pickup_until
         if told.expected and (follows or told.expected != parcel.told_expected):
-            parcel.expect(told.expected, now, follows)
+            parcel.expect(told.expected, now, follows, told.expected_from, told.expected_until)
             parcel.told_expected = told.expected
 
     # --- Tracking ---
@@ -1231,9 +1251,11 @@ class Manager:
         parcel.status = _status(result, events)
         parcel.updated = said or (now.isoformat() if stage != before else parcel.updated)
         if result.get("expected_delivery"):
-            parcel.expect(str(result["expected_delivery"]), now, sure=True)
+            day, start = str(result["expected_delivery"]), str(result.get("expected_delivery_from") or "")
+            parcel.expect(day, now, True, start, day)
         elif result.get("expected_delivery_withdrawn"):
             parcel.expected, parcel.expected_said, parcel.expected_sure = None, now.isoformat(), False
+            parcel.expected_from = parcel.expected_until = None
         # A mail newer than the last scan ("out for delivery today") beats a mere "announced".
         if stage not in (PENDING, "registered") or before in (PENDING, SHIPPED, "registered"):
             parcel.stage = SHIPPED if stage in (PENDING, "registered") and before == SHIPPED else stage
@@ -1444,6 +1466,8 @@ class Manager:
         expected, day = parcel.expected, self.expected_day(parcel)
         if day and day != day_of(expected):
             expected = day.isoformat()
+        # Out for delivery on another day, or no longer to be delivered: its window means nothing.
+        window = expected == parcel.expected and not parcel.final and parcel.stage != READY
         return {
             "id": parcel.id,
             "title": parcel.title,
@@ -1456,6 +1480,8 @@ class Manager:
             "stage": parcel.stage,
             "status": status,
             "expected": expected,
+            "expected_from": parcel.expected_from if window else None,
+            "expected_until": parcel.expected_until if window else None,
             "updated": parcel.updated,
             "delivered": parcel.delivered,
             "place": events[0]["place"] if events else "",

@@ -21,14 +21,16 @@ from homeassistant.helpers.selector import (
 
 from .const import CONF_ACCOUNT, CONF_SHOP, CONF_SITE, CONF_TOKEN
 from .manager import shop_session
-from .shops import AMAZON, CONF_MARKET, DHL, INPOST, NAMES, VINTED_GO, ShopAuthError, ShopError
+from .shops import AMAZON, CONF_MARKET, DHL, INPOST, NAMES, POSTNL, VINTED_GO, ShopAuthError, ShopError
 from .shops.amazon import SITES, site_for
 from .shops.amazon_auth import AmazonAuth, SignIn, code_in
 from .shops.browser import SignIn as BrowserSignIn
 from .shops.dhl_account import DhlAccount
 from .shops.inpost import MARKETS, InPost
+from .shops.postnl import PostNL
 from .shops.vinted_go import VintedGo
 
+_CARRIERS = {DHL: DhlAccount, INPOST: InPost, POSTNL: PostNL}
 _EMAIL = TextSelector(TextSelectorConfig(type=TextSelectorType.EMAIL, autocomplete="email"))
 
 
@@ -156,12 +158,13 @@ class CarrierFlow(ConfigSubentryFlow):
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
         """Which carrier?"""
-        return self.async_show_menu(step_id="user", menu_options=[DHL, INPOST])
+        return self.async_show_menu(step_id="user", menu_options=list(_CARRIERS))
 
     async def async_step_reconfigure(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
         """Sign in again."""
         self._data = dict(self._get_reconfigure_subentry().data)
-        return await (self.async_step_dhl() if self._data[CONF_SHOP] == DHL else self.async_step_inpost())
+        steps = {DHL: self.async_step_dhl, INPOST: self.async_step_inpost, POSTNL: self.async_step_postnl}
+        return await steps[self._data[CONF_SHOP]]()
 
     def _done(self, token: str, kept: dict[str, str]) -> SubentryFlowResult:
         # `signed_in` changes at every sign-in: that tells the integration to reload.
@@ -185,7 +188,7 @@ class CarrierFlow(ConfigSubentryFlow):
         else:
             try:
                 async with shop_session(self.hass) as session:
-                    return self._done(*await (DhlAccount if step == DHL else InPost).async_sign_in(session, self._sign_in, code))
+                    return self._done(*await _CARRIERS[step].async_sign_in(session, self._sign_in, code))
             except ShopError as err:
                 errors["base"], said = "carrier_auth" if isinstance(err, ShopAuthError) else "carrier_unreachable", str(err)
                 self._sign_in = start()  # a code is only good once, and may have been used
@@ -223,3 +226,13 @@ class CarrierFlow(ConfigSubentryFlow):
     async def async_step_inpost_link(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
         market, language = self._data[CONF_MARKET], self.hass.config.language
         return await self._async_link(INPOST, lambda: InPost.sign_in(market, language), user_input)
+
+    async def async_step_postnl(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        """What to know before: there is nothing to enter."""
+        if user_input is None:
+            return self.async_show_form(step_id=POSTNL, data_schema=vol.Schema({}))
+        self._data = {CONF_SHOP: POSTNL}
+        return await self.async_step_postnl_link()
+
+    async def async_step_postnl_link(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        return await self._async_link(POSTNL, PostNL.sign_in, user_input)

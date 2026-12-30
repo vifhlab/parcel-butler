@@ -9,7 +9,8 @@ AMAZON = "amazon"
 VINTED_GO = "vinted_go"
 DHL = "dhl"
 INPOST = "inpost"
-NAMES = {AMAZON: "Amazon", VINTED_GO: "Vinted Go", DHL: "DHL", INPOST: "InPost"}
+POSTNL = "postnl"
+NAMES = {AMAZON: "Amazon", VINTED_GO: "Vinted Go", DHL: "DHL", INPOST: "InPost", POSTNL: "PostNL"}
 
 CONF_MARKET = "market"
 
@@ -53,6 +54,13 @@ class ShopParcel:
     """When it finished, if the shop says it."""
     status: str = ""
     expected: str | None = None
+    expected_from: str = ""
+    """With `expected_until`, the window of the delivery: hours of one day, or several days. Alone, the hour."""
+    expected_until: str = ""
+    pickup: str = ""
+    """Where to collect it: the name of the pickup point, then its address."""
+    pickup_until: str = ""
+    """The last day to collect it."""
     events: list[dict[str, Any]] = field(default_factory=list)
     order_url: str = ""
     url: str = ""

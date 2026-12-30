@@ -279,7 +279,8 @@
           "description": "Ton propre compte chez un transporteur liste les colis qui te sont envoyés : ils arrivent ici tout seuls, avec leur numéro. Il s'ajoute à tes mails, et il est lu par ton Home Assistant toutes les 30 minutes environ.",
           "menu_options": {
             "dhl": "DHL (Allemagne)",
-            "inpost": "InPost"
+            "inpost": "InPost",
+            "postnl": "PostNL (Pays-Bas, Belgique)"
           }
         },
         "dhl": {
@@ -312,13 +313,28 @@
           "data_description": {
             "link": "Elle contient `callback?code=`."
           }
+        },
+        "postnl": {
+          "title": "PostNL",
+          "description": "Il s'agit du compte de **postnl.nl ou postnl.be**. Tu te connectes avec ton adresse mail sur la page de PostNL.\n\nUn accès à ton compte PostNL est gardé dans Home Assistant. Ton mot de passe reste entre toi et PostNL. PostNL ne propose pas d'accès officiel pour cela : il pourrait le refuser un jour."
+        },
+        "postnl_link": {
+          "title": "Connexion sur le site de PostNL",
+          "description": "1. [Ouvre la page de connexion de PostNL]({url}) et connecte-toi comme d'habitude.\n2. À la fin, la page reste **vide** : c'est normal. La barre d'adresse montre une adresse qui commence par `{end}`.\n3. Copie cette adresse entière et colle-la ici dans les minutes qui suivent. Ne la partage pas.",
+          "data": {
+            "link": "Dernière adresse"
+          },
+          "data_description": {
+            "link": "Elle contient `silent-renew` et `code=`."
+          }
         }
       },
       "error": {
         "carrier_auth": "Le transporteur a refusé cette connexion : {said}. Recommence avec le nouveau lien ci-dessus.",
         "carrier_unreachable": "Le transporteur ne répond pas comme prévu : {said}. Recommence avec le nouveau lien ci-dessus, maintenant ou plus tard.",
         "dhl_link": "Ce n'est pas la dernière adresse de cette connexion : elle doit commencer par « dhllogin:// » et contenir « code= ». Copie-la en entier, après t'être connecté avec le lien ci-dessus.",
-        "inpost_link": "Ce n'est pas la dernière adresse de cette connexion : elle doit commencer par « {end} » et contenir « code= ». Copie-la en entier, après t'être connecté avec le lien ci-dessus."
+        "inpost_link": "Ce n'est pas la dernière adresse de cette connexion : elle doit commencer par « {end} » et contenir « code= ». Copie-la en entier, après t'être connecté avec le lien ci-dessus.",
+        "postnl_link": "Ce n'est pas la dernière adresse de cette connexion : elle doit commencer par « {end} » et contenir « code= ». Copie-la en entier, après t'être connecté avec le lien ci-dessus."
       },
       "abort": {
         "already_configured": "Ce compte est déjà suivi.",

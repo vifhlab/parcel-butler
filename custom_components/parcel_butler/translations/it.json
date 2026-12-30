@@ -279,7 +279,8 @@
           "description": "Il tuo account presso un corriere elenca i pacchi inviati a te: arrivano qui da soli, con il loro numero. Si aggiunge alle tue email e lo legge il tuo Home Assistant, circa ogni 30 minuti.",
           "menu_options": {
             "dhl": "DHL (Germania)",
-            "inpost": "InPost"
+            "inpost": "InPost",
+            "postnl": "PostNL (Paesi Bassi, Belgio)"
           }
         },
         "dhl": {
@@ -312,13 +313,28 @@
           "data_description": {
             "link": "Contiene `callback?code=`."
           }
+        },
+        "postnl": {
+          "title": "PostNL",
+          "description": "Si tratta dell'account di **postnl.nl o postnl.be**. Accedi con il tuo indirizzo email sulla pagina di PostNL.\n\nIn Home Assistant viene conservato un accesso al tuo account PostNL. La tua password resta tra te e PostNL. PostNL non offre un accesso ufficiale per questo: potrebbe rifiutarlo un giorno."
+        },
+        "postnl_link": {
+          "title": "Accesso sul sito di PostNL",
+          "description": "1. [Apri la pagina di accesso di PostNL]({url}) e accedi come al solito.\n2. Alla fine la pagina resta **vuota**: è normale. La barra degli indirizzi mostra un indirizzo che inizia con `{end}`.\n3. Copia questo indirizzo completo e incollalo qui entro pochi minuti. Non condividerlo.",
+          "data": {
+            "link": "Ultimo indirizzo"
+          },
+          "data_description": {
+            "link": "Contiene `silent-renew` e `code=`."
+          }
         }
       },
       "error": {
         "carrier_auth": "Il corriere ha rifiutato questo accesso: {said}. Ricomincia con il nuovo link qui sopra.",
         "carrier_unreachable": "Il corriere non risponde come previsto: {said}. Ricomincia con il nuovo link qui sopra, ora o più tardi.",
         "dhl_link": "Questo non è l'ultimo indirizzo di questo accesso: deve iniziare con \"dhllogin://\" e contenere \"code=\". Copialo per intero, dopo aver effettuato l'accesso con il link qui sopra.",
-        "inpost_link": "Questo non è l'ultimo indirizzo di questo accesso: deve iniziare con \"{end}\" e contenere \"code=\". Copialo per intero, dopo aver effettuato l'accesso con il link qui sopra."
+        "inpost_link": "Questo non è l'ultimo indirizzo di questo accesso: deve iniziare con \"{end}\" e contenere \"code=\". Copialo per intero, dopo aver effettuato l'accesso con il link qui sopra.",
+        "postnl_link": "Questo non è l'ultimo indirizzo di questo accesso: deve iniziare con \"{end}\" e contenere \"code=\". Copialo per intero, dopo aver effettuato l'accesso con il link qui sopra."
       },
       "abort": {
         "already_configured": "Questo account è già letto.",
