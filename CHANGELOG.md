@@ -2,7 +2,12 @@
 
 Notable changes of each version. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). While the version starts with 0, behavior can change in a minor version; it is then stated at the top of that version.
 
-## [Unreleased]
+## [0.3.0-beta.4] - 2026-12-30
+
+### Added
+
+- Orders that have not shipped yet are shown as "Ordered", from the mails that confirm them, when they give the order number, and from an Amazon account. The order becomes a parcel once it ships. It leaves the list if a mail says that it was cancelled, or after 30 days without shipping. A new setting, "Show orders that have not shipped yet", on by default, keeps them aside instead. Mails already read are not read again by themselves: use "Read mails again".
+- `ordered`, a new type of event and a new stage, for automations.
 
 ### Changed
 

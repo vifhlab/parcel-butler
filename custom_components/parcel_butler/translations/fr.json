@@ -58,6 +58,7 @@
           "postcode": "Ton code postal",
           "browser": "Utiliser un navigateur pour les transporteurs qui l'exigent",
           "postal_union": "Interroger l'Union postale universelle en dernier recours",
+          "show_ordered": "Afficher les commandes pas encore expédiées",
           "show_unnumbered": "Afficher les colis sans numéro de suivi",
           "keep_unconfirmed": "Garder les colis dont la livraison n'est pas confirmée",
           "scan_minutes": "Relever les boîtes mail toutes les",
@@ -67,6 +68,7 @@
         "data_description": {
           "browser": "Nécessaire pour les transporteurs dont les sites refusent tout le reste, comme Mondial Relay, DPD France, Kolay Gelsin ou Loggi. Aide aussi quand un autre, comme DHL ou UPS, refuse une demande. Installe l'application « Parcel Browser », environ 3,5 Go, avec jusqu'à 1 Go de mémoire pendant la lecture d'une page. Un site peut quand même la refuser.",
           "postal_union": "Quand un transporteur n'a pas de réponse, le numéro du colis est aussi envoyé à l'Union postale universelle, l'organisme international des postes. Utile pour les colis postaux étrangers.",
+          "show_ordered": "À partir des mails qui confirment une commande, quand ils donnent son numéro, et de ton compte Amazon. La commande devient ensuite un colis dès qu'elle est expédiée. Elle quitte la liste si un mail dit qu'elle est annulée, ou toute seule après 30 jours sans expédition. Si ce réglage est désactivé, elle est gardée de côté, sans notification, jusqu'à son expédition.",
           "show_unnumbered": "Une boutique ne donne pas toujours le numéro dans son mail. Si ce réglage est désactivé, le colis est gardé de côté, sans notification, et apparaît dès qu'un mail avec le même numéro de commande le donne.",
           "keep_unconfirmed": "Pour les colis sans numéro de suivi, quand ils sont affichés. Certaines boutiques, comme Amazon, ne disent pas toujours qu'un colis est livré. Si ce réglage est désactivé, il quitte la liste quelques jours après son jour de livraison. S'il est activé, il reste jusqu'à ce qu'un mail confirme la livraison ou que tu le retires."
         }
@@ -348,6 +350,7 @@
         "state_attributes": {
           "event_type": {
             "state": {
+              "ordered": "Commande confirmée",
               "added": "Ajouté",
               "number_missing": "Numéro manquant",
               "status_changed": "Nouvelle étape",

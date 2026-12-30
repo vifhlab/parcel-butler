@@ -23,7 +23,7 @@ const TEXT = {
       invalid_number: "Numéro refusé par ce transporteur",
     },
     stage: {
-      pending: "En attente", registered: "Annoncé", shipped: "Expédié", accepted: "Pris en charge",
+      pending: "En attente", ordered: "Commandé", registered: "Annoncé", shipped: "Expédié", accepted: "Pris en charge",
       in_transit: "En route", customs: "En douane", exception: "Incident", failed_attempt: "Passage manqué",
       out_for_delivery: "En livraison", ready_for_pickup: "À retirer", delivered: "Livré", returned: "Renvoyé",
     },
@@ -51,7 +51,7 @@ const TEXT = {
       invalid_number: "Number refused by this carrier",
     },
     stage: {
-      pending: "Pending", registered: "Announced", shipped: "Shipped", accepted: "Accepted",
+      pending: "Pending", ordered: "Ordered", registered: "Announced", shipped: "Shipped", accepted: "Accepted",
       in_transit: "On its way", customs: "In customs", exception: "Problem", failed_attempt: "Delivery missed",
       out_for_delivery: "Out for delivery", ready_for_pickup: "Ready for pickup", delivered: "Delivered", returned: "Returned",
     },
@@ -79,7 +79,7 @@ const TEXT = {
       invalid_number: "Nummer von diesem Paketdienst abgelehnt",
     },
     stage: {
-      pending: "Ausstehend", registered: "Angekündigt", shipped: "Versandt", accepted: "Angenommen",
+      pending: "Ausstehend", ordered: "Bestellt", registered: "Angekündigt", shipped: "Versandt", accepted: "Angenommen",
       in_transit: "Unterwegs", customs: "Beim Zoll", exception: "Problem", failed_attempt: "Zustellung verpasst",
       out_for_delivery: "In Zustellung", ready_for_pickup: "Abholbereit", delivered: "Zugestellt", returned: "Zurückgesandt",
     },
@@ -107,7 +107,7 @@ const TEXT = {
       invalid_number: "Número rechazado por este transportista",
     },
     stage: {
-      pending: "Pendiente", registered: "Anunciado", shipped: "Enviado", accepted: "Admitido",
+      pending: "Pendiente", ordered: "Pedido", registered: "Anunciado", shipped: "Enviado", accepted: "Admitido",
       in_transit: "En camino", customs: "En aduanas", exception: "Incidencia", failed_attempt: "Entrega fallida",
       out_for_delivery: "En reparto", ready_for_pickup: "Listo para recoger", delivered: "Entregado", returned: "Devuelto",
     },
@@ -135,7 +135,7 @@ const TEXT = {
       invalid_number: "Numero rifiutato da questo corriere",
     },
     stage: {
-      pending: "In attesa", registered: "Annunciato", shipped: "Spedito", accepted: "Preso in carico",
+      pending: "In attesa", ordered: "Ordinato", registered: "Annunciato", shipped: "Spedito", accepted: "Preso in carico",
       in_transit: "In viaggio", customs: "In dogana", exception: "Problema", failed_attempt: "Consegna mancata",
       out_for_delivery: "In consegna", ready_for_pickup: "Pronto per il ritiro", delivered: "Consegnato", returned: "Restituito",
     },
@@ -144,7 +144,7 @@ const TEXT = {
 };
 
 const ICONS = {
-  pending: "mdi:package-variant-closed", registered: "mdi:package-variant-closed", shipped: "mdi:package-variant-closed",
+  ordered: "mdi:cart-check", pending: "mdi:package-variant-closed", registered: "mdi:package-variant-closed", shipped: "mdi:package-variant-closed",
   accepted: "mdi:package-variant-closed", in_transit: "mdi:truck", customs: "mdi:passport", exception: "mdi:alert",
   failed_attempt: "mdi:home-alert", out_for_delivery: "mdi:truck-delivery", ready_for_pickup: "mdi:store-marker",
   delivered: "mdi:package-variant-closed-check", returned: "mdi:keyboard-return",
@@ -389,7 +389,7 @@ class ParcelButlerCard extends HTMLElement {
     const final = p.stage === "delivered" || p.stage === "returned";
     const when = final ? this._day(p.delivered || p.updated) : p.stage === "ready_for_pickup" ? "" : this._day(p.expected);
     const needs = final ? "" : p.needs;
-    const sub = needs === "number" ? p.subject : [p.title !== p.shop && p.shop, p.carrier_name, p.title !== p.number && p.number].filter(Boolean).join(", ");
+    const sub = needs === "number" || (p.stage === "ordered" && p.subject) ? p.subject : [p.title !== p.shop && p.shop, p.carrier_name, p.title !== p.number && p.number].filter(Boolean).join(", ");
     const ask = [p.error === "invalid_number" && t.errors.invalid_number, t.needs[needs] || needs].filter(Boolean).join(". ");
     const latest = needs ? ask : (!final && t.errors[p.error]) || p.status;
     const more = el("div", { class: "more", id: `d-${p.id}`, hidden: !this._open.has(p.id) });

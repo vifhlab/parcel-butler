@@ -1,5 +1,16 @@
-<!-- 0.3.0-beta.3 -->
-**New in beta 3**: parcels without a tracking number are now shown by default, and stay until a mail confirms the delivery or you remove them. To go back, turn off "Show parcels without a tracking number" and "Keep parcels whose delivery is not confirmed" in the settings. If you have already saved the settings, your own choices stay.
+<!-- 0.3.0-beta.4 -->
+**New in beta 4**: orders that have not shipped yet are shown as "Ordered", and become parcels once they ship.
+
+- They come from the mails that confirm an order, when they give its number, and from your Amazon account.
+- An order leaves the list if a mail says that it was cancelled, or after 30 days without shipping.
+- To leave them out, turn off "Show orders that have not shipped yet" in the settings. It is on for everyone, even if you have already saved the settings.
+- Mails already read are not read again by themselves: use "Read mails again" on the mailbox to find the orders already placed.
+
+Parcels are in a more useful order: those to collect first, then those out for delivery, then the others by expected day. Delivered parcels go from the latest to the oldest.
+
+An Amazon parcel that your account says was delivered long ago now leaves the list at once. If Amazon does not give the day, the carrier is asked.
+
+**Since beta 3**: parcels without a tracking number are now shown by default, and stay until a mail confirms the delivery or you remove them. To go back, turn off "Show parcels without a tracking number" and "Keep parcels whose delivery is not confirmed" in the settings. If you have already saved the settings, your own choices stay.
 
 **Since beta 2**: carrier accounts combine better with the other sources, whatever comes first. The shop keeps its own name instead of the one of its warehouse, a mail read late no longer brings back a delivered parcel, and a wrong carrier is corrected.
 

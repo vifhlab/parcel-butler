@@ -181,7 +181,7 @@ def test_any_language() -> None:
 @pytest.mark.parametrize(
     ("code", "number", "stage", "done"),
     [
-        ("ORDER_PLACED", "", None, False), ("SHIPPED", "", "shipped", False), ("DELIVERED", "X1", "delivered", True),
+        ("ORDER_PLACED", "", "ordered", False), ("SHIPPED", "", "shipped", False), ("DELIVERED", "X1", "delivered", True),
         ("PICKED_UP", "X1", "delivered", True), ("NEVER_SEEN", "", None, False), ("NEVER_SEEN", "X1", "shipped", False),
     ],
 )

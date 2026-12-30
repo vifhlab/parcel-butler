@@ -17,6 +17,7 @@ from urllib.parse import unquote, urlsplit
 
 from .senders import NAMES, brand_of, carrier_at, carrier_of, country_of, domain_of, known_shop, listed_name, settle, shop_name
 
+ORDERED, CANCELLED = "ordered", "cancelled"
 SHIPPED, OUT, READY, DELIVERED = "shipped", "out_for_delivery", "ready_for_pickup", "delivered"
 
 LINK, SCHEMA, LABEL, PATTERN = "link", "schema", "label", "pattern"
@@ -33,6 +34,7 @@ SUBJECT_WORDS = re.compile(
     r"lieferung|geliefert|abhol|recog|spedi|pacco|consegn|ordine|ritir|in arrivo|dogan|customs|d[ée]douan|"
     r"verzonden|verstuurd|bezorg|pakket|onderweg|bestelling|afgehaald|levering|zending|"
     r"encomenda|rastre|entregue|enviad|a caminho|przesy|paczk|wys[łl]an|zam[óo]wieni|dostaw|dor[ęe]cz|dostarcz|odbior|"
+    r"bestellbest|auftragsbest|purchase|compra|acquisto|ordrebek|"
     r"leverans|levere|f[öo]rs[äa]ndelse|skickat|pakke|forsendelse|afsendt|p[åa] v(?:[äa]g|ej|ei)\b",
     _F,
 )
@@ -188,11 +190,40 @@ _ORDERED = re.compile(
     r"received|confirmed|best[äa]tigt|eingegangen|confirmad[oa]|recibid[oa]|confermat[oa]|ricevut[oa]|"
     r"ontvangen|bevestigd|recebid[oa]|potwierdzone|przyj[ęe]te)\b|"
     r"confirmation (?:de |d')(?:votre |ta |la )?commande|merci (?:pour|de) (?:votre|ta) commande|order confirmation|"
-    r"thank(?:s| you) for your order|bestellbest[äa]tigung|confirmaci[óo]n de(?:l| tu| su) pedido|conferma (?:dell')?ordine|"
+    r"thank(?:s| you) for your order|(?:bestell|auftrags)best[äa]tigung|confirmaci[óo]n de(?:l| tu| su) pedido|conferma (?:dell')?ordine|"
     r"\bre[çc]u (?:pour|de) (?:votre |ta |la )?commande|\breceipt for (?:your |the )?(?:order|purchase)|"
     r"dank f[üu]r (?:ihre|deine|die) bestellung|gracias por (?:tu|su) (?:pedido|compra)|grazie per (?:il (?:tuo|suo) |l')ordine|"
+    r"(?:order|bestel)bevestiging|bevestiging van (?:je|uw) bestelling|orderbekr[äa]ftelse|ordrebekr(?:æ|e)ftelse|"
+    r"confirma[çc][ãa]o (?:do|da|de) (?:(?:teu|tua|seu|sua) )?(?:pedido|encomenda|compra)|potwierdzenie (?:przyj[ęe]cia )?zam[óo]wienia|"
+    r"thank(?:s| you) for your purchase|merci (?:pour|de) (?:votre|ton|ta) (?:achat|commande)|"
     r"bedankt voor (?:je|uw) bestelling|obrigad[oa] pel[ao] (?:tua|sua|seu) (?:encomenda|compra|pedido)",
     _F,
+)
+_ORDER_NOUN = r"(?:commande|order|bestellung|pedido|ordine|bestelling|encomenda|zam[óo]wienie)"
+# The order will not come. Conditions say that it can be cancelled, so the text has to say that it was.
+_CANCELLED_SUBJECT = re.compile(
+    rf"\b{_ORDER_NOUN}\b.{{0,60}}\b(?:annul[ée]e|cancell?ed|storniert|cancelad[oa]|annullat[oa]|geannuleerd|anulowan[eoa])\b|"
+    rf"\b(?:annulation|cancell?ation|stornierung|cancelaci[óo]n|annullamento|annulering|cancelamento|anulowanie)\b.{{0,20}}\b{_ORDER_NOUN}\b", _F
+)
+_CANCELLED_TEXT = re.compile(
+    rf"\b{_ORDER_NOUN}\b[^.!?\n]{{0,40}} (?:a (?:bien )?[ée]t[ée] annul[ée]e|(?:has been|was) cancell?ed|wurde (?:\w+ )?storniert|"
+    r"(?:ha sido|fue|se ha) cancelad[oa]|[èe] stat[oa] annullat[oa]|(?:is|werd) geannuleerd|foi cancelad[oa]|zosta[łl][oa] anulowan[eoa])", _F
+)
+# The mail that a shop gets for its own sale.
+_ORDER_TO_SEND = re.compile(
+    r"^\W*(?:(?:vous avez|tu as) (?:re[çc]u )?une nouvelle commande|nouvelle commande|new order|neue bestellung|nuevo pedido|nuovo ordine|"
+    r"nieuwe bestelling|nova encomenda|novo pedido|nowe zam[óo]wienie)|you(?:'ve| have)? (?:received|got) an? (?:new )?order", _F
+)
+# Meals come within the hour, without any parcel.
+_MEALS = re.compile(
+    r"[@.](?:uber|ubereats|deliveroo|just-?eat|lieferando|takeaway|thuisbezorgd|doordash|grubhub|glovoapp|glovo|foodora|foodpanda|wolt|pyszne|"
+    r"dominos|pizzahut)\.", _F
+)
+_DOWNLOAD = re.compile(r"\bD\d{2}-\d{7}-\d{7}\b")  # an order of Amazon with nothing to send
+_TO_DELIVER = re.compile(
+    r"exp[ée]di|livr|colis|suivi|\bship|dispatch|deliver|parcel|package|tracking|versand|versend|zustell|liefer|paket|sendung|"
+    r"env[ií]o|enviar|entreg|paquete|seguimiento|sped|consegn|pacco|verzend|verzond|bezorg|pakket|encomenda|rastre|"
+    r"wys[łl]|dostaw|dostarcz|paczk|leverans|leverer|levering", _F
 )
 _MOVES = re.compile(r"exp[ée]di|livr|ship|dispatch|deliver|versand|versend|zustell|liefer|envi|entreg|sped|consegn|verzond|bezorg|wys[łl]a|dostarcz|leverer", _F)
 
@@ -597,6 +628,10 @@ _ABOUT_SHIPPING = re.compile(r"shipment|shipping|dispatch|versand|exp[ée]dition
 
 # "Order update for A blue dress": all that follows the first preposition is the title.
 _ARTICLE_FOR = re.compile(r"^.*?\b(?:pour|for|f[üu]r|para|per|voor|dla|f[öo]r|til|pro|pentru|za) (.{2,150})$", _F)
+# "Your receipt for the order « A blue dress »".
+_ARTICLE_RECEIPT = re.compile(
+    r"^.*?\b(?:re[çc]u|receipt)\b.*?\b(?:commande|order|purchase)\b[\s:]*[\"«“„']?\s*(.{2,150}?)\s*[\"»”“']?$", _F
+)
 # In the mails of Vinted Go: the title, then the price on the next line.
 _ARTICLE_PRICED = re.compile(r"^(.{2,150})\n(?:[^\d\s]{1,3} ?)?\d{1,6}[.,]\d\d(?: ?[^\d\s]{1,3})?$", re.M)
 
@@ -605,7 +640,10 @@ def _article(mail: Mail) -> str:
     """The title of the article, as its seller wrote it."""
     if known_shop(mail.sender) != "Vinted":
         return ""
-    found = _ARTICLE_PRICED.search(mail.text) if "vinted go" in mail.display.lower() else _ARTICLE_FOR.match(mail.subject)
+    if "vinted go" in mail.display.lower():
+        found = _ARTICLE_PRICED.search(mail.text)
+    else:
+        found = _ARTICLE_RECEIPT.match(mail.subject) or _ARTICLE_FOR.match(mail.subject)
     return found[1].strip() if found else ""
 
 
@@ -618,7 +656,11 @@ def worth_opening(mail: Mail) -> bool:
     """From sender and subject only: can this mail be about a parcel?"""
     article = _article(mail)
     subject = _without(mail.subject, article)
-    if _IGNORE_SUBJECT.search(subject) or _REPOSITORY.match(subject):
+    if _REPOSITORY.match(subject):
+        return False
+    if _CANCELLED_SUBJECT.search(subject) and not carrier_of(mail.sender):
+        return True
+    if _IGNORE_SUBJECT.search(subject):
         return False
     if article or carrier_of(mail.sender) or SUBJECT_WORDS.search(subject):
         return True
@@ -644,6 +686,27 @@ def _stage(mail: Mail) -> str | None:
         if _subject_number(mail) or _labelled(_CALL.sub(" ", mail.text)):
             return SHIPPED
     return None
+
+
+def _order_stage(mail: Mail, stage: str | None, orders: list[str]) -> str | None:
+    """The stage in the mail of a shop, which can also be about an order that has not left: confirmed, or cancelled.
+
+    Such an order counts only with what the next mails can be linked to, or it would stay beside its own parcel.
+    """
+    article = _article(mail)
+    linked = bool(orders or article)
+    subject, text = _without(mail.subject, article), _without(mail.text[:600], article)
+    if _CANCELLED_SUBJECT.search(subject) or (stage is None and _CANCELLED_TEXT.search(text)):
+        return CANCELLED if linked else None
+    if stage:
+        return stage
+    if not linked or _ORDER_TO_SEND.search(subject) or _MEALS.search(mail.sender) or _DOWNLOAD.search(f"{subject} {mail.text}"):
+        return None
+    # "Order: 123" starts the subject of a confirmation, but the text of any mail.
+    if not _ORDERED.search(subject) and not _ORDERED.search(f"x {text}"):
+        return None
+    # A ticket or a subscription is not delivered.
+    return ORDERED if article or known_shop(mail.sender) or _TO_DELIVER.search(mail.text) else None
 
 
 def _subject_number(mail: Mail) -> str:
@@ -789,11 +852,13 @@ def read_mail(mail: Mail, country: str = "") -> Reading | None:
     whole = f"{mail.subject}\n{mail.text}"
     sender_carrier = carrier_of(mail.sender)
     stage = _stage(mail)
-    if stage is None and not sender_carrier:
-        return None
+    orders = _orders(whole, brand_of(mail.sender)) or ([] if sender_carrier else _orders_in_links(mail))
+    if not sender_carrier:
+        stage = _order_stage(mail, stage, orders)
+        if stage is None:
+            return None
 
     numbers = _CALL.sub(" ", whole)
-    orders = _orders(whole, brand_of(mail.sender)) or ([] if sender_carrier else _orders_in_links(mail))
     compact_orders = {re.sub(r"[-_/]", "", o) for o in orders}
     other_numbers = compact_orders | {n.upper() for n in _CUSTOMER.findall(whole) + _ITEM.findall(whole)}
     candidates: list[Candidate] = []
@@ -853,7 +918,7 @@ def read_mail(mail: Mail, country: str = "") -> Reading | None:
         shop=shop,
         order=orders[0] if orders else "",
         expected=expected_in(whole[:6000], sent, theirs or country, bool(theirs)),
-        candidates=list(dict.fromkeys(candidates))[:24],
+        candidates=[] if stage in (ORDERED, CANCELLED) else list(dict.fromkeys(candidates))[:24],
         track_url=track_url,
         order_url="" if sender_carrier else _order_url(mail, orders[0] if orders else ""),
         article=_article(mail),
