@@ -4,10 +4,15 @@ Notable changes of each version. The format follows [Keep a Changelog](https://k
 
 ## [Unreleased]
 
+### Added
+
+- What you ordered is read in the mails of any shop, and no longer only those of Amazon and Vinted, when they give it with a quantity, an item number or schema.org data. Use "Read mails again" on the mailbox for the parcels already listed.
+- The diagnostics say whether the contents of each parcel were found, without giving them.
+
 ### Changed
 
 - The card is clearer. Each parcel has its own frame, and an open one stands out: colored frame and header, details set apart, history as a timeline.
-- What you ordered shows without opening the parcel, when it is known (Amazon and Vinted). It replaces the shop as the name, unless you named the parcel yourself. The tracking number of these parcels, and of those you named, is now in the details.
+- What you ordered shows without opening the parcel, when it is known. It replaces the shop as the name, unless you named the parcel yourself. The tracking number of these parcels, and of those you named, is now in the details.
 
 ## [0.3.0-beta.7] - 2026-12-30
 

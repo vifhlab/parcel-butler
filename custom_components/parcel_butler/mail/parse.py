@@ -10,11 +10,13 @@ from datetime import date, datetime, timedelta
 from email import message_from_bytes, policy
 from email.message import Message
 from email.utils import parseaddr, parsedate_to_datetime
+from html import unescape
 from html.parser import HTMLParser
 import json
 import re
 from urllib.parse import unquote, urlsplit
 
+from .items import items_in, join
 from .senders import NAMES, brand_of, carrier_at, carrier_of, country_of, domain_of, known_shop, listed_name, settle, shop_name
 
 ORDERED, CANCELLED = "ordered", "cancelled"
@@ -485,6 +487,8 @@ class Mail:
     text: str = ""
     links: list[tuple[str, str]] = field(default_factory=list)
     schema: list[str] = field(default_factory=list)
+    items: list[str] = field(default_factory=list)
+    """The articles, in its schema.org data."""
     thread: str = ""
     """The number of its conversation, that only Gmail gives."""
 
@@ -526,6 +530,7 @@ class _Html(HTMLParser):
         self.parts: list[str] = []
         self.links: list[tuple[str, str]] = []
         self.schema: list[str] = []
+        self.items: list[str] = []
         self._skip = 0
         self._json = False
         self._href: str | None = None
@@ -579,6 +584,10 @@ class _Html(HTMLParser):
                 pending.extend(node)
             elif isinstance(node, dict):
                 for key, value in node.items():
+                    if key in ("itemShipped", "orderedItem", "itemOffered"):
+                        things = value if isinstance(value, list) else [value]
+                        names = (t.get("name") for t in things if isinstance(t, dict))
+                        self.items += [" ".join(unescape(n).split()) for n in names if isinstance(n, str) and n.strip()]
                     if key in ("trackingNumber", "trackingUrl") and isinstance(value, str) and value:
                         self.schema.append(value)
                     elif isinstance(value, (dict, list)):
@@ -641,7 +650,7 @@ def open_mail(raw: bytes) -> Mail:
         reader = _Html()
         reader.feed(html)
         reader.close()
-        mail.links, mail.schema = reader.links, reader.schema
+        mail.links, mail.schema, mail.items = reader.links, reader.schema, reader.items
         mail.text = _clean("".join(reader.parts))
     if len(mail.text) < 40 and plain:
         mail.text = _clean(plain)
@@ -679,14 +688,28 @@ def _article(mail: Mail) -> str:
     return found[1].strip() if found else ""
 
 
-# 'Shipped: "USB cable..." and 2 more items', in every language of Amazon.
-_QUOTED = re.compile(r"[:：] ?(?:\d+ (?:x )?)?[\"«“„] ?([^\"«»“”„]{2,150}?) ?[\"»“”]", re.I)
+# 'Shipped: "USB cable..." and 2 more items', 'Your order of "USB cable..." has been dispatched', in every language of Amazon.
+_QUOTED = re.compile(r"[\"«“„] ?([^\"«»“”„]{2,150}?) ?[\"»“”]")
+# "Delivery update: USB cable...": only a title is cut.
+_CUT = re.compile(r"[:：] ?([^:：]{3,150}(?:\.{3}|…))$")
+# "ORDER DELIVERED: USB cable", at eBay.
+_AFTER_COLON = re.compile(r"^[^:]{4,60}: (.{5,150})$")
 
 
 def _contents(mail: Mail) -> str:
-    """What the subject says of the contents."""
-    found = _QUOTED.search(mail.subject) if known_shop(mail.sender) == "Amazon" else None
-    return found[1] if found else ""
+    """What is in the parcel, as the shop writes it."""
+    shop = known_shop(mail.sender)
+    if carrier_of(mail.sender) or shop == "Vinted":
+        return ""  # a carrier does not know, and Vinted has its own reading
+    if mail.items:
+        return join(mail.items)
+    if shop == "Amazon" and (found := _QUOTED.search(mail.subject) or _CUT.search(mail.subject)):
+        return found[1]
+    listed = items_in(mail.text, shop == "AliExpress")
+    if shop == "eBay" and (found := _AFTER_COLON.match(mail.subject)) and SUBJECT_WORDS.search(mail.subject.split(":")[0]):
+        # Often cut, but surely the article: the mail only has to say the rest.
+        return listed if listed.startswith(found[1].rstrip(".… ")) else found[1]
+    return listed
 
 
 # A pickup point, as the title of a block or in a sentence. In a block, its name and its address follow, one per line.

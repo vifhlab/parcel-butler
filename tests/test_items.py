@@ -1,0 +1,105 @@
+"""What was ordered, in the mails of any shop. All written by hand: the articles and numbers are made up."""
+
+import pytest
+
+from custom_components.parcel_butler.mail.parse import open_mail, read_mail
+from custom_components.parcel_butler.mail.items import items_in
+
+from .conftest import MAILBOX
+from .samples import GOOD, UPS, raw
+from .test_all_sources import mails, parcels
+
+SHIPPED = "Your order 1234567890 has shipped."
+
+
+def contents(sender: str, subject: str, text: str = "", html: str = "") -> str:
+    reading = read_mail(open_mail(raw(sender, subject, text, html)))
+    assert reading
+    return reading.contents
+
+
+@pytest.mark.parametrize(("lines", "expected"), [
+    # Shopify, in any language
+    ("Articles dans cet envoi\nVase bleu × 1\nNoir", "Vase bleu"),
+    ("Items in this shipment\nA lamp × 2\nBlack\nA blue shade × 1", "A lamp, A blue shade"),
+    ("Dans ce colis\nTapis vert A1/B2 x1\nLot de cintres x1\nVous aimerez peut-être aussi...\nChaise pliante x1",
+     "Tapis vert A1/B2, Lot de cintres"),
+    # The quantity before the article
+    ("Pos. 1\n1x Exemple Z9 rouge, Parapluie\nN° d'article: 100000001", "Exemple Z9 rouge, Parapluie"),
+    ("-\n2×\n-\nExample Garden Bench\n-\nBestellung ansehen", "Example Garden Bench"),
+    # The quantity after a label
+    ("Cerf-volant avec dévidoir\n1,00 €\nTaille: Sans taille Qté: 1", "Cerf-volant avec dévidoir"),
+    ("Bougie parfumée : 20 cm, blanche Quantité : 4 Prix : 2.00 €", "Bougie parfumée : 20 cm, blanche"),
+    ("Bougie parfumée : 20 cm, blanche\nQuantité : 4\nPrix : 2.00 €", "Bougie parfumée : 20 cm, blanche"),
+    ("Musterdecke 2 m breit...\nVerkauf durch Beispielhandel e.K.\nZustand: Neu\nMenge: 1", "Musterdecke 2 m breit..."),
+    ("Zapatillas de montaña\nTalla: 42\nCantidad: 1", "Zapatillas de montaña"),
+    ("Scarpe da corsa\nTaglia: 42\nQuantità: 1", "Scarpe da corsa"),
+    ("Blauwe lamp\nAantal: 1", "Blauwe lamp"),
+    # In pieces, or with the price
+    ("Marque Peinture murale mate 5 l informations sur le produit 1 pcs 5,00 €", "Marque Peinture murale mate 5 l"),
+    ("Graines de tournesol pour jardin\nNuméro de l'article 111111.1\n3x 10,00 EUR 30,00 EUR", "Graines de tournesol pour jardin"),
+    # Nothing sure
+    ("Livraison x1\nSous-total 2,00 €\nQuantité : 1", ""),
+    ("Voir les détails\nQty: 1", ""),
+    ("Menge: 1", ""),
+    ("Thank you for your purchase. It is on its way to you now.\nx1", ""),
+    ("Frequently bought together\nA keyboard x1", ""),
+    ("Un poster 50 x 70 et un cadre", ""),
+])
+def test_the_quantity_tells_the_article(lines: str, expected: str) -> None:
+    assert items_in(lines) == expected
+
+
+def test_aliexpress_names_the_variant_below_the_title() -> None:
+    text = "Order 1234567890123456 shipped\nExample lamp LED flat...\nVariant A\n€ 3,00x1\nOrder total\n3,00€"
+    assert contents("AliExpress <transaction@notice.aliexpress.com>", "Order 1234567890123456: order shipped", text) == "Example lamp LED flat..."
+
+
+@pytest.mark.parametrize(("subject", "text", "expected"), [
+    ("Votre commande est livrée : Lampe bleue d'atelier...", "Lampe bleue d'atelier IP55\nPrix :\nEUR 3,00\nNuméro de l'objet :\n123456789012",
+     "Lampe bleue d'atelier IP55"),
+    ("📦 ORDER DELIVERED: Blue lamp for a wor...", "View order details\nItem number:\n123456789012", "Blue lamp for a wor..."),
+    ("Your order has shipped", "Your order is on its way.\nBlue lamp\neBay Money Back Guarantee\nPrice:\nEUR 3.00\nItem number:\n123456789012", "Blue lamp"),
+])
+def test_ebay(subject: str, text: str, expected: str) -> None:
+    assert contents("eBay <ebay@ebay.com>", subject, text) == expected
+
+
+@pytest.mark.parametrize(("subject", "expected"), [
+    ('Your Amazon.co.uk order of "Blue Party..." has been dispatched', "Blue Party..."),
+    ('Ihre Amazon.de-Bestellung mit "Beispiel Kabel..." wurde versandt!', "Beispiel Kabel..."),
+    ("Delivery update: Example Wireless...", "Example Wireless..."),
+    ("Your Amazon.com order #111-1234567-1234567 has shipped", ""),
+])
+def test_amazon_names_it_in_other_ways(subject: str, expected: str) -> None:
+    assert contents("Amazon <shipment-tracking@amazon.com>", subject, "Your package has shipped. Order 111-1234567-1234567") == expected
+
+
+def test_schema_org() -> None:
+    data = ('{"@type":"ParcelDelivery","trackingNumber":"1Z999AA10123456784",'
+            '"itemShipped":[{"@type":"Product","name":"A lamp &amp; its shade"},{"name":"A bulb"}]}')
+    html = f'<script type="application/ld+json">{data}</script><p>{SHIPPED}</p>'
+    assert contents("A shop <hello@shop.example>", "Your order has shipped", html=html) == "A lamp & its shade, A bulb"
+
+
+def test_a_carrier_does_not_know() -> None:
+    text = "Votre colis XY123456789FR est en cours de livraison.\nColis standard x1\nQuantité : 1"
+    assert contents("Chronopost <chronopost@notification.chronopost.fr>", "Votre colis sera livré aujourd'hui", text) == ""
+
+
+def test_nothing_is_made_up_in_the_other_samples() -> None:
+    for name, sender, subject, text, html, *_ in GOOD:
+        reading = read_mail(open_mail(raw(sender, subject, text, html)))
+        if reading and reading.shop not in ("Amazon", "eBay"):  # these are named in the subject
+            assert not reading.contents, name
+
+
+async def test_the_card_gets_it(hass, engine, inbox, new_entry) -> None:
+    """From the mail that ships it, or from the one of its order."""
+    entry = await new_entry(MAILBOX)
+    await mails(hass, entry, inbox, raw(
+        "A shop <hello@shop.example>", "Thank you for your purchase!", "Order #2212345678\nShipping address: 1 Example Street\nA lamp × 1"))
+    assert [(p["stage"], p["contents"]) for p in await parcels(hass)] == [("ordered", "A lamp")]
+    await mails(hass, entry, inbox, raw(
+        "A shop <hello@shop.example>", "Your order has shipped", f"Order #2212345678\nTracking number: {UPS}"))
+    assert [(p["number"], p["contents"]) for p in await parcels(hass)] == [(UPS, "A lamp")]
