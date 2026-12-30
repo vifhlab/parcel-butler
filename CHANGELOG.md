@@ -2,7 +2,7 @@
 
 Notable changes of each version. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). While the version starts with 0, behavior can change in a minor version; it is then stated at the top of that version.
 
-## [Unreleased]
+## [0.3.0-beta.8] - 2026-12-30
 
 ### Added
 

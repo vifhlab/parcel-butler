@@ -173,6 +173,7 @@ Gmail a des libellés à la place des dossiers. Utilise le nom du libellé :
 | Libellé « Colis » | `Colis` |
 | Libellé « Colis » dans « Achats » | `Achats/Colis` |
 | Tous les messages, y compris archivés | `[Gmail]/Tous les messages` |
+| Corbeille, si tu y mets tes mails de livraison | `[Gmail]/Corbeille` |
 
 Les noms qui commencent par `[Gmail]/` suivent la langue de Gmail : `[Gmail]/All Mail` en anglais, par exemple. Si un libellé est introuvable, ouvre Gmail sur un ordinateur, puis les paramètres, **Voir tous les paramètres**, **Libellés**, et coche **Afficher dans IMAP** à côté de lui.
 

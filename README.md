@@ -175,6 +175,7 @@ Gmail has labels instead of folders. Use the name of the label:
 | Label "Parcels" | `Parcels` |
 | Label "Parcels" inside "Shopping" | `Shopping/Parcels` |
 | All mail, archived mails included | `[Gmail]/All Mail` |
+| Trash, if you put your delivery mails there | `[Gmail]/Trash` |
 
 The names that start with `[Gmail]/` follow the language of Gmail: `[Gmail]/Tous les messages` in French, for example. If a label is not found, open Gmail on a computer, then Settings, **See all settings**, **Labels**, and tick **Show in IMAP** next to it.
 
