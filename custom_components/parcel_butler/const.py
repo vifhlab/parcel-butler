@@ -53,7 +53,7 @@ CONF_ENGINE_APP = "engine_app"
 CONF_ENGINE_WATCHDOG = "engine_watchdog"  # turned on once; the user can then turn it off
 # The version this integration was made for: an older app is updated.
 # Its first three numbers are the engine's own, a fourth one counts our changes to the app.
-ENGINE_VERSION = "0.1941.0.2"
+ENGINE_VERSION = "0.1941.0.3"
 CONF_POSTAL_UNION = "postal_union"
 ENGINE_PORT = 8080
 SHOP_LINKS_PORT = 8081  # our own addition to the app: what the links of shops lead to
