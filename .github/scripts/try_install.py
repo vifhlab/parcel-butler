@@ -254,11 +254,14 @@ async def tour(ha: HA, page: Page, context: Any) -> None:
     async def installed() -> bool:
         return (await ha.apps()).get("parcel_browser", {}).get("state") == "started"
     await until("the browser runs", 1200, installed, 10)
+    settled: list[bool] = []
 
     async def known() -> bool:
         engine = (await ha.apps())["parcel_engine"]
         info = await ha.supervisor(f"/addons/{engine['slug']}/info")
-        return info["state"] == "started" and bool(info["options"].get("browser_url"))
+        # Its address is written just before the engine restarts: only a state that lasts counts.
+        settled.append(info["state"] == "started" and bool(info["options"].get("browser_url")))
+        return len(settled) > 2 and all(settled[-3:])
     await until("the engine knows its browser, and has restarted", 180, known)
     for slug in ("parcel_engine", "parcel_browser"):
         app = (await ha.apps()).get(slug)
