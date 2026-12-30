@@ -15,6 +15,7 @@ import pytest
 from pytest_homeassistant.common import async_capture_events
 
 from custom_components.parcel_butler.diagnostics import async_get_config_entry_diagnostics
+from custom_components.parcel_butler.engine import EngineError
 from custom_components.parcel_butler.manager import async_sign_out
 from custom_components.parcel_butler.shops import ShopAuthError, ShopCaptchaError, ShopError, ShopParcel
 from custom_components.parcel_butler.shops.amazon import Amazon, parse_orders, parse_tracking, shipment_in, site_for
@@ -22,6 +23,7 @@ from custom_components.parcel_butler.shops.amazon_auth import AmazonAuth, SignIn
 from custom_components.parcel_butler.shops.vinted_go import API, VintedGo, parcel_from, token_in
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import issue_registry as ir
+from homeassistant.util import dt as dt_util
 
 from .conftest import MAILBOX
 from .samples import UPS, raw
@@ -119,12 +121,12 @@ async def again(hass, entry) -> None:
     await hass.async_block_till_done(wait_background_tasks=True)
 
 
-def shipped_mail(shipment: str = "SHIP1", ident: str = "<one@test>", order: str = ORDER) -> bytes:
+def shipped_mail(shipment: str = "SHIP1", ident: str = "<one@test>", order: str = ORDER, when: datetime | None = None) -> bytes:
     url = f"https://www.amazon.fr/gp/r.html?U=https%3A%2F%2Fwww.amazon.fr%2Fprogress-tracker%2Fpackage%3ForderId%3D{order}%26shipmentId%3D{shipment}"
     return raw(
         "Amazon.fr <shipment-tracking@amazon.fr>", 'Expédié : "Lampe"',
         html=f'<p>Votre colis a été expédié.</p><p>N° de commande {order}</p><a href="{url}">Suivre votre colis</a>',
-        ident=ident,
+        ident=ident, when=when,
     )
 
 
@@ -152,6 +154,8 @@ def test_tracking() -> None:
     parcel, code = parse_tracking(tracking_page(number="6A 123", carrier="Livré par Colissimo"), NOW)
     assert (code, parcel.stage, parcel.number, parcel.carrier_text) == ("IN_TRANSIT", "in_transit", "6A123", "Colissimo")
     assert (parcel.expected, parcel.own_delivery, parcel.done) == ("2026-12-30", False, False)
+    assert parcel.ended == ""
+    assert parse_tracking(tracking_page(code="DELIVERED", number="X1"), NOW)[0].ended == "2026-12-28T16:07:00+01:00"
     assert parcel.events == [
         {"time": "2026-12-28T16:07:00+01:00", "text": "Colis arrivé", "place": "LYON, FR", "stage": None}
     ]
@@ -458,6 +462,68 @@ async def test_a_delivered_parcel_does_not_come_back_with_its_mail(hass, inbox, 
     manager._shop_done[next(iter(manager.accounts))].append("SHIP2")
     manager._clean()
     assert await parcels(hass) == []
+
+
+def ago(days: int) -> str:
+    return (dt_util.utcnow() - timedelta(days=days)).isoformat()
+
+
+def old_mail(days: int, **changes) -> bytes:
+    return shipped_mail(when=dt_util.utcnow() - timedelta(days=days), **changes)
+
+
+@pytest.mark.parametrize(("ended", "left", "said"), [
+    (ago(8), [], ["number_missing"]),
+    (ago(2), ["delivered"], ["number_missing", "delivered"]),
+    ("", ["delivered"], ["number_missing", "delivered"]),  # Amazon gives no day
+    (ago(12), ["delivered"], ["number_missing", "delivered"]),  # before its mail: that day is wrong
+])
+async def test_delivered_long_before_the_account_was_added(hass, engine, inbox, new_shop, told, ended, left, said) -> None:
+    events = async_capture_events(hass, "parcel_butler_event")
+    told.return_value = [amazon_parcel(number=UPS, stage="delivered", done=True, ended=ended)]
+    engine.answer = EngineError("timeout")
+    entry = await new_shop(old_mail(9))
+    assert [p["stage"] for p in await parcels(hass)] == left
+    assert [e.data["type"] for e in events] == said
+    # The same mail, or another one without the link of the parcel, does not bring it back.
+    if not left:
+        await bring(entry, inbox, old_mail(9), old_mail(9, shipment="", ident="<two@test>"))
+        assert await parcels(hass) == []
+
+
+@pytest.mark.parametrize("stage", ["delivered", "in_transit"])
+@pytest.mark.parametrize(("days", "left"), [(8, []), (2, ["delivered"])])
+async def test_the_day_comes_from_the_carrier(hass, engine, new_shop, told, stage, days, left) -> None:
+    """Amazon gives the number, with no day or not knowing yet that the carrier delivered it."""
+    events = async_capture_events(hass, "parcel_butler_event")
+    engine.answer = {"carrier": "ups", "result": {"current_stage": "delivered", "last_update": ago(days)}}
+    told.return_value = [amazon_parcel(number=UPS, carrier_text="UPS", stage=stage, done=stage == "delivered")]
+    await new_shop(old_mail(9))
+    assert engine.asked[0][:2] == (UPS, "ups")
+    assert [p["stage"] for p in await parcels(hass)] == left
+    said = [e.data["type"] for e in events]
+    assert ("delivered" in said) == bool(left)
+
+
+async def test_a_numbered_parcel_does_not_vanish_without_a_word(hass, new_shop, told) -> None:
+    told.return_value = [amazon_parcel(number="FR1", own_delivery=True)]
+    entry = await new_shop()
+    told.return_value = [amazon_parcel(number="FR1", own_delivery=True, stage="delivered", done=True, ended=ago(20))]
+    await again(hass, entry)
+    assert [p["stage"] for p in await parcels(hass)] == ["delivered"]
+
+
+@pytest.mark.parametrize(("alone", "days", "shown"), [(True, 1, 0), (False, 1, 1), (True, -1, 1)])
+async def test_the_mail_of_a_finished_order_without_a_link(hass, inbox, new_shop, told, alone, days, shown) -> None:
+    """Only when the order has one parcel, and not for a mail sent after that reading."""
+    told.return_value = [amazon_parcel(number=UPS, stage="delivered", done=True, alone=alone)]
+    entry = await new_shop()
+    if days < 0:
+        entry.runtime_data._ignored = {
+            f"order:{key.split(':')[1]}:{ago(3)}" if key.startswith("order:") else key: None for key in entry.runtime_data._ignored
+        }
+    await bring(entry, inbox, old_mail(1, shipment=""))
+    assert len(await parcels(hass)) == shown
 
 
 async def test_a_mail_about_another_parcel_of_the_order(hass, inbox, new_shop, told) -> None:

@@ -314,7 +314,7 @@ Les mails de toute boutique sont lus quand ils annoncent une expédition, qu'ell
 
 Le catalogue du moteur compte plus de 5 500 transporteurs, du monde entier : DHL, UPS, FedEx, DPD, GLS et InPost, la poste de la plupart des pays, et des transporteurs comme Chronopost, Mondial Relay, Colis Privé, Evri, Hermes, BRT, SEUR, PostNord, Packeta, OnTrac, Purolator, Delhivery ou YunExpress. Y figurer ne veut pas dire que cela marche déjà : voir [les limites de cette bêta](CHANGELOG.md), en anglais. Certains, comme Mondial Relay et DPD France, [exigent un navigateur](#les-transporteurs-qui-exigent-un-navigateur). Un transporteur peut changer son site ou bloquer les demandes pendant un temps : la carte le dit et Parcel Butler réessaie.
 
-**Les colis sans numéro**, fréquents avec Amazon, s'affichent, sauf si tu désactives ce réglage. Un [compte Amazon](#amazon) donne leur numéro. Ils avancent quand même grâce aux mails : expédié, en livraison, livré.
+**Les colis sans numéro**, fréquents avec Amazon, s'affichent, sauf si tu désactives ce réglage. Un [compte Amazon](#amazon) donne leur numéro, et retire ceux livrés depuis plus longtemps que la durée pendant laquelle tu gardes les colis livrés. Ils avancent quand même grâce aux mails : expédié, en livraison, livré.
 
 ### Langues et pays
 
