@@ -508,6 +508,8 @@ class Reading:
     """What was bought, at a shop whose mails give no order number: Vinted."""
     contents: str = ""
     """What is in the parcel, in the words of the shop. It never links two mails."""
+    pickup: str = ""
+    """Where to collect it, once it is there: the name of the pickup point, then its address."""
 
 
 class _Html(HTMLParser):
@@ -682,6 +684,44 @@ def _contents(mail: Mail) -> str:
     """What the subject says of the contents."""
     found = _QUOTED.search(mail.subject) if known_shop(mail.sender) == "Amazon" else None
     return found[1] if found else ""
+
+
+# A pickup point, as the title of a block or in a sentence. In a block, its name and its address follow, one per line.
+_POINT = (
+    r"(?:point relais|relais pickup|point pickup|point de retrait|relais colis|locker|consigne|"
+    r"pick-?up (?:point|location|shop)|collection (?:point|location)|parcel ?shop|parcel locker|access point|"
+    r"abhol(?:ort|station|stelle|punkt|filiale)|paket-?shop|packstation|"
+    r"(?:punto|oficina) de recogida|punto pack|punto di (?:ritiro|consegna)|"
+    r"(?:afhaal|ophaal)(?:punt|locatie)|pakketpunt|ponto de (?:recolha|levantamento|retirada)|punkt odbioru|paczkomat|"
+    r"utl[äa]mningsst[äa]lle|udleveringssted|hentested)"
+)
+_POINT_TITLE = re.compile(rf"^(?:[^\W\d]+'?\s?){{0,3}}\b{_POINT} ?®? ?:?$", _F)
+_POINT_SENTENCE = re.compile(
+    rf"\b(?:dans|au|[àa]) (?:votre |ton |le )?{_POINT} ?®? ([^\n]{{2,120}}? \d{{5}} [^\W\d][^.,;!?\n]{{1,40}})", _F
+)
+# The line with the city ends an address: a postcode is what tells it from any other text.
+_CITY = re.compile(
+    r"(?:^|[ ,])(?:[A-Z]{1,2}-)?(?:\d{4,5}|\d{4} ?[A-Z]{2}|\d{2}-\d{3}|\d{4}-\d{3}|\d{3} \d{2}) [^\W\d][^\d:]{1,50}$|"
+    r"\b[A-Z]{1,2}\d[A-Z\d]? ?\d[A-Z]{2}$|\b[A-Z]{2},? \d{5}(?:-\d{4})?$"
+)
+
+
+def _pickup(mail: Mail) -> str:
+    """Where the parcel waits. Only with a whole address: the words around it say too many other things."""
+    lines = mail.text.split("\n")
+    for index, title in enumerate(lines):
+        if len(title) > 60 or not _POINT_TITLE.match(title.strip()):
+            continue
+        block: list[str] = []
+        for line in lines[index + 1:index + 6]:
+            if len(line) > 90 or line.endswith((":", "?", "!")) or "@" in line or "://" in line:
+                break
+            block.append(line.strip(" ,"))
+            if _CITY.search(block[-1]):
+                return ", ".join(b for b in block if b)[:200]
+    if found := _POINT_SENTENCE.search(mail.text):
+        return found[1].replace(" - ", ", ", 1).lstrip(" -:,").strip()[:200]
+    return ""
 
 
 def _without(text: str, article: str) -> str:
@@ -974,6 +1014,7 @@ def read_mail(mail: Mail, country: str = "") -> Reading | None:
         order_url="" if sender_carrier else _order_url(mail, orders[0] if orders else ""),
         article=_article(mail),
         contents=_contents(mail),
+        pickup=_pickup(mail) if stage == READY else "",
     )
 
 

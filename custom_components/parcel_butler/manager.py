@@ -745,6 +745,8 @@ class Manager:
         parcel.carrier_text = parcel.carrier_text or reading.carrier_text
         parcel.order = parcel.order or reading.order
         parcel.contents = parcel.contents or reading.article or reading.contents
+        if reading.pickup and not parcel.pickup_sure:
+            parcel.pickup = reading.pickup
         if parcel.order == reading.order:
             parcel.order_url = parcel.order_url or reading.order_url
         parcel.note(words)
@@ -1216,6 +1218,10 @@ class Manager:
         stage = result.get("current_stage") or before
         events = _events(result)
         parcel.events = events or parcel.events
+        if point := _place(result.get("pickup_point")):
+            parcel.pickup, parcel.pickup_sure = point, True
+        if last_day := day_of(str(result.get("pickup_deadline") or "")):
+            parcel.pickup_until = last_day.isoformat()
         said = result.get("last_update") or (events[0]["time"] if events else None)
         if self._late(parcel, stage, said):
             # The mail that moved the parcel is newer than what the carrier's site shows.
@@ -1452,6 +1458,8 @@ class Manager:
             "updated": parcel.updated,
             "delivered": parcel.delivered,
             "place": events[0]["place"] if events else "",
+            "pickup_point": parcel.pickup,
+            "pickup_until": parcel.pickup_until,
             "needs": parcel.needs,
             "choices": [{"id": c, "name": self.carrier_name(c)} for c in parcel.choices],
             "error": parcel.error,
@@ -1540,6 +1548,7 @@ class Manager:
                 parcel.carrier, parcel.followed = detected, ""
                 parcel.choices, parcel.url = [] if detected else choices, url or parcel.url
                 parcel.events, parcel.status, parcel.expected_sure, parcel.closed = [], "", False, False
+                parcel.pickup_sure, parcel.pickup_until = False, None
                 parcel.checked = dt_util.utcnow().isoformat()  # known to the user, whatever its carrier says
                 recheck = True
         if chosen:
@@ -1640,6 +1649,12 @@ def _events(result: dict[str, Any]) -> list[dict[str, Any]]:
     ]
     dated = [e for e in events if e["time"]]
     return (sorted(dated, key=lambda e: str(e["time"]), reverse=True) or events)[:MAX_EVENTS]
+
+
+def _place(value: Any) -> str:
+    """The name and the address of a pickup point, on one line."""
+    lines = value.splitlines() if isinstance(value, str) else []
+    return ", ".join(line for part in lines if (line := " ".join(part.split()).strip(" ,")))[:200]
 
 
 def _status(result: dict[str, Any], events: list[dict[str, Any]]) -> str:
