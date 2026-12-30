@@ -74,6 +74,7 @@ from .const import (
     SUBENTRY_MAILBOX,
 )
 from . import dhl
+from .answers import combine, details, opening
 from .engine import (
     Detection,
     Engine,
@@ -652,7 +653,7 @@ class Manager:
         first, *others = told.parcels
         if first.number in self._ignored:
             self.parcels.pop(parcel.id, None)  # it was this one all along: finished, or removed by the user
-        elif twin := next((p for p in self.parcels.values() if p.number == first.number), None):
+        elif twin := self._known(first.number):
             self._combine(twin, parcel, now)
         else:
             shown = self._is_shown(parcel)
@@ -661,7 +662,7 @@ class Manager:
                 self._tell(parcel, new=True)
         for other in others:
             # The rest of the same order.
-            if other.number not in self._ignored and all(p.number != other.number for p in self.parcels.values()):
+            if other.number not in self._ignored and not self._known(other.number):
                 more = Parcel(
                     shop=parcel.shop, order=parcel.order, order_url=parcel.order_url, mailbox=parcel.mailbox, subject=parcel.subject,
                     mail_date=parcel.mail_date, added=now.isoformat(), message_id=parcel.message_id, mail_thread=parcel.mail_thread,
@@ -721,7 +722,7 @@ class Manager:
                     # It was this one all along: finished, or removed by the user.
                     self.parcels.pop(twin.id, None)
                 continue
-            parcel = next((p for p in self.parcels.values() if p.number == found.number), None)
+            parcel = self._known(found.number)
             if parcel and twin:
                 self._combine(parcel, twin, when)
             if parcel:
@@ -858,13 +859,17 @@ class Manager:
     @staticmethod
     def _mail_carrier(parcel: Parcel, found: Found, reading: Reading) -> None:
         """A mail names the carrier of a number that we could not follow."""
-        if not found.carrier or parcel.followed or found.carrier == parcel.carrier:
+        if not found.carrier or parcel.followed or found.carrier == parcel.carrier or found.number != parcel.number:
             return
         lost = parcel.needs == "carrier" or parcel.error in ("not_found", "invalid_number")
         if parcel.carrier and not (reading.from_carrier and lost and not parcel.events):
             return
         parcel.carrier, parcel.choices, parcel.error, parcel.failures, parcel.next_check = found.carrier, [], "", 0, None
         parcel.needs = "" if parcel.needs in ("carrier", "number") else parcel.needs
+
+    def _known(self, number: str) -> Parcel | None:
+        """The parcel that has this number, or that a carrier hands over under this number."""
+        return next((p for p in self.parcels.values() if p.has(number)), None)
 
     @callback
     def _combine(self, parcel: Parcel, other: Parcel, when: datetime) -> None:
@@ -1046,7 +1051,7 @@ class Manager:
 
     async def _async_apply_shop(self, told: ShopParcel, now: datetime, account: str) -> None:
         """File what an account says of a parcel. It adds to what the mails say, under the same rules."""
-        parcel = next((p for p in self.parcels.values() if told.number and p.number == told.number), None)
+        parcel = self._known(told.number)
         twin = self._shop_twin(told)
         if told.number and told.number in self._ignored:
             if twin:
@@ -1098,7 +1103,7 @@ class Manager:
             # No carrier to ask: the shop says where it is.
             parcel.carrier, parcel.followed = carrier, "" if carrier else told.shop
             parcel.needs, parcel.next_check, parcel.error = "", None, ""
-        elif told.by_carrier and parcel.carrier != told.carrier and not parcel.events:
+        elif told.by_carrier and parcel.number == told.number and parcel.carrier != told.carrier and not parcel.events:
             # Guessed from its number, and that carrier never answered: this one has it.
             parcel.carrier, parcel.choices, parcel.needs, parcel.next_check, parcel.error = told.carrier, [], "", None, ""
         if told.tells_all and parcel.carrier == told.carrier:
@@ -1194,7 +1199,7 @@ class Manager:
         extra.setdefault("postcode", self._settings.get(CONF_POSTCODE, ""))
         result: dict[str, Any] = {}
         try:
-            result = (await self._async_ask(parcel, extra)).get("result") or {}
+            result = combine(await self._async_ask(parcel, extra))
         except (EngineUnreachable, EngineAuthError) as err:
             self._engine_state(False, err)
             parcel.next_check = (now + timedelta(minutes=5)).isoformat()
@@ -1208,6 +1213,7 @@ class Manager:
         if result.get("current_stage") == DELIVERED:
             events = _events(result)
             parcel.events = events or parcel.events
+            parcel.more = {**{k: v for k, v in parcel.more.items() if k.startswith("local_")}, **details(result)}
             parcel.status = _status(result, events) or parcel.status
             parcel.learned = parcel.learned or known.isoformat()  # it stays as long as announced
             if (when := _parse(result.get("last_update") or (events[0]["time"] if events else None))) and when <= now:
@@ -1337,13 +1343,15 @@ class Manager:
 
     @callback
     def _result(self, parcel: Parcel, data: dict[str, Any], now: datetime, was_known: bool) -> None:
-        result = data.get("result") or {}
+        result = combine(data)
         parcel.failures, parcel.error, parcel.choices = 0, "", []
         parcel.carrier = data.get("carrier") or parcel.carrier
         before = parcel.stage
         stage = result.get("current_stage") or before
         events = _events(result)
         parcel.events = events or parcel.events
+        asked = parcel.more.get("action")
+        self._more(parcel, details(result), now)
         if point := _place(result.get("pickup_point")):
             parcel.pickup, parcel.pickup_sure = point, True
         if last_day := day_of(str(result.get("pickup_deadline") or "")):
@@ -1379,6 +1387,20 @@ class Manager:
             parcel.learned = now.isoformat()
         if parcel.stage != before:
             self._stage_event(parcel)
+        if (action := parcel.more.get("action")) and action != asked and parcel.id in self.parcels:
+            self._event("action_needed", parcel)
+
+    def _more(self, parcel: Parcel, told: dict[str, Any], now: datetime) -> None:
+        """What else the carrier says. The one that finishes the way stays known, even if it does not answer this time."""
+        kept = {key: value for key, value in parcel.more.items() if key.startswith("local_")}
+        parcel.more = {**kept, **told}
+        local = told.get("local_number")
+        if local and local != parcel.number:
+            other = next((p for p in self.parcels.values() if p.number == local and p is not parcel), None)
+            if other:
+                # A mail or an account of that carrier was there first: this is one parcel.
+                parcel.shop = other.shop or parcel.shop
+                self._combine(parcel, other, now)
 
     @staticmethod
     def _late(parcel: Parcel, stage: str, said: Any) -> bool:
@@ -1485,8 +1507,8 @@ class Manager:
     @callback
     def _forget(self, parcel: Parcel) -> None:
         self.parcels.pop(parcel.id, None)
-        if parcel.number:
-            self._ignored[parcel.number] = None
+        for number in filter(None, (parcel.number, parcel.more.get("local_number"))):
+            self._ignored[number] = None
         if key := self._ignored_key(parcel):
             self._ignored[key] = None
         if parcel.shop in ("Vinted", NAMES[VINTED_GO]):
@@ -1556,7 +1578,9 @@ class Manager:
         return ""
 
     def tracking_url(self, parcel: Parcel) -> str:
-        return self._carrier_page(parcel.carrier, parcel.number) or (parcel.url if parcel.url.startswith("https://") else "")
+        """The page of the carrier that brings it, which knows more, or else of the first one."""
+        local = self._carrier_page(parcel.more.get("local_carrier"), parcel.more.get("local_number") or "")
+        return local or self._carrier_page(parcel.carrier, parcel.number) or (parcel.url if parcel.url.startswith("https://") else "")
 
     def mail_url(self, parcel: Parcel) -> str:
         """Opens the latest mail about this parcel, if the provider allows it."""
@@ -1636,6 +1660,15 @@ class Manager:
             "place": events[0]["place"] if events else "",
             "pickup_point": parcel.pickup,
             "pickup_until": parcel.pickup_until,
+            "pickup_hours": opening(parcel.more.get("hours"), dt_util.now().date()) if parcel.stage == READY else [],
+            "delivery_carrier": parcel.more.get("local_carrier"),
+            "delivery_carrier_name": self.carrier_name(parcel.more.get("local_carrier")),
+            "delivery_number": parcel.more.get("local_number") or "",
+            "charges": parcel.more.get("charges"),
+            "action": "" if parcel.final else parcel.more.get("action", ""),
+            "returning": not parcel.final and bool(parcel.more.get("returning")),
+            "signature": not parcel.final and bool(parcel.more.get("signature")),
+            "note": parcel.more.get("note", ""),
             "needs": parcel.needs,
             "choices": [{"id": c, "name": self.carrier_name(c)} for c in parcel.choices],
             "error": parcel.error,
@@ -1678,7 +1711,7 @@ class Manager:
         if self._shop_hidden:
             names = (shop, sender)
             unnamed = unnamed or title in names
-            for key in ("status", "place", "pickup_point"):
+            for key in ("status", "place", "pickup_point", "note"):
                 data[key] = _unnamed(data.get(key) or "", names)
             carrier = data.get("carrier_name") or ""
             if _unnamed(carrier, names) != carrier or any(_unnamed(n, (carrier,)) != n for n in names):
@@ -1687,7 +1720,9 @@ class Manager:
             data["shop"] = data["order"] = ""
         if unnamed:
             data["title"] = data.get("number") or data.get("carrier_name") or "Parcel Butler"
-        page = self._carrier_page(data.get("carrier"), data.get("number") or "")
+        page = self._carrier_page(data.get("delivery_carrier"), data.get("delivery_number") or "") or self._carrier_page(
+            data.get("carrier"), data.get("number") or ""
+        )
         return {**data, "contents": "", "subject": "", "mail_url": "", "order_url": "", "url": page}
 
     # --- User actions ---
@@ -1696,7 +1731,7 @@ class Manager:
         """A parcel, by its identifier or number."""
         wanted = _number(key)
         for parcel in self.parcels.values():
-            if parcel.id == key.strip() or (parcel.number and parcel.number == wanted):
+            if parcel.id == key.strip() or parcel.has(wanted):
                 return parcel
         raise ServiceValidationError(translation_domain=DOMAIN, translation_key="unknown_parcel")
 
@@ -1732,7 +1767,7 @@ class Manager:
     ) -> Parcel:
         number, detected, choices, url = await self._async_input(text)
         carrier = self._check_carrier(carrier)
-        if any(p.number == number for p in self.parcels.values()):
+        if self._known(number):
             raise ServiceValidationError(translation_domain=DOMAIN, translation_key="already_tracked")
         self._ignored.pop(number, None)
         parcel = Parcel(
@@ -1754,8 +1789,8 @@ class Manager:
         chosen = self._check_carrier(carrier)
         if number:
             value, detected, choices, url = await self._async_input(number)
-            twin = next((p for p in self.parcels.values() if p.number == value and p is not parcel), None)
-            if twin:
+            twin = self._known(value)
+            if twin and twin is not parcel:
                 # The carrier had already written too: these are not two parcels.
                 self._combine(twin, parcel, dt_util.utcnow())
                 parcel = twin
@@ -1767,7 +1802,7 @@ class Manager:
                 parcel.carrier, parcel.followed = detected, ""
                 parcel.choices, parcel.url = [] if detected else choices, url or parcel.url
                 parcel.events, parcel.status, parcel.expected_sure, parcel.closed = [], "", False, False
-                parcel.pickup_sure, parcel.pickup_until = False, None
+                parcel.pickup_sure, parcel.pickup_until, parcel.more = False, None, {}
                 parcel.checked = dt_util.utcnow().isoformat()  # known to the user, whatever its carrier says
                 recheck = True
         if chosen:

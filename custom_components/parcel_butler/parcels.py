@@ -75,6 +75,8 @@ class Parcel:
     shop_tries: int = 0
     extra: dict[str, str] = field(default_factory=dict)
     """What else the carrier asks for, given by the user (postcode, phoneDigits...)."""
+    more: dict[str, Any] = field(default_factory=dict)
+    """What else its carrier said last: duties, what it asks for, the carrier that finishes the way (see answers.py)."""
     needs: str = ""
     """What is missing: number, carrier, or a field the carrier asks for."""
     mail_date: str | None = None
@@ -122,6 +124,10 @@ class Parcel:
     @property
     def title(self) -> str:
         return self.name or self.shop or self.sender or self.number or self.subject
+
+    def has(self, number: str) -> bool:
+        """Is it its number, or the one it has at the carrier that finishes the way?"""
+        return bool(number) and number in (self.number, self.more.get("local_number"))
 
     def identify(self, number: str) -> None:
         """Give it its number: an order that has one is a parcel."""

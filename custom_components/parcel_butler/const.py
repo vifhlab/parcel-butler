@@ -77,6 +77,7 @@ EVENT_TYPES = [
     "status_changed",
     "out_for_delivery",
     "ready_for_pickup",
+    "action_needed",
     "delivered",
     "problem",
 ]
