@@ -1,5 +1,15 @@
-<!-- 0.3.0-beta.4 -->
-**New in beta 4**: orders that have not shipped yet are shown as "Ordered", and become parcels once they ship.
+<!-- 0.3.0-beta.5 -->
+**New in beta 5**: nothing that a source says of a parcel should be lost anymore. Mails, accounts and carriers complete each other.
+
+- The steps given by your Amazon account show for every parcel, together with those of the carrier, or instead of them when it does not answer.
+- The expected day follows the latest news. It used to stay the first one given when the carrier gave none.
+- Your Amazon account is read beyond the first ten orders, and orders older than 30 days are still followed.
+- After a delivery announced by a mail or an account, the carrier is asked for the last steps and the time.
+- The contents of an Amazon parcel are read in the subject of its mails. Use "Read mails again" on the mailbox for the parcels already listed.
+
+This was checked with tests, not with a real account yet.
+
+**Since beta 4**: orders that have not shipped yet are shown as "Ordered", and become parcels once they ship.
 
 - They come from the mails that confirm an order, when they give its number, and from your Amazon account.
 - An order leaves the list if a mail says that it was cancelled, or after 30 days without shipping.

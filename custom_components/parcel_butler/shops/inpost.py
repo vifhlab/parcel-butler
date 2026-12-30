@@ -72,12 +72,12 @@ STAGES_ITALY = {
 }
 
 
-def _parcel(number: Any, sender: Any, stage: str | None) -> ShopParcel | None:
+def _parcel(number: Any, sender: Any, stage: str | None, last: str = "") -> ShopParcel | None:
     if not isinstance(number, str) or not number:
         return None
     return ShopParcel(
         key=number, number=number.upper(), shop=sender.strip()[:80] if isinstance(sender, str) else "", carrier=CARRIER,
-        by_carrier=True, stage=stage, done=stage in (DELIVERED, RETURNED),
+        by_carrier=True, stage=stage, done=stage in (DELIVERED, RETURNED), ended=last if stage in (DELIVERED, RETURNED) else "",
     )
 
 
@@ -100,13 +100,14 @@ def _when(event: dict[str, Any]) -> float:
 def parcel_from_italy(raw: dict[str, Any], unknown: set[str]) -> ShopParcel | None:
     """A parcel of an Italian account: its state is the one of its last event."""
     events = [e for e in raw.get("events") or [] if isinstance(e, dict)]
-    state = str(max(events, key=_when).get("status") or "").strip().lower() if events else ""
+    last = max(events, key=_when, default={})
+    state = str(last.get("status") or "").strip().lower()
     if state and state not in STAGES_ITALY:
         unknown.add(state[:60])
     sender = raw.get("sender")
     return _parcel(
         raw.get("primaryParcelNumber"), sender.get("representativeName") if isinstance(sender, dict) else None,
-        STAGES_ITALY.get(state),
+        STAGES_ITALY.get(state), str(last["eventTime"]) if _when(last) else "",
     )
 
 

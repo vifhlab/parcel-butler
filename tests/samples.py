@@ -158,8 +158,6 @@ BAD = [
     ("personal", "Paul <paul@example.org>", "Dîner samedi", "On se voit samedi ? Mon numéro 0612345678"),
     ("review", "Darty <x@darty.com>", "Donnez votre avis sur votre livraison", "Votre colis a été livré"),
     ("cancelled", "Temu <x@temu.com>", "Votre commande a été annulée", "Le colis expédié..."),
-    ("update with steps", "Amazon.fr <shipment-tracking@amazon.fr>", "Mise à jour concernant la livraison : « Switch... »",
-     "Commandé\n\nExpédié\n\nEn cours de livraison\n\nLivré\n\nArrive le mercredi\nN° de commande\n171-7654321-1234567"),
     ("order received", "Boutique <info@boutique.example>", "Votre commande sur Boutique a été reçue !",
      "Merci ! Votre colis est expédié sous 48 h."),
     ("mail that was sent", "Shop <no-reply@shop.example>", "Your order", "This email has been sent to you by Shop."),
