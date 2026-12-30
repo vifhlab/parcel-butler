@@ -4,6 +4,10 @@ Notable changes of each version. The format follows [Keep a Changelog](https://k
 
 ## [0.3.0-beta.10] - 2026-12-30
 
+### Added
+
+- Gift mode, off by default: what you ordered and the subject of the mails show nowhere, and the links to the mail and the order are hidden. A second setting also hides the name of the shop.
+
 ### Changed
 
 - The expected day and the last day to collect stand out on the card.
