@@ -1,5 +1,7 @@
-<!-- 0.3.0-beta.2 -->
-**New in beta 2**: carrier accounts combine better with the other sources, whatever comes first. The shop keeps its own name instead of the one of its warehouse, a mail read late no longer brings back a delivered parcel, and a wrong carrier is corrected.
+<!-- 0.3.0-beta.3 -->
+**New in beta 3**: parcels without a tracking number are now shown by default, and stay until a mail confirms the delivery or you remove them. To go back, turn off "Show parcels without a tracking number" and "Keep parcels whose delivery is not confirmed" in the settings. If you have already saved the settings, your own choices stay.
+
+**Since beta 2**: carrier accounts combine better with the other sources, whatever comes first. The shop keeps its own name instead of the one of its warehouse, a mail read late no longer brings back a delivered parcel, and a wrong carrier is corrected.
 
 **New in 0.3**: carrier accounts. Your own account at a carrier lists the parcels sent to you: they arrive by themselves, with their number, on top of your mails.
 

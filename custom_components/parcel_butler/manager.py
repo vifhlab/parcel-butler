@@ -47,8 +47,10 @@ from .const import (
     CONF_TENANT,
     CONF_TOKEN,
     DEFAULT_KEEP_DAYS,
+    DEFAULT_KEEP_UNCONFIRMED,
     DEFAULT_LOOKBACK_DAYS,
     DEFAULT_SCAN_MINUTES,
+    DEFAULT_SHOW_UNNUMBERED,
     DELIVERED,
     DOMAIN,
     EVENT_PARCEL,
@@ -1106,7 +1108,7 @@ class Manager:
         Only those that show: nobody could remove the others.
         """
         unconfirmed = not parcel.number and not parcel.final
-        return unconfirmed and self._show_unnumbered and bool(self._settings.get(CONF_KEEP_UNCONFIRMED, False))
+        return unconfirmed and self._show_unnumbered and bool(self._settings.get(CONF_KEEP_UNCONFIRMED, DEFAULT_KEEP_UNCONFIRMED))
 
     def _shop_finished(self, url: str) -> bool:
         """The account at the shop already said that the shipment of this link was delivered, and will not say it again."""
@@ -1163,7 +1165,7 @@ class Manager:
 
     @property
     def _show_unnumbered(self) -> bool:
-        return bool(self._settings.get(CONF_SHOW_UNNUMBERED, False))
+        return bool(self._settings.get(CONF_SHOW_UNNUMBERED, DEFAULT_SHOW_UNNUMBERED))
 
     def _is_shown(self, parcel: Parcel) -> bool:
         return bool(parcel.number) or self._show_unnumbered

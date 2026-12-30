@@ -636,7 +636,7 @@ async def test_a_parcel_past_its_day_leaves_the_list(hass, engine, inbox, new_en
     ]
     inbox.return_value = {"INBOX": Scan(found, {"validity": 1, "uid": 2})}
     events = async_capture_events(hass, "parcel_butler_event")
-    entry = await new_entry(MAILBOX)
+    entry = await new_entry(MAILBOX, keep_unconfirmed=False)
     (parcel,) = entry.runtime_data.parcels.values()
     assert parcel.order.endswith("2")
     assert len(events) == 1
@@ -649,7 +649,7 @@ async def test_a_parcel_past_its_day_stays_if_wanted(hass, engine, inbox, new_en
     """Until the shop says that it was delivered, or the user removes it."""
     today = dt_util.now().date()
     inbox.return_value = {"INBOX": Scan([shop_mail(ORDER, today, "a", 1)], {"validity": 1, "uid": 1})}
-    entry = await new_entry(MAILBOX, keep_unconfirmed=True)
+    entry = await new_entry(MAILBOX)  # the default
     (parcel,) = entry.runtime_data.parcels.values()
     parcel.expected = (today - timedelta(days=60)).isoformat()
     parcel.updated = parcel.mail_date = parcel.added = (dt_util.utcnow() - timedelta(days=60)).isoformat()

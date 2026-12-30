@@ -12,7 +12,7 @@ All your parcels in Home Assistant, tracked from your own home, with no account 
 - **Your mailboxes** are read by your Home Assistant, read-only. Tracking numbers are found and added for you.
 - **Your Amazon and Vinted Go accounts**, if you add them, give the numbers that the mails lack. See [Shop accounts](#shop-accounts) first.
 - **Your DHL (Germany) and InPost (Poland, Italy) accounts**, if you add them, list the parcels sent to you. See [Carrier accounts](#carrier-accounts).
-- **A parcel shipped without a number in the mail** is kept aside until another mail gives it. If you prefer to see it, turn on "Show parcels without a tracking number" in the settings: it shows up under "To complete", where you paste the number or link.
+- **A parcel shipped without a number in the mail** shows up under "To complete", where you paste the number or link. If you prefer to see it only once another mail gives its number, turn off "Show parcels without a tracking number" in the settings.
 - **Carriers** are queried directly from your home by an engine that the integration installs for you.
 
 > Early version. Mails are understood in English, French, German, Spanish and Italian, and the usual ones in Dutch, Portuguese, Polish, Swedish, Danish and Norwegian. This was checked on real mails that other projects published, mostly German, and on hand-written samples for the rest. If a mail is missed or misread, please open an issue, without any personal data.
@@ -66,10 +66,10 @@ These settings can be changed later on the integration page:
 | Your postcode | empty | Some carriers need it to show a parcel |
 | Use a browser for carriers that require one | off | Installs the Parcel Browser app, for [these carriers](#carriers-that-require-a-browser) |
 | Ask the Universal Postal Union as a last resort | on | Also sends it the number of a parcel that a carrier has no answer for. Useful for international post |
-| Show parcels without a tracking number | off | Off, those known from a mail that does not give their number are kept aside: page, card, sensors, calendar and events leave them out. They show once a mail with the same order number gives it. Some shops, such as Amazon, rarely give it |
-| Keep parcels whose delivery is not confirmed | off | Only for parcels without a tracking number, when they are shown. On, they stay until a mail confirms the delivery or you remove them, instead of leaving the list by themselves |
+| Show parcels without a tracking number | on | Off, those known from a mail that does not give their number are kept aside: page, card, sensors, calendar and events leave them out. They show once a mail with the same order number gives it. Some shops, such as Amazon, rarely give it |
+| Keep parcels whose delivery is not confirmed | on | Only for parcels without a tracking number, when they are shown. On, they stay until a mail confirms the delivery or you remove them. Off, they leave the list by themselves some days after their delivery day |
 | Read mailboxes every | 10 min | |
-| Keep delivered parcels for | 5 days | Counted from the day Parcel Butler learns it, when the carrier only answers later. Also how long a parcel without a number stays after its delivery day, as some shops never say it was delivered. One that is ready for pickup stays 15 days |
+| Keep delivered parcels for | 5 days | Counted from the day Parcel Butler learns it, when the carrier only answers later. Also how long a parcel without a number stays after its delivery day, when "Keep parcels whose delivery is not confirmed" is off. One that is ready for pickup stays 15 days |
 | When a mailbox is added or read again, look back | 14 days | |
 
 Carriers are asked more or less often depending on the parcel, to avoid being blocked: every 15 minutes when it is out for delivery, 30 minutes on its delivery day, an hour in transit, 2 hours when it is ready for pickup or just announced, and 6 hours when it is still only announced after 3 days. The **Refresh** button asks at once.
@@ -314,7 +314,7 @@ Mails from any shop are read when they announce a shipment, whether it is in thi
 
 The engine's catalog lists more than 5,500 carriers, from all over the world: DHL, UPS, FedEx, DPD, GLS and InPost, the postal services of most countries, and carriers such as Evri, Hermes, BRT, SEUR, PostNord, Packeta, Chronopost, Mondial Relay, OnTrac, Purolator, Delhivery or YunExpress. Being listed does not mean it works yet: see [the limits of this beta](CHANGELOG.md). Some, such as Mondial Relay and DPD France, [require a browser](#carriers-that-require-a-browser). A carrier can change its site or block requests for a while: the card says so and Parcel Butler tries again.
 
-**Parcels without a number**, as is common with Amazon, are only shown if you turn that setting on. An [Amazon account](#amazon) gives their number. They still move forward from the mails themselves: shipped, out for delivery, delivered.
+**Parcels without a number**, as is common with Amazon, are shown unless you turn that setting off. An [Amazon account](#amazon) gives their number. They still move forward from the mails themselves: shipped, out for delivery, delivered.
 
 ### Languages and countries
 
