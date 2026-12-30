@@ -4,6 +4,10 @@ Notable changes of each version. The format follows [Keep a Changelog](https://k
 
 ## [0.4.0-beta.3] - 2026-12-30
 
+### Added
+
+- An **Edit** button on each parcel of the card changes its name, its carrier or its number. The names of the carriers are suggested as you type.
+
 ### Fixed
 
 - Many carriers, such as Mondial Relay, ask for your postcode in their own words. The card then showed these words in English, and your answer was refused. It now asks for the postcode, and takes it.

@@ -3,7 +3,7 @@
 const TEXT = {
   fr: {
     title: "Mes colis", add: "Ajouter un colis", number: "Numéro ou lien de suivi", name: "Nom (facultatif)",
-    ok: "Ajouter", save: "Valider", none: "Aucun colis en cours", missing: "Intégration Parcel Butler introuvable",
+    ok: "Ajouter", edit: "Modifier", cancel: "Annuler", givenName: "Nom", carrier: "Transporteur", save: "Valider", none: "Aucun colis en cours", missing: "Intégration Parcel Butler introuvable",
     complete: "À compléter", active: "En cours", delivered: "Livrés récemment", today: "aujourd'hui", tomorrow: "demain", expected: "Prévu",
     openMail: "Ouvrir le mail", openOrder: "Voir la commande",
     open: "Suivre sur le site", done: "Marquer livré", remove: "Enlever de la liste", sure: "Confirmer ?", refresh: "Actualiser",
@@ -43,7 +43,7 @@ const TEXT = {
   },
   en: {
     title: "My parcels", add: "Add a parcel", number: "Tracking number or link", name: "Name (optional)",
-    ok: "Add", save: "Save", none: "No parcel on its way", missing: "Parcel Butler integration not found",
+    ok: "Add", edit: "Edit", cancel: "Cancel", givenName: "Name", carrier: "Carrier", save: "Save", none: "No parcel on its way", missing: "Parcel Butler integration not found",
     complete: "To complete", active: "In progress", delivered: "Recently delivered", today: "today", tomorrow: "tomorrow", expected: "Expected",
     openMail: "Open the mail", openOrder: "View the order",
     open: "Track on website", done: "Mark delivered", remove: "Remove", sure: "Confirm?", refresh: "Refresh",
@@ -83,7 +83,7 @@ const TEXT = {
   },
   de: {
     title: "Meine Pakete", add: "Paket hinzufügen", number: "Sendungsnummer oder Link", name: "Name (optional)",
-    ok: "Hinzufügen", save: "Speichern", none: "Kein Paket unterwegs", missing: "Integration Parcel Butler nicht gefunden",
+    ok: "Hinzufügen", edit: "Bearbeiten", cancel: "Abbrechen", givenName: "Name", carrier: "Paketdienst", save: "Speichern", none: "Kein Paket unterwegs", missing: "Integration Parcel Butler nicht gefunden",
     complete: "Zu ergänzen", active: "Unterwegs", delivered: "Kürzlich zugestellt", today: "heute", tomorrow: "morgen", expected: "Erwartet",
     openMail: "E-Mail öffnen", openOrder: "Bestellung ansehen",
     open: "Auf der Website verfolgen", done: "Als zugestellt markieren", remove: "Entfernen", sure: "Bestätigen?", refresh: "Aktualisieren",
@@ -123,7 +123,7 @@ const TEXT = {
   },
   es: {
     title: "Mis paquetes", add: "Añadir un paquete", number: "Número o enlace de seguimiento", name: "Nombre (opcional)",
-    ok: "Añadir", save: "Guardar", none: "Ningún paquete en camino", missing: "No se encuentra la integración Parcel Butler",
+    ok: "Añadir", edit: "Modificar", cancel: "Cancelar", givenName: "Nombre", carrier: "Transportista", save: "Guardar", none: "Ningún paquete en camino", missing: "No se encuentra la integración Parcel Butler",
     complete: "Por completar", active: "En curso", delivered: "Entregados recientemente", today: "hoy", tomorrow: "mañana", expected: "Previsto",
     openMail: "Abrir el correo", openOrder: "Ver el pedido",
     open: "Seguir en la web", done: "Marcar como entregado", remove: "Quitar", sure: "¿Confirmar?", refresh: "Actualizar",
@@ -163,7 +163,7 @@ const TEXT = {
   },
   it: {
     title: "I miei pacchi", add: "Aggiungi un pacco", number: "Numero o link di tracciamento", name: "Nome (facoltativo)",
-    ok: "Aggiungi", save: "Salva", none: "Nessun pacco in arrivo", missing: "Integrazione Parcel Butler non trovata",
+    ok: "Aggiungi", edit: "Modifica", cancel: "Annulla", givenName: "Nome", carrier: "Corriere", save: "Salva", none: "Nessun pacco in arrivo", missing: "Integrazione Parcel Butler non trovata",
     complete: "Da completare", active: "In corso", delivered: "Consegnati di recente", today: "oggi", tomorrow: "domani", expected: "Previsto",
     openMail: "Apri l'email", openOrder: "Vedi l'ordine",
     open: "Traccia sul sito", done: "Segna come consegnato", remove: "Rimuovi", sure: "Confermi?", refresh: "Aggiorna",
@@ -286,6 +286,8 @@ const CSS = `
   li:not(:last-child)::after { content: ""; position: absolute; left: 6px; top: 16px; bottom: -3px; width: 2px; background: var(--divider-color); }
   li:last-child { padding-bottom: 0; }
   li span { display: block; color: var(--secondary-text-color); font-size: 12px; }
+  .edit { padding: 12px; margin: 12px 0 0; border: 1px solid var(--divider-color); border-radius: 8px; }
+  .edit label { flex: 1 1 100%; display: grid; gap: 4px; font-size: 13px; color: var(--secondary-text-color); }
   .actions, form, .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; align-items: center; }
   .btn { min-height: 40px; padding: 0 14px; border-radius: 20px; color: var(--primary-color);
          border: 1px solid var(--divider-color); display: inline-flex; align-items: center; text-decoration: none; font-size: 14px; }
@@ -362,7 +364,7 @@ class ParcelButlerCard extends HTMLElement {
     if (this._built !== this._t) this._build(); // the first time, or in another language
     // Never wipe what is being typed: the list updates afterwards.
     const active = this.shadowRoot.activeElement;
-    if (this._shown && active?.tagName === "INPUT" && this._list.contains(active) && active.value) {
+    if (this._shown && active?.tagName === "INPUT" && this._list.contains(active) && (active.value || this._edit?.form.contains(active))) {
       active.addEventListener("blur", () => setTimeout(() => this._update(), 300), { once: true });
       return;
     }
@@ -375,6 +377,8 @@ class ParcelButlerCard extends HTMLElement {
     if (this.shadowRoot) this.shadowRoot.replaceChildren();
     else this.attachShadow({ mode: "open" });
     this._list = el("div");
+    this._edit = null;
+    this._carriers = el("datalist", { id: "carriers" });
     this._error = el("div", { class: "error", role: "alert", hidden: true });
     const number = el("input", { placeholder: t.number, "aria-label": t.number, autocomplete: "off", required: true });
     const name = el("input", { placeholder: t.name, "aria-label": t.name, autocomplete: "off" });
@@ -408,7 +412,7 @@ class ParcelButlerCard extends HTMLElement {
       el(
         "ha-card", {},
         el("div", { class: "head" }, this._title, this._add, refresh),
-        el("div", { class: "body" }, form, this._error, this._list),
+        el("div", { class: "body" }, form, this._error, this._list, this._carriers),
       ),
     );
   }
@@ -578,13 +582,65 @@ class ParcelButlerCard extends HTMLElement {
     image.hidden = !url;
   }
 
+  /** The carriers of the engine, suggested while typing: asked once, when a field needs them. */
+  _suggest(wanted) {
+    if (!wanted) return {};
+    this._asked ||= this._hass.callWS({ type: "parcel_butler/carriers" }).then((carriers) => {
+      this._known = new Map(carriers.map((c) => [c.name.toLowerCase(), c.id]));
+      this._carriers.replaceChildren(...carriers.map((c) => el("option", { value: c.name })));
+      if (!carriers.length) this._asked = null; // the engine is starting
+    }).catch(() => (this._asked = null));
+    return { list: "carriers" };
+  }
+
+  _carrierId(name) {
+    return this._known?.get(name.trim().toLowerCase()) || name.trim();
+  }
+
+  /** Its name, its carrier and its number. The form outlives the refreshes of the list. */
+  _editor(p) {
+    const t = this._t;
+    const field = (label, value, more = {}) => {
+      const input = el("input", { autocomplete: "off", value, ...more });
+      return [input, el("label", { text: label }, input)];
+    };
+    const [name, nameRow] = field(t.givenName, p.name || "", { placeholder: p.title || "" });
+    const [carrier, carrierRow] = field(t.carrier, p.carrier_name || "", this._suggest(true));
+    const [number, numberRow] = field(t.tracking, p.number || "");
+    const close = () => {
+      this._edit = this._shown = null;
+      this._update();
+    };
+    const form = el(
+      "form",
+      {
+        class: "edit",
+        onsubmit: async (event) => {
+          event.preventDefault();
+          const data = {};
+          if (name.value.trim() !== (p.name || "")) data.name = name.value.trim();
+          // Left empty, they stay as they are.
+          if (carrier.value.trim() && carrier.value.trim() !== p.carrier_name) data.carrier = this._carrierId(carrier.value);
+          if (number.value.trim() && number.value.trim() !== p.number) data.number = number.value.trim();
+          if (!Object.keys(data).length || (await this._call("update_parcel", { parcel: p.id, ...data }, form))) close();
+        },
+      },
+      nameRow, carrierRow, numberRow,
+      el("button", { class: "btn main-btn", type: "submit", text: t.save }),
+      el("button", { class: "btn", type: "button", text: t.cancel, onclick: close }),
+    );
+    this._edit = { id: p.id, form };
+    return [form, name];
+  }
+
   /** What is missing to track this parcel. */
   _ask(p) {
     const t = this._t;
     const hint = t.hint[p.needs] || p.needs;
-    const input = el("input", { placeholder: hint, "aria-label": hint, autocomplete: "off", required: true });
+    const input = el("input", { placeholder: hint, "aria-label": hint, autocomplete: "off", required: true, ...this._suggest(p.needs === "carrier") });
     const send = (value, busy) => {
       input.blur();
+      if (p.needs === "carrier") value = this._carrierId(value);
       return this._call("update_parcel", { parcel: p.id, [FIELD[p.needs]]: value }, busy);
     };
     const form = el(
@@ -647,6 +703,7 @@ class ParcelButlerCard extends HTMLElement {
         ? el("ol", {}, ...events.map((e) =>
             el("li", { text: e.text }, el("span", { text: [this._time(e.time), e.place].filter(Boolean).join(", ") }))))
         : p.number && !final && el("div", { class: "sub", text: t.noEvents }),
+      this._edit?.id === p.id && this._edit.form,
       el(
         "div", { class: "actions" },
         !final && p.charges?.url?.startsWith("https://")
@@ -655,6 +712,16 @@ class ParcelButlerCard extends HTMLElement {
         mailLink(p) && el("a", { class: "btn", href: mailLink(p), target: "_blank", rel: "noopener noreferrer", text: t.openMail }),
         p.order_url?.startsWith("https://") && p.order_url !== p.url
           && el("a", { class: "btn", href: p.order_url, target: "_blank", rel: "noopener noreferrer", text: t.openOrder }),
+        el("button", {
+          class: "btn", type: "button", text: t.edit,
+          onclick: (event) => {
+            if (this._edit?.id === p.id && this._edit.form.isConnected) return;
+            this._edit?.form.remove(); // one at a time
+            const [form, first] = this._editor(p);
+            event.target.parentNode.before(form);
+            first.focus();
+          },
+        }),
         !final && act(t.done, "mark_delivered"),
         act(t.remove, "remove_parcel", "warn"),
       ),
