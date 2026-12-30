@@ -1,10 +1,8 @@
 name: Try the installation from scratch
 
 # A real Home Assistant OS in a virtual machine, brand new, where Parcel Butler is added from its own screens.
+# Started by hand, before a release that changes the installation or the apps.
 on:
-  push:
-    branches: [claude/project-thread-nec71n]
-    paths: [.github/workflows/try-install.yml, .github/scripts/try_install.py]
   workflow_dispatch:
     inputs:
       release:
