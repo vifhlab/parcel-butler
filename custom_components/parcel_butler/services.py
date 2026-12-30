@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 import voluptuous as vol
 
+from homeassistant.components import websocket_api
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant, ServiceCall, ServiceResponse, SupportsResponse, callback
 from homeassistant.exceptions import HomeAssistantError
@@ -23,8 +26,22 @@ def _manager(hass: HomeAssistant) -> Manager:
     raise HomeAssistantError(translation_domain=DOMAIN, translation_key="not_loaded")
 
 
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/carriers"})
+@callback
+def _carriers(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """The names of the carriers, for the card to suggest them."""
+    try:
+        known = _manager(hass).carriers
+    except HomeAssistantError:
+        known = {}
+    listed = [{"id": key, "name": value["name"]} for key, value in known.items()]
+    connection.send_result(msg["id"], sorted(listed, key=lambda c: c["name"].casefold()))
+
+
 @callback
 def async_setup_services(hass: HomeAssistant) -> None:
+    websocket_api.async_register_command(hass, _carriers)
+
     async def add(call: ServiceCall) -> ServiceResponse:
         manager = _manager(hass)
         parcel = await manager.async_add(

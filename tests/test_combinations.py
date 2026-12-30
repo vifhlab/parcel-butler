@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 from datetime import timedelta
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import pytest
 from pytest_homeassistant.common import async_capture_events, async_fire_time_changed
@@ -306,3 +306,18 @@ async def test_changing_the_settings_while_the_mails_are_read_again(hass, engine
             await reading
     await hass.async_block_till_done(wait_background_tasks=True)
     assert [p["stage"] for p in await parcels(hass)] == ["shipped"]
+
+
+async def test_what_the_edit_button_needs(hass, engine, new_entry) -> None:
+    await new_entry()
+    await act(hass, "add_parcel", number=UPS, name="Shoes")
+    (parcel,) = await parcels(hass)
+    assert (parcel["name"], parcel["title"]) == ("Shoes", "Shoes")
+    await act(hass, "update_parcel", parcel=parcel["id"], name="")
+    (parcel,) = await parcels(hass)
+    assert (parcel["name"], parcel["title"]) == ("", UPS)
+    messages = []
+    connection = Mock(send_result=lambda _, result: messages.append(result))
+    handler, _ = hass.data["websocket_api"]["parcel_butler/carriers"]
+    handler(hass, connection, {"id": 1, "type": "parcel_butler/carriers"})
+    assert messages == [[{"id": "la-poste", "name": "La Poste"}, {"id": "ups", "name": "UPS"}]]

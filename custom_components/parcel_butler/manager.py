@@ -1810,6 +1810,7 @@ class Manager:
         return {
             "id": parcel.id,
             "title": parcel.title,
+            "name": parcel.name,
             "number": parcel.number,
             "carrier": parcel.carrier,
             "carrier_name": self.carrier_name(parcel.carrier) or parcel.carrier_text,
