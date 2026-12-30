@@ -26,8 +26,8 @@ def ready(point: str) -> bytes:
 
 
 @pytest.mark.parametrize(("sender", "subject", "text", "html", "expected"), [
-    ("Mondial Relay <noreply@mondialrelay.fr>", "Votre colis 12345678 est disponible en Locker", "",
-     "<div>CODE DE RETRAIT</div><div>000000</div><div>LOCKER</div><div><span>LOCKER 24/7 GARE</span><br>avenue Exemple<br>75000 VILLE</div>"
+    ("Mondial Relay <noreply@mondialrelay.fr>", "Votre colis 12345678 est disponible 📦", "",
+     "<div>Votre colis n°<a href='https://example.com'>12345678</a> est</div><div>disponible !</div><div>CODE DE RETRAIT</div><div>000000</div><div>LOCKER</div><div><span>LOCKER 24/7 GARE</span><br>avenue Exemple<br>75000 VILLE</div>"
      "<div>RETRAIT JUSQU’AU</div>", "LOCKER 24/7 GARE, avenue Exemple, 75000 VILLE"),
     ("Mondial Relay <noreply@mondialrelay.fr>", "Votre colis est disponible en Point Relais",
      "Votre colis 12345678 est disponible dans votre Point Relais® LES FLEURS - 1 rue Exemple 75000 Ville-Haute. Venez vite.", "",
@@ -52,6 +52,21 @@ def ready(point: str) -> bytes:
 ])
 def test_in_a_mail(sender, subject, text, html, expected) -> None:
     assert pickup(sender, subject, text, html) == expected
+
+
+@pytest.mark.parametrize("subject", [
+    "Votre colis 12345678 est disponible !", "Tu paquete ya está disponible", "Il tuo pacco 12345678 è disponibile", "Je pakket is beschikbaar",
+])
+def test_available_means_ready(subject) -> None:
+    pickup("Mondial Relay <noreply@mondialrelay.fr>", subject)
+
+
+@pytest.mark.parametrize("subject", [
+    "L'heure estimée de livraison de votre colis est disponible", "Le suivi de votre colis est disponible",
+])
+def test_something_else_is_available(subject) -> None:
+    reading = read_mail(open_mail(raw("GLS France <no_reply@gls-france.com>", subject, "Consultez votre suivi.")))
+    assert reading is None or reading.stage != "ready_for_pickup"
 
 
 def test_only_once_it_is_there() -> None:

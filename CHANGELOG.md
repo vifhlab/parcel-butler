@@ -2,6 +2,13 @@
 
 Notable changes of each version. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). While the version starts with 0, behavior can change in a minor version; it is then stated at the top of that version.
 
+## [0.3.0-beta.6] - 2026-12-30
+
+### Fixed
+
+- A mail that only says "your parcel is available", as those of Mondial Relay, is now read as ready for pickup, with its pickup point. "Open the mail" then leads to it.
+- "Read mails again" no longer announces, as a parcel without a number, one that the Amazon account already said was delivered.
+
 ## [0.3.0-beta.5] - 2026-12-30
 
 What each source says of a parcel was compared with what was kept, for the mails, the accounts and the carriers.

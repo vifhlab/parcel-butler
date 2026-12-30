@@ -12,7 +12,7 @@ from custom_components.parcel_butler.mail.parse import open_mail
 from .conftest import MAILBOX
 from .samples import UPS, raw
 from .test_integration import act, count, parcels, press_reread, read
-from .test_shops import amazon_parcel, again, new_shop, told, vinted_parcel  # noqa: F401
+from .test_shops import amazon_parcel, again, new_shop, shipped_mail, told, vinted_parcel  # noqa: F401
 
 ORDER = "404-1234567-1234567"
 
@@ -187,3 +187,13 @@ async def test_a_purchase_on_vinted(hass, new_shop, told) -> None:  # noqa: F811
     await again(hass, entry)
     (parcel,) = await parcels(hass)
     assert (parcel["id"], parcel["number"]) == (order["id"], "1795000000000067")
+
+
+async def test_a_delivered_order_read_again_is_not_announced(hass, engine, inbox, new_shop, told) -> None:  # noqa: F811
+    """Its mails say that it was ordered, then sent. The account already said that this shipment, one of several, was delivered."""
+    told.return_value = [amazon_parcel(number=UPS, stage="delivered", done=True, alone=False)]
+    await new_shop(show_unnumbered=True, keep_unconfirmed=True)
+    events = async_capture_events(hass, "parcel_butler_event")
+    inbox.return_value = box(ORDERED, shipped_mail(order=ORDER))
+    await press_reread(hass)
+    assert (await parcels(hass), kinds(events)) == ([], [])

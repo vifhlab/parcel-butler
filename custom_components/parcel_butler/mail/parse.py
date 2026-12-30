@@ -103,6 +103,9 @@ _STAGES: tuple[tuple[str, re.Pattern[str]], ...] = (
         _F | re.M)),
     (READY, re.compile(
         r"(?:disponible|pr[êe]te?|arriv[ée]e?)[^.!?\n]{0,30}(?:relais|locker|consigne|bureau de poste|point de retrait|retir[ée])|"
+        # Alone, only with the parcel first: the delivery slot of a parcel can be "available" too.
+        r"(?:^|\n)\W*(?:(?:votre|ton) colis|(?:tu|su) paquete|il (?:tuo|suo) pacco|(?:je|uw) pakket|(?:a tua|a sua) encomenda)"
+        r"(?: [^\s.!?]{4,40})? (?:est|(?:ya )?est[áa]|[èe]|is) (?:disponible|disponibile|beschikbaar|dispon[íi]vel)\b(?! (?:en ligne|sur|dans votre espace|online|en l[íi]nea))|"
         r"(?:vous|t')\s?attend|peut [êe]tre retir[ée]|venez (?:le )?(?:chercher|retirer|r[ée]cup[ée]rer)|"
         r"ready (?:for|to) (?:be )?(?:pick(?:ed)?[ -]?up|collect\w*)|available for (?:pick ?up|collection)|"
         r"liegt[^.!?\n]{0,60}(?:bereit|zur abholung)|abholbereit|zur abholung bereit|(?:paketshop|filiale|packstation) wartet|"

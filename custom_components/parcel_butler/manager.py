@@ -386,7 +386,8 @@ class Manager:
     def _announce_held(self) -> None:
         held, self._held = self._held or {}, None
         for key, new in held.items():
-            if parcel := self.parcels.get(key):
+            # Brought back by its mails, read again, although the account said that it was delivered: about to be dropped.
+            if (parcel := self.parcels.get(key)) and (parcel.number or parcel.final or not self._shop_finished(parcel.url)):
                 self._announce(parcel, new)
 
     @callback
