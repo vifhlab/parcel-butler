@@ -31,6 +31,7 @@ from homeassistant.util import dt as dt_util
 from .const import (
     ACCOUNTS,
     BROWSER_CARRIERS,
+    CARRIER_NAMES,
     CONF_BROWSER,
     CONF_CLIENT_ID,
     CONF_CLIENT_SECRET,
@@ -93,7 +94,7 @@ from .mail.imap import Account, MailAuthError, MailError, MailFolderError, Scan,
 from .mail.parse import CANCELLED, LABEL, LINK, PATTERN, SCHEMA, Mail, Reading, carrier_named, is_shared_page, read_mail
 from .mail.providers import PROVIDERS, mail_url, usernames
 from .microsoft import Microsoft
-from .parcels import MAX_EVENTS, Parcel, article_mark, fingerprint, interval, order_mark, references, same_article, same_order
+from .parcels import MAX_EVENTS, Parcel, article_mark, beside, fingerprint, interval, order_mark, references, same_article, same_order
 from .photos import Photos, async_download
 from .shops import (
     AIRMEE,
@@ -1023,7 +1024,9 @@ class Manager:
         if first:
             parcel.message_id = mail.message_id
         same = parcel.mailbox == mailbox and (parcel.shown_id or parcel.message_id) == mail.message_id
-        latest = bool(reading.stage and mail.message_id) and when.isoformat() >= parcel.shown_date
+        latest = bool(reading.stage and mail.message_id) and when.isoformat() >= parcel.told_on
+        if latest and not same and parcel.told_on and beside(mail.subject):
+            latest = False  # its insurance: another mail tells better where it is
         if latest and not same and parcel.mailbox != mailbox and self.mail_url(parcel):
             # Not at the cost of the button, when the other mailbox has no links.
             latest = bool(self._mail_address(mailbox, mail.message_id, mail.thread, "yes"))
@@ -1737,6 +1740,10 @@ class Manager:
     def carrier_name(self, carrier: str | None) -> str:
         return self.carriers.get(carrier or "", {}).get("name", carrier or "")
 
+    def _name_on_parcel(self, carrier: str | None) -> str:
+        """The name of the carrier alone. The list to choose from keeps the longer one, easier to find."""
+        return CARRIER_NAMES.get(carrier or "") or self.carrier_name(carrier)
+
     def _carrier_page(self, carrier: str | None, number: str) -> str:
         template = self.carriers.get(carrier or "", {}).get("url", "")
         if number and template and re.findall(r"{(\w+)}", template) == ["trackingNumber"]:
@@ -1813,7 +1820,7 @@ class Manager:
             "name": parcel.name,
             "number": parcel.number,
             "carrier": parcel.carrier,
-            "carrier_name": self.carrier_name(parcel.carrier) or parcel.carrier_text,
+            "carrier_name": self._name_on_parcel(parcel.carrier) or parcel.carrier_text,
             "shop": parcel.shop or parcel.sender,
             "order": parcel.order,
             "contents": parcel.contents,
@@ -1830,7 +1837,7 @@ class Manager:
             "pickup_until": parcel.pickup_until,
             "pickup_hours": opening(facts.get("hours"), dt_util.now().date()) if parcel.stage == READY else [],
             "delivery_carrier": facts.get("local_carrier"),
-            "delivery_carrier_name": self.carrier_name(facts.get("local_carrier")),
+            "delivery_carrier_name": self._name_on_parcel(facts.get("local_carrier")),
             "delivery_number": facts.get("local_number") or "",
             "charges": facts.get("charges"),
             "action": "" if parcel.final else facts.get("action", ""),
@@ -1883,10 +1890,11 @@ class Manager:
             unnamed = unnamed or title in names
             for key in ("status", "place", "pickup_point", "note"):
                 data[key] = _unnamed(data.get(key) or "", names)
-            carrier = data.get("carrier_name") or ""
+            # Compared with the longer names, which tell the shop better.
+            carrier = self.carrier_name(data.get("carrier")) or data.get("carrier_name") or ""
             if _unnamed(carrier, names) != carrier or any(_unnamed(n, (carrier,)) != n for n in names):
                 data["carrier"], data["carrier_name"] = None, ""  # the shop delivers it itself
-            delivery = data.get("delivery_carrier_name") or ""
+            delivery = self.carrier_name(data.get("delivery_carrier"))
             if _unnamed(delivery, names) != delivery:
                 data["delivery_carrier"], data["delivery_carrier_name"] = None, ""
             data["photo"] = False  # its name is often on the box
@@ -1922,7 +1930,7 @@ class Manager:
         if carrier in self.carriers:
             return carrier
         for key, value in self.carriers.items():
-            if value["name"].lower() == carrier.strip().lower():
+            if carrier.strip().lower() in (value["name"].lower(), CARRIER_NAMES.get(key, "").lower()):
                 return key
         raise ServiceValidationError(translation_domain=DOMAIN, translation_key="unknown_carrier")
 

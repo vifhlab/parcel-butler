@@ -112,3 +112,6 @@ RANK = {
     DELIVERED: 6,
     RETURNED: 6,
 }
+
+# The engine names this carrier after a shop too, which is misleading on the parcels of all the other shops.
+CARRIER_NAMES = {"aliexpress": "Cainiao"}
