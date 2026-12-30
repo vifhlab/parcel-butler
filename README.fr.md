@@ -450,13 +450,13 @@ Tout peut se faire depuis les menus de Home Assistant, sans modèle à écrire, 
 | Tu veux agir quand | Utilise |
 |---|---|
 | Il arrive quelque chose à un colis : chacun compte, même si un autre est déjà dans ce cas | L'événement **Colis**, avec le déclencheur « Événement reçu » (`event.received`) et les types voulus (Home Assistant 2026.7 ou plus récent) |
-| Il y a, ou il n'y a plus, un colis dans ce cas | Les capteurs binaires **Colis en livraison**, **Colis à retirer**, **Action demandée** et **Problème de colis**, de désactivé à activé, ou comme condition |
+| Il y a, ou il n'y a plus, un colis dans ce cas | Les capteurs binaires **Colis en livraison**, **Colis à retirer**, **Action demandée** et **Problème de colis**, de Non à Oui, ou comme condition |
 | Le livreur passe bientôt | **Début du prochain créneau de livraison**, avec le déclencheur « Heure » et un décalage, par exemple 30 minutes avant. Seulement si le transporteur ou la boutique donne des heures |
 | Le livreur est tout près | **Arrêts avant la livraison**, par exemple en dessous de 3. Avec un [compte Amazon](#amazon) seulement |
 | Un colis va être renvoyé | **Jours restants pour retirer**, par exemple en dessous de 2 : 0 veut dire que c'est le dernier jour. Seulement si le dernier jour est connu |
 | Il y a beaucoup de colis | Les compteurs : **En cours**, **Attendus aujourd'hui**, **À retirer**, **À compléter**, **Problèmes**, **Livrés récemment** |
 
-- Choisis « de désactivé à activé » pour un capteur binaire. Avec « à activé » seul, l'automatisation se lance aussi quand Home Assistant redémarre alors qu'un colis est dans ce cas.
+- Pour un capteur binaire, choisis de « Non » à « Oui » dans le déclencheur « État », soit `off` et `on` en YAML. Avec « à Oui » seul, l'automatisation se lance aussi quand Home Assistant redémarre alors qu'un colis est dans ce cas.
 - Mets l'automatisation en mode « File d'attente » : plusieurs colis peuvent être annoncés d'un coup.
 - « Colis en livraison » s'éteint à la fin de la journée, même si le transporteur ne dit plus rien.
 
