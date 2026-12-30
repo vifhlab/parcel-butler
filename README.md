@@ -226,7 +226,7 @@ These examples come from the documentation of the providers and from other users
 
 Optional. An account adds to your mailboxes and does not replace them: what the shop and the mails say about a parcel is combined, when they give the same tracking number, order number or shipment. On the integration page, use **Add a shop account**. It is read about every 30 minutes, and at most every 5 minutes when you select **Refresh**.
 
-Neither shop offers an official access for this. Parcel Butler reads the same pages as you do, so a change on their side can stop it until an update. Vinted Go works with one real account. **Amazon has only been tried in simulations so far.**
+Neither shop offers an official access for this. Parcel Butler reads the same pages as you do, so a change on their side can stop it until an update. Each has been tried with **one real account so far**, on Amazon.fr and Vinted Go in France. The other countries of Amazon have only been tried in simulations.
 
 ### Amazon
 

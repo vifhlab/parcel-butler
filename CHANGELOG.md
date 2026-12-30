@@ -2,6 +2,12 @@
 
 Notable changes of each version. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). While the version starts with 0, behavior can change in a minor version; it is then stated at the top of that version.
 
+## [0.2.0-beta.5] - 2026-12-30
+
+### Fixed
+
+- The receipt of an order is no longer taken for a parcel on its way because it ends with "this mail was sent by the shop". Parcels already listed for this reason can be removed by hand.
+
 ## [0.2.0-beta.4] - 2026-12-30
 
 ### Changed
