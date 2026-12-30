@@ -1,4 +1,9 @@
-<!-- 0.4.0-beta.6 -->
+<!-- 0.4.0-beta.7 -->
+**New in 0.4 beta 7**: a long list of articles shows whole.
+
+- When you open a parcel, **what you ordered** is no longer cut in the middle of a word, whatever the shop. Only a very long list, beyond 1,000 characters, loses its last articles, and "…" says so.
+- For a parcel already listed, use "Read mails again" on the mailbox. An Amazon account completes its own parcels.
+
 **New in 0.4 beta 6**: a review of every screen, to make them clearer.
 
 - After the installation, the window to **add your first mailbox** opens by itself, on the versions of Home Assistant that allow it. Without a mailbox, the empty page says what to do.
