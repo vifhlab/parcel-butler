@@ -127,6 +127,7 @@ def parcel_from(raw: dict[str, Any], unknown: set[str]) -> ShopParcel | None:
         key=number, number=number.upper(), carrier=CARRIER, by_carrier=True, tells_all=stage is not None,
         shop=(_text(about.get("sendungsname")) or _text(_dict(details.get("versender")).get("name")))[:80],
         stage=stage, done=stage in (DELIVERED, RETURNED), status=status[:300],
+        ended=dated[0][0].isoformat() if dated and stage in (DELIVERED, RETURNED) else "",
         expected=expected.isoformat() if expected and stage not in (READY, DELIVERED, RETURNED) else None,
         events=[
             {"time": when.isoformat(), "text": _text(e.get("status"))[:300], "place": _text(e.get("ort"))[:120], "stage": None}

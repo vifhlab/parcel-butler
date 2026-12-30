@@ -2,6 +2,27 @@
 
 Notable changes of each version. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). While the version starts with 0, behavior can change in a minor version; it is then stated at the top of that version.
 
+## [0.3.0-beta.5] - 2026-12-30
+
+What each source says of a parcel was compared with what was kept, for the mails, the accounts and the carriers.
+
+### Added
+
+- The steps and the status given by an Amazon account show for every parcel, and no longer only for those that Amazon delivers itself. They complete those of the carrier, and replace them when it does not answer or does not know the parcel, or when there is no number.
+- What is in an Amazon parcel, from the subject of its mails, without an account.
+- A mail that only gives a new delivery day for a known order is now read.
+- When a mail or an account says first that a parcel was delivered, its carrier is still asked for its last steps and the time, for up to a day. Nothing is announced twice.
+
+### Fixed
+
+- The expected day of a parcel with a number stayed the first one given, even if a later mail or the account changed it. The latest one now counts, unless the carrier gives its own.
+- Amazon: orders after the tenth of the last 30 days were not read, and a parcel ordered longer ago was no longer followed.
+- Amazon: the contents and the expected day are kept even when its state is not known to Parcel Butler.
+- A parcel that an account says was delivered shows the day it was, when the account gives it, instead of the day it was read.
+- A mail of the carrier now tells which carrier has a number that fitted several, or that no other one knew.
+- A later mail completes the carrier and the tracking link of a parcel without a number.
+- An answer of a carrier without any step no longer erases those already known.
+
 ## [0.3.0-beta.4] - 2026-12-30
 
 ### Added

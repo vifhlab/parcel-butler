@@ -45,7 +45,18 @@ class Parcel:
     stage: str = PENDING
     status: str = ""
     expected: str | None = None
+    expected_said: str = ""
+    """When we were told, as the latest word counts."""
+    expected_sure: bool = False
+    """Told by what follows the parcel, which knows better than a mail or a shop."""
     events: list[dict[str, Any]] = field(default_factory=list)
+    told_events: list[dict[str, Any]] = field(default_factory=list)
+    """The history in an account that does not follow it: the one of its carrier may be shorter, late or missing."""
+    told_status: str = ""
+    told_expected: str = ""
+    """The last day this account gave: only a change is news."""
+    account: str = ""
+    """The account at a shop that lists it, by its identifier here."""
     url: str = ""
     order_url: str = ""
     """The page of the order, at the shop."""
@@ -72,6 +83,8 @@ class Parcel:
     delivered: str | None = None
     learned: str | None = None
     """When its carrier told us that it was finished, to leave the time to see it."""
+    closed: bool = False
+    """Its carrier was asked for the end of its history, or gave it."""
     quiet: bool = False
     """Found in an old mail, it may have been delivered since: announced once its carrier says that it was not."""
     checked: str | None = None
@@ -115,7 +128,17 @@ class Parcel:
         self.sender = self.sender or other.sender
         self.carrier = self.carrier or other.carrier
         self.contents, self.shipment = self.contents or other.contents, self.shipment or other.shipment
-        self.expected, self.url = self.expected or other.expected, self.url or other.url
+        self.carrier_text, self.account = self.carrier_text or other.carrier_text, self.account or other.account
+        if other.expected and (
+            not self.expected or (other.expected_sure, other.expected_said) > (self.expected_sure, self.expected_said)
+        ):
+            self.expected, self.expected_said, self.expected_sure = other.expected, other.expected_said, other.expected_sure
+        if not self.told_events and not self.told_status:
+            self.told_events, self.told_status = other.told_events, other.told_status
+            self.told_expected = self.told_expected or other.told_expected
+            if other.followed and not self.told_events:
+                self.told_events, self.told_status = other.events, other.status
+        self.url = self.url or other.url
         self.order_url = self.order_url or other.order_url
         self.extra = {**other.extra, **self.extra}
         self.references = list(dict.fromkeys([*self.references, *other.references]))[-MAX_REFERENCES:]
@@ -128,6 +151,13 @@ class Parcel:
             self.mail_link = other.mail_link
         self.message_id = self.message_id or other.message_id
         return self.advance(other.stage, now)
+
+    def expect(self, day: str | None, said: datetime, sure: bool = False) -> None:
+        """Take the day that a source gives: the carrier's while it answers, or else the latest one."""
+        if not day or (self.expected_sure and self.expected and not self.error and not sure):
+            return
+        if sure or not self.expected or said.isoformat() >= self.expected_said:
+            self.expected, self.expected_said, self.expected_sure = day, said.isoformat(), sure
 
     def advance(self, stage: str | None, now: datetime) -> bool:
         """Move the parcel forward from a mail. A mail never moves it backwards."""

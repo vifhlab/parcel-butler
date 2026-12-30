@@ -52,7 +52,7 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: ParcelB
                 "shop": public_name(listed_name(p.shop)), "number_found": bool(p.number), "order_found": bool(p.order),
                 "carrier": p.carrier, "stage": p.stage, "needs": p.needs, "error": p.error,
                 "reason": p.reason if p.error in UNAVAILABLE else "", "failures": p.failures,
-                "events": len(p.events), "from_mail": bool(p.mailbox), "from_shop": bool(p.shipment),
+                "events": len(p.events), "shop_events": len(p.told_events), "from_mail": bool(p.mailbox), "from_shop": bool(p.shipment),
                 "followed": p.followed, "next_check": p.next_check,
             }
             for p in manager.parcels.values()
