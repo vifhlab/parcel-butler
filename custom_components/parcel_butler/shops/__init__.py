@@ -38,12 +38,14 @@ class ShopParcel:
     """The shop delivers it itself: no carrier's site knows its number."""
     order: str = ""
     alone: bool = False
-    """The only parcel of its order."""
+    """The only parcel of its order, or on its way with this title at Vinted Go."""
     contents: str = ""
     stage: str | None = None
     """None: not shipped yet, or unknown."""
     done: bool = False
     """Nothing more to expect from the shop."""
+    ended: str = ""
+    """When it finished, where only the title of the article links it to its mails."""
     status: str = ""
     expected: str | None = None
     events: list[dict[str, Any]] = field(default_factory=list)

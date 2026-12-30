@@ -1,5 +1,7 @@
-<!-- 0.2.0-beta.7 -->
-**New in beta 7**: "Read mails again" no longer brings back an Amazon parcel that your account has already said was delivered.
+<!-- 0.2.0-beta.8 -->
+**New in beta 8**: the mails of Vinted, those of Vinted Go and your Vinted Go account now make one parcel, linked by the exact title of the article. If two purchases on their way have the same title, nothing is combined.
+
+**Since beta 7**: "Read mails again" no longer brings back an Amazon parcel that your account has already said was delivered.
 
 **Since beta 6**: better reading of the mails of large shops. **Press "Read mails again" on each mailbox** to find what was missed.
 

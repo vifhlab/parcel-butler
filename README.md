@@ -252,7 +252,7 @@ Sites: amazon.ae, .ca, .co.uk, .co.za, .com, .com.au, .com.be, .com.br, .com.mx,
 
 Enter the address of your Vinted account. Vinted Go sends a mail with a link: copy the link without opening it, and paste it in Parcel Butler. There is no password.
 
-Only the parcels that Vinted Go carries are found. A Vinted purchase sent with another carrier still depends on its mails, or on the number you add. The account is read at Vinted Go, the carrier, because Vinted itself offers buyers no access: its own is [for selected professional sellers](https://pro-docs.svc.vinted.com), and its site is protected against programs, a protection that Parcel Butler does not get past. The mails of Vinted give no order number: if you show parcels without a tracking number, a purchase can then have two lines, one from the mail and one from Vinted Go.
+Only the parcels that Vinted Go carries are found. A Vinted purchase sent with another carrier still depends on its mails, or on the number you add. The account is read at Vinted Go, the carrier, because Vinted itself offers buyers no access: its own is [for selected professional sellers](https://pro-docs.svc.vinted.com), and its site is protected against programs, a protection that Parcel Butler does not get past. The mails of Vinted give no order number, so the exact title of the article links them to the mails of Vinted Go and to the account. If two purchases on their way have the same title, nothing is combined.
 
 ### If a shop refuses
 

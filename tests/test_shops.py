@@ -4,7 +4,7 @@ The pages are invented, on the model of Amazon's. No request leaves the tests.
 """
 
 import base64
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 import hashlib
 import json
 from unittest.mock import AsyncMock, patch
@@ -251,6 +251,18 @@ def test_vinted_parcels() -> None:
     assert (lost.stage, lost.done) == (None, True)
 
 
+async def test_titles_at_vinted(hass, aioclient_mock) -> None:
+    ended = {"status_group": "completed", "resolution": "delivered", "last_tracking_event_at": "2026-12-01T10:00:00Z"}
+    aioclient_mock.post(f"{API}/sessions/refresh", json={"session_token": "S", "refresh_token": "R1"})
+    aioclient_mock.get(f"{API}/shipments", json=[
+        shipment("V1"), shipment("V2", content_title=" a  DRESS "), shipment("V3", content_title="A coat"),
+        shipment("V4", content_title="A coat", **ended), shipment("V5", content_title="A hat", **ended),
+    ])
+    found = await read(hass, VintedGo(VINTED))
+    assert [p.alone for p in found] == [False, False, True, False, True]
+    assert [p.ended for p in found] == ["", "", "", "2026-12-01T10:00:00Z", "2026-12-01T10:00:00Z"]
+
+
 async def test_reading_vinted(hass, aioclient_mock) -> None:
     aioclient_mock.post(f"{API}/sessions/refresh", json={"session_token": "S", "refresh_token": "R2"})
     aioclient_mock.get(f"{API}/shipments", json=[shipment(), shipment("V2")])
@@ -274,6 +286,101 @@ async def test_the_account_completes_the_mail(hass, engine, new_shop, told) -> N
     assert (parcel["stage"], parcel["needs"]) == ("in_transit", "")
     assert parcel["subject"]  # the mail is still there to be opened
     assert engine.asked[0][:2] == (UPS, "ups")
+
+
+def vinted_parcel(title: str = "Pin's d'été", number: str = "1795000000000067", **changes) -> ShopParcel:
+    return ShopParcel(**{"key": number, "shop": "Vinted Go", "number": number, "carrier": "vinted-go", "alone": True,
+                         "stage": "registered", "contents": title, **changes})
+
+
+def vinted_mail(title: str = "Pin's d'été", ident: str = "<v1@test>", **changes) -> bytes:
+    return raw("Vinted <no-reply@vinted.fr>", f"Commande mise à jour pour {title}",
+               f"Bonjour, Ta commande est en cours d'acheminement ! Livraison estimée au 2 janvier pour {title}.",
+               ident=ident, **changes)
+
+
+def vinted_go_mail(title: str = "Pin's d'été", number: str = "1795000000000067") -> bytes:
+    return raw(
+        "Vinted Go <no-reply@vinted.com>", f"Ton colis arrive aujourd'hui ! #{number}", ident="<v2@test>",
+        html=f"<div>Numéro de suivi :</div><b>{number}</b><div>Détails de la commande</div><b>{title}<br/>3.00 €</b>",
+    )
+
+
+async def bring(entry, inbox, *mails) -> None:
+    from custom_components.parcel_butler.mail.imap import Scan
+    from custom_components.parcel_butler.mail.parse import open_mail
+
+    inbox.return_value = {"INBOX": Scan([open_mail(m) for m in mails], {"validity": 1, "uid": 9})}
+    await entry.runtime_data.async_scan()
+
+
+SHOW = {"show_unnumbered": True}
+
+
+async def test_amazon_mails_and_account_in_any_order(hass, engine, inbox, new_shop, told) -> None:
+    """An order in two parcels: each mail finds its own, though only the account knows the numbers."""
+    told.return_value = [
+        amazon_parcel(alone=False, number=UPS, carrier_text="UPS"),
+        amazon_parcel(alone=False, key="SHIP2", number="FR123456789", own_delivery=True, url=BASE + link(ORDER, "SHIP2")),
+    ]
+    entry = await new_shop(shipped_mail("SHIP2", "<two@test>"), **SHOW)
+    await bring(entry, inbox, shipped_mail("SHIP1", "<one@test>"))
+    found = await parcels(hass)
+    assert sorted(p["number"] for p in found) == [UPS, "FR123456789"]
+    assert all(p["subject"] and p["order"] == ORDER for p in found)
+
+
+async def test_vinted_mail_then_account(hass, engine, new_shop, told) -> None:
+    told.return_value = [vinted_parcel()]
+    await new_shop(vinted_mail(), data=VINTED, **SHOW)
+    (parcel,) = await parcels(hass)
+    assert (parcel["number"], parcel["contents"], parcel["shop"]) == ("1795000000000067", "Pin's d'été", "Vinted")
+    assert parcel["subject"]
+
+
+async def test_vinted_account_then_mails(hass, engine, inbox, new_shop, told) -> None:
+    told.return_value = [vinted_parcel()]
+    entry = await new_shop(data=VINTED, **SHOW)
+    await bring(entry, inbox, vinted_mail("PIN'S  d'été"), vinted_go_mail())
+    (parcel,) = await parcels(hass)
+    assert (parcel["number"], parcel["stage"]) == ("1795000000000067", "out_for_delivery")
+    assert parcel["subject"]
+
+
+async def test_vinted_mails_without_an_account(hass, engine, inbox, new_shop, told) -> None:
+    await new_shop(vinted_mail(), vinted_go_mail(), data=VINTED, **SHOW)
+    (parcel,) = await parcels(hass)
+    assert (parcel["number"], parcel["contents"]) == ("1795000000000067", "Pin's d'été")
+    assert engine.asked[0][:2] == ("1795000000000067", "vinted-go")
+
+
+async def test_vinted_titles_that_are_not_certain(hass, engine, new_shop, told) -> None:
+    """Another title, or two parcels with this one: nothing is combined."""
+    told.return_value = [
+        vinted_parcel("Pin's"), vinted_parcel(number="1795000000000011", alone=False),
+        vinted_parcel(number="1795000000000022", alone=False),
+    ]
+    await new_shop(vinted_mail(), data=VINTED, **SHOW)
+    assert sorted(p["number"] for p in await parcels(hass)) == [
+        "", "1795000000000011", "1795000000000022", "1795000000000067",
+    ]
+
+
+async def test_an_earlier_purchase_with_the_same_title(hass, engine, new_shop, told) -> None:
+    told.return_value = [vinted_parcel(stage="delivered", done=True, ended="2020-01-01T10:00:00Z")]
+    await new_shop(vinted_mail(), data=VINTED, **SHOW)
+    (parcel,) = await parcels(hass)
+    assert (parcel["number"], parcel["stage"]) == ("", "shipped")
+
+
+async def test_vinted_finished_is_not_brought_back(hass, engine, inbox, new_shop, told) -> None:
+    from homeassistant.util import dt as dt_util
+
+    told.return_value = [vinted_parcel(stage="delivered", done=True, ended=dt_util.utcnow().isoformat())]
+    entry = await new_shop(data=VINTED, **SHOW)
+    old = vinted_mail(when=dt_util.utcnow() - timedelta(days=2))
+    await bring(entry, inbox, old)
+    assert await parcels(hass) == []
 
 
 async def test_the_mail_comes_after_the_account(hass, engine, inbox, new_shop, told) -> None:

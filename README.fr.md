@@ -250,7 +250,7 @@ Sites : amazon.ae, .ca, .co.uk, .co.za, .com, .com.au, .com.be, .com.br, .com.mx
 
 Saisis l'adresse de ton compte Vinted. Vinted Go envoie un mail avec un lien : copie le lien sans l'ouvrir, et colle-le dans Parcel Butler. Il n'y a pas de mot de passe.
 
-Seuls les colis transportés par Vinted Go sont trouvés. Un achat Vinted envoyé avec un autre transporteur dépend toujours de ses mails, ou du numéro que tu ajoutes. Le compte est lu chez Vinted Go, le transporteur, car Vinted lui-même n'offre aucun accès aux acheteurs : le sien est [réservé à des vendeurs professionnels choisis](https://pro-docs.svc.vinted.com), et son site est protégé contre les programmes, une protection que Parcel Butler ne contourne pas. Les mails de Vinted ne donnent pas de numéro de commande : si tu affiches les colis sans numéro de suivi, un achat peut alors avoir deux lignes, une venue du mail et une de Vinted Go.
+Seuls les colis transportés par Vinted Go sont trouvés. Un achat Vinted envoyé avec un autre transporteur dépend toujours de ses mails, ou du numéro que tu ajoutes. Le compte est lu chez Vinted Go, le transporteur, car Vinted lui-même n'offre aucun accès aux acheteurs : le sien est [réservé à des vendeurs professionnels choisis](https://pro-docs.svc.vinted.com), et son site est protégé contre les programmes, une protection que Parcel Butler ne contourne pas. Les mails de Vinted ne donnent pas de numéro de commande : c'est donc le titre exact de l'article qui les relie aux mails de Vinted Go et au compte. Si deux achats en route ont le même titre, rien n'est associé.
 
 ### Si un marchand refuse
 

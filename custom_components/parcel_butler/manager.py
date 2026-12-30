@@ -74,8 +74,8 @@ from .mail.imap import Account, MailAuthError, MailError, MailFolderError, Scan,
 from .mail.parse import LABEL, LINK, PATTERN, SCHEMA, Mail, Reading, carrier_named, read_mail
 from .mail.providers import PROVIDERS, mail_url, usernames
 from .microsoft import Microsoft
-from .parcels import MAX_EVENTS, Parcel, interval, references, same_order
-from .shops import AMAZON, ShopAuthError, ShopCaptchaError, ShopError, ShopParcel
+from .parcels import MAX_EVENTS, Parcel, article_mark, fingerprint, interval, references, same_article, same_order
+from .shops import AMAZON, NAMES, VINTED_GO, ShopAuthError, ShopCaptchaError, ShopError, ShopParcel
 from .shops.amazon import Amazon, shipment_in
 from .shops.vinted_go import VintedGo
 from .signin import SignInAuthError, SignInError, is_fresh
@@ -583,6 +583,10 @@ class Manager:
             related = [p for p in related if theirs[p.id] == shipment] or [p for p in related if not theirs[p.id]]
         # Delivered before this mail announces the next one: the order comes in several parcels.
         moving = reading.stage not in (None, DELIVERED)
+        if not related and reading.article:
+            related = same_article(self.parcels.values(), reading.article, moving)
+            if numbers and any(p.number for p in related):
+                related = []  # another number for this title: another purchase
         incomplete = [
             p for p in related if not p.number and not (moving and p.final and when > (_parse(p.delivered) or when))
         ]
@@ -641,7 +645,7 @@ class Manager:
             return
         if reading.stage == DELIVERED or self._ignored_key(reading) in self._ignored or mail.message_id in self._ignored:
             return
-        if self._shop_finished(reading.track_url):
+        if self._shop_finished(reading.track_url) or self._article_finished(reading.article, when):
             return
         parcel = self._new(mail, reading, mailbox, when)
         if self._overdue(replace(parcel, stage=reading.stage), now):
@@ -659,6 +663,7 @@ class Manager:
         parcel.shop = parcel.shop or reading.shop
         parcel.carrier_text = parcel.carrier_text or reading.carrier_text
         parcel.order = parcel.order or reading.order
+        parcel.contents = parcel.contents or reading.article
         if parcel.order == reading.order:
             parcel.order_url = parcel.order_url or reading.order_url
         parcel.note(words)
@@ -789,6 +794,13 @@ class Manager:
         for parcel in waiting:
             if told.key and told.key in (parcel.shipment, shipment_in(parcel.url)):
                 return parcel
+        if told.shop == NAMES[VINTED_GO]:
+            same = same_article(self.parcels.values(), told.contents, not told.done)
+            if not told.alone or len(same) != 1 or same[0].number:
+                return None
+            # Finished before the first mail: an earlier purchase with the same title.
+            ended, since = _parse(told.ended), _parse(same[0].added)
+            return same[0] if not told.done or (ended and since and ended >= since) else None
         if not told.alone:
             return None  # the order comes in several parcels: its number is not enough
         related = same_order(self.parcels.values(), told.order, set())
@@ -807,6 +819,8 @@ class Manager:
             return
         if parcel is None and twin is None:
             if told.stage in (None, DELIVERED):
+                if told.shop == NAMES[VINTED_GO] and (ended := _parse(told.ended)):
+                    self._finish_article(told.contents, ended)
                 return  # not shipped yet, or finished before we ever knew about it
             if not told.number and (
                 same_order(self.parcels.values(), told.order, set()) or f"{told.shop}|{told.order}" in self._ignored
@@ -1067,6 +1081,15 @@ class Manager:
         shipment = shipment_in(url)
         return bool(shipment) and any(shipment in done for done in self._shop_done.values())
 
+    def _finish_article(self, title: str, ended: datetime) -> None:
+        """Its mails, read again, must not bring it back. Those to come are about another article with this title."""
+        if title:
+            self._ignored[f"article:{fingerprint(article_mark(title))}:{ended.isoformat()}"] = None
+
+    def _article_finished(self, title: str, when: datetime) -> bool:
+        start = f"article:{fingerprint(article_mark(title))}:"
+        return bool(title) and any(key.startswith(start) and key[len(start):] >= when.isoformat() for key in self._ignored)
+
     @callback
     def _clean(self) -> None:
         """Drop parcels finished long enough ago, those past their day, and those nothing was ever heard about."""
@@ -1098,6 +1121,8 @@ class Manager:
             self._ignored[parcel.number] = None
         if key := self._ignored_key(parcel):
             self._ignored[key] = None
+        if parcel.shop in ("Vinted", NAMES[VINTED_GO]):
+            self._finish_article(parcel.contents, _parse(parcel.delivered) or dt_util.utcnow())
         # Even with a number: given by the user, it is not in the mail, which would bring the parcel back.
         for ident in filter(None, (parcel.message_id, parcel.shown_id)):
             self._ignored[ident] = None
