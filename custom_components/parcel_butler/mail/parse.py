@@ -740,8 +740,6 @@ def _order_stage(mail: Mail, stage: str | None, orders: list[str]) -> str | None
     Such an order counts only with what the next mails can be linked to, or it would stay beside its own parcel.
     """
     article = _article(mail)
-    if not article and (_MEALS.search(mail.sender) or _collected(mail)):
-        return None
     linked = bool(orders or article)
     subject, text = _without(mail.subject, article), _without(mail.text[:600], article)
     if _CANCELLED_SUBJECT.search(subject) or (stage is None and _CANCELLED_TEXT.search(text)):
@@ -902,6 +900,8 @@ def read_mail(mail: Mail, country: str = "") -> Reading | None:
     stage = _stage(mail)
     orders = _orders(whole, brand_of(mail.sender)) or ([] if sender_carrier else _orders_in_links(mail))
     if not sender_carrier:
+        if not _article(mail) and (_MEALS.search(mail.sender) or _collected(mail)):
+            return None  # not even a new day for an order
         stage = _order_stage(mail, stage, orders)
         if stage is None and not orders:
             return None

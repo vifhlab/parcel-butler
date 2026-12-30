@@ -22,6 +22,7 @@ What each source says of a parcel was compared with what was kept, for the mails
 - A mail of the carrier now tells which carrier has a number that fitted several, or that no other one knew.
 - A later mail completes the carrier and the tracking link of a parcel without a number.
 - An answer of a carrier without any step no longer erases those already known.
+- Groceries to collect by car, such as Auchan Drive, are no longer shown as orders or parcels. The parcels of the same shops still are. Remove by hand those already listed.
 
 ## [0.3.0-beta.4] - 2026-12-30
 

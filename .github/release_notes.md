@@ -6,6 +6,7 @@
 - Your Amazon account is read beyond the first ten orders, and orders older than 30 days are still followed.
 - After a delivery announced by a mail or an account, the carrier is asked for the last steps and the time.
 - The contents of an Amazon parcel are read in the subject of its mails. Use "Read mails again" on the mailbox for the parcels already listed.
+- Groceries to collect by car, such as Auchan Drive, are no longer taken for parcels. Remove by hand those already listed.
 
 This was checked with tests, not with a real account yet.
 

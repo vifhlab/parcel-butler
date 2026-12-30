@@ -40,6 +40,11 @@ def test_groceries_to_collect_are_not_parcels(case):
     assert read_mail(open_mail(raw(*case[1:]))) is None
 
 
+def test_a_new_day_for_groceries_to_collect_is_not_read():
+    text = "Commande n° 370000000. Auchan Drive Exemple. Nouveau créneau de retrait : livraison prévue le 31/12/2026 à 10h."
+    assert read_mail(open_mail(raw("Auchan <info@auchan.example>", "Votre commande Drive a été modifiée", text))) is None
+
+
 @pytest.mark.parametrize("case", NOT_COLLECTED, ids=[c[0] for c in NOT_COLLECTED])
 def test_parcels_of_the_shops_with_groceries(case):
     assert read_mail(open_mail(raw(*case[1:4]))).stage == case[4]
