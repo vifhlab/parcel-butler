@@ -448,6 +448,8 @@ class Reading:
     candidates: list[Candidate]
     track_url: str = ""
     order_url: str = ""
+    article: str = ""
+    """What was bought, at a shop whose mails give no order number: Vinted."""
 
 
 class _Html(HTMLParser):
@@ -593,11 +595,32 @@ _REPOSITORY = re.compile(r"(re: ?)?\[[\w.-]+/[\w.-]+\]", re.I)
 _ABOUT_SHIPPING = re.compile(r"shipment|shipping|dispatch|versand|exp[ée]dition|env[ií]o|spedizione|verzend|order-update", _F)
 
 
+# "Order update for A blue dress": all that follows the first preposition is the title.
+_ARTICLE_FOR = re.compile(r"^.*?\b(?:pour|for|f[üu]r|para|per|voor|dla|f[öo]r|til|pro|pentru|za) (.{2,150})$", _F)
+# In the mails of Vinted Go: the title, then the price on the next line.
+_ARTICLE_PRICED = re.compile(r"^(.{2,150})\n(?:[^\d\s]{1,3} ?)?\d{1,6}[.,]\d\d(?: ?[^\d\s]{1,3})?$", re.M)
+
+
+def _article(mail: Mail) -> str:
+    """The title of the article, as its seller wrote it."""
+    if known_shop(mail.sender) != "Vinted":
+        return ""
+    found = _ARTICLE_PRICED.search(mail.text) if "vinted go" in mail.display.lower() else _ARTICLE_FOR.match(mail.subject)
+    return found[1].strip() if found else ""
+
+
+def _without(text: str, article: str) -> str:
+    """Its seller can write anything there: "Fast delivery", "Back to the Future"."""
+    return text.replace(article, " ") if article else text
+
+
 def worth_opening(mail: Mail) -> bool:
     """From sender and subject only: can this mail be about a parcel?"""
-    if _IGNORE_SUBJECT.search(mail.subject) or _REPOSITORY.match(mail.subject):
+    article = _article(mail)
+    subject = _without(mail.subject, article)
+    if _IGNORE_SUBJECT.search(subject) or _REPOSITORY.match(subject):
         return False
-    if carrier_of(mail.sender) or SUBJECT_WORDS.search(mail.subject):
+    if article or carrier_of(mail.sender) or SUBJECT_WORDS.search(subject):
         return True
     # Only the name of the article in the subject, but sent from shipment-tracking@amazon.de.
     return bool(known_shop(mail.sender) and _ABOUT_SHIPPING.search(mail.sender.rsplit("@", 1)[0]))
@@ -605,9 +628,11 @@ def worth_opening(mail: Mail) -> bool:
 
 def _stage(mail: Mail) -> str | None:
     """The subject first, as it says the essential. Then the start of the text."""
-    ordered = _ORDERED.search(mail.subject) and not _MOVES.search(mail.subject)
-    subject = re.sub(r"^\W+", "", mail.subject)  # an emoji
-    for text in (subject,) if ordered else (subject, mail.text[:1500]):
+    article = _article(mail)
+    subject = _without(mail.subject, article)
+    ordered = _ORDERED.search(subject) and not _MOVES.search(subject)
+    subject = re.sub(r"^\W+", "", subject)  # an emoji
+    for text in (subject,) if ordered else (subject, _without(mail.text[:1500], article)):
         words = _NOT_YET.sub(" ", _THIS_MAIL.sub(" ", _STEPS.sub(" ", text)))
         for stage, pattern in _STAGES:
             if pattern.search(words):
@@ -805,7 +830,9 @@ def read_mail(mail: Mail, country: str = "") -> Reading | None:
         text = _FAMILY_NAMES.get(sender_carrier, "")
     else:
         via = _VIA.match(mail.display)
-        about = via[1] if via else _ABOUT_RETURNS.sub("", whole)
+        about = via[1] if via else _ABOUT_RETURNS.sub("", _without(whole, _article(mail)))
+        if known_shop(mail.sender) == "Vinted" and "vinted go" in mail.display.lower():
+            about = mail.display  # its carrier, which writes from the same address
         # From abroad, the parcel can be with the company of either country.
         carrier, family = settle(_named(about), "" if theirs and country and theirs != country else theirs or country)
         text = name[0] if family and (name := _CARRIER_NAMES.search(about)) else ""
@@ -829,6 +856,7 @@ def read_mail(mail: Mail, country: str = "") -> Reading | None:
         candidates=list(dict.fromkeys(candidates))[:24],
         track_url=track_url,
         order_url="" if sender_carrier else _order_url(mail, orders[0] if orders else ""),
+        article=_article(mail),
     )
 
 

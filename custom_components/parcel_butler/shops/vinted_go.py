@@ -7,6 +7,7 @@ The addresses and the sign-in come from ha-vinted-go (https://github.com/ha-parc
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
+from dataclasses import replace
 from datetime import datetime
 from typing import Any
 from urllib.parse import parse_qs, urlsplit
@@ -14,6 +15,7 @@ from urllib.parse import parse_qs, urlsplit
 import aiohttp
 
 from ..const import DELIVERED, REGISTERED
+from ..parcels import article_mark
 from . import NAMES, VINTED_GO, ShopAuthError, ShopError, ShopParcel
 
 API = "https://carrier.vintedgo.com/members"
@@ -40,6 +42,7 @@ def parcel_from(shipment: dict[str, Any]) -> ShopParcel | None:
     return ShopParcel(
         key=number, shop=NAMES[VINTED_GO], number=number.upper(), carrier=CARRIER, done=done or delivered,
         contents=str(shipment.get("content_title") or "")[:160],
+        ended=str(shipment.get("last_tracking_event_at") or "") if done or delivered else "",
         stage=DELIVERED if delivered else None if done else REGISTERED,
     )
 
@@ -101,8 +104,12 @@ class VintedGo:
             raise ShopAuthError("Vinted Go refuses a renewed session")
         if status != 200 or not isinstance(answer, list):
             raise ShopError(f"Vinted Go answered HTTP {status}")
-        found = [parcel_from(shipment) for shipment in answer if isinstance(shipment, dict)]
-        return [parcel for parcel in found if parcel and parcel.key not in done]
+        found = [p for shipment in answer if isinstance(shipment, dict) and (p := parcel_from(shipment))]
+        moving = [article_mark(p.contents) for p in found if not p.done]
+        return [
+            replace(p, alone=moving.count(article_mark(p.contents)) == (0 if p.done else 1))
+            for p in found if p.key not in done
+        ]
 
     async def async_sign_out(self, session: aiohttp.ClientSession) -> None:
         await self._async_request(session, "DELETE", "/sessions", {"refresh_token": self.token})

@@ -155,6 +155,27 @@ def fingerprint(reference: str) -> str:
     return hashlib.sha256(reference.upper().encode()).hexdigest()[:16]
 
 
+def article_mark(title: str) -> str:
+    """The title of an article, however it is spaced or cut in lines."""
+    return " ".join(title.split()).casefold()
+
+
+def same_article(parcels: Iterable[Parcel], title: str, moving: bool) -> list[Parcel]:
+    """The parcels of an article bought on Vinted, whose mails give no order number.
+
+    The seller's whole title is the same in the mails of Vinted, those of Vinted Go and the account. An article is sold
+    once, but two can have the same title: the caller does nothing when there are several. `moving`: it is not delivered
+    yet, so a delivered one with this title is another purchase.
+    """
+    if not (mark := article_mark(title)):
+        return []
+    return [
+        p for p in parcels
+        if p.shop in ("Vinted", "Vinted Go") and mark == article_mark(p.contents)
+        and not (moving and p.final)
+    ]
+
+
 def same_order(parcels: Iterable[Parcel], order: str, words: set[str]) -> list[Parcel]:
     """The parcels of the order a mail is about.
 

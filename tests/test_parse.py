@@ -133,3 +133,32 @@ def test_label(text, number):
     from custom_components.parcel_butler.mail.parse import _labelled
 
     assert _labelled(text)[0] == number
+
+
+@pytest.mark.parametrize(("sender", "subject", "text", "title"), [
+    ("Vinted <no-reply@vinted.fr>", "Commande mise à jour pour Robe pour fille", "Ta commande est en cours d'acheminement !",
+     "Robe pour fille"),
+    ("Vinted <no-reply@vinted.co.uk>", "Order update for Blue dress", "Your order is on its way", "Blue dress"),
+    ("Vinted <no-reply@vinted.de>", "Bestellupdate für Blaues Kleid", "Dein Paket ist unterwegs", "Blaues Kleid"),
+    ("Vinted Go <no-reply@vinted.com>", "Your parcel arrives today! #1795000000000067",
+     "Your parcel arrives today!\nTracking number: 1795000000000067\nOrder details\nBlue dress\n£3.00", "Blue dress"),
+    ("Etsy <transaction@etsy.com>", "Shipping update for Blue dress", "Your order has shipped", ""),
+])
+def test_the_article_of_vinted(sender, subject, text, title) -> None:
+    assert read_mail(open_mail(raw(sender, subject, text))).article == title
+
+
+@pytest.mark.parametrize("text", [
+    "Ta commande a été annulée. Tu vas recevoir un remboursement.", "Le vendeur n'a pas expédié ta commande.",
+])
+def test_vinted_purchases_that_never_come(text) -> None:
+    assert read_mail(open_mail(raw("Vinted <no-reply@vinted.fr>", "Commande mise à jour pour Robe", text))) is None
+
+
+def test_the_words_of_the_seller_do_not_count() -> None:
+    """A title can say anything."""
+    text = "Ta commande est en cours d'acheminement ! Livraison estimée au 2 janvier pour {0}."
+    for title in ("DVD Retour vers le futur", "Pull livré demain", "Sac DHL"):
+        mail = open_mail(raw("Vinted <no-reply@vinted.fr>", f"Commande mise à jour pour {title}", text.format(title)))
+        reading = read_mail(mail, "FR")
+        assert (reading.stage, reading.carrier, reading.article) == ("shipped", None, title)

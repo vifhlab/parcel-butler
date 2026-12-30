@@ -2,6 +2,13 @@
 
 Notable changes of each version. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). While the version starts with 0, behavior can change in a minor version; it is then stated at the top of that version.
 
+## [0.2.0-beta.8] - 2026-12-30
+
+### Added
+
+- Vinted: the mails of Vinted, those of Vinted Go and the Vinted Go account are combined into one parcel, whatever comes first. Their only common point is the exact title of the article. Nothing is combined when two purchases on their way have the same title, or when the account speaks of an earlier purchase.
+- The title of the article is shown for Vinted parcels known from mails only.
+
 ## [0.2.0-beta.7] - 2026-12-30
 
 ### Fixed
