@@ -6,9 +6,9 @@ const TEXT = {
     ok: "Ajouter", save: "Valider", none: "Aucun colis en cours", missing: "Intégration Parcel Butler introuvable",
     complete: "À compléter", active: "En cours", delivered: "Livrés récemment", today: "aujourd'hui", tomorrow: "demain", expected: "Prévu",
     openMail: "Ouvrir le mail", openOrder: "Voir la commande",
-    open: "Suivre sur le site", done: "Marquer livré", remove: "Retirer", sure: "Confirmer ?", refresh: "Actualiser",
+    open: "Suivre sur le site", done: "Marquer livré", remove: "Enlever de la liste", sure: "Confirmer ?", refresh: "Actualiser",
     pickup: "Point de retrait", until: "Dernier jour",
-    order: "Commande", tracking: "Numéro de suivi", mail: "Mail", noEvents: "Pas encore de détail du transporteur", delivered_on: "Livré",
+    order: "Commande", tracking: "Numéro de suivi", mail: "Mail", noEvents: "Pas encore de détail du transporteur", collected: "Retiré",
     needs: {
       number: "Expédié, mais le mail ne donne pas de numéro", carrier: "Quel transporteur ?",
       postcode: "Le transporteur demande ton code postal", phoneDigits: "Le transporteur demande la fin de ton téléphone",
@@ -37,7 +37,7 @@ const TEXT = {
     openMail: "Open the mail", openOrder: "View the order",
     open: "Track on website", done: "Mark delivered", remove: "Remove", sure: "Confirm?", refresh: "Refresh",
     pickup: "Pickup point", until: "Last day",
-    order: "Order", tracking: "Tracking number", mail: "Mail", noEvents: "No details from the carrier yet", delivered_on: "Delivered",
+    order: "Order", tracking: "Tracking number", mail: "Mail", noEvents: "No details from the carrier yet", collected: "Collected",
     needs: {
       number: "Shipped, but the mail has no tracking number", carrier: "Which carrier?",
       postcode: "The carrier asks for your postcode", phoneDigits: "The carrier asks for the end of your phone number",
@@ -66,7 +66,7 @@ const TEXT = {
     openMail: "E-Mail öffnen", openOrder: "Bestellung ansehen",
     open: "Auf der Website verfolgen", done: "Als zugestellt markieren", remove: "Entfernen", sure: "Bestätigen?", refresh: "Aktualisieren",
     pickup: "Abholort", until: "Letzter Tag",
-    order: "Bestellung", tracking: "Sendungsnummer", mail: "E-Mail", noEvents: "Noch keine Angaben vom Paketdienst", delivered_on: "Zugestellt",
+    order: "Bestellung", tracking: "Sendungsnummer", mail: "E-Mail", noEvents: "Noch keine Angaben vom Paketdienst", collected: "Abgeholt",
     needs: {
       number: "Versandt, aber die E-Mail enthält keine Sendungsnummer", carrier: "Welcher Paketdienst?",
       postcode: "Der Paketdienst fragt nach deiner Postleitzahl", phoneDigits: "Der Paketdienst fragt nach dem Ende deiner Telefonnummer",
@@ -95,7 +95,7 @@ const TEXT = {
     openMail: "Abrir el correo", openOrder: "Ver el pedido",
     open: "Seguir en la web", done: "Marcar como entregado", remove: "Quitar", sure: "¿Confirmar?", refresh: "Actualizar",
     pickup: "Punto de recogida", until: "Último día",
-    order: "Pedido", tracking: "Número de seguimiento", mail: "Correo", noEvents: "El transportista aún no da detalles", delivered_on: "Entregado",
+    order: "Pedido", tracking: "Número de seguimiento", mail: "Correo", noEvents: "El transportista aún no da detalles", collected: "Recogido",
     needs: {
       number: "Enviado, pero el correo no indica ningún número", carrier: "¿Qué transportista?",
       postcode: "El transportista pide tu código postal", phoneDigits: "El transportista pide el final de tu teléfono",
@@ -124,7 +124,7 @@ const TEXT = {
     openMail: "Apri l'email", openOrder: "Vedi l'ordine",
     open: "Traccia sul sito", done: "Segna come consegnato", remove: "Rimuovi", sure: "Confermi?", refresh: "Aggiorna",
     pickup: "Punto di ritiro", until: "Ultimo giorno",
-    order: "Ordine", tracking: "Numero di tracciamento", mail: "Email", noEvents: "Ancora nessun dettaglio dal corriere", delivered_on: "Consegnato",
+    order: "Ordine", tracking: "Numero di tracciamento", mail: "Email", noEvents: "Ancora nessun dettaglio dal corriere", collected: "Ritirato",
     needs: {
       number: "Spedito, ma l'email non indica il numero", carrier: "Quale corriere?",
       postcode: "Il corriere chiede il tuo codice postale", phoneDigits: "Il corriere chiede le ultime cifre del tuo telefono",
@@ -471,7 +471,7 @@ class ParcelButlerCard extends HTMLElement {
       { class: "row", type: "button", "aria-controls": more.id, onclick: () => toggle(more.hidden) },
       el("ha-icon", { icon: needs ? "mdi:package-variant-closed-plus" : ICONS[p.stage] || ICONS.pending }),
       el("div", { class: "name", text: name }),
-      el("div", { class: `stage ${TONE[p.stage] || ""}`, text: t.stage[p.stage] || p.stage }),
+      el("div", { class: `stage ${TONE[p.stage] || ""}`, text: (p.collected && t.collected) || t.stage[p.stage] || p.stage }),
       el("ha-icon", { class: "chevron", icon: "mdi:chevron-down" }),
       el(
         "div", { class: "under" },

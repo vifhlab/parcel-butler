@@ -8,6 +8,7 @@ Notable changes of each version. The format follows [Keep a Changelog](https://k
 
 - The expected day and the last day to collect stand out on the card.
 - The hours that Chronopost gives with the day are shown.
+- A parcel that you went to get, at a pickup point or a locker, shows as "Collected" and no longer as "Delivered". For automations nothing changes: its stage and its event are still `delivered`, with `collected: true` added.
 
 ### Fixed
 

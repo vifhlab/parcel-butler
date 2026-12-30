@@ -1470,6 +1470,15 @@ class Manager:
             status = next((e["text"] for e in told if e["text"]), "") or status
         return [*after, *own, *before][:MAX_EVENTS], status
 
+    @staticmethod
+    def _collected(parcel: Parcel, events: list[dict[str, Any]]) -> bool:
+        """Delivered because someone went to get it: it waited there last, or its pickup point is known."""
+        if parcel.stage != DELIVERED:
+            return False
+        steps = [e["stage"] for e in events if e["stage"] in (READY, OUT_FOR_DELIVERY)]
+        # Missing from the steps of some carriers. Out for delivery after that: brought home in the end.
+        return steps[0] == READY if READY in steps else bool(parcel.pickup or parcel.pickup_until)
+
     def summary(self, parcel: Parcel) -> dict[str, Any]:
         """A parcel as cards and automations see it."""
         events, status = self.history(parcel)
@@ -1488,6 +1497,7 @@ class Manager:
             "order": parcel.order,
             "contents": parcel.contents,
             "stage": parcel.stage,
+            "collected": self._collected(parcel, events),
             "status": status,
             "expected": expected,
             "expected_from": parcel.expected_from if window else None,

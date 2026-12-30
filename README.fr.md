@@ -356,7 +356,7 @@ Le pays réglé dans Home Assistant (Paramètres, Système, Général) aide quan
 
 ## Automatisations
 
-L'entité événement « Colis » change à chaque étape : `ordered`, `added`, `number_missing`, `status_changed`, `out_for_delivery`, `ready_for_pickup`, `delivered`, `problem`. Les mêmes données sont envoyées dans un événement `parcel_butler_event`. `problem` couvre un passage manqué, un incident, un renvoi, et un transporteur qui te demande quelque chose, comme ton code postal. À la lecture d'une boîte mail, chaque colis est annoncé là où il en est, et non à chaque étape déjà passée, et ceux livrés depuis longtemps ne sont pas annoncés. `number_missing`, comme dans cet exemple, demande le réglage « Afficher les colis sans numéro de suivi ».
+L'entité événement « Colis » change à chaque étape : `ordered`, `added`, `number_missing`, `status_changed`, `out_for_delivery`, `ready_for_pickup`, `delivered`, `problem`. Les mêmes données sont envoyées dans un événement `parcel_butler_event`. `problem` couvre un passage manqué, un incident, un renvoi, et un transporteur qui te demande quelque chose, comme ton code postal. `delivered` couvre aussi un colis que tu es allé chercher, en point relais ou en consigne : la carte dit alors « Retiré », et les données contiennent `collected: true`. À la lecture d'une boîte mail, chaque colis est annoncé là où il en est, et non à chaque étape déjà passée, et ceux livrés depuis longtemps ne sont pas annoncés. `number_missing`, comme dans cet exemple, demande le réglage « Afficher les colis sans numéro de suivi ».
 
 ```yaml
 triggers:
