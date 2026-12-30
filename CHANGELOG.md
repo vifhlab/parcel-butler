@@ -4,6 +4,15 @@ Notable changes of each version. The format follows [Keep a Changelog](https://k
 
 ## [0.4.0-beta.1] - 2026-12-30
 
+### Added
+
+- Swiss Post accounts (SwissID), Airmee accounts (Sweden, Denmark) and Instabox accounts (Sweden, Denmark, Finland, Norway, Netherlands, Belgium), among the carrier accounts. None has been tried with a real account yet.
+- When the mail of a shop gives no number but links to a tracking page, such as those of AfterShip, Narvar, Sendcloud, parcelLab or Shopify, the link is followed to find it. The shop may see that its link was opened.
+- A parcel handed over to another carrier is followed there too: the steps of both are put together, and the card names both.
+- Duties to pay, a tax number, a document, an address or an appointment asked by the carrier show in red on the card, and send the new event `action_needed`. A parcel on its way back to its sender shows too.
+- The opening hours of the pickup point, a note of the carrier about the delivery and whether a signature is needed.
+- For the parcels that Amazon delivers itself: the stops left before yours, and the photo of the delivery, in the card and in a new image entity. The photo is kept in Home Assistant as long as the parcel is listed.
+
 ### Changed
 
 - All the settings show when you add the integration, and no longer only the postcode. They can still be changed at any time.

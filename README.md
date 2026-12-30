@@ -11,7 +11,7 @@ All your parcels in Home Assistant, tracked from your own home, with no account 
 
 - **Your mailboxes** are read by your Home Assistant, read-only. Tracking numbers are found and added for you.
 - **Your Amazon and Vinted Go accounts**, if you add them, give the numbers that the mails lack. See [Shop accounts](#shop-accounts).
-- **Your DHL (Germany), InPost (Poland, Italy) and PostNL (Netherlands, Belgium) accounts**, if you add them, list the parcels sent to you. See [Carrier accounts](#carrier-accounts).
+- **Your accounts at carriers**, if you add them, list the parcels sent to you: DHL (Germany), InPost (Poland, Italy), PostNL (Netherlands, Belgium), Swiss Post, Airmee (Sweden, Denmark) and Instabox (Nordic countries, Netherlands, Belgium). See [Carrier accounts](#carrier-accounts).
 - **A parcel shipped without a number in the mail** shows up under "To complete", where you paste the number or link. If you prefer to see it only once another mail gives its number, turn off "Show parcels without a tracking number" in the settings.
 - **An order that has not shipped yet** shows as "Ordered" as soon as a mail confirms it, and becomes a parcel once it ships. See [Orders](#orders-that-have-not-shipped-yet).
 - **Carriers** are queried directly from your home by an engine that the integration installs for you.
@@ -91,7 +91,19 @@ Every source completes the others:
 - **Steps**: those of the carrier, plus those that your shop account gives before or after them. If the carrier does not answer or does not know the parcel, those of the account show instead.
 - **Expected day**: the carrier's. When it gives none, or cannot be reached, the latest day given by a mail or an account.
 - **Delivery**: when a mail or an account says first that a parcel was delivered, the carrier is still asked, for a day, for its last steps and the time.
-- **Pickup point**: its name and address, from the carrier, or else from the mail that says that the parcel has arrived there. The last day to collect it shows when the carrier gives it.
+- **Pickup point**: its name and address, from the carrier, or else from the mail that says that the parcel has arrived there. The last day to collect it and the opening hours show when the carrier gives them.
+- **Another carrier for the last part of the way**, as with many parcels from abroad: its steps join those of the first one, and the card names both. This is only done when the first carrier gives the number at the other one.
+- **What is asked of you**: duties to pay, with their amount and the page to pay when the carrier gives them, a tax number, a document, an address or an appointment. The card says it in red, as it does for a parcel on its way back.
+
+### Links in the mails of shops
+
+Some shops give no number in their mail, only a button that leads to a tracking page. When the mail gives nothing else, Parcel Butler follows this link to find the number:
+
+- The pages of AfterShip, Narvar, Sendcloud, parcelLab, ShipStation, 17TRACK and Shopify, among others, are understood, and the links that shops use to count clicks are followed. **The shop may then see that its link was opened**, as if you had clicked on it.
+- At most 3 links of a mail are opened, and only addresses on the Internet, never those of your home network. If the number is not there yet, Parcel Butler asks again later.
+- It needs the app that the integration installs. With an engine that you [run yourself](#without-apps), only the links that contain the number are understood.
+
+It has been tried with invented links so far, not with real mails. If a shop is missed, please open an issue with its name.
 
 The card starts with the parcels to complete. Then come those in progress: to collect first, then out for delivery, then the others by expected day, orders that have not shipped yet included, and those without a day last. Delivered parcels end the list, the latest first.
 
@@ -107,7 +119,7 @@ So as not to spoil a surprise, turn on **Gift mode** in the settings. What you o
 
 - The subject of the mails is hidden too, as it often names the article, and so are the buttons **Open the mail** and **View the order**. The tracking link only stays when it leads to the carrier's own page.
 - The shop, the carrier, the tracking number, the order number, the steps and the names that you give yourself stay.
-- To hide the shop as well, also turn on **Gift mode: also hide the name of the shop**. The parcel then goes by its tracking number, or else its carrier. Its order number is hidden, as it often tells the shop, and so is the carrier when it is the shop itself, such as Amazon. In the steps, "…" replaces the name of the shop. The sensors of your shop accounts and the diagnostics still name the shops.
+- To hide the shop as well, also turn on **Gift mode: also hide the name of the shop**. The parcel then goes by its tracking number, or else its carrier. Its order number is hidden, as it often tells the shop, and so are the photo of the delivery and the carrier when it is the shop itself, such as Amazon. In the steps, "…" replaces the name of the shop. The sensors of your shop accounts and the diagnostics still name the shops.
 - It applies to every parcel. Turn it off to see everything again: nothing is lost, as Parcel Butler still knows the contents, to link the mails to the parcels.
 - You can turn it on and off at any time, whenever the parcels arrived. The history of Home Assistant never keeps the contents or the shop, whether it is on or off, except for what was recorded before version 0.3.0-beta.10. Only the notifications already sent stay.
 
@@ -276,6 +288,13 @@ Parcel Butler is then registered as a device, as the Alexa Devices integration o
 
 Many parcels are delivered by Amazon itself. No carrier knows their number: their steps then come from the tracking page of Amazon.
 
+For these parcels, Parcel Butler also shows what Amazon gives on that page:
+
+- **The stops left before yours**, on the day of the delivery. As long as the driver is near, the page of these parcels is read about every 10 minutes, for 3 of them at most.
+- **The photo of the delivery**, when the driver took one. It shows in the card when you open the parcel, and the image entity "Photo of the last delivery" shows the latest one, for your notifications. It is kept in your Home Assistant, not at Amazon's address, and deleted with the parcel.
+
+These two are read as another project does, and have not been seen on a real parcel here yet.
+
 Sites: amazon.ae, .ca, .co.uk, .co.za, .com, .com.au, .com.be, .com.br, .com.mx, .com.tr, .de, .es, .fr, .ie, .in, .it, .nl, .pl, .sa, .se and .sg. Not Japan, whose accounts sign in differently. The expected day is understood in the [languages of the mails](#languages-and-countries). The program this is based on had only been tried with amazon.it by its author.
 
 ### Vinted Go
@@ -288,13 +307,13 @@ Only the parcels that Vinted Go carries are found. A Vinted purchase sent with a
 
 When a shop wants to check that you are not a robot, Parcel Butler does not get past it: it stops asking for 6 hours and Home Assistant shows a repair. When the access is no longer accepted, a repair asks you to sign in again. Your mails are still read.
 
-To withdraw the access, delete the account on the integration page: Parcel Butler also tells the shop to forget it. For Amazon, check in the devices of your account that "Parcel Butler" is gone.
+To withdraw the access, delete the account on the integration page: Parcel Butler also tells the shop to forget it, when it can be asked. For Amazon, check in the devices of your account that "Parcel Butler" is gone.
 
 ## Carrier accounts
 
 Optional, and new: **none has been tried with a real account yet**. Your own account at a carrier lists the parcels sent to you, so they arrive in Parcel Butler with their number, even when no mail gives it. It adds to your mailboxes and shop accounts: the same tracking number makes one parcel. On the integration page, use **Add a carrier account**. It is read as often as a shop account, and has the same **Read the account now** button.
 
-You sign in on the carrier's own page, in your browser, and answer any check yourself. The password never comes to Parcel Butler. You then copy the address of the last page and paste it. Do not share this address.
+For most of them, you sign in on the carrier's own page, in your browser, and answer any check yourself. The password never comes to Parcel Butler. You then copy the address of the last page and paste it. Do not share this address. Airmee and Instabox have no password: they send you a code, that you enter in Parcel Butler.
 
 None of these carriers offers an official access for this. Parcel Butler signs in to the service of their app or site, with its public identifier, and says for the rest that it is Home Assistant. The carrier can stop this at any time.
 
@@ -324,6 +343,27 @@ The account gives the locker and, in Poland, the last day to collect the parcel.
 For the accounts of postnl.nl and postnl.be. Open the sign-in page and sign in as usual. The last page stays empty, which is expected: copy its whole address, which starts with `https://www.postnl.nl/silent-renew`, and paste it.
 
 The account gives every step, the expected time, the pickup point and the last day to collect the parcel. PostNL writes in Dutch if Home Assistant is in Dutch, and in English otherwise. The parcels you sent are left out.
+
+### Swiss Post
+
+For the SwissID account that you use at post.ch or in the Post app. You need a computer, as the last address does not stay in the address bar:
+
+1. Open a new tab, press `F12` (on a Mac: `Cmd+Option+I`), choose **Network** and turn on **Preserve log** (**Persist Logs** in Firefox).
+2. In this tab, open the sign-in page that Parcel Butler gives, and sign in. You end up on a page about the Post app, which is expected.
+3. Type `callback` in the filter, choose the line that starts with `https://app.post.ch/mainapp/auth/callback` and copy its **Request URL**, whole.
+4. Paste it in Parcel Butler within a few minutes.
+
+The account gives the number, the sender, the expected day, the office where a parcel waits and whether duties are due. The steps come from the site of Swiss Post, which is asked too. If the account has several profiles, the private one is read. The parcels you sent are left out.
+
+### Airmee (Sweden and Denmark)
+
+Enter the phone number that you give to the shops, then the code that Airmee sends by SMS. The account gives every step and the hours of the delivery.
+
+### Instabox (Sweden, Denmark, Finland, Norway, Netherlands, Belgium)
+
+Enter the mail address or the phone number of your Instabox account, then the code that you receive. The account gives the state of each parcel, its expected time, the stops left before yours, and for a locker its address, its opening hours and the last day to collect. Parcel Butler never reads the code that opens the locker. Returns and the parcels you sent are left out.
+
+Airmee and Instabox offer no way to withdraw an access: deleting the account makes Parcel Butler forget it, but does not cancel it on their side.
 
 ### Other carriers
 
@@ -374,7 +414,7 @@ The country set in Home Assistant (Settings, System, General) helps where a mail
 
 ## Automations
 
-The "Parcel" event entity changes at every step: `ordered`, `added`, `number_missing`, `status_changed`, `out_for_delivery`, `ready_for_pickup`, `delivered`, `problem`. The same data is fired as a `parcel_butler_event` event. `problem` covers a missed delivery, an incident, a return, and a carrier that asks you for something, such as your postcode. `delivered` also covers a parcel that you went to get, at a pickup point or a locker: the card then says "Collected", and the data has `collected: true`. When a mailbox is read, each parcel is announced where it is now, not at every step it went through, and those delivered long ago are not announced. `number_missing`, as in this example, needs the setting "Show parcels without a tracking number".
+The "Parcel" event entity changes at every step: `ordered`, `added`, `number_missing`, `status_changed`, `out_for_delivery`, `ready_for_pickup`, `action_needed`, `delivered`, `problem`. The same data is fired as a `parcel_butler_event` event. `problem` covers a missed delivery, an incident, a return, and a carrier that asks you for something, such as your postcode. `action_needed` tells that something is asked of you to get the parcel, such as duties: `action` in the data says what. `delivered` also covers a parcel that you went to get, at a pickup point or a locker: the card then says "Collected", and the data has `collected: true`. When a mailbox is read, each parcel is announced where it is now, not at every step it went through, and those delivered long ago are not announced. `number_missing`, as in this example, needs the setting "Show parcels without a tracking number".
 
 ```yaml
 triggers:
@@ -393,9 +433,9 @@ Actions: `parcel_butler.add_parcel`, `update_parcel`, `remove_parcel`, `mark_del
 
 ## Your data
 
-If you add a [shop account](#shop-accounts), Home Assistant keeps its address and an access token, and for each parcel its number, contents, order number and steps. They are only exchanged with that shop. The same goes for a [carrier account](#carrier-accounts), which is named by your mail address or phone number.
+If you add a [shop account](#shop-accounts), Home Assistant keeps its address and an access token, and for each parcel its number, contents, order number and steps. They are only exchanged with that shop. The photos of deliveries by Amazon are kept as well, as long as their parcel is listed. The same goes for a [carrier account](#carrier-accounts), which is named by your mail address or phone number.
 
-Home Assistant stores passwords and tokens in its configuration, as for any integration: protect your backups. For mails that announce a parcel, only the subject, date, mail identifier, shop, order number, pickup point and tracking details are kept, with fingerprints of the references in the mails of carriers, to recognize an order number later. The tracking number, and the postcode if you give it, are only sent to the tracking sites the engine queries. When a carrier has no answer, the number alone is also sent to the Universal Postal Union, the organization of the world's postal services, unless you turn that setting off. No commercial tracking service is used. When it starts, the optional browser asks a public service, such as ipify.org, for your public IP address, to set its time zone.
+Home Assistant stores passwords and tokens in its configuration, as for any integration: protect your backups. For mails that announce a parcel, only the subject, date, mail identifier, shop, order number, pickup point and tracking details are kept, with fingerprints of the references in the mails of carriers, to recognize an order number later. The tracking number, and the postcode if you give it, are only sent to the tracking sites the engine queries. When a carrier has no answer, the number alone is also sent to the Universal Postal Union, the organization of the world's postal services, unless you turn that setting off. No commercial tracking service is used, except to open the [tracking page of a shop](#links-in-the-mails-of-shops) that is hosted by one. When it starts, the optional browser asks a public service, such as ipify.org, for your public IP address, to set its time zone.
 
 The integration itself is downloaded from GitHub, which publicly shows how many times each version was downloaded, without saying by whom.
 
@@ -417,7 +457,7 @@ Code under the [MIT license](LICENSE), © 2026 vifhlab.
 
 The engine, [universal-parcel-scraper](https://github.com/plhery/universal-parcel-scraper), is a separate project under PolyForm Noncommercial 1.0.0: personal use is allowed, commercial use is not. The optional browser, [TRAWL](https://github.com/germondai/trawl), is another one, under AGPL-3.0.
 
-The shop and carrier accounts reuse code from [ha-amazon-orders](https://github.com/LordHenry76/ha-amazon-orders) (MIT), [aioamazondevices](https://github.com/chemelli74/aioamazondevices) (Apache-2.0), [ha-vinted-go](https://github.com/ha-parcel-integrations/ha-vinted-go), [ha-dhl](https://github.com/ha-parcel-integrations/ha-dhl), [ha-inpost](https://github.com/ha-parcel-integrations/ha-inpost) (MIT) and [ha-postnl](https://github.com/ha-parcel-integrations/ha-postnl) (MIT and Apache-2.0). Their notices are in [NOTICE.md](custom_components/parcel_butler/shops/NOTICE.md).
+The shop and carrier accounts reuse code from [ha-amazon-orders](https://github.com/LordHenry76/ha-amazon-orders) (MIT), [aioamazondevices](https://github.com/chemelli74/aioamazondevices) (Apache-2.0), [ha-amazon](https://github.com/ha-parcel-integrations/ha-amazon), [ha-vinted-go](https://github.com/ha-parcel-integrations/ha-vinted-go), [ha-swiss-post](https://github.com/ha-parcel-integrations/ha-swiss-post), [ha-airmee](https://github.com/ha-parcel-integrations/ha-airmee), [ha-instabox](https://github.com/ha-parcel-integrations/ha-instabox), [ha-dhl](https://github.com/ha-parcel-integrations/ha-dhl), [ha-inpost](https://github.com/ha-parcel-integrations/ha-inpost) (MIT) and [ha-postnl](https://github.com/ha-parcel-integrations/ha-postnl) (MIT and Apache-2.0). Their notices are in [NOTICE.md](custom_components/parcel_butler/shops/NOTICE.md).
 
 This project is not affiliated with Home Assistant, Nabu Casa, Peek, or any shop or carrier.
 
