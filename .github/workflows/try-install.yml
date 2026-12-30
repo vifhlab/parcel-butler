@@ -79,7 +79,7 @@ jobs:
           s "docker logs homeassistant" > out/homeassistant.log 2>&1 || true
           s "docker logs hassio_supervisor" > out/supervisor.log 2>&1 || true
           s "dmesg | grep -i denied" > out/apparmor.txt 2>&1 || true
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: try-install
