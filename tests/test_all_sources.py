@@ -84,6 +84,21 @@ async def test_both_histories_make_one_without_repeating(hass, engine, new_shop,
     assert (parcel["status"], texts(parcel)) == ("In town", ["In town", "At the depot", "Picked up", "Packed"])
 
 
+async def test_the_shop_moves_it_before_the_carrier_has_it(hass, engine, new_shop, told) -> None:  # noqa: F811
+    announced = {**step("We will get it soon, the sender prepares it", hours=1), "stage": "registered"}
+    engine.answer = answers("registered", announced)
+    told.return_value = [amazon_parcel(number=UPS, stage="in_transit", status="Left the shop's centre", events=[
+        step("Left the shop's centre", hours=2), step("Reached the shop's centre", hours=6),
+    ])]
+    entry = await new_shop()
+    (parcel,) = await parcels(hass)
+    assert (parcel["stage"], parcel["status"]) == ("in_transit", "Left the shop's centre")
+    assert texts(parcel)[0] == announced["text"]  # the history stays complete, in its order
+    engine.answer = answers("in_transit", step("At the depot", minutes=5), announced)
+    await track(hass, entry)
+    assert (await parcels(hass))[0]["status"] == "At the depot"
+
+
 async def test_an_answer_without_steps_keeps_those_known(hass, engine, new_entry) -> None:
     engine.answer = answers("in_transit", step("Picked up", hours=2))
     entry = await new_entry()

@@ -8,6 +8,10 @@ Notable changes of each version. The format follows [Keep a Changelog](https://k
 
 - The stage of a parcel stands out on the card: a coloured label, filled when the parcel arrives today, waits for you or has a problem.
 
+### Fixed
+
+- A parcel on its way inside the network of a shop, such as Amazon, no longer shows "being prepared by the sender" as its latest news because the carrier does not have it yet.
+
 ## [0.3.0-beta.8] - 2026-12-30
 
 ### Added
