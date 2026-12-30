@@ -91,6 +91,7 @@ def parcel_from(token: str, raw: dict[str, Any], now: datetime, unknown: set[str
     return ShopParcel(
         key=token, number=token.upper(), carrier=CARRIER, by_carrier=True, tells_all=True, stage=stage or REGISTERED, done=over,
         shop=as_text(as_dict(raw.get("merchant")).get("name"))[:80], ended=ended.isoformat() if over and ended else "",
+        moved=ended.isoformat() if ended else "",
         expected=day.isoformat() if day else None,
         expected_from=(exact or start).isoformat() if day and (exact or start) else "",
         expected_until=end.isoformat() if day and end and not exact and start else "",

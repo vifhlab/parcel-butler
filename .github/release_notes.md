@@ -1,4 +1,13 @@
-<!-- 0.4.0-beta.2 -->
+<!-- 0.4.0-beta.3 -->
+**New in 0.4 beta 3**: only corrections, after a review of how all the features work together.
+
+- **Carriers that ask for your postcode**, such as Mondial Relay: the card now takes your answer. If a parcel was waiting for it, type your postcode again.
+- **Orders in several parcels**: the next parcel shows even when the first one was delivered and has left the list.
+- **Correcting a carrier or a number** starts the tracking afresh, even for a parcel wrongly shown as delivered.
+- Two shops that use the same short order number are no longer mixed, and the repair about the engine goes away by itself.
+
+[All the corrections](https://github.com/vifhlab/parcel-butler/blob/dev/CHANGELOG.md).
+
 **New in 0.4 beta 2**: the diagnostics tell what the links in the mails of shops gave, without their address. If a shop gives no number in its mail and its parcel is not found, please [attach them to your report](https://github.com/vifhlab/parcel-butler/issues).
 
 **New in 0.4 beta 1**: more from each source, and three more carrier accounts.

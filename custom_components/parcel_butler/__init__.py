@@ -115,6 +115,7 @@ async def _async_ensure_engine(hass: HomeAssistant, entry: ParcelButlerEntry) ->
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ParcelButlerEntry) -> bool:
+    await entry.runtime_data.async_settle()
     if not await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
         return False
     await entry.runtime_data.async_stop()

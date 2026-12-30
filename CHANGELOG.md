@@ -2,6 +2,24 @@
 
 Notable changes of each version. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). While the version starts with 0, behavior can change in a minor version; it is then stated at the top of that version.
 
+## [0.4.0-beta.3] - 2026-12-30
+
+### Fixed
+
+- Many carriers, such as Mondial Relay, ask for your postcode in their own words. The card then showed these words in English, and your answer was refused. It now asks for the postcode, and takes it.
+- When an order comes in several parcels, the next one shows even if the first one was delivered and has left the list, or if you removed it once delivered.
+- A missed delivery, a parcel going back to the terminal or an incident now shows with an Instabox account.
+- Two shops that use the same short order number no longer have their parcels mixed.
+- Correcting the carrier or the number of a parcel forgets what the former one said: a parcel wrongly shown as delivered is tracked again.
+- Changing the settings during a reading no longer announces the same thing twice, nor brings back an older list.
+- The repair "The tracking engine does not answer" goes away by itself when the engine is back, even without any parcel to track.
+- What a carrier asks for, such as duties, is also announced when its site is behind a mail. It goes away with the account that told it.
+- A parcel handed over to another carrier, which was also listed on its own, is announced once.
+- "Read mails again" says why when the mailbox cannot be read.
+- On its delivery day, a parcel is followed more closely according to your time zone, and no longer to UTC.
+- The steps of a parcel stay in order when their times are given in several time zones, the calendar no longer adds the day after the period asked for, and the card follows a change of language at once.
+- The history of Home Assistant no longer keeps the name of the second carrier, which the gift mode may hide.
+
 ## [0.4.0-beta.2] - 2026-12-30
 
 ### Added
