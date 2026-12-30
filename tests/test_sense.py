@@ -1,6 +1,6 @@
 """What the user sees must make sense: no parcel that vanishes, goes backwards or is announced for nothing."""
 
-from datetime import timedelta
+from datetime import timedelta, timezone
 from unittest.mock import patch
 
 import pytest
@@ -9,7 +9,9 @@ from pytest_homeassistant.common import async_capture_events, async_fire_time_ch
 from custom_components.parcel_butler.engine import InputRequired, InvalidNumber, NotFound
 from custom_components.parcel_butler.mail.imap import MailFolderError, Scan
 from custom_components.parcel_butler.mail.parse import open_mail
+from custom_components.parcel_butler.parcels import Parcel
 from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.util import dt as dt_util
 
 from .conftest import MAILBOX
@@ -286,3 +288,33 @@ async def test_today_changes_at_midnight(hass, engine, new_entry, freezer) -> No
     async_fire_time_changed(hass, midnight)
     await hass.async_block_till_done()
     assert count(hass, "arriving_today") == 1
+
+
+async def test_order_of_the_lists(hass, engine, new_entry) -> None:
+    """What waits for the user comes first, even without a day. Delivered parcels go from the latest to the oldest."""
+    manager = (await new_entry()).runtime_data
+
+    def add(name: str, stage: str, added: int, **more) -> None:
+        parcel = Parcel(id=name, name=name, number=name, stage=stage, added=ago(days=added), **more)
+        manager.parcels[name] = parcel
+
+    add("no day, new", "in_transit", 1)
+    add("no day, old", "in_transit", 3)
+    add("in 3 days", "in_transit", 2, expected=day(-3))
+    add("tomorrow", "customs", 2, expected=day(-1))
+    add("out", "out_for_delivery", 2, updated=ago(seconds=1))
+    add("to collect", "ready_for_pickup", 1)
+    # The first one was expected last, and its time is written in another time zone.
+    latest = (dt_util.utcnow() - timedelta(days=1)).astimezone(timezone(timedelta(hours=-10))).isoformat()
+    add("delivered long ago", "delivered", 9, expected=day(9), delivered=ago(days=3))
+    add("just delivered", "delivered", 9, expected=day(0), delivered=latest)
+    add("delivered before", "delivered", 9, expected=day(5), delivered=ago(days=1, hours=2))
+    async_dispatcher_send(hass, manager.signal)
+    await hass.async_block_till_done()
+
+    def names(key: str) -> list[str]:
+        (state,) = (s for s in hass.states.async_all("sensor") if s.entity_id.endswith(key))
+        return [p["title"] for p in state.attributes["parcels"]]
+
+    assert names("in_progress") == ["to collect", "out", "tomorrow", "in 3 days", "no day, old", "no day, new"]
+    assert names("delivered") == ["just delivered", "delivered before", "delivered long ago"]
