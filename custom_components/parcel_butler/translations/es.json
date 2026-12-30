@@ -506,7 +506,7 @@
       "message": "Este paquete ya se está siguiendo."
     },
     "account_too_soon": {
-      "message": "{account} se consultó hace menos de 5 minutos. Para evitar un bloqueo, inténtalo de nuevo en {minutes} min."
+      "message": "{account} se consultó hace menos de 5 minutos. Inténtalo de nuevo en {minutes} min."
     },
     "account_captcha": {
       "message": "{account} pidió una comprobación contra robots. Se deja en paz otros {minutes} min."

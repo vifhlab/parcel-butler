@@ -234,7 +234,7 @@ Ces exemples viennent de la documentation des messageries et d'autres utilisateu
 
 ## Comptes marchands
 
-Facultatif. Un compte s'ajoute à tes boîtes mail et ne les remplace pas : ce que le marchand et les mails disent d'un colis est combiné, s'ils donnent le même numéro de suivi, de commande ou d'expédition. Sur la page de l'intégration, utilise **Ajouter un compte marchand**. Il est lu toutes les 30 minutes environ, ou quand tu appuies sur **Relire le compte** sur sa page, ou sur **Actualiser** pour tout. Il est alors interrogé au plus toutes les 5 minutes, pour éviter un blocage : si tu appuies trop tôt, un message dit quand réessayer.
+Facultatif. Un compte s'ajoute à tes boîtes mail et ne les remplace pas : ce que le marchand et les mails disent d'un colis est combiné, s'ils donnent le même numéro de suivi, de commande ou d'expédition. Sur la page de l'intégration, utilise **Ajouter un compte marchand**. Il est lu toutes les 30 minutes environ, ou quand tu appuies sur **Relire le compte** sur sa page, ou sur **Actualiser** pour tout. Il est alors interrogé au plus toutes les 5 minutes : si tu appuies trop tôt, un message dit quand réessayer.
 
 Aucun des deux marchands ne propose d'accès officiel pour cela. Parcel Butler lit les mêmes pages que toi, donc un changement de leur côté peut l'arrêter jusqu'à une mise à jour. Chacun a été essayé avec **un seul vrai compte pour l'instant**, sur Amazon.fr et Vinted Go en France. Les autres pays d'Amazon n'ont été essayés qu'en simulation.
 
