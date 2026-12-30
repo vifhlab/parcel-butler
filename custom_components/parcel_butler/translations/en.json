@@ -61,6 +61,8 @@
           "show_ordered": "Show orders that have not shipped yet",
           "show_unnumbered": "Show parcels without a tracking number",
           "keep_unconfirmed": "Keep parcels whose delivery is not confirmed",
+          "gift_mode": "Gift mode: hide what is in the parcels",
+          "gift_hide_shop": "Gift mode: also hide the name of the shop",
           "scan_minutes": "Read mailboxes every",
           "keep_days": "Keep delivered parcels for",
           "lookback_days": "When a mailbox is added or read again, look back"
@@ -70,7 +72,9 @@
           "postal_union": "When a carrier has no answer, the parcel number is also sent to the Universal Postal Union, the organization of the world's postal services. Useful for international post.",
           "show_ordered": "From the mails that confirm an order, when they give its number, and from your Amazon account. The order then becomes a parcel once it ships. It leaves the list if a mail says that it was cancelled, or by itself after 30 days without shipping. When this is off, it is kept aside, without a notification, until it ships.",
           "show_unnumbered": "A shop does not always give the number in its mail. When this is off, such a parcel is kept aside, without a notification, and shows as soon as a mail with the same order number gives it.",
-          "keep_unconfirmed": "For parcels without a tracking number, when they are shown. Some shops, such as Amazon, may never say that a parcel was delivered. When this is off, it leaves the list some days after its delivery day. When this is on, it stays until a mail confirms the delivery or you remove it."
+          "keep_unconfirmed": "For parcels without a tracking number, when they are shown. Some shops, such as Amazon, may never say that a parcel was delivered. When this is off, it leaves the list some days after its delivery day. When this is on, it stays until a mail confirms the delivery or you remove it.",
+          "gift_mode": "So as not to spoil a surprise. What you ordered and the subject of the mails show nowhere: page, card, sensors, calendar and events. The buttons that lead to the mail, to the order or to the page of the shop are hidden too. The shop, the carrier, the tracking and the names you give stay. Turn this off to see everything again.",
+          "gift_hide_shop": "Only counts when the gift mode is on. The parcel then goes by its tracking number or its carrier, and its order number is hidden too, as it often tells the shop."
         }
       }
     }

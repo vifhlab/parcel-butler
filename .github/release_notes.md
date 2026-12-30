@@ -1,5 +1,7 @@
 <!-- 0.3.0-beta.10 -->
-**New in beta 10**: the expected day and the last day to collect stand out on the card, with the hours that Chronopost gives. A parcel from a pickup point or a locker ends as "Collected", no longer as "Delivered" (automations on `delivered` still work).
+**New in beta 10**: a **gift mode**, so as not to spoil a surprise. Turn it on in the settings: what you ordered then shows nowhere, neither on the card nor in sensors, calendar and events, and the links to the mail and the order are hidden. A second setting also hides the name of the shop. Both are off by default. What Home Assistant already recorded stays in its history. [Read more](https://github.com/vifhlab/parcel-butler#gift-mode).
+
+Also in beta 10: the expected day and the last day to collect stand out on the card, with the hours that Chronopost gives. A parcel from a pickup point or a locker ends as "Collected", no longer as "Delivered" (automations on `delivered` still work).
 
 The day given by a shop, such as Amazon, is no longer lost when the carrier takes back its own. One already lost comes back at the next reading of the account.
 

@@ -70,6 +70,8 @@ These settings can be changed later on the integration page:
 | Show orders that have not shipped yet | on | See [Orders](#orders-that-have-not-shipped-yet). Off, they are kept aside, without a notification, until they ship |
 | Show parcels without a tracking number | on | Off, those known from a mail that does not give their number are kept aside: page, card, sensors, calendar and events leave them out. They show once a mail with the same order number gives it. Some shops, such as Amazon, rarely give it |
 | Keep parcels whose delivery is not confirmed | on | Only for parcels without a tracking number, when they are shown. On, they stay until a mail confirms the delivery or you remove them. Off, they leave the list by themselves some days after their delivery day |
+| Gift mode: hide what is in the parcels | off | See [Gift mode](#gift-mode) |
+| Gift mode: also hide the name of the shop | off | Only counts when the gift mode is on |
 | Read mailboxes every | 10 min | |
 | Keep delivered parcels for | 5 days | Counted from the day Parcel Butler learns it, when the carrier only answers later. Also how long a parcel without a number stays after its delivery day, when "Keep parcels whose delivery is not confirmed" is off. One that is ready for pickup stays 15 days |
 | When a mailbox is added or read again, look back | 14 days | |
@@ -94,6 +96,16 @@ Each parcel is named after what you ordered when it is known, with the shop and 
 In the card, open a parcel to see its tracking number, its order and its history. **Open the mail** leads to the latest mail that says where it is, with Gmail, Outlook, Fastmail and iCloud. For Gmail, it opens in the browser, on a computer or a phone. On a phone, a mail you have just moved to the trash, or back, leads to the inbox until the next reading of the mailbox. The button does not show on tablets, where it has not been tried. For Outlook, it opens in the browser too. If the mailbox was added before version 0.1.0-beta.9, reconfigure it to sign in again and allow the links. For iCloud, it only shows on an iPhone, iPad or Mac, and opens the Mail app, where the account must be set up. No link to a given mail is known for the other providers. **View the order** leads to the order at the shop, when its mail links to it. For Amazon, whose mails do not, the address is made from the order number. The shop may ask you to sign in.
 
 The interface and the card follow the language of your Home Assistant: English, French, German, Spanish or Italian, and English for any other. The last three have not been reviewed by native speakers yet: corrections are welcome.
+
+### Gift mode
+
+So as not to spoil a surprise, turn on **Gift mode** in the settings. What you ordered then shows nowhere: page, card, sensors, calendar, events and actions.
+
+- The subject of the mails is hidden too, as it often names the article, and so are the buttons **Open the mail** and **View the order**. The tracking link only stays when it leads to the carrier's own page.
+- The shop, the carrier, the tracking number, the order number, the steps and the names that you give yourself stay.
+- To hide the shop as well, also turn on **Gift mode: also hide the name of the shop**. The parcel then goes by its tracking number, or else its carrier. Its order number is hidden, as it often tells the shop, and so is the carrier when it is the shop itself, such as Amazon. In the steps, "…" replaces the name of the shop. The sensors of your shop accounts and the diagnostics still name the shops.
+- It applies to every parcel. Turn it off to see everything again: nothing is lost, as Parcel Butler still knows the contents, to link the mails to the parcels.
+- What Home Assistant recorded before you turned it on, such as past events in the history, stays there until Home Assistant deletes it, after 10 days by default. Notifications already sent stay too.
 
 ## The engine
 

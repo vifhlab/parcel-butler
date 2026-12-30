@@ -61,6 +61,8 @@
           "show_ordered": "Afficher les commandes pas encore expédiées",
           "show_unnumbered": "Afficher les colis sans numéro de suivi",
           "keep_unconfirmed": "Garder les colis dont la livraison n'est pas confirmée",
+          "gift_mode": "Mode cadeau : masquer le contenu des colis",
+          "gift_hide_shop": "Mode cadeau : masquer aussi le nom de la boutique",
           "scan_minutes": "Relever les boîtes mail toutes les",
           "keep_days": "Garder les colis livrés pendant",
           "lookback_days": "À l'ajout ou à la relecture d'une boîte, remonter sur"
@@ -70,7 +72,9 @@
           "postal_union": "Quand un transporteur n'a pas de réponse, le numéro du colis est aussi envoyé à l'Union postale universelle, l'organisme international des postes. Utile pour les colis postaux étrangers.",
           "show_ordered": "À partir des mails qui confirment une commande, quand ils donnent son numéro, et de ton compte Amazon. La commande devient ensuite un colis dès qu'elle est expédiée. Elle quitte la liste si un mail dit qu'elle est annulée, ou toute seule après 30 jours sans expédition. Si ce réglage est désactivé, elle est gardée de côté, sans notification, jusqu'à son expédition.",
           "show_unnumbered": "Une boutique ne donne pas toujours le numéro dans son mail. Si ce réglage est désactivé, le colis est gardé de côté, sans notification, et apparaît dès qu'un mail avec le même numéro de commande le donne.",
-          "keep_unconfirmed": "Pour les colis sans numéro de suivi, quand ils sont affichés. Certaines boutiques, comme Amazon, ne disent pas toujours qu'un colis est livré. Si ce réglage est désactivé, il quitte la liste quelques jours après son jour de livraison. S'il est activé, il reste jusqu'à ce qu'un mail confirme la livraison ou que tu le retires."
+          "keep_unconfirmed": "Pour les colis sans numéro de suivi, quand ils sont affichés. Certaines boutiques, comme Amazon, ne disent pas toujours qu'un colis est livré. Si ce réglage est désactivé, il quitte la liste quelques jours après son jour de livraison. S'il est activé, il reste jusqu'à ce qu'un mail confirme la livraison ou que tu le retires.",
+          "gift_mode": "Pour ne pas gâcher une surprise. Ce que tu as commandé et l'objet des mails n'apparaissent nulle part : page, carte, capteurs, calendrier et événements. Les boutons qui mènent au mail, à la commande ou à la page de la boutique sont masqués aussi. La boutique, le transporteur, le suivi et les noms que tu donnes restent visibles. Désactive ce réglage pour tout revoir.",
+          "gift_hide_shop": "Ne compte que si le mode cadeau est activé. Le colis porte alors son numéro de suivi ou le nom de son transporteur, et son numéro de commande est masqué aussi, car il trahit souvent la boutique."
         }
       }
     }

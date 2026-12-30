@@ -19,6 +19,8 @@ CONF_SCAN_MINUTES = "scan_minutes"
 CONF_SHOW_UNNUMBERED = "show_unnumbered"
 CONF_KEEP_UNCONFIRMED = "keep_unconfirmed"
 CONF_SHOW_ORDERED = "show_ordered"
+CONF_GIFT_MODE = "gift_mode"
+CONF_GIFT_HIDE_SHOP = "gift_hide_shop"  # only counts with the gift mode
 
 CONF_PROVIDER = "provider"
 CONF_FOLDERS = "folders"
@@ -38,6 +40,8 @@ DEFAULT_KEEP_DAYS = 5
 DEFAULT_KEEP_UNCONFIRMED = True
 DEFAULT_SHOW_UNNUMBERED = True
 DEFAULT_SHOW_ORDERED = True
+DEFAULT_GIFT_MODE = False
+DEFAULT_GIFT_HIDE_SHOP = False
 DEFAULT_LOOKBACK_DAYS = 14
 DEFAULT_SCAN_MINUTES = 10
 
