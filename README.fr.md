@@ -20,7 +20,7 @@ Tous tes colis dans Home Assistant, suivis depuis chez toi, sans compte à crée
 
 ## Installer
 
-Il faut Home Assistant 2025.12 ou plus récent. Avec Home Assistant OS, sur amd64 ou aarch64, le moteur de suivi est installé pour toi et prend environ 2 Go. Sinon, voir [Sans applications](#sans-applications).
+Il faut Home Assistant 2025.12 ou plus récent. Avec Home Assistant OS, sur amd64 ou aarch64, le moteur de suivi est installé pour toi et prend environ 2 Go. Le [navigateur](#les-transporteurs-qui-exigent-un-navigateur), activé par défaut, prend environ 3,5 Go de plus. Sinon, voir [Sans applications](#sans-applications).
 
 ### Depuis le Marketplace (Home Assistant 2026.11 ou plus récent)
 
@@ -50,7 +50,7 @@ Jusqu'à 2026.2, l'intégration n'a pas d'icône.
 
 [![Ouvrir ton Home Assistant et commencer à configurer l'intégration.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=parcel_butler)
 
-1. Paramètres, Appareils et services, Ajouter une intégration : **Parcel Butler**. Elle installe et démarre son moteur, ce qui peut prendre plusieurs minutes la première fois.
+1. Paramètres, Appareils et services, Ajouter une intégration : **Parcel Butler**. Vérifie les [réglages](#réglages), puis laisse-la installer et démarrer son moteur, ce qui peut prendre plusieurs minutes la première fois. Le navigateur, si tu le laisses activé, s'installe ensuite en arrière-plan.
 2. Sur la page de l'intégration, utilise **Ajouter une boîte mail**, une fois par boîte.
 3. Ouvre **Mes colis** dans la barre latérale. La page est là dès que l'intégration est ajoutée : tes colis s'y affichent, et c'est là que tu les ajoutes, les complètes et les actualises. Si elle manque, recharge la page.
 
@@ -58,12 +58,14 @@ Home Assistant ne permet pas à une intégration d'afficher une carte sur sa pro
 
 **Pour voir aussi tes colis sur un tableau de bord** (facultatif), ajoutes-y la carte : ouvre le tableau de bord, clique sur le crayon, puis sur **Ajouter une carte**, et cherche **Parcel Butler**.
 
-Ces réglages se changent ensuite sur la page de l'intégration :
+### Réglages
+
+Ils s'affichent à l'ajout de l'intégration, et se changent ensuite sur sa page :
 
 | Réglage | Par défaut | Effet |
 | --- | --- | --- |
 | Ton code postal | vide | Certains transporteurs le demandent pour montrer un colis |
-| Utiliser un navigateur pour les transporteurs qui l'exigent | désactivé | Installe l'application Parcel Browser, pour [ces transporteurs](#les-transporteurs-qui-exigent-un-navigateur) |
+| Utiliser un navigateur pour les transporteurs qui l'exigent | activé pour une nouvelle installation | Installe l'application Parcel Browser, pour [ces transporteurs](#les-transporteurs-qui-exigent-un-navigateur) |
 | Interroger l'Union postale universelle en dernier recours | activé | Lui envoie aussi le numéro d'un colis pour lequel un transporteur n'a pas de réponse. Utile pour le courrier international |
 | Afficher les commandes pas encore expédiées | activé | Voir [Commandes](#commandes-pas-encore-expédiées). Désactivé, elles sont gardées de côté, sans notification, jusqu'à leur expédition |
 | Afficher les colis sans numéro de suivi | activé | Désactivé, ceux connus par un mail qui ne donne pas leur numéro sont gardés de côté : ils n'apparaissent ni sur la page, ni dans la carte, les capteurs, le calendrier et les événements. Ils s'affichent quand un mail avec le même numéro de commande le donne. Certaines boutiques, comme Amazon, le donnent rarement |
@@ -113,7 +115,7 @@ Parcel Butler a besoin de l'application **Parcel Engine**, qui interroge les tra
 
 ### Les transporteurs qui exigent un navigateur
 
-Certains sites refusent tout ce qui n'est pas un vrai navigateur. Pour eux, active « Utiliser un navigateur pour les transporteurs qui l'exigent » dans les réglages. L'intégration installe alors une seconde application, **Parcel Browser**, et la retire si tu désactives le réglage. Compte environ 3,5 Go de disque, 200 à 400 Mo de mémoire au repos et jusqu'à 1 Go pendant la lecture d'une page. Son chien de garde est activé aussi.
+Certains sites refusent tout ce qui n'est pas un vrai navigateur. Pour eux, le réglage « Utiliser un navigateur pour les transporteurs qui l'exigent » installe une seconde application, **Parcel Browser**, et la retire si tu le désactives. Il est activé par défaut à l'ajout de l'intégration, depuis la version 0.4.0-beta.1. Si tu l'as ajoutée avant, il reste comme il était : active-le dans les réglages si tu le veux. Compte environ 3,5 Go de disque, 200 à 400 Mo de mémoire au repos et jusqu'à 1 Go pendant la lecture d'une page. Son chien de garde est activé aussi.
 
 | | Transporteurs |
 | --- | --- |
@@ -121,7 +123,7 @@ Certains sites refusent tout ce qui n'est pas un vrai navigateur. Pour eux, acti
 | S'en servent quand leur site refuse une demande | DHL (Allemagne), UPS, Chronopost, DPD Portugal, et d'autres |
 | Demandent un navigateur adapté à eux, ce que cette application n'est pas | FedEx, USPS, SF Express, DPD Grèce, J&T Express au Brésil et en Malaisie, et d'autres |
 
-Cette liste vient de la documentation du moteur. Avec l'application, Mondial Relay et DHL ont répondu pour l'instant, pour un colis chacun. DHL refuse les demandes du moteur : le navigateur ouvre donc sa page de suivi et Parcel Butler lit ce qu'elle affiche, sans le jour de livraison prévu. Les autres n'ont pas été essayés : un site peut quand même la refuser, ou changer. Passer un tel contrôle peut aussi être contraire aux conditions d'utilisation d'un site : activer le navigateur est ton choix.
+Cette liste vient de la documentation du moteur. Avec l'application, Mondial Relay et DHL ont répondu pour l'instant, pour un colis chacun. DHL refuse les demandes du moteur : le navigateur ouvre donc sa page de suivi et Parcel Butler lit ce qu'elle affiche, sans le jour de livraison prévu. Les autres n'ont pas été essayés : un site peut quand même la refuser, ou changer. Passer un tel contrôle peut aussi être contraire aux conditions d'utilisation d'un site : utiliser le navigateur est ton choix, et tu peux le désactiver à tout moment.
 
 ### Sans applications
 

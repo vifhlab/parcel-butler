@@ -1,6 +1,6 @@
 # Parcel Browser
 
-This app runs [TRAWL](https://github.com/germondai/trawl), a real browser that Parcel Engine uses for carriers whose sites refuse anything else, such as Mondial Relay and DPD France. The **Parcel Butler** integration installs it when you turn on its "Use a browser" setting, and removes it when you turn that off: you have nothing to do here.
+This app runs [TRAWL](https://github.com/germondai/trawl), a real browser that Parcel Engine uses for carriers whose sites refuse anything else, such as Mondial Relay and DPD France. The **Parcel Butler** integration installs it when its "Use a browser" setting is on, and removes it when you turn that off: you have nothing to do here.
 
 Expect about 3.5 GB of disk, 200 to 400 MB of memory when idle and around 800 MB while it reads a page. The browser stops after ten idle minutes. Its security profile only lets it read its own files and write to its temporary folders.
 

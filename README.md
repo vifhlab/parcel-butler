@@ -21,7 +21,7 @@ All your parcels in Home Assistant, tracked from your own home, with no account 
 <!-- ha-marketplace:exclude-start -->
 ## Install
 
-You need Home Assistant 2025.12 or newer. With Home Assistant OS, on amd64 or aarch64, the tracking engine is installed for you and takes about 2 GB. Elsewhere, see [Without apps](#without-apps).
+You need Home Assistant 2025.12 or newer. With Home Assistant OS, on amd64 or aarch64, the tracking engine is installed for you and takes about 2 GB. The [browser](#carriers-that-require-a-browser), on by default, takes about 3.5 GB more. Elsewhere, see [Without apps](#without-apps).
 
 ### From the Marketplace (Home Assistant 2026.11 or newer)
 
@@ -52,7 +52,7 @@ Up to 2026.2, the integration has no icon.
 
 [![Open your Home Assistant and start setting up the integration.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=parcel_butler)
 
-1. Settings, Devices & services, Add integration: **Parcel Butler**. It installs and starts its engine, which can take several minutes the first time.
+1. Settings, Devices & services, Add integration: **Parcel Butler**. Check the [settings](#settings), then let it install and start its engine, which can take several minutes the first time. The browser, if you leave it on, then installs in the background.
 2. On the integration page, use **Add a mailbox**, once per mailbox.
 3. Open **My parcels** in the sidebar. The page is there as soon as the integration is added: your parcels show up on it, and you add, complete and refresh them there. If it is missing, reload the page.
 
@@ -60,12 +60,14 @@ Home Assistant does not let an integration show a card on its own page in the se
 
 **To also see your parcels on a dashboard** (optional), add the card there: open the dashboard, select the pencil, then **Add card**, and search for **Parcel Butler**.
 
-These settings can be changed later on the integration page:
+### Settings
+
+They show when you add the integration, and can be changed later on its page:
 
 | Setting | Default | What it does |
 | --- | --- | --- |
 | Your postcode | empty | Some carriers need it to show a parcel |
-| Use a browser for carriers that require one | off | Installs the Parcel Browser app, for [these carriers](#carriers-that-require-a-browser) |
+| Use a browser for carriers that require one | on for a new installation | Installs the Parcel Browser app, for [these carriers](#carriers-that-require-a-browser) |
 | Ask the Universal Postal Union as a last resort | on | Also sends it the number of a parcel that a carrier has no answer for. Useful for international post |
 | Show orders that have not shipped yet | on | See [Orders](#orders-that-have-not-shipped-yet). Off, they are kept aside, without a notification, until they ship |
 | Show parcels without a tracking number | on | Off, those known from a mail that does not give their number are kept aside: page, card, sensors, calendar and events leave them out. They show once a mail with the same order number gives it. Some shops, such as Amazon, rarely give it |
@@ -115,7 +117,7 @@ Parcel Butler needs the **Parcel Engine** app, which queries the carriers. You d
 
 ### Carriers that require a browser
 
-Some sites refuse anything but a real browser. For them, turn on "Use a browser for carriers that require one" in the settings. The integration then installs a second app, **Parcel Browser**, and removes it when you turn the setting off. Expect about 3.5 GB of disk, 200 to 400 MB of memory when idle and up to 1 GB while it reads a page. Its watchdog is turned on too.
+Some sites refuse anything but a real browser. For them, the setting "Use a browser for carriers that require one" installs a second app, **Parcel Browser**, and removes it when you turn it off. It is on by default when you add the integration, since version 0.4.0-beta.1. If you added it before, it stays as it was: turn it on in the settings if you want it. Expect about 3.5 GB of disk, 200 to 400 MB of memory when idle and up to 1 GB while it reads a page. Its watchdog is turned on too.
 
 | | Carriers |
 | --- | --- |
@@ -123,7 +125,7 @@ Some sites refuse anything but a real browser. For them, turn on "Use a browser 
 | Use it when their site refuses a request | DHL (Germany), UPS, Chronopost, DPD Portugal, and others |
 | Need a browser adapted to them, which this app is not | FedEx, USPS, SF Express, DPD Greece, J&T Express in Brazil and Malaysia, and others |
 
-This list comes from the documentation of the engine. With the app, Mondial Relay and DHL have answered so far, for one parcel each. DHL refuses the questions of the engine, so the browser opens its tracking page and Parcel Butler reads what it shows, without the expected delivery day. The others have not been tried: a site can still refuse it, or change. Getting past such a check may also go against the terms of use of a site: turning the browser on is your choice.
+This list comes from the documentation of the engine. With the app, Mondial Relay and DHL have answered so far, for one parcel each. DHL refuses the questions of the engine, so the browser opens its tracking page and Parcel Butler reads what it shows, without the expected delivery day. The others have not been tried: a site can still refuse it, or change. Getting past such a check may also go against the terms of use of a site: using the browser is your choice, and you can turn it off at any time.
 
 ### Without apps
 

@@ -4,12 +4,29 @@
     "step": {
       "user": {
         "title": "Parcel Butler",
-        "description": "Parcel Butler installs and starts its tracking engine for you: the \"Parcel Engine\" app, about 2 GB. It queries carriers from your home, and is removed if you delete the integration.\n\nThe engine is a separate project, free for noncommercial use only.",
+        "description": "Parcel Butler installs and starts its tracking engine for you: the \"Parcel Engine\" app, about 2 GB. It queries carriers from your home, and is removed if you delete the integration.\n\nThe engine is a separate project, free for noncommercial use only.\n\nThe settings below can all be changed later. If you leave the browser on, it installs in the background afterwards: allow about 3.5 GB more.",
         "data": {
-          "postcode": "Your postcode"
+          "postcode": "Your postcode",
+          "browser": "Use a browser for carriers that require one",
+          "postal_union": "Ask the Universal Postal Union as a last resort",
+          "show_ordered": "Show orders that have not shipped yet",
+          "show_unnumbered": "Show parcels without a tracking number",
+          "keep_unconfirmed": "Keep parcels whose delivery is not confirmed",
+          "gift_mode": "Gift mode: hide what is in the parcels",
+          "gift_hide_shop": "Gift mode: also hide the name of the shop",
+          "scan_minutes": "Read mailboxes every",
+          "keep_days": "Keep delivered parcels for",
+          "lookback_days": "When a mailbox is added or read again, look back"
         },
         "data_description": {
-          "postcode": "Some carriers, such as GLS, PostNL or Mondial Relay, need it to show a parcel. It is only sent to the carrier."
+          "postcode": "Some carriers, such as GLS, PostNL or Mondial Relay, need it to show a parcel. It is only sent to the carrier.",
+          "browser": "Needed by carriers whose sites refuse anything else, such as Mondial Relay, DPD France, Kolay Gelsin or Loggi. Also helps when another one, such as DHL or UPS, refuses a request. Installs the \"Parcel Browser\" app, about 3.5 GB, with up to 1 GB of memory while it reads a page. A site can still refuse it.",
+          "postal_union": "When a carrier has no answer, the parcel number is also sent to the Universal Postal Union, the organization of the world's postal services. Useful for international post.",
+          "show_ordered": "From the mails that confirm an order, when they give its number, and from your Amazon account. The order then becomes a parcel once it ships. It leaves the list if a mail says that it was cancelled, or by itself after 30 days without shipping. When this is off, it is kept aside, without a notification, until it ships.",
+          "show_unnumbered": "A shop does not always give the number in its mail. When this is off, such a parcel is kept aside, without a notification, and shows as soon as a mail with the same order number gives it.",
+          "keep_unconfirmed": "For parcels without a tracking number, when they are shown. Some shops, such as Amazon, may never say that a parcel was delivered. When this is off, it leaves the list some days after its delivery day. It is kept aside for 90 days: turn this back on to see it again. When this is on, it stays until a mail confirms the delivery or you remove it.",
+          "gift_mode": "So as not to spoil a surprise. What you ordered and the subject of the mails show nowhere: page, card, sensors, calendar and events. The buttons that lead to the mail, to the order or to the page of the shop are hidden too. The shop, the carrier, the tracking and the names you give stay. Turn this off to see everything again.",
+          "gift_hide_shop": "Only counts when the gift mode is on. The parcel then goes by its tracking number or its carrier, and its order number is hidden too, as it often tells the shop."
         }
       },
       "engine_failed": {
@@ -22,11 +39,24 @@
         "data": {
           "engine_url": "Engine address",
           "engine_token": "Engine token",
-          "postcode": "Your postcode"
+          "postcode": "Your postcode",
+          "show_ordered": "Show orders that have not shipped yet",
+          "show_unnumbered": "Show parcels without a tracking number",
+          "keep_unconfirmed": "Keep parcels whose delivery is not confirmed",
+          "gift_mode": "Gift mode: hide what is in the parcels",
+          "gift_hide_shop": "Gift mode: also hide the name of the shop",
+          "scan_minutes": "Read mailboxes every",
+          "keep_days": "Keep delivered parcels for",
+          "lookback_days": "When a mailbox is added or read again, look back"
         },
         "data_description": {
           "engine_token": "Only if you protected the engine with a token.",
-          "postcode": "Some carriers, such as GLS, PostNL or Mondial Relay, need it to show a parcel. It is only sent to the carrier."
+          "postcode": "Some carriers, such as GLS, PostNL or Mondial Relay, need it to show a parcel. It is only sent to the carrier.",
+          "show_ordered": "From the mails that confirm an order, when they give its number, and from your Amazon account. The order then becomes a parcel once it ships. It leaves the list if a mail says that it was cancelled, or by itself after 30 days without shipping. When this is off, it is kept aside, without a notification, until it ships.",
+          "show_unnumbered": "A shop does not always give the number in its mail. When this is off, such a parcel is kept aside, without a notification, and shows as soon as a mail with the same order number gives it.",
+          "keep_unconfirmed": "For parcels without a tracking number, when they are shown. Some shops, such as Amazon, may never say that a parcel was delivered. When this is off, it leaves the list some days after its delivery day. It is kept aside for 90 days: turn this back on to see it again. When this is on, it stays until a mail confirms the delivery or you remove it.",
+          "gift_mode": "So as not to spoil a surprise. What you ordered and the subject of the mails show nowhere: page, card, sensors, calendar and events. The buttons that lead to the mail, to the order or to the page of the shop are hidden too. The shop, the carrier, the tracking and the names you give stay. Turn this off to see everything again.",
+          "gift_hide_shop": "Only counts when the gift mode is on. The parcel then goes by its tracking number or its carrier, and its order number is hidden too, as it often tells the shop."
         }
       },
       "reconfigure": {
@@ -68,6 +98,7 @@
           "lookback_days": "When a mailbox is added or read again, look back"
         },
         "data_description": {
+          "postcode": "Some carriers, such as GLS, PostNL or Mondial Relay, need it to show a parcel. It is only sent to the carrier.",
           "browser": "Needed by carriers whose sites refuse anything else, such as Mondial Relay, DPD France, Kolay Gelsin or Loggi. Also helps when another one, such as DHL or UPS, refuses a request. Installs the \"Parcel Browser\" app, about 3.5 GB, with up to 1 GB of memory while it reads a page. A site can still refuse it.",
           "postal_union": "When a carrier has no answer, the parcel number is also sent to the Universal Postal Union, the organization of the world's postal services. Useful for international post.",
           "show_ordered": "From the mails that confirm an order, when they give its number, and from your Amazon account. The order then becomes a parcel once it ships. It leaves the list if a mail says that it was cancelled, or by itself after 30 days without shipping. When this is off, it is kept aside, without a notification, until it ships.",
@@ -557,7 +588,7 @@
     },
     "browser_unavailable": {
       "title": "The browser could not be installed",
-      "description": "{error}\n\nCarriers that require it, such as Mondial Relay, DPD France, Kolay Gelsin or Loggi, do not work for now. Check the free disk space. It is tried again each time Home Assistant starts."
+      "description": "{error}\n\nCarriers that require it, such as Mondial Relay, DPD France, Kolay Gelsin or Loggi, do not work for now. Check the free disk space. It is tried again each time Home Assistant starts. If you do not want it, turn it off in the settings."
     },
     "shop_auth": {
       "title": "{account} refuses the sign-in",

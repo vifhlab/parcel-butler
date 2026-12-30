@@ -2,6 +2,13 @@
 
 Notable changes of each version. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). While the version starts with 0, behavior can change in a minor version; it is then stated at the top of that version.
 
+## [0.4.0-beta.1] - 2026-12-30
+
+### Changed
+
+- All the settings show when you add the integration, and no longer only the postcode. They can still be changed at any time.
+- "Use a browser for carriers that require one" is on by default when you add the integration on Home Assistant OS. The browser takes about 3.5 GB and installs in the background, once the integration is added. If it cannot be installed, Parcel Butler works without it and says so in the repairs. Nothing changes if you already have the integration.
+
 ## [0.3.0-beta.10] - 2026-12-30
 
 ### Added

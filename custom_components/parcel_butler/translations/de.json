@@ -4,12 +4,29 @@
     "step": {
       "user": {
         "title": "Parcel Butler",
-        "description": "Parcel Butler installiert und startet die Tracking-Engine für dich: die App „Parcel Engine“, etwa 2 GB. Sie fragt die Paketdienste von deinem Zuhause aus ab und wird entfernt, wenn du die Integration löschst.\n\nDie Engine ist ein eigenes Projekt und nur für nichtkommerzielle Nutzung kostenlos.",
+        "description": "Parcel Butler installiert und startet die Tracking-Engine für dich: die App „Parcel Engine“, etwa 2 GB. Sie fragt die Paketdienste von deinem Zuhause aus ab und wird entfernt, wenn du die Integration löschst.\n\nDie Engine ist ein eigenes Projekt und nur für nichtkommerzielle Nutzung kostenlos.\n\nAlle Einstellungen unten lassen sich später ändern. Wenn du den Browser aktiviert lässt, wird er danach im Hintergrund installiert: Rechne mit etwa 3,5 GB zusätzlich.",
         "data": {
-          "postcode": "Deine Postleitzahl"
+          "postcode": "Deine Postleitzahl",
+          "browser": "Einen Browser für Paketdienste verwenden, die ihn verlangen",
+          "postal_union": "Den Weltpostverein als letzte Möglichkeit fragen",
+          "show_ordered": "Noch nicht versandte Bestellungen anzeigen",
+          "show_unnumbered": "Pakete ohne Sendungsnummer anzeigen",
+          "keep_unconfirmed": "Pakete ohne bestätigte Zustellung behalten",
+          "gift_mode": "Geschenkmodus: Inhalt der Pakete verbergen",
+          "gift_hide_shop": "Geschenkmodus: auch den Namen des Shops verbergen",
+          "scan_minutes": "Postfächer lesen alle",
+          "keep_days": "Zugestellte Pakete behalten für",
+          "lookback_days": "Beim Hinzufügen oder erneuten Lesen eines Postfachs zurückblicken"
         },
         "data_description": {
-          "postcode": "Einige Paketdienste wie GLS, PostNL oder Mondial Relay brauchen sie, um ein Paket anzuzeigen. Sie wird nur an den Paketdienst gesendet."
+          "postcode": "Einige Paketdienste wie GLS, PostNL oder Mondial Relay brauchen sie, um ein Paket anzuzeigen. Sie wird nur an den Paketdienst gesendet.",
+          "browser": "Nötig für Paketdienste, deren Websites alles andere ablehnen, wie Mondial Relay, DPD Frankreich, Kolay Gelsin oder Loggi. Hilft auch, wenn ein anderer, wie DHL oder UPS, eine Anfrage ablehnt. Installiert die App „Parcel Browser“, etwa 3,5 GB, mit bis zu 1 GB Arbeitsspeicher beim Lesen einer Seite. Eine Website kann ihn trotzdem ablehnen.",
+          "postal_union": "Wenn ein Paketdienst keine Antwort hat, wird die Paketnummer auch an den Weltpostverein gesendet, die Organisation der Postdienste der Welt. Nützlich für internationale Sendungen.",
+          "show_ordered": "Aus den E-Mails, die eine Bestellung bestätigen, wenn sie die Bestellnummer nennen, und aus deinem Amazon-Konto. Die Bestellung wird zum Paket, sobald sie versandt ist. Sie verschwindet aus der Liste, wenn eine E-Mail ihre Stornierung meldet, oder von selbst nach 30 Tagen ohne Versand. Ist diese Einstellung aus, wird sie ohne Benachrichtigung zurückgestellt, bis sie versandt wird.",
+          "show_unnumbered": "Ein Shop nennt die Nummer nicht immer in seiner E-Mail. Ist diese Einstellung aus, wird ein solches Paket ohne Benachrichtigung zurückgestellt und erscheint, sobald eine E-Mail mit derselben Bestellnummer sie nennt.",
+          "keep_unconfirmed": "Für Pakete ohne Sendungsnummer, wenn sie angezeigt werden. Manche Shops, etwa Amazon, melden die Zustellung nicht immer. Ist diese Einstellung aus, verschwindet ein solches Paket einige Tage nach seinem Liefertag aus der Liste. Es wird 90 Tage zurückgestellt: Schalte die Einstellung wieder ein, um es zu sehen. Ist sie an, bleibt es, bis eine E-Mail die Zustellung bestätigt oder du es entfernst.",
+          "gift_mode": "Um keine Überraschung zu verderben. Was du bestellt hast und der Betreff der E-Mails erscheinen nirgends: Seite, Karte, Sensoren, Kalender und Ereignisse. Auch die Schaltflächen, die zur E-Mail, zur Bestellung oder zur Seite des Shops führen, werden ausgeblendet. Der Shop, der Paketdienst, die Sendungsverfolgung und die von dir vergebenen Namen bleiben sichtbar. Schalte diese Einstellung aus, um alles wieder zu sehen.",
+          "gift_hide_shop": "Gilt nur, wenn der Geschenkmodus an ist. Das Paket trägt dann seine Sendungsnummer oder den Namen des Paketdienstes. Auch die Bestellnummer wird ausgeblendet, da sie oft den Shop verrät."
         }
       },
       "engine_failed": {
@@ -22,11 +39,24 @@
         "data": {
           "engine_url": "Adresse der Engine",
           "engine_token": "Token der Engine",
-          "postcode": "Deine Postleitzahl"
+          "postcode": "Deine Postleitzahl",
+          "show_ordered": "Noch nicht versandte Bestellungen anzeigen",
+          "show_unnumbered": "Pakete ohne Sendungsnummer anzeigen",
+          "keep_unconfirmed": "Pakete ohne bestätigte Zustellung behalten",
+          "gift_mode": "Geschenkmodus: Inhalt der Pakete verbergen",
+          "gift_hide_shop": "Geschenkmodus: auch den Namen des Shops verbergen",
+          "scan_minutes": "Postfächer lesen alle",
+          "keep_days": "Zugestellte Pakete behalten für",
+          "lookback_days": "Beim Hinzufügen oder erneuten Lesen eines Postfachs zurückblicken"
         },
         "data_description": {
           "engine_token": "Nur wenn du die Engine mit einem Token geschützt hast.",
-          "postcode": "Einige Paketdienste wie GLS, PostNL oder Mondial Relay brauchen sie, um ein Paket anzuzeigen. Sie wird nur an den Paketdienst gesendet."
+          "postcode": "Einige Paketdienste wie GLS, PostNL oder Mondial Relay brauchen sie, um ein Paket anzuzeigen. Sie wird nur an den Paketdienst gesendet.",
+          "show_ordered": "Aus den E-Mails, die eine Bestellung bestätigen, wenn sie die Bestellnummer nennen, und aus deinem Amazon-Konto. Die Bestellung wird zum Paket, sobald sie versandt ist. Sie verschwindet aus der Liste, wenn eine E-Mail ihre Stornierung meldet, oder von selbst nach 30 Tagen ohne Versand. Ist diese Einstellung aus, wird sie ohne Benachrichtigung zurückgestellt, bis sie versandt wird.",
+          "show_unnumbered": "Ein Shop nennt die Nummer nicht immer in seiner E-Mail. Ist diese Einstellung aus, wird ein solches Paket ohne Benachrichtigung zurückgestellt und erscheint, sobald eine E-Mail mit derselben Bestellnummer sie nennt.",
+          "keep_unconfirmed": "Für Pakete ohne Sendungsnummer, wenn sie angezeigt werden. Manche Shops, etwa Amazon, melden die Zustellung nicht immer. Ist diese Einstellung aus, verschwindet ein solches Paket einige Tage nach seinem Liefertag aus der Liste. Es wird 90 Tage zurückgestellt: Schalte die Einstellung wieder ein, um es zu sehen. Ist sie an, bleibt es, bis eine E-Mail die Zustellung bestätigt oder du es entfernst.",
+          "gift_mode": "Um keine Überraschung zu verderben. Was du bestellt hast und der Betreff der E-Mails erscheinen nirgends: Seite, Karte, Sensoren, Kalender und Ereignisse. Auch die Schaltflächen, die zur E-Mail, zur Bestellung oder zur Seite des Shops führen, werden ausgeblendet. Der Shop, der Paketdienst, die Sendungsverfolgung und die von dir vergebenen Namen bleiben sichtbar. Schalte diese Einstellung aus, um alles wieder zu sehen.",
+          "gift_hide_shop": "Gilt nur, wenn der Geschenkmodus an ist. Das Paket trägt dann seine Sendungsnummer oder den Namen des Paketdienstes. Auch die Bestellnummer wird ausgeblendet, da sie oft den Shop verrät."
         }
       },
       "reconfigure": {
@@ -68,6 +98,7 @@
           "lookback_days": "Beim Hinzufügen oder erneuten Lesen eines Postfachs zurückblicken"
         },
         "data_description": {
+          "postcode": "Einige Paketdienste wie GLS, PostNL oder Mondial Relay brauchen sie, um ein Paket anzuzeigen. Sie wird nur an den Paketdienst gesendet.",
           "browser": "Nötig für Paketdienste, deren Websites alles andere ablehnen, wie Mondial Relay, DPD Frankreich, Kolay Gelsin oder Loggi. Hilft auch, wenn ein anderer, wie DHL oder UPS, eine Anfrage ablehnt. Installiert die App „Parcel Browser“, etwa 3,5 GB, mit bis zu 1 GB Arbeitsspeicher beim Lesen einer Seite. Eine Website kann ihn trotzdem ablehnen.",
           "postal_union": "Wenn ein Paketdienst keine Antwort hat, wird die Paketnummer auch an den Weltpostverein gesendet, die Organisation der Postdienste der Welt. Nützlich für internationale Sendungen.",
           "show_ordered": "Aus den E-Mails, die eine Bestellung bestätigen, wenn sie die Bestellnummer nennen, und aus deinem Amazon-Konto. Die Bestellung wird zum Paket, sobald sie versandt ist. Sie verschwindet aus der Liste, wenn eine E-Mail ihre Stornierung meldet, oder von selbst nach 30 Tagen ohne Versand. Ist diese Einstellung aus, wird sie ohne Benachrichtigung zurückgestellt, bis sie versandt wird.",
@@ -557,7 +588,7 @@
     },
     "browser_unavailable": {
       "title": "Der Browser konnte nicht installiert werden",
-      "description": "{error}\n\nPaketdienste, die ihn verlangen, wie Mondial Relay, DPD Frankreich, Kolay Gelsin oder Loggi, funktionieren vorerst nicht. Prüfe den freien Speicherplatz. Bei jedem Start von Home Assistant wird es erneut versucht."
+      "description": "{error}\n\nPaketdienste, die ihn verlangen, wie Mondial Relay, DPD Frankreich, Kolay Gelsin oder Loggi, funktionieren vorerst nicht. Prüfe den freien Speicherplatz. Bei jedem Start von Home Assistant wird es erneut versucht. Wenn du ihn nicht möchtest, deaktiviere ihn in den Einstellungen."
     },
     "shop_auth": {
       "title": "{account} lehnt die Anmeldung ab",

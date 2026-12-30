@@ -4,12 +4,29 @@
     "step": {
       "user": {
         "title": "Parcel Butler",
-        "description": "Parcel Butler installe et démarre son moteur de suivi pour toi : l'application « Parcel Engine », environ 2 Go. Il interroge les transporteurs depuis chez toi, et il est retiré si tu supprimes l'intégration.\n\nLe moteur est un projet séparé, gratuit pour un usage non commercial seulement.",
+        "description": "Parcel Butler installe et démarre son moteur de suivi pour toi : l'application « Parcel Engine », environ 2 Go. Il interroge les transporteurs depuis chez toi, et il est retiré si tu supprimes l'intégration.\n\nLe moteur est un projet séparé, gratuit pour un usage non commercial seulement.\n\nTous les réglages ci-dessous peuvent être changés plus tard. Si tu laisses le navigateur activé, il s'installe ensuite en arrière-plan : prévois environ 3,5 Go de plus.",
         "data": {
-          "postcode": "Ton code postal"
+          "postcode": "Ton code postal",
+          "browser": "Utiliser un navigateur pour les transporteurs qui l'exigent",
+          "postal_union": "Interroger l'Union postale universelle en dernier recours",
+          "show_ordered": "Afficher les commandes pas encore expédiées",
+          "show_unnumbered": "Afficher les colis sans numéro de suivi",
+          "keep_unconfirmed": "Garder les colis dont la livraison n'est pas confirmée",
+          "gift_mode": "Mode cadeau : masquer le contenu des colis",
+          "gift_hide_shop": "Mode cadeau : masquer aussi le nom de la boutique",
+          "scan_minutes": "Relever les boîtes mail toutes les",
+          "keep_days": "Garder les colis livrés pendant",
+          "lookback_days": "À l'ajout ou à la relecture d'une boîte, remonter sur"
         },
         "data_description": {
-          "postcode": "Certains transporteurs, comme GLS, PostNL ou Mondial Relay, le demandent pour montrer un suivi. Il n'est envoyé qu'au transporteur."
+          "postcode": "Certains transporteurs, comme GLS, PostNL ou Mondial Relay, le demandent pour montrer un suivi. Il n'est envoyé qu'au transporteur.",
+          "browser": "Nécessaire pour les transporteurs dont les sites refusent tout le reste, comme Mondial Relay, DPD France, Kolay Gelsin ou Loggi. Aide aussi quand un autre, comme DHL ou UPS, refuse une demande. Installe l'application « Parcel Browser », environ 3,5 Go, avec jusqu'à 1 Go de mémoire pendant la lecture d'une page. Un site peut quand même la refuser.",
+          "postal_union": "Quand un transporteur n'a pas de réponse, le numéro du colis est aussi envoyé à l'Union postale universelle, l'organisme international des postes. Utile pour les colis postaux étrangers.",
+          "show_ordered": "À partir des mails qui confirment une commande, quand ils donnent son numéro, et de ton compte Amazon. La commande devient ensuite un colis dès qu'elle est expédiée. Elle quitte la liste si un mail dit qu'elle est annulée, ou toute seule après 30 jours sans expédition. Si ce réglage est désactivé, elle est gardée de côté, sans notification, jusqu'à son expédition.",
+          "show_unnumbered": "Une boutique ne donne pas toujours le numéro dans son mail. Si ce réglage est désactivé, le colis est gardé de côté, sans notification, et apparaît dès qu'un mail avec le même numéro de commande le donne.",
+          "keep_unconfirmed": "Pour les colis sans numéro de suivi, quand ils sont affichés. Certaines boutiques, comme Amazon, ne disent pas toujours qu'un colis est livré. Si ce réglage est désactivé, il quitte la liste quelques jours après son jour de livraison. Il est gardé de côté 90 jours : réactive ce réglage pour le revoir. S'il est activé, il reste jusqu'à ce qu'un mail confirme la livraison ou que tu le retires.",
+          "gift_mode": "Pour ne pas gâcher une surprise. Ce que tu as commandé et l'objet des mails n'apparaissent nulle part : page, carte, capteurs, calendrier et événements. Les boutons qui mènent au mail, à la commande ou à la page de la boutique sont masqués aussi. La boutique, le transporteur, le suivi et les noms que tu donnes restent visibles. Désactive ce réglage pour tout revoir.",
+          "gift_hide_shop": "Ne compte que si le mode cadeau est activé. Le colis porte alors son numéro de suivi ou le nom de son transporteur, et son numéro de commande est masqué aussi, car il trahit souvent la boutique."
         }
       },
       "engine_failed": {
@@ -22,11 +39,24 @@
         "data": {
           "engine_url": "Adresse du moteur",
           "engine_token": "Jeton du moteur",
-          "postcode": "Ton code postal"
+          "postcode": "Ton code postal",
+          "show_ordered": "Afficher les commandes pas encore expédiées",
+          "show_unnumbered": "Afficher les colis sans numéro de suivi",
+          "keep_unconfirmed": "Garder les colis dont la livraison n'est pas confirmée",
+          "gift_mode": "Mode cadeau : masquer le contenu des colis",
+          "gift_hide_shop": "Mode cadeau : masquer aussi le nom de la boutique",
+          "scan_minutes": "Relever les boîtes mail toutes les",
+          "keep_days": "Garder les colis livrés pendant",
+          "lookback_days": "À l'ajout ou à la relecture d'une boîte, remonter sur"
         },
         "data_description": {
           "engine_token": "Seulement si tu as protégé le moteur par un jeton.",
-          "postcode": "Certains transporteurs, comme GLS, PostNL ou Mondial Relay, le demandent pour montrer un suivi. Il n'est envoyé qu'au transporteur."
+          "postcode": "Certains transporteurs, comme GLS, PostNL ou Mondial Relay, le demandent pour montrer un suivi. Il n'est envoyé qu'au transporteur.",
+          "show_ordered": "À partir des mails qui confirment une commande, quand ils donnent son numéro, et de ton compte Amazon. La commande devient ensuite un colis dès qu'elle est expédiée. Elle quitte la liste si un mail dit qu'elle est annulée, ou toute seule après 30 jours sans expédition. Si ce réglage est désactivé, elle est gardée de côté, sans notification, jusqu'à son expédition.",
+          "show_unnumbered": "Une boutique ne donne pas toujours le numéro dans son mail. Si ce réglage est désactivé, le colis est gardé de côté, sans notification, et apparaît dès qu'un mail avec le même numéro de commande le donne.",
+          "keep_unconfirmed": "Pour les colis sans numéro de suivi, quand ils sont affichés. Certaines boutiques, comme Amazon, ne disent pas toujours qu'un colis est livré. Si ce réglage est désactivé, il quitte la liste quelques jours après son jour de livraison. Il est gardé de côté 90 jours : réactive ce réglage pour le revoir. S'il est activé, il reste jusqu'à ce qu'un mail confirme la livraison ou que tu le retires.",
+          "gift_mode": "Pour ne pas gâcher une surprise. Ce que tu as commandé et l'objet des mails n'apparaissent nulle part : page, carte, capteurs, calendrier et événements. Les boutons qui mènent au mail, à la commande ou à la page de la boutique sont masqués aussi. La boutique, le transporteur, le suivi et les noms que tu donnes restent visibles. Désactive ce réglage pour tout revoir.",
+          "gift_hide_shop": "Ne compte que si le mode cadeau est activé. Le colis porte alors son numéro de suivi ou le nom de son transporteur, et son numéro de commande est masqué aussi, car il trahit souvent la boutique."
         }
       },
       "reconfigure": {
@@ -68,6 +98,7 @@
           "lookback_days": "À l'ajout ou à la relecture d'une boîte, remonter sur"
         },
         "data_description": {
+          "postcode": "Certains transporteurs, comme GLS, PostNL ou Mondial Relay, le demandent pour montrer un suivi. Il n'est envoyé qu'au transporteur.",
           "browser": "Nécessaire pour les transporteurs dont les sites refusent tout le reste, comme Mondial Relay, DPD France, Kolay Gelsin ou Loggi. Aide aussi quand un autre, comme DHL ou UPS, refuse une demande. Installe l'application « Parcel Browser », environ 3,5 Go, avec jusqu'à 1 Go de mémoire pendant la lecture d'une page. Un site peut quand même la refuser.",
           "postal_union": "Quand un transporteur n'a pas de réponse, le numéro du colis est aussi envoyé à l'Union postale universelle, l'organisme international des postes. Utile pour les colis postaux étrangers.",
           "show_ordered": "À partir des mails qui confirment une commande, quand ils donnent son numéro, et de ton compte Amazon. La commande devient ensuite un colis dès qu'elle est expédiée. Elle quitte la liste si un mail dit qu'elle est annulée, ou toute seule après 30 jours sans expédition. Si ce réglage est désactivé, elle est gardée de côté, sans notification, jusqu'à son expédition.",
@@ -557,7 +588,7 @@
     },
     "browser_unavailable": {
       "title": "Le navigateur n'a pas pu être installé",
-      "description": "{error}\n\nLes transporteurs qui l'exigent, comme Mondial Relay, DPD France, Kolay Gelsin ou Loggi, ne marchent pas pour l'instant. Vérifie l'espace disque libre. Un nouvel essai a lieu à chaque démarrage de Home Assistant."
+      "description": "{error}\n\nLes transporteurs qui l'exigent, comme Mondial Relay, DPD France, Kolay Gelsin ou Loggi, ne marchent pas pour l'instant. Vérifie l'espace disque libre. Un nouvel essai a lieu à chaque démarrage de Home Assistant. Si tu n'en veux pas, désactive-le dans les réglages."
     },
     "shop_auth": {
       "title": "{account} refuse la connexion",

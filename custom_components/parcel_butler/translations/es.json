@@ -4,12 +4,29 @@
     "step": {
       "user": {
         "title": "Parcel Butler",
-        "description": "Parcel Butler instala e inicia por ti su motor de seguimiento: la aplicación «Parcel Engine», de unos 2 GB. Consulta a los transportistas desde tu casa y se elimina si borras la integración.\n\nEl motor es un proyecto aparte, gratuito solo para uso no comercial.",
+        "description": "Parcel Butler instala e inicia por ti su motor de seguimiento: la aplicación «Parcel Engine», de unos 2 GB. Consulta a los transportistas desde tu casa y se elimina si borras la integración.\n\nEl motor es un proyecto aparte, gratuito solo para uso no comercial.\n\nTodos los ajustes de abajo se pueden cambiar más tarde. Si dejas activado el navegador, se instala después en segundo plano: cuenta con unos 3,5 GB más.",
         "data": {
-          "postcode": "Tu código postal"
+          "postcode": "Tu código postal",
+          "browser": "Usar un navegador para los transportistas que lo exigen",
+          "postal_union": "Consultar a la Unión Postal Universal como último recurso",
+          "show_ordered": "Mostrar los pedidos aún no enviados",
+          "show_unnumbered": "Mostrar los paquetes sin número de seguimiento",
+          "keep_unconfirmed": "Conservar los paquetes cuya entrega no está confirmada",
+          "gift_mode": "Modo regalo: ocultar el contenido de los paquetes",
+          "gift_hide_shop": "Modo regalo: ocultar también el nombre de la tienda",
+          "scan_minutes": "Leer los buzones cada",
+          "keep_days": "Conservar los paquetes entregados durante",
+          "lookback_days": "Al añadir o releer un buzón, mirar hacia atrás"
         },
         "data_description": {
-          "postcode": "Algunos transportistas, como GLS, PostNL o Mondial Relay, lo necesitan para mostrar un paquete. Solo se envía al transportista."
+          "postcode": "Algunos transportistas, como GLS, PostNL o Mondial Relay, lo necesitan para mostrar un paquete. Solo se envía al transportista.",
+          "browser": "Necesario para los transportistas cuyas webs rechazan todo lo demás, como Mondial Relay, DPD Francia, Kolay Gelsin o Loggi. También ayuda cuando otro, como DHL o UPS, rechaza una consulta. Instala la aplicación «Parcel Browser», de unos 3,5 GB, con hasta 1 GB de memoria mientras lee una página. Una web puede rechazarlo de todos modos.",
+          "postal_union": "Cuando un transportista no tiene respuesta, el número del paquete también se envía a la Unión Postal Universal, la organización de los servicios postales del mundo. Útil para los envíos internacionales.",
+          "show_ordered": "A partir de los correos que confirman un pedido, cuando indican su número, y de tu cuenta de Amazon. El pedido se convierte en paquete en cuanto se envía. Sale de la lista si un correo dice que se ha cancelado, o por sí solo tras 30 días sin envío. Si este ajuste está desactivado, se guarda aparte, sin notificación, hasta que se envíe.",
+          "show_unnumbered": "Una tienda no siempre indica el número en su correo. Si este ajuste está desactivado, el paquete se guarda aparte, sin notificación, y aparece en cuanto un correo con el mismo número de pedido lo indica.",
+          "keep_unconfirmed": "Para los paquetes sin número de seguimiento, cuando se muestran. Algunas tiendas, como Amazon, no siempre avisan de la entrega. Si este ajuste está desactivado, el paquete sale de la lista unos días después de su día de entrega. Se guarda aparte durante 90 días: vuelve a activar este ajuste para verlo. Si está activado, permanece hasta que un correo confirme la entrega o lo quites.",
+          "gift_mode": "Para no estropear una sorpresa. Lo que has pedido y el asunto de los correos no aparecen en ningún sitio: página, tarjeta, sensores, calendario y eventos. También se ocultan los botones que llevan al correo, al pedido o a la página de la tienda. La tienda, el transportista, el seguimiento y los nombres que pones siguen visibles. Desactiva este ajuste para volver a verlo todo.",
+          "gift_hide_shop": "Solo cuenta si el modo regalo está activado. El paquete lleva entonces su número de seguimiento o el nombre de su transportista, y también se oculta su número de pedido, que a menudo delata la tienda."
         }
       },
       "engine_failed": {
@@ -22,11 +39,24 @@
         "data": {
           "engine_url": "Dirección del motor",
           "engine_token": "Token del motor",
-          "postcode": "Tu código postal"
+          "postcode": "Tu código postal",
+          "show_ordered": "Mostrar los pedidos aún no enviados",
+          "show_unnumbered": "Mostrar los paquetes sin número de seguimiento",
+          "keep_unconfirmed": "Conservar los paquetes cuya entrega no está confirmada",
+          "gift_mode": "Modo regalo: ocultar el contenido de los paquetes",
+          "gift_hide_shop": "Modo regalo: ocultar también el nombre de la tienda",
+          "scan_minutes": "Leer los buzones cada",
+          "keep_days": "Conservar los paquetes entregados durante",
+          "lookback_days": "Al añadir o releer un buzón, mirar hacia atrás"
         },
         "data_description": {
           "engine_token": "Solo si has protegido el motor con un token.",
-          "postcode": "Algunos transportistas, como GLS, PostNL o Mondial Relay, lo necesitan para mostrar un paquete. Solo se envía al transportista."
+          "postcode": "Algunos transportistas, como GLS, PostNL o Mondial Relay, lo necesitan para mostrar un paquete. Solo se envía al transportista.",
+          "show_ordered": "A partir de los correos que confirman un pedido, cuando indican su número, y de tu cuenta de Amazon. El pedido se convierte en paquete en cuanto se envía. Sale de la lista si un correo dice que se ha cancelado, o por sí solo tras 30 días sin envío. Si este ajuste está desactivado, se guarda aparte, sin notificación, hasta que se envíe.",
+          "show_unnumbered": "Una tienda no siempre indica el número en su correo. Si este ajuste está desactivado, el paquete se guarda aparte, sin notificación, y aparece en cuanto un correo con el mismo número de pedido lo indica.",
+          "keep_unconfirmed": "Para los paquetes sin número de seguimiento, cuando se muestran. Algunas tiendas, como Amazon, no siempre avisan de la entrega. Si este ajuste está desactivado, el paquete sale de la lista unos días después de su día de entrega. Se guarda aparte durante 90 días: vuelve a activar este ajuste para verlo. Si está activado, permanece hasta que un correo confirme la entrega o lo quites.",
+          "gift_mode": "Para no estropear una sorpresa. Lo que has pedido y el asunto de los correos no aparecen en ningún sitio: página, tarjeta, sensores, calendario y eventos. También se ocultan los botones que llevan al correo, al pedido o a la página de la tienda. La tienda, el transportista, el seguimiento y los nombres que pones siguen visibles. Desactiva este ajuste para volver a verlo todo.",
+          "gift_hide_shop": "Solo cuenta si el modo regalo está activado. El paquete lleva entonces su número de seguimiento o el nombre de su transportista, y también se oculta su número de pedido, que a menudo delata la tienda."
         }
       },
       "reconfigure": {
@@ -68,6 +98,7 @@
           "lookback_days": "Al añadir o releer un buzón, mirar hacia atrás"
         },
         "data_description": {
+          "postcode": "Algunos transportistas, como GLS, PostNL o Mondial Relay, lo necesitan para mostrar un paquete. Solo se envía al transportista.",
           "browser": "Necesario para los transportistas cuyas webs rechazan todo lo demás, como Mondial Relay, DPD Francia, Kolay Gelsin o Loggi. También ayuda cuando otro, como DHL o UPS, rechaza una consulta. Instala la aplicación «Parcel Browser», de unos 3,5 GB, con hasta 1 GB de memoria mientras lee una página. Una web puede rechazarlo de todos modos.",
           "postal_union": "Cuando un transportista no tiene respuesta, el número del paquete también se envía a la Unión Postal Universal, la organización de los servicios postales del mundo. Útil para los envíos internacionales.",
           "show_ordered": "A partir de los correos que confirman un pedido, cuando indican su número, y de tu cuenta de Amazon. El pedido se convierte en paquete en cuanto se envía. Sale de la lista si un correo dice que se ha cancelado, o por sí solo tras 30 días sin envío. Si este ajuste está desactivado, se guarda aparte, sin notificación, hasta que se envíe.",
@@ -557,7 +588,7 @@
     },
     "browser_unavailable": {
       "title": "No se pudo instalar el navegador",
-      "description": "{error}\n\nLos transportistas que lo exigen, como Mondial Relay, DPD Francia, Kolay Gelsin o Loggi, no funcionan por ahora. Comprueba el espacio libre en disco. Se vuelve a intentar cada vez que se inicia Home Assistant."
+      "description": "{error}\n\nLos transportistas que lo exigen, como Mondial Relay, DPD Francia, Kolay Gelsin o Loggi, no funcionan por ahora. Comprueba el espacio libre en disco. Se vuelve a intentar cada vez que se inicia Home Assistant. Si no lo quieres, desactívalo en los ajustes."
     },
     "shop_auth": {
       "title": "{account} rechaza el inicio de sesión",
