@@ -41,15 +41,20 @@ class HA:
         self.session, self.tokens = session, {}
         self.until = 0.0
 
-    async def up(self, seconds: float = 1500) -> None:
+    async def up(self, seconds: float = 480) -> None:
+        last = ""
         async with asyncio.timeout(seconds):
             while True:
                 try:
                     async with self.session.get(f"{URL}/api/onboarding", timeout=aiohttp.ClientTimeout(total=5)) as r:
                         if r.status in (200, 401, 404):
                             return
-                except (aiohttp.ClientError, TimeoutError):
-                    pass
+                        now = f"{r.status} {(await r.text())[:200]}"
+                except (aiohttp.ClientError, TimeoutError) as err:
+                    now = f"{type(err).__name__} {err}"
+                if now != last:
+                    say("Not yet:", now)
+                    last = now
                 await asyncio.sleep(3)
 
     async def token(self, **grant: str) -> str:
