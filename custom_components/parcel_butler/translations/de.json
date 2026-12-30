@@ -220,15 +220,23 @@
         },
         "amazon": {
           "title": "Amazon",
-          "description": "Bevor du weitermachst:\n\n- **Amazon verbietet Programme auf seiner Website** in seinen Nutzungsbedingungen. Es könnte Prüfungen verlangen oder dein Konto sperren. Uns ist kein solcher Fall bekannt, aber das Risiko liegt bei dir.\n- In Home Assistant wird ein Zugang zu deinem **gesamten Amazon-Konto** gespeichert, nicht nur zu deinen Bestellungen. Passwort und Code werden einmal verwendet und nicht gespeichert.\n- Die Zwei-Schritt-Verifizierung mit einer **Authenticator-App** ist erforderlich. Codes per SMS funktionieren nicht.\n\nAmazon zeigt in deinem Konto ein Gerät namens „Parcel Butler“ an.",
+          "description": "Bevor du weitermachst:\n\n- **Amazon verbietet Programme auf seiner Website** in seinen Nutzungsbedingungen. Es könnte Prüfungen verlangen oder dein Konto sperren. Uns ist kein solcher Fall bekannt, aber das Risiko liegt bei dir.\n- In Home Assistant wird ein Zugang zu deinem **gesamten Amazon-Konto** gespeichert, nicht nur zu deinen Bestellungen.\n- Dein Passwort bleibt zwischen dir und Amazon: Parcel Butler sieht es nie.\n\nAmazon zeigt in deinem Konto ein Gerät namens „Parcel Butler“ an.",
           "data": {
             "site": "Amazon-Website",
-            "email": "E-Mail-Adresse",
-            "password": "Passwort",
-            "code": "Code aus der Authenticator-App"
+            "email": "E-Mail-Adresse"
           },
           "data_description": {
-            "code": "Die 6 Ziffern, die gerade angezeigt werden."
+            "email": "Die Adresse benennt hier nur das Konto."
+          }
+        },
+        "amazon_link": {
+          "title": "Anmeldung auf der Website von Amazon",
+          "description": "1. [Öffne die Anmeldeseite von Amazon]({url}), am besten an einem Computer, und melde dich wie gewohnt an. Amazon kann den Nachweis verlangen, dass du kein Roboter bist.\n2. Am Ende zeigt Amazon **eine Seite, die nicht existiert**. Das ist normal.\n3. Kopiere die vollständige Adresse dieser Seite aus der Adressleiste und füge sie innerhalb weniger Minuten hier ein.\n\nFalls sich stattdessen die Amazon-App öffnet, verwende einen Computer oder ein privates Fenster.",
+          "data": {
+            "link": "Adresse der letzten Seite"
+          },
+          "data_description": {
+            "link": "Sie enthält `maplanding`."
           }
         },
         "vinted_go": {
@@ -247,11 +255,10 @@
         }
       },
       "error": {
-        "amazon_auth": "Amazon hat die Anmeldung abgelehnt: {said}",
-        "shop_captcha": "Amazon verlangt den Nachweis, dass du kein Roboter bist. Parcel Butler umgeht diese Prüfung nicht. Melde dich im Browser bei Amazon an und versuche es später erneut.",
+        "amazon_auth": "Amazon hat diese Anmeldung abgelehnt: {said}. Beginne erneut mit dem neuen Link oben.",
         "shop_unreachable": "Der Shop antwortet nicht. Versuche es später erneut.",
         "vinted_go_link": "Dieser Link wird abgelehnt oder ist abgelaufen. Kopiere ihn vollständig, oder beginne von vorn, um einen neuen zu erhalten.",
-        "amazon_page": "Amazon zeigt eine Seite, die Parcel Butler nicht kennt. Falls Amazon in deinem Konto nichts von dir verlangt, melde sie bitte mit diesem Text, der nichts Persönliches enthält: {said}"
+        "amazon_link": "Das ist nicht die Adresse der letzten Seite: Sie muss „openid.oa2.authorization_code“ enthalten. Kopiere sie vollständig, sobald du angemeldet bist."
       },
       "abort": {
         "already_configured": "Dieses Konto wird bereits gelesen.",

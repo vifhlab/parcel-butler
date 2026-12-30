@@ -157,10 +157,9 @@ def shop_client(data: Mapping[str, Any], keep: Callable[[str], None] | None = No
 
 
 @asynccontextmanager
-async def shop_session(hass: HomeAssistant, cookies: bool = False) -> AsyncIterator[aiohttp.ClientSession]:
-    """A session for a shop alone. Only a sign-in needs it to keep `cookies`."""
-    jar = aiohttp.CookieJar() if cookies else aiohttp.DummyCookieJar()
-    session = async_create_clientsession(hass, auto_cleanup=False, cookie_jar=jar)
+async def shop_session(hass: HomeAssistant) -> AsyncIterator[aiohttp.ClientSession]:
+    """A session for a shop alone, that keeps no cookie by itself."""
+    session = async_create_clientsession(hass, auto_cleanup=False, cookie_jar=aiohttp.DummyCookieJar())
     try:
         yield session
     finally:

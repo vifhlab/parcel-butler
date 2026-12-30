@@ -226,17 +226,23 @@ These examples come from the documentation of the providers and from other users
 
 Optional. An account adds to your mailboxes and does not replace them: what the shop and the mails say about a parcel is combined, when they give the same tracking number, order number or shipment. On the integration page, use **Add a shop account**. It is read about every 30 minutes, and at most every 5 minutes when you select **Refresh**.
 
-Neither shop offers an official access for this. Parcel Butler reads the same pages as you do, so a change on their side can stop it until an update. **It has only been tried in simulations so far, with no real account.**
+Neither shop offers an official access for this. Parcel Butler reads the same pages as you do, so a change on their side can stop it until an update. Vinted Go works with one real account. **Amazon has only been tried in simulations so far.**
 
 ### Amazon
 
 Read this before you add the account:
 
 - **The [conditions of use of Amazon.com](https://www.amazon.com/gp/help/customer/display.html?nodeId=508088) forbid programs that read its site**, and those of the other sites may too. Amazon could ask for checks or block your account. We know of no such case, but the risk is yours.
-- **The access covers your whole Amazon account**, not only your orders. It stays in your Home Assistant, and in its backups. Your password and code are used once and not kept.
-- **Two-step verification with an authenticator app is required.** Codes sent by SMS do not work. If you have several methods, make the app the preferred one in your Amazon account.
+- **The access covers your whole Amazon account**, not only your orders. It stays in your Home Assistant, and in its backups.
+- **Your password stays between you and Amazon.** You sign in on Amazon's own pages, in your browser, with any two-step verification.
 
-Parcel Butler signs in as a device, as the Alexa Devices integration of Home Assistant does. It shows as "Parcel Butler" among the devices of your account. It opens the list of your orders of the last 30 days and the tracking page of those that are not delivered yet.
+To add it:
+
+1. Choose your Amazon site and enter the address of your account, then select the link to Amazon's sign-in page. A computer is easier than a phone, where the Amazon app can open instead.
+2. Sign in as usual. If Amazon wants to check that you are not a robot, the answer is yours: a program cannot sign in there, and Parcel Butler does not try to.
+3. Amazon ends on **a page that does not exist**. This is expected: copy its whole address, which contains `maplanding`, and paste it in Parcel Butler within a few minutes. Do not share this address.
+
+Parcel Butler is then registered as a device, as the Alexa Devices integration of Home Assistant does. It shows as "Parcel Butler" among the devices of your account. It opens the list of your orders of the last 30 days and the tracking page of those that are not delivered yet.
 
 Many parcels are delivered by Amazon itself. No carrier knows their number: their steps then come from the tracking page of Amazon.
 
@@ -328,7 +334,7 @@ Code under the [MIT license](LICENSE), © 2026 vifhlab.
 
 The engine, [universal-parcel-scraper](https://github.com/plhery/universal-parcel-scraper), is a separate project under PolyForm Noncommercial 1.0.0: personal use is allowed, commercial use is not. The optional browser, [TRAWL](https://github.com/germondai/trawl), is another one, under AGPL-3.0.
 
-The shop accounts reuse code from [ha-amazon-orders](https://github.com/LordHenry76/ha-amazon-orders) (MIT), [aioamazondevices](https://github.com/chemelli74/aioamazondevices) (Apache-2.0), [amazon-auth](https://github.com/alexdlaird/amazon-auth) (MIT) and [ha-vinted-go](https://github.com/ha-parcel-integrations/ha-vinted-go) (MIT). Their notices are in [NOTICE.md](custom_components/parcel_butler/shops/NOTICE.md).
+The shop accounts reuse code from [ha-amazon-orders](https://github.com/LordHenry76/ha-amazon-orders) (MIT), [aioamazondevices](https://github.com/chemelli74/aioamazondevices) (Apache-2.0) and [ha-vinted-go](https://github.com/ha-parcel-integrations/ha-vinted-go) (MIT). Their notices are in [NOTICE.md](custom_components/parcel_butler/shops/NOTICE.md).
 
 This project is not affiliated with Home Assistant, Nabu Casa, Peek, or any shop or carrier.
 

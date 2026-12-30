@@ -224,17 +224,23 @@ Ces exemples viennent de la documentation des messageries et d'autres utilisateu
 
 Facultatif. Un compte s'ajoute à tes boîtes mail et ne les remplace pas : ce que le marchand et les mails disent d'un colis est combiné, s'ils donnent le même numéro de suivi, de commande ou d'expédition. Sur la page de l'intégration, utilise **Ajouter un compte marchand**. Il est lu toutes les 30 minutes environ, et au plus toutes les 5 minutes quand tu cliques sur **Actualiser**.
 
-Aucun des deux marchands ne propose d'accès officiel pour cela. Parcel Butler lit les mêmes pages que toi, donc un changement de leur côté peut l'arrêter jusqu'à une mise à jour. **Il n'a été essayé qu'en simulation pour l'instant, sans aucun vrai compte.**
+Aucun des deux marchands ne propose d'accès officiel pour cela. Parcel Butler lit les mêmes pages que toi, donc un changement de leur côté peut l'arrêter jusqu'à une mise à jour. Vinted Go fonctionne avec un vrai compte. **Amazon n'a été essayé qu'en simulation pour l'instant.**
 
 ### Amazon
 
 À lire avant d'ajouter le compte :
 
 - **Les [conditions d'utilisation d'Amazon.com](https://www.amazon.com/gp/help/customer/display.html?nodeId=508088) interdisent les programmes qui lisent son site**, et celles des autres sites peuvent le faire aussi. Amazon pourrait demander des vérifications ou bloquer ton compte. Nous n'en connaissons pas d'exemple, mais le risque est pour toi.
-- **L'accès porte sur tout ton compte Amazon**, pas seulement sur tes commandes. Il reste dans ton Home Assistant, et dans ses sauvegardes. Ton mot de passe et ton code servent une fois et ne sont pas gardés.
-- **La validation en deux étapes avec une application d'authentification est obligatoire.** Les codes reçus par SMS ne marchent pas. Si tu as plusieurs méthodes, choisis l'application comme méthode préférée dans ton compte Amazon.
+- **L'accès porte sur tout ton compte Amazon**, pas seulement sur tes commandes. Il reste dans ton Home Assistant, et dans ses sauvegardes.
+- **Ton mot de passe reste entre toi et Amazon.** Tu te connectes sur les pages d'Amazon, dans ton navigateur, avec n'importe quelle validation en deux étapes.
 
-Parcel Butler se connecte comme un appareil, à la façon de l'intégration Alexa Devices de Home Assistant. Il apparaît sous le nom « Parcel Butler » dans les appareils de ton compte. Il ouvre la liste de tes commandes des 30 derniers jours et la page de suivi de celles qui ne sont pas encore livrées.
+Pour l'ajouter :
+
+1. Choisis ton site Amazon et saisis l'adresse de ton compte, puis ouvre le lien vers la page de connexion d'Amazon. Un ordinateur est plus pratique qu'un téléphone, où l'application Amazon peut s'ouvrir à la place.
+2. Connecte-toi comme d'habitude. Si Amazon veut vérifier que tu n'es pas un robot, c'est à toi de répondre : un programme ne peut pas s'y connecter, et Parcel Butler n'essaie pas.
+3. Amazon finit sur **une page introuvable**. C'est normal : copie son adresse entière, qui contient `maplanding`, et colle-la dans Parcel Butler dans les minutes qui suivent. Ne partage pas cette adresse.
+
+Parcel Butler est alors enregistré comme un appareil, à la façon de l'intégration Alexa Devices de Home Assistant. Il apparaît sous le nom « Parcel Butler » dans les appareils de ton compte. Il ouvre la liste de tes commandes des 30 derniers jours et la page de suivi de celles qui ne sont pas encore livrées.
 
 Beaucoup de colis sont livrés par Amazon lui-même. Aucun transporteur ne connaît leur numéro : leurs étapes viennent alors de la page de suivi d'Amazon.
 
@@ -318,7 +324,7 @@ Code sous [licence MIT](LICENSE), © 2026 vifhlab.
 
 Le moteur, [universal-parcel-scraper](https://github.com/plhery/universal-parcel-scraper), est un projet séparé sous PolyForm Noncommercial 1.0.0 : usage personnel autorisé, usage commercial interdit. Le navigateur facultatif, [TRAWL](https://github.com/germondai/trawl), en est un autre, sous AGPL-3.0.
 
-Les comptes marchands reprennent du code de [ha-amazon-orders](https://github.com/LordHenry76/ha-amazon-orders) (MIT), [aioamazondevices](https://github.com/chemelli74/aioamazondevices) (Apache-2.0), [amazon-auth](https://github.com/alexdlaird/amazon-auth) (MIT) et [ha-vinted-go](https://github.com/ha-parcel-integrations/ha-vinted-go) (MIT). Leurs mentions sont dans [NOTICE.md](custom_components/parcel_butler/shops/NOTICE.md).
+Les comptes marchands reprennent du code de [ha-amazon-orders](https://github.com/LordHenry76/ha-amazon-orders) (MIT), [aioamazondevices](https://github.com/chemelli74/aioamazondevices) (Apache-2.0) et [ha-vinted-go](https://github.com/ha-parcel-integrations/ha-vinted-go) (MIT). Leurs mentions sont dans [NOTICE.md](custom_components/parcel_butler/shops/NOTICE.md).
 
 Ce projet n'est affilié ni à Home Assistant, ni à Nabu Casa, ni à Peek, ni à aucune boutique ou transporteur.
 

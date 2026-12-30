@@ -220,15 +220,23 @@
         },
         "amazon": {
           "title": "Amazon",
-          "description": "Before you go on:\n\n- **Amazon forbids programs on its site** in its conditions of use. It could ask for checks, or block your account. No such case is known to us, but the risk is yours.\n- An access to your **whole Amazon account** is kept in Home Assistant, not only to your orders. Your password and code are used once and not kept.\n- Two-step verification with an **authenticator app** is required. Codes sent by SMS do not work.\n\nAmazon will list a device named \"Parcel Butler\" in your account.",
+          "description": "Before you go on:\n\n- **Amazon forbids programs on its site** in its conditions of use. It could ask for checks, or block your account. No such case is known to us, but the risk is yours.\n- An access to your **whole Amazon account** is kept in Home Assistant, not only to your orders.\n- Your password stays between you and Amazon: Parcel Butler never sees it.\n\nAmazon will list a device named \"Parcel Butler\" in your account.",
           "data": {
             "site": "Amazon site",
-            "email": "Email address",
-            "password": "Password",
-            "code": "Code from the authenticator app"
+            "email": "Email address"
           },
           "data_description": {
-            "code": "The 6 digits shown right now."
+            "email": "The address only names the account here."
+          }
+        },
+        "amazon_link": {
+          "title": "Sign in on Amazon's site",
+          "description": "1. [Open Amazon's sign-in page]({url}), preferably on a computer, and sign in as usual. Amazon may ask you to prove that you are not a robot.\n2. At the end, Amazon shows **a page that does not exist**. This is expected.\n3. Copy the whole address of that page from the address bar and paste it here within a few minutes.\n\nIf the Amazon app opens instead, use a computer or a private window.",
+          "data": {
+            "link": "Address of the last page"
+          },
+          "data_description": {
+            "link": "It contains `maplanding`."
           }
         },
         "vinted_go": {
@@ -247,11 +255,10 @@
         }
       },
       "error": {
-        "amazon_auth": "Amazon refused the sign-in: {said}",
-        "shop_captcha": "Amazon asks to prove that you are not a robot. Parcel Butler does not get past this check. Sign in to Amazon in your browser, then try again later.",
+        "amazon_auth": "Amazon refused this sign-in: {said}. Start again with the new link above.",
         "shop_unreachable": "The shop does not answer. Try again later.",
         "vinted_go_link": "This link is refused or has expired. Copy it whole, or start again to receive another one.",
-        "amazon_page": "Amazon shows a page that Parcel Butler does not know. If it is not asking you for something in your account, please report it with this text, which holds nothing personal: {said}"
+        "amazon_link": "This is not the address of the last page: it must contain \"openid.oa2.authorization_code\". Copy it whole, once you are signed in."
       },
       "abort": {
         "already_configured": "This account is already read.",
