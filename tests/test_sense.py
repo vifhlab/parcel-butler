@@ -102,7 +102,7 @@ async def test_out_for_delivery_is_today(hass, engine, new_entry) -> None:
 async def test_out_for_delivery_days_ago_is_not_today(hass, engine, inbox, new_entry) -> None:
     """Without a number, only mails tell: the one of that day does not count for the following ones."""
     inbox.return_value = read(amazon("Votre colis est en cours de livraison", "out", 2))
-    entry = await new_entry(MAILBOX)
+    entry = await new_entry(MAILBOX, keep_unconfirmed=False)
     (parcel,) = await parcels(hass)
     assert (parcel["stage"], count(hass, "arriving_today")) == ("out_for_delivery", 0)
     # Nothing else will come: it leaves like the others, days after its own.
@@ -117,7 +117,7 @@ async def test_a_parcel_to_collect_stays(hass, engine, inbox, new_entry) -> None
         shop_mail(ORDER, dt_util.now().date() - timedelta(days=7), "a", 9),
         amazon("Votre colis est disponible en point relais", "b", 5),
     )
-    entry = await new_entry(MAILBOX)
+    entry = await new_entry(MAILBOX, keep_unconfirmed=False)
     (parcel,) = await parcels(hass)
     assert (parcel["stage"], count(hass, "to_collect")) == ("ready_for_pickup", 1)
     kept = entry.runtime_data.parcels[parcel["id"]]

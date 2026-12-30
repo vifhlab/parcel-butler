@@ -12,7 +12,7 @@ Tous tes colis dans Home Assistant, suivis depuis chez toi, sans compte à crée
 - **Tes boîtes mail** sont lues par ton Home Assistant, en lecture seule. Les numéros de suivi sont trouvés et ajoutés pour toi.
 - **Tes comptes Amazon et Vinted Go**, si tu les ajoutes, donnent les numéros qui manquent dans les mails. Lis d'abord [Comptes marchands](#comptes-marchands).
 - **Tes comptes DHL (Allemagne) et InPost (Pologne, Italie)**, si tu les ajoutes, listent les colis qui te sont envoyés. Voir [Comptes de transporteurs](#comptes-de-transporteurs).
-- **Un colis expédié sans numéro dans le mail** est gardé de côté jusqu'à ce qu'un autre mail le donne. Si tu préfères le voir, active « Afficher les colis sans numéro de suivi » dans les réglages : il apparaît dans « À compléter », où tu colles le numéro ou le lien.
+- **Un colis expédié sans numéro dans le mail** apparaît dans « À compléter », où tu colles le numéro ou le lien. Si tu préfères ne le voir qu'une fois son numéro donné par un autre mail, désactive « Afficher les colis sans numéro de suivi » dans les réglages.
 - **Les transporteurs** sont interrogés directement depuis chez toi, par un moteur que l'intégration installe pour toi.
 
 > Version de test. Les mails sont compris en français, anglais, allemand, espagnol et italien, et les plus courants en néerlandais, portugais, polonais, suédois, danois et norvégien. Cela a été vérifié sur de vrais mails publiés par d'autres projets, surtout allemands, et sur des exemples écrits à la main pour le reste. Si un mail est ignoré ou mal lu, ouvre un ticket, sans aucune donnée personnelle.
@@ -64,10 +64,10 @@ Ces réglages se changent ensuite sur la page de l'intégration :
 | Ton code postal | vide | Certains transporteurs le demandent pour montrer un colis |
 | Utiliser un navigateur pour les transporteurs qui l'exigent | désactivé | Installe l'application Parcel Browser, pour [ces transporteurs](#les-transporteurs-qui-exigent-un-navigateur) |
 | Interroger l'Union postale universelle en dernier recours | activé | Lui envoie aussi le numéro d'un colis pour lequel un transporteur n'a pas de réponse. Utile pour le courrier international |
-| Afficher les colis sans numéro de suivi | désactivé | Désactivé, ceux connus par un mail qui ne donne pas leur numéro sont gardés de côté : ils n'apparaissent ni sur la page, ni dans la carte, les capteurs, le calendrier et les événements. Ils s'affichent quand un mail avec le même numéro de commande le donne. Certaines boutiques, comme Amazon, le donnent rarement |
-| Garder les colis dont la livraison n'est pas confirmée | désactivé | Seulement pour les colis sans numéro de suivi, quand ils sont affichés. Activé, ils restent jusqu'à ce qu'un mail confirme la livraison ou que tu les retires, au lieu de quitter la liste tout seuls |
+| Afficher les colis sans numéro de suivi | activé | Désactivé, ceux connus par un mail qui ne donne pas leur numéro sont gardés de côté : ils n'apparaissent ni sur la page, ni dans la carte, les capteurs, le calendrier et les événements. Ils s'affichent quand un mail avec le même numéro de commande le donne. Certaines boutiques, comme Amazon, le donnent rarement |
+| Garder les colis dont la livraison n'est pas confirmée | activé | Seulement pour les colis sans numéro de suivi, quand ils sont affichés. Activé, ils restent jusqu'à ce qu'un mail confirme la livraison ou que tu les retires. Désactivé, ils quittent la liste tout seuls quelques jours après leur jour de livraison |
 | Relever les boîtes mail toutes les | 10 min | |
-| Garder les colis livrés pendant | 5 jours | À partir du jour où Parcel Butler l'apprend, si le transporteur ne répond que plus tard. Aussi la durée pendant laquelle un colis sans numéro reste après son jour de livraison, car certaines boutiques ne disent jamais qu'il est livré. Un colis à retirer reste 15 jours |
+| Garder les colis livrés pendant | 5 jours | À partir du jour où Parcel Butler l'apprend, si le transporteur ne répond que plus tard. Aussi la durée pendant laquelle un colis sans numéro reste après son jour de livraison, quand « Garder les colis dont la livraison n'est pas confirmée » est désactivé. Un colis à retirer reste 15 jours |
 | À l'ajout ou à la relecture d'une boîte, remonter sur | 14 jours | |
 
 Les transporteurs sont interrogés plus ou moins souvent selon le colis, pour éviter d'être bloqué : toutes les 15 minutes quand il est en cours de livraison, 30 minutes le jour prévu, une heure en transit, 2 heures quand il est prêt à retirer ou juste annoncé, et 6 heures s'il est encore seulement annoncé après 3 jours. Le bouton **Actualiser** les interroge tout de suite.
@@ -312,7 +312,7 @@ Les mails de toute boutique sont lus quand ils annoncent une expédition, qu'ell
 
 Le catalogue du moteur compte plus de 5 500 transporteurs, du monde entier : DHL, UPS, FedEx, DPD, GLS et InPost, la poste de la plupart des pays, et des transporteurs comme Chronopost, Mondial Relay, Colis Privé, Evri, Hermes, BRT, SEUR, PostNord, Packeta, OnTrac, Purolator, Delhivery ou YunExpress. Y figurer ne veut pas dire que cela marche déjà : voir [les limites de cette bêta](CHANGELOG.md), en anglais. Certains, comme Mondial Relay et DPD France, [exigent un navigateur](#les-transporteurs-qui-exigent-un-navigateur). Un transporteur peut changer son site ou bloquer les demandes pendant un temps : la carte le dit et Parcel Butler réessaie.
 
-**Les colis sans numéro**, fréquents avec Amazon, ne s'affichent que si tu actives ce réglage. Un [compte Amazon](#amazon) donne leur numéro. Ils avancent quand même grâce aux mails : expédié, en livraison, livré.
+**Les colis sans numéro**, fréquents avec Amazon, s'affichent, sauf si tu désactives ce réglage. Un [compte Amazon](#amazon) donne leur numéro. Ils avancent quand même grâce aux mails : expédié, en livraison, livré.
 
 ### Langues et pays
 

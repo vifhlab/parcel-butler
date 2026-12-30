@@ -2,6 +2,12 @@
 
 Notable changes of each version. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). While the version starts with 0, behavior can change in a minor version; it is then stated at the top of that version.
 
+## [0.3.0-beta.3] - 2026-12-30
+
+### Changed
+
+- "Show parcels without a tracking number" and "Keep parcels whose delivery is not confirmed" are now on by default. A parcel without a number shows at once, and stays until a mail confirms the delivery or you remove it. This includes those already delivered without a mail to say so, found when a mailbox is added. If you have already saved the settings, your own choices stay.
+
 ## [0.3.0-beta.2] - 2026-12-30
 
 How a carrier account combines with the mails, the shop accounts and the parcels added by hand, checked in every order of arrival.
