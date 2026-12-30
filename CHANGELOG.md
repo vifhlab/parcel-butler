@@ -6,7 +6,7 @@ Notable changes of each version. The format follows [Keep a Changelog](https://k
 
 ### Fixed
 
-- A long list of articles is no longer cut in the middle of a word, whatever the shop: it shows whole in the open parcel. Beyond 1,000 characters, the last articles are left out and "…" says so. The calendar keeps a short title. For a parcel already listed, the next mail that lists its articles completes it, or "Read the mails again" does it at once; an Amazon account completes its own.
+- A long list of articles is no longer cut in the middle of a word, whatever the shop: it shows whole in the open parcel. Beyond 1,000 characters, the last articles are left out and "…" says so. The calendar keeps a short title. For a parcel already listed, the next mail that lists its articles completes it, or "Read mails again" does it at once; an Amazon account completes its own.
 
 ## [0.4.0-beta.6] - 2026-12-30
 
