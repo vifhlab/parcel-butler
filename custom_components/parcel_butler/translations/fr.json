@@ -468,16 +468,32 @@
   "entity": {
     "binary_sensor": {
       "parcel_out_for_delivery": {
-        "name": "Colis en livraison"
+        "name": "Colis en livraison",
+        "state": {
+          "on": "Oui",
+          "off": "Non"
+        }
       },
       "parcel_to_collect": {
-        "name": "Colis à retirer"
+        "name": "Colis à retirer",
+        "state": {
+          "on": "Oui",
+          "off": "Non"
+        }
       },
       "parcel_action_needed": {
-        "name": "Action demandée"
+        "name": "Action demandée",
+        "state": {
+          "on": "Oui",
+          "off": "Non"
+        }
       },
       "parcel_problem": {
-        "name": "Problème de colis"
+        "name": "Problème de colis",
+        "state": {
+          "on": "Oui",
+          "off": "Non"
+        }
       }
     },
     "button": {

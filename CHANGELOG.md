@@ -2,6 +2,12 @@
 
 Notable changes of each version. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). While the version starts with 0, behavior can change in a minor version; it is then stated at the top of that version.
 
+## [Unreleased]
+
+### Changed
+
+- "Parcel out for delivery", "Parcel to collect", "Action needed" and "Problem with a parcel" show "Yes" or "No". "Off" looked like a sensor that was turned off. Automations are not affected: the states are still `on` and `off`.
+
 ## [0.5.0-beta.1] - 2026-12-31
 
 ### Added

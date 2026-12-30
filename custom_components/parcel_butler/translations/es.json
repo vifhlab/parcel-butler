@@ -468,16 +468,32 @@
   "entity": {
     "binary_sensor": {
       "parcel_out_for_delivery": {
-        "name": "Paquete en reparto"
+        "name": "Paquete en reparto",
+        "state": {
+          "on": "Sí",
+          "off": "No"
+        }
       },
       "parcel_to_collect": {
-        "name": "Paquete por recoger"
+        "name": "Paquete por recoger",
+        "state": {
+          "on": "Sí",
+          "off": "No"
+        }
       },
       "parcel_action_needed": {
-        "name": "Acción necesaria"
+        "name": "Acción necesaria",
+        "state": {
+          "on": "Sí",
+          "off": "No"
+        }
       },
       "parcel_problem": {
-        "name": "Problema con un paquete"
+        "name": "Problema con un paquete",
+        "state": {
+          "on": "Sí",
+          "off": "No"
+        }
       }
     },
     "button": {

@@ -468,16 +468,32 @@
   "entity": {
     "binary_sensor": {
       "parcel_out_for_delivery": {
-        "name": "Paket in Zustellung"
+        "name": "Paket in Zustellung",
+        "state": {
+          "on": "Ja",
+          "off": "Nein"
+        }
       },
       "parcel_to_collect": {
-        "name": "Paket abzuholen"
+        "name": "Paket abzuholen",
+        "state": {
+          "on": "Ja",
+          "off": "Nein"
+        }
       },
       "parcel_action_needed": {
-        "name": "Aktion erforderlich"
+        "name": "Aktion erforderlich",
+        "state": {
+          "on": "Ja",
+          "off": "Nein"
+        }
       },
       "parcel_problem": {
-        "name": "Problem mit einem Paket"
+        "name": "Problem mit einem Paket",
+        "state": {
+          "on": "Ja",
+          "off": "Nein"
+        }
       }
     },
     "button": {

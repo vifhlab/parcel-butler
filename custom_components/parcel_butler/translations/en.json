@@ -468,16 +468,32 @@
   "entity": {
     "binary_sensor": {
       "parcel_out_for_delivery": {
-        "name": "Parcel out for delivery"
+        "name": "Parcel out for delivery",
+        "state": {
+          "on": "Yes",
+          "off": "No"
+        }
       },
       "parcel_to_collect": {
-        "name": "Parcel to collect"
+        "name": "Parcel to collect",
+        "state": {
+          "on": "Yes",
+          "off": "No"
+        }
       },
       "parcel_action_needed": {
-        "name": "Action needed"
+        "name": "Action needed",
+        "state": {
+          "on": "Yes",
+          "off": "No"
+        }
       },
       "parcel_problem": {
-        "name": "Problem with a parcel"
+        "name": "Problem with a parcel",
+        "state": {
+          "on": "Yes",
+          "off": "No"
+        }
       }
     },
     "button": {

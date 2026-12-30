@@ -452,13 +452,13 @@ Everything can be done from the menus of Home Assistant, without a template, exc
 | You want to act when | Use |
 |---|---|
 | Something happens to a parcel: each one counts, even if another is in the same case | The **Parcel** event, with the trigger "Event received" and the types you want (Home Assistant 2026.7 or newer) |
-| There is, or there is no longer, a parcel in this case | The binary sensors **Parcel out for delivery**, **Parcel to collect**, **Action needed** and **Problem with a parcel**, from off to on, or as a condition |
+| There is, or there is no longer, a parcel in this case | The binary sensors **Parcel out for delivery**, **Parcel to collect**, **Action needed** and **Problem with a parcel**, from No to Yes, or as a condition |
 | The driver comes soon | **Start of the next delivery window**, with the trigger "Time" and an offset, such as 30 minutes before. Only when the carrier or the shop gives hours |
 | The driver is close | **Stops before delivery**, below 3 for example. With an [Amazon account](#amazon) only |
 | A parcel will be sent back | **Days left to collect**, below 2 for example: 0 means that today is the last day. Only when the last day is known |
 | There are many parcels | The counters: **In progress**, **Arriving today**, **To collect**, **To complete**, **Problems**, **Recently delivered** |
 
-- Choose "from off to on" for a binary sensor. With "to on" alone, the automation also runs when Home Assistant restarts while a parcel is in this case.
+- For a binary sensor, choose from "No" to "Yes" in the trigger "State", which is `off` and `on` in YAML. With "to Yes" alone, the automation also runs when Home Assistant restarts while a parcel is in this case.
 - Set the mode of the automation to "Queued": several parcels can be announced at once.
 - "Parcel out for delivery" turns off at the end of the day, even if the carrier says nothing more.
 
