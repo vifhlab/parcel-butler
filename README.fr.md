@@ -410,6 +410,16 @@ Le pays réglé dans Home Assistant (Paramètres, Système, Général) aide quan
 - **DPD, GLS, Hermes, GOFO, Correos** et d'autres sont une société différente dans chaque pays. Le pays de la boutique et le tien disent laquelle, s'ils concordent. Sinon, seul le numéro le dit, et la carte peut te demander de choisir.
 - **01/02** est un jour de janvier aux États-Unis, et de février presque partout ailleurs. Si ni la boutique ni ton pays ne permettent de trancher, aucun jour prévu ne s'affiche.
 
+## Quand une source ne marche plus
+
+Les marchands et les transporteurs changent leur site sans prévenir, et Parcel Butler peut alors ne plus rien y trouver. Quand une boîte mail, un compte ou un transporteur qui fonctionnait ne peut plus être lu, Home Assistant affiche une réparation.
+
+- Elle s'affiche après 24 heures et au moins 4 échecs de suite, pour ne pas te déranger lors d'une courte panne. Elle disparaît toute seule quand la source répond de nouveau ou, pour un transporteur, quand plus aucun colis ne l'attend.
+- Compte comme un échec un site qui ne répond pas, qui donne une réponse illisible, ou qui ne connaît soudain plus un colis en route. Quand aucune autre source ne répond non plus, ta connexion est sans doute en cause, et rien ne s'affiche.
+- Elle mène à un signalement sur GitHub déjà rempli, avec le nom du site, les versions et la dernière réponse, mais ni ton adresse ni un numéro de suivi. Rien n'est envoyé avant que tu le valides.
+
+Un changement reste difficile à remarquer : quand une boutique écrit ses mails autrement, ses colis peuvent être manqués sans aucun échec. Si un colis ne s'affiche pas, [signale-le](https://github.com/vifhlab/parcel-butler/issues).
+
 ## Automatisations
 
 L'entité événement « Colis » change à chaque étape : `ordered`, `added`, `number_missing`, `status_changed`, `out_for_delivery`, `ready_for_pickup`, `action_needed`, `delivered`, `problem`. Les mêmes données sont envoyées dans un événement `parcel_butler_event`. `problem` couvre un passage manqué, un incident, un renvoi, et un transporteur qui te demande quelque chose, comme ton code postal. `action_needed` signale que quelque chose t'est demandé pour recevoir le colis, comme des taxes à payer : `action`, dans les données, dit quoi. `delivered` couvre aussi un colis que tu es allé chercher, en point relais ou en consigne : la carte dit alors « Retiré », et les données contiennent `collected: true`. À la lecture d'une boîte mail, chaque colis est annoncé là où il en est, et non à chaque étape déjà passée, et ceux livrés depuis longtemps ne sont pas annoncés. `number_missing`, comme dans cet exemple, demande le réglage « Afficher les colis sans numéro de suivi ».

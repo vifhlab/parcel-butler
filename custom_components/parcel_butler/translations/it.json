@@ -661,6 +661,18 @@
     "shop_captcha": {
       "title": "{account} chiede una verifica",
       "description": "Il negozio vuole assicurarsi che tu non sia un robot. Parcel Butler non aggira questo controllo: lascia in pace il negozio per 6 ore, poi riprova. Accedere al negozio nel tuo browser può aiutare. Le tue email vengono ancora lette."
+    },
+    "mailbox_broken": {
+      "title": "{source} non si può più leggere",
+      "description": "Questa casella non è stata letta dal {since}, anche se prima funzionava: il suo server non risponde, o le sue email non sono leggibili. Per ora i nuovi pacchi non compaiono, e si riprova da solo.\n\nSe riesci a leggere le tue email altrove, guarda se il problema è [già segnalato]({known}) oppure [segnalalo]({report}). La segnalazione è pubblica: non scrivere il tuo indirizzo."
+    },
+    "shop_broken": {
+      "title": "{source} non si può più leggere",
+      "description": "In questo account non è stato possibile leggere nulla dal {since}, anche se prima funzionava. Il sito è forse guasto, o è cambiato.\n\nUltima risposta: {reason}\n\nSi riprova da solo, e le tue email vengono ancora lette. Se il sito funziona nel tuo browser, guarda se il problema è [già segnalato]({known}) oppure [segnalalo]({report}), senza dati personali."
+    },
+    "carrier_broken": {
+      "title": "{source} non dà più il tracciamento",
+      "description": "I pacchi di questo corriere non sono stati seguiti dal {since}, anche se prima funzionava. Il suo sito è forse guasto, o è cambiato.\n\nUltima risposta: {reason}\n\nSi riprova da solo. Se il suo sito mostra i tuoi pacchi nel tuo browser, guarda se il problema è [già segnalato]({known}) oppure [segnalalo]({report}), senza il tuo numero di tracciamento."
     }
   },
   "selector": {

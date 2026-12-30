@@ -15,8 +15,9 @@ import aiohttp
 from homeassistant.util import dt as dt_util
 
 from ..const import DELIVERED, EXCEPTION, FAILED, OUT_FOR_DELIVERY, READY, REGISTERED, RETURNED
-from . import CONF_MARKET, INPOST, NAMES, ShopAuthError, ShopError, ShopParcel
+from . import CONF_MARKET, INPOST, NAMES, ShopAuthError, ShopError, ShopParcel, check_fields
 from .browser import TIMEOUT, Service, SignIn, async_exchange, async_renew, async_revoke, claims_in
+from .web import as_list
 
 CARRIER = "inpost"
 MARKETS = {"PL": "pl-PL", "IT": "it-IT"}
@@ -205,12 +206,16 @@ class InPost:
         """The parcels to receive, without those in `done`."""
         if self._market != "IT":
             answer = await self._async_get(session, POLAND, {})
-            found = [parcel_from(raw, self.unknown) for raw in answer["parcels"] if isinstance(raw, dict)]
+            listed = as_list(answer["parcels"])
+            check_fields(NAMES[INPOST], listed, "shipmentNumber")
+            found = [parcel_from(raw, self.unknown) for raw in listed]
         else:
             found, query = [], {"role": "RECEIVER"}
             for _ in range(MAX_PAGES):
                 answer = await self._async_get(session, ITALY, query)
-                found += [parcel_from_italy(raw, self.unknown) for raw in answer["parcels"] if isinstance(raw, dict)]
+                listed = as_list(answer["parcels"])
+                check_fields(NAMES[INPOST], listed, "primaryParcelNumber")
+                found += [parcel_from_italy(raw, self.unknown) for raw in listed]
                 following = answer.get("nextPage")
                 if not isinstance(following, dict) or not following.get("pagingState"):
                     break

@@ -17,7 +17,7 @@ import aiohttp
 from homeassistant.util import dt as dt_util
 
 from ..const import DELIVERED, EXCEPTION, FAILED, OUT_FOR_DELIVERY, READY, REGISTERED, RETURNED
-from . import NAMES, POSTNL, ShopAuthError, ShopError, ShopParcel
+from . import NAMES, POSTNL, ShopAuthError, ShopError, ShopParcel, check_fields
 from .browser import TIMEOUT, Service, SignIn, async_exchange, async_renew, async_revoke, claims_in
 from .web import as_dict as _dict, as_text as _text
 
@@ -249,7 +249,9 @@ class PostNL:
         listed = _dict(_dict(answer.get("data")).get("trackedShipments")).get("receiverShipments")
         if not isinstance(listed, list):
             raise ShopError("PostNL answered without a list of parcels")
-        raws = {_text(raw.get("barcode")).upper(): raw for raw in listed if isinstance(raw, dict)}
+        listed = [raw for raw in listed if isinstance(raw, dict)]
+        check_fields(NAMES[POSTNL], listed, "barcode")
+        raws = {_text(raw.get("barcode")).upper(): raw for raw in listed}
         found, asked, failed = [], 0, False
         for number, raw in sorted(raws.items(), key=lambda item: item[1].get("delivered") is True):
             if number in done:

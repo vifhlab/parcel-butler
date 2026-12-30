@@ -18,7 +18,7 @@ import aiohttp
 from homeassistant.util import dt as dt_util
 
 from ..const import DELIVERED, EXCEPTION, READY, REGISTERED, RETURNED
-from . import NAMES, SWISS_POST, ShopAuthError, ShopError, ShopParcel
+from . import NAMES, SWISS_POST, ShopAsideError, ShopAuthError, ShopError, ShopParcel, check_fields
 from .browser import Service, SignIn, async_exchange, async_revoke, async_tokens, claims_in
 from .web import as_dict, as_list, as_text, async_json, from_epoch
 
@@ -121,6 +121,7 @@ class SwissPost:
             status, answer, more = await async_json(session, SERVICE.name, "GET", LIST, headers)
             if status == 200 and isinstance(answer, dict):
                 raws = [*as_list(answer.get("inProgress")), *as_list(answer.get("completed"))]
+                check_fields(SERVICE.name, raws, "mailpieceId")
                 found = [parcel_from(raw, self.unknown) for raw in raws]
                 return [parcel for parcel in found if parcel and parcel.key not in done]
             problem = more.get("x-problem-id") or ""
@@ -128,7 +129,7 @@ class SwissPost:
                 self._profile = self._private(answer)
                 continue
             if problem in REFUSALS or problem == _CHOOSE:
-                raise ShopError(f"Swiss Post refuses its list: {REFUSALS.get(problem, 'no profile suits it')}")
+                raise ShopAsideError(f"Swiss Post refuses its list: {REFUSALS.get(problem, 'no profile suits it')}")
             if status != 401:
                 raise ShopError(f"Swiss Post answered HTTP {status}, without a list of parcels")
             self._access = ""
@@ -140,7 +141,7 @@ class SwissPost:
         for profile in as_list(as_dict(as_dict(answer).get("klpProfileVerification")).get("profiles")):
             if profile.get("role") == "PRIVATE_USER" and profile.get("enabled") is not False and profile.get("profileId"):
                 return str(profile["profileId"])
-        raise ShopError(f"Swiss Post refuses its list: {REFUSALS['KLP_NO_PRIVATE_USER']}")
+        raise ShopAsideError(f"Swiss Post refuses its list: {REFUSALS['KLP_NO_PRIVATE_USER']}")
 
     async def async_sign_out(self, session: aiohttp.ClientSession) -> None:
         await async_revoke(session, SERVICE, self.token)

@@ -14,11 +14,12 @@ import math
 import re
 import time
 from typing import Any
+from urllib.parse import urlencode
 
 import aiohttp
 
 from homeassistant.config_entries import ConfigEntry, ConfigSubentry
-from homeassistant.const import CONF_EMAIL, CONF_PASSWORD, CONF_PORT
+from homeassistant.const import CONF_EMAIL, CONF_PASSWORD, CONF_PORT, __version__ as HA_VERSION
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import issue_registry as ir
@@ -51,6 +52,7 @@ from .const import (
     CONF_PROVIDER,
     CONF_SCAN_MINUTES,
     CONF_SHOP,
+    CONF_SITE,
     CONF_TENANT,
     CONF_TOKEN,
     DEFAULT_KEEP_DAYS,
@@ -65,6 +67,7 @@ from .const import (
     DOMAIN,
     EVENT_PARCEL,
     FINAL,
+    ISSUES_URL,
     ORDERED,
     OUT_FOR_DELIVERY,
     PENDING,
@@ -90,6 +93,7 @@ from .engine import (
     ShopLinks,
     field_named,
 )
+from .health import ONLINE, Health
 from .mail.imap import Account, MailAuthError, MailError, MailFolderError, Scan, scan, trashed
 from .mail.parse import CANCELLED, LABEL, LINK, PATTERN, SCHEMA, Mail, Reading, carrier_named, is_shared_page, read_mail
 from .mail.providers import PROVIDERS, mail_url, usernames
@@ -106,6 +110,7 @@ from .shops import (
     POSTNL,
     SWISS_POST,
     VINTED_GO,
+    ShopAsideError,
     ShopAuthError,
     ShopCaptchaError,
     ShopError,
@@ -141,6 +146,10 @@ MAIL_AHEAD = timedelta(hours=1)  # how long a mail may know more than an account
 FINISH_EVERY = 6 * 3600  # seconds between two questions about the end of a delivered parcel, for a day
 DELIVERY_DAY_TIMEOUT = 30  # seconds: accounts and mails wait for this answer
 SHOP_LINK_TRIES = 8  # then the link is given up: after about 9 days
+RECENT = timedelta(days=10)  # a parcel with news since then should still be known where it was
+# What the engine says when a carrier answered, but not as expected, and when it may only be out of reach.
+CHANGED = frozenset({"schema", "challenge"})
+OUT_OF_REACH = frozenset({"transport", "maintenance", "budget"})
 UNAVAILABLE = frozenset({"carrier_unavailable", "browser_needed"})
 # Chronopost gives its hours after the day: 2027-01-06 08:00–13:00.
 _HOURS = re.compile(r"(\d{4}-\d\d-\d\d)[ T](\d\d:\d\d)\s*[-–]\s*(\d\d:\d\d)")
@@ -259,6 +268,10 @@ class Manager:
         self._store: Store[dict[str, Any]] = Store(hass, 1, f"{DOMAIN}.{entry.entry_id}")
         self.photos = Photos(hass, entry.entry_id)
         self._cursors: dict[str, dict[str, dict[str, int]]] = {}
+        self.health: dict[str, Health] = {}
+        """Of each mailbox and account, by subentry, and of each carrier, by `carrier_` and its identifier."""
+        self._online: datetime | None = None
+        """When a source last answered, whichever it is."""
         self.links: Counter[str] = Counter()
         """What the links in the mails of shops gave, for the diagnostics: numbers only, no address."""
         self._seen: dict[str, None] = {}
@@ -315,6 +328,10 @@ class Manager:
                 parcel.needs = field_named(parcel.needs)  # kept as the carrier had worded it, until 0.4.0-beta.2
         self._addresses = data.get("addresses", {})
         self._shop_done = {k: v for k, v in data.get("shop_done", {}).items() if k in self.accounts}
+        known = {k: Health.load(v) for k, v in data["health"].items()} if "health" in data else self._worked_before()
+        self.health = {
+            k: v for k, v in known.items() if k in self.mailboxes or k in self.accounts or k.startswith("carrier_")
+        }
         if data.get("postcode") != (postcode := self._settings.get(CONF_POSTCODE, "")) and postcode:
             # Entered in the settings since: the answer to the carriers that asked for it.
             for parcel in self.parcels.values():
@@ -327,6 +344,14 @@ class Manager:
                 or (issue.startswith("shop_") and about not in self.accounts)
             ):
                 ir.async_delete_issue(self.hass, DOMAIN, issue)  # about a mailbox or an account that was removed
+
+    def _worked_before(self) -> dict[str, Health]:
+        """The sources that already gave something, before 0.4.0-beta.5 kept count of it."""
+        parcels = self.parcels.values()
+        worked = {*self._cursors, *(k for k, done in self._shop_done.items() if done)}
+        worked |= {key for p in parcels for key in (p.account, p.followed, p.told_by) if key in self.accounts}
+        worked |= {f"carrier_{p.carrier}" for p in parcels if p.carrier and p.events and not p.followed}
+        return {key: Health(worked=True) for key in worked}
 
     @property
     def _last_resorts(self) -> dict[str, bool]:
@@ -401,6 +426,7 @@ class Manager:
             "carriers": self.carriers,
             "addresses": self._addresses,
             "shop_done": self._shop_done,
+            "health": {key: health.dump() for key, health in self.health.items()},
             "postcode": self._settings.get(CONF_POSTCODE, ""),
             "last_resorts": self._last_resorts,
         }
@@ -426,6 +452,97 @@ class Manager:
             self.engine_ok = ok
             async_dispatcher_send(self.hass, self.signal)
 
+    # --- Sources that break ---
+
+    @callback
+    def _worked(self, key: str) -> None:
+        """A source answered, and was understood."""
+        self._online = dt_util.utcnow()
+        self.health.setdefault(key, Health()).succeed()
+        self._withdraw(key)
+
+    @callback
+    def _withdraw(self, key: str) -> None:
+        ir.async_delete_issue(self.hass, DOMAIN, self._broken_issue(key))
+
+    def _broken_issue(self, key: str) -> str:
+        return f"{'mailbox' if key in self.mailboxes else 'shop' if key in self.accounts else 'carrier'}_broken_{key}"
+
+    @callback
+    def _failed(self, key: str, reason: str, answered: bool) -> None:
+        """A source could not be read. Once it lasts, say it: nothing else would tell it from a source without any parcel.
+
+        `answered`: its site did, so that the connection is not to blame.
+        """
+        if self._stopped:
+            return
+        now, health = dt_util.utcnow(), self.health.setdefault(key, Health())
+        health.fail(now, reason)
+        self._store.async_delay_save(self._data, SAVE_DELAY)
+        if not health.broken(now) or not (answered or (self._online and now - self._online < ONLINE)):
+            return
+        if box := self.mailboxes.get(key):
+            kind, title = "mailbox", box.subentry.title
+            about = str(box.subentry.data[CONF_PROVIDER])
+        elif account := self.accounts.get(key):
+            kind, title = "shop", account.subentry.title
+            about = NAMES[account.data[CONF_SHOP]]
+            if site := account.data.get(CONF_SITE):
+                about = f"{about} ({site})"
+        else:
+            kind = "carrier"
+            title = about = self.carrier_name(key.removeprefix("carrier_"))
+        # The report is public: neither the address of the mailbox nor the name of the account goes in it.
+        report = {
+            "template": "bug.yml", "title": f"{about} can no longer be read", "version": self.version, "homeassistant": HA_VERSION,
+            "problem": f"{about} has not been read since {health.since[:10]}: {reason}",
+        }
+        _LOGGER.warning("%s has not been read since %s: %s", title, health.since, reason)
+        ir.async_create_issue(
+            self.hass, DOMAIN, self._broken_issue(key), is_fixable=False, severity=ir.IssueSeverity.WARNING,
+            translation_key=f"{kind}_broken",
+            translation_placeholders={
+                "source": title, "since": f"{dt_util.as_local(datetime.fromisoformat(health.since)):%Y-%m-%d %H:%M}",
+                "reason": reason, "report": f"{ISSUES_URL}/new?{urlencode(report)}",
+                "known": f"{ISSUES_URL}?{urlencode({'q': f'is:issue {about}'})}",
+            },
+        )
+
+    @callback
+    def _set_aside(self, key: str) -> None:
+        """Another repair already says what is wrong with this source."""
+        if key in self.health:
+            self.health[key].reset()
+        self._withdraw(key)
+
+    @callback
+    def _forget_carriers(self) -> None:
+        """A carrier with no parcel to ask about is not asked any more: its alert would stay for ever."""
+        asked = {f"carrier_{p.carrier}" for p in self.parcels.values() if p.number and not p.final and not p.followed}
+        for key, health in self.health.items():
+            if health.failures and key.startswith("carrier_") and key not in asked:
+                health.reset()
+                self._withdraw(key)
+
+    def _odd_list(self, account: ShopAccount, parcels: list[ShopParcel], now: datetime) -> str:
+        """What is wrong with an account that was read, although nothing failed. Empty: nothing."""
+        key, done = account.subentry.subentry_id, self._shop_done.get(account.subentry.subentry_id, [])
+        if odd := getattr(account.client, "odd", ""):
+            return odd
+        if len(parcels) > 1 and all(p.stage is None and not p.done for p in parcels):
+            return "no parcel has a state that is known"
+        if not parcels and any(
+            key in (p.account, p.told_by) and not p.final and self._has_news(p, now) and not {p.shipment, p.number} & {*done}
+            for p in self.parcels.values()
+        ):
+            return "the list is empty, although a parcel is on its way"
+        return ""
+
+    @staticmethod
+    def _has_news(parcel: Parcel, now: datetime) -> bool:
+        last = max(filter(None, map(_parse, (parcel.updated, parcel.mail_date))), default=None)
+        return bool(last) and now - last < RECENT
+
     # --- Reading mailboxes ---
 
     async def async_scan(self, asked: bool = False) -> None:
@@ -436,18 +553,20 @@ class Manager:
                     return
                 try:
                     await self._async_scan_box(box)
-                except Exception:  # one broken mailbox must not stop the others
+                except Exception as err:  # one broken mailbox must not stop the others
                     _LOGGER.exception("Could not read %s", box.subentry.title)
                     box.error = "unknown"
+                    self._failed(box.subentry.subentry_id, type(err).__name__, True)
                 async_dispatcher_send(self.hass, self.signal)
             for account in self.accounts.values():
                 if self._leaving:
                     return
                 try:
                     await self._async_scan_shop(account, asked)
-                except Exception:
+                except Exception as err:
                     _LOGGER.exception("Could not read %s", account.subentry.title)
                     account.error = "unknown"
+                    self._failed(account.subentry.subentry_id, type(err).__name__, True)
                 async_dispatcher_send(self.hass, self.signal)
 
     def _near(self, account: ShopAccount) -> dict[str, tuple[str, str]]:
@@ -566,6 +685,7 @@ class Manager:
                 scans = await self.hass.async_add_executor_job(scan, account, cursors, since)
             except (MailAuthError, SignInAuthError) as err:
                 box.error = "auth"
+                self._set_aside(key)
                 _LOGGER.warning("%s refuses the sign-in: %s", box.subentry.title, err)
                 ir.async_create_issue(
                     self.hass, DOMAIN, issue, is_fixable=False, severity=ir.IssueSeverity.ERROR,
@@ -583,6 +703,10 @@ class Manager:
                         translation_key="mailbox_folder",
                         translation_placeholders={"mailbox": box.subentry.title, "folder": err.folder},
                     )
+                    self._set_aside(key)
+                else:
+                    # What the server says may name the user.
+                    self._failed(key, "the mail server cannot be read", False)
                 box.error = "unreachable"
                 _LOGGER.info("%s could not be read: %s", box.subentry.title, err)
                 return
@@ -600,6 +724,7 @@ class Manager:
             self._changed()
             if not any(result.more for result in scans.values()):
                 box.again = False
+                self._worked(key)
                 await self._async_find_trashed(box, account)
                 await self._async_find_links(box)
                 return
@@ -1095,6 +1220,7 @@ class Manager:
                     parcels = await account.client.async_follow(session, near, now)
         except (ShopAuthError, ShopCaptchaError) as err:
             self._forget_stops(key)
+            self._set_aside(key)
             account.error = "auth" if isinstance(err, ShopAuthError) else "captcha"
             if account.error == "captcha":
                 account.next_read = clock + SHOP_CAPTCHA
@@ -1113,9 +1239,13 @@ class Manager:
             self._forget_stops(key)
             account.error = "unreachable"
             _LOGGER.info("%s could not be read: %s", account.subentry.title, err)
+            if near is None and not isinstance(err, ShopAsideError):
+                silent = isinstance(err.__cause__, (aiohttp.ClientError, TimeoutError))
+                self._failed(key, "no answer" if silent else str(err)[:200], not silent)
             return
         for issue in issues.values():
             ir.async_delete_issue(self.hass, DOMAIN, issue)
+        odd = self._odd_list(account, parcels, now) if near is None else ""
         self._held = {}
         try:
             # The oldest first, as with the mails.
@@ -1136,6 +1266,10 @@ class Manager:
         account.error, account.last_scan = "", dt_util.utcnow()
         if near is None:
             account.found = len(parcels)
+            if odd:
+                self._failed(key, odd, True)
+            else:
+                self._worked(key)
 
     async def _async_shop_carrier(self, told: ShopParcel) -> str | None:
         """The carrier to ask about a number. None: only the shop can tell, or it is not certain."""
@@ -1328,6 +1462,7 @@ class Manager:
         """Query carriers for the parcels that are due."""
         async with self._tracking:
             self._clean()
+            self._forget_carriers()
             now = dt_util.utcnow().isoformat()
             for parcel in list(self.parcels.values()):
                 if self._leaving:
@@ -1402,6 +1537,7 @@ class Manager:
             self._engine_state(True)
             self._event("problem", parcel)
         except NotFound as err:
+            self._lost(parcel, now)
             parcel.error = "" if parcel.events else "not_found"  # it was known: some carriers forget old parcels
             self._engine_state(True)
             self._plan(parcel, now, err.retry)
@@ -1421,15 +1557,31 @@ class Manager:
             parcel.error = "browser_needed" if self._lacks_browser(parcel) else "carrier_unavailable"
             parcel.reason = err.reason if re.fullmatch(r"[a-z_-]{1,40}|browser_[a-z]+: [\w/=.+, -]{1,400}", err.reason) else "other"
             parcel.failures += 1
+            if parcel.error == "carrier_unavailable" and err.reason in CHANGED | OUT_OF_REACH:
+                self._failed(f"carrier_{parcel.carrier}", err.reason, err.reason in CHANGED)
             wait = max(err.retry or 0, RETRY.total_seconds() * min(parcel.failures, 8))
             self._plan(parcel, now, wait)
         else:
             self._engine_state(True)
+            told = combine(data)
+            if _events(told) or told.get("current_stage") not in (None, PENDING):
+                self._worked(f"carrier_{parcel.carrier}")
+            else:
+                self._lost(parcel, now)
             self._result(parcel, data, now, was_known)
             self._plan(parcel, now, None)
         if parcel.id in self.parcels:
             self._no_longer_quiet(parcel, before)
             self._changed()
+
+    @callback
+    def _lost(self, parcel: Parcel, now: datetime) -> None:
+        """Its carrier knows nothing of it. Not a word if it never did, but it cannot forget a parcel that just moved."""
+        key = f"carrier_{parcel.carrier}"
+        if parcel.events and self._has_news(parcel, now):
+            self._failed(key, "not_found", True)
+        elif key in self.health and self.health[key].reason in OUT_OF_REACH:
+            self._set_aside(key)  # it can be reached again
 
     @callback
     def _no_longer_quiet(self, parcel: Parcel, before: str) -> None:

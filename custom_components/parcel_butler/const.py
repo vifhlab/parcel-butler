@@ -56,6 +56,7 @@ CONF_ENGINE_WATCHDOG = "engine_watchdog"  # turned on once; the user can then tu
 ENGINE_VERSION = "0.1941.0.2"
 CONF_POSTAL_UNION = "postal_union"
 ENGINE_PORT = 8080
+ISSUES_URL = f"{ENGINE_REPOSITORY}/issues"
 SHOP_LINKS_PORT = 8081  # our own addition to the app: what the links of shops lead to
 
 # The optional app with a real browser, for carriers that refuse anything else.

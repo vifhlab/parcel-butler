@@ -18,7 +18,7 @@ import aiohttp
 from homeassistant.util import dt as dt_util
 
 from ..const import DELIVERED, EXCEPTION, OUT_FOR_DELIVERY, READY, REGISTERED, RETURNED
-from . import DHL, NAMES, ShopAuthError, ShopError, ShopParcel
+from . import DHL, NAMES, ShopAuthError, ShopError, ShopParcel, check_fields
 from .browser import TIMEOUT, Service, SignIn, async_exchange, async_renew, async_revoke, claims_in
 
 CARRIER = "dhl"
@@ -218,7 +218,9 @@ class DhlAccount:
 
     async def async_read(self, session: aiohttp.ClientSession, done: set[str], now: datetime) -> list[ShopParcel]:
         """The parcels to receive, without those in `done`."""
-        listed = [raw for raw in await self._async_get(session) if raw.get("id") not in done]
+        everything = await self._async_get(session)
+        check_fields(NAMES[DHL], everything, "id")
+        listed = [raw for raw in everything if raw.get("id") not in done]
         bare = [raw["id"] for raw in listed if lacks_steps(raw) and isinstance(raw.get("id"), str)]
         for number in bare[:MAX_DETAILS]:
             try:

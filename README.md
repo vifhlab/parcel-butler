@@ -412,6 +412,16 @@ The country set in Home Assistant (Settings, System, General) helps where a mail
 - **DPD, GLS, Hermes, GOFO, Correos** and others are another company in each country. The country of the shop and yours tell which one, when they agree. Otherwise, only the number tells, and the card may ask you to choose.
 - **01/02** is a day of January in the United States, and of February almost everywhere else. If neither the shop nor your country tells, no expected day is shown.
 
+## When a source stops working
+
+Shops and carriers change their sites without notice, and Parcel Butler may then find nothing in them. When a mailbox, an account or a carrier that worked can no longer be read, Home Assistant shows a repair.
+
+- It shows after 24 hours and at least 4 failures in a row, so that a short outage does not disturb you. It goes away by itself once the source answers again, or for a carrier once no parcel waits for it.
+- It counts as a failure when a site does not answer, gives something that cannot be read, or suddenly knows nothing of a parcel on its way. When no other source answers either, your connection is probably to blame, and nothing shows.
+- It leads to a report on GitHub, already filled in with the name of the site, the versions and the last answer, but neither your address nor a tracking number. Nothing is sent before you submit it.
+
+One change stays hard to notice: when a shop writes its mails in another way, its parcels may be missed without any failure. If a parcel does not show, please [report it](https://github.com/vifhlab/parcel-butler/issues).
+
 ## Automations
 
 The "Parcel" event entity changes at every step: `ordered`, `added`, `number_missing`, `status_changed`, `out_for_delivery`, `ready_for_pickup`, `action_needed`, `delivered`, `problem`. The same data is fired as a `parcel_butler_event` event. `problem` covers a missed delivery, an incident, a return, and a carrier that asks you for something, such as your postcode. `action_needed` tells that something is asked of you to get the parcel, such as duties: `action` in the data says what. `delivered` also covers a parcel that you went to get, at a pickup point or a locker: the card then says "Collected", and the data has `collected: true`. When a mailbox is read, each parcel is announced where it is now, not at every step it went through, and those delivered long ago are not announced. `number_missing`, as in this example, needs the setting "Show parcels without a tracking number".

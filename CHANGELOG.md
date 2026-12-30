@@ -2,6 +2,13 @@
 
 Notable changes of each version. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). While the version starts with 0, behavior can change in a minor version; it is then stated at the top of that version.
 
+## [0.4.0-beta.5] - 2026-12-30
+
+### Added
+
+- A repair tells when a source that worked can no longer be read: a mailbox, an account or a carrier. Until now, a site that had changed could look like a site with no parcel. It shows after 24 hours and at least 4 failures in a row, goes away by itself, and leads to a report already filled in, without personal data. The diagnostics hold the same information.
+- An account whose answer no longer has the expected shape counts as a failure, no longer as an empty list. So does an empty list while one of its parcels is on its way, and a carrier that suddenly knows nothing of a parcel that it followed.
+
 ## [0.4.0-beta.4] - 2026-12-30
 
 ### Fixed
