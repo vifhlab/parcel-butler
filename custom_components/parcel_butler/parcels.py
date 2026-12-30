@@ -28,6 +28,8 @@ class Parcel:
     """Possible carriers, when the number fits more than one."""
     name: str = ""
     shop: str = ""
+    sender: str = ""
+    """Who sent it, as the account at its carrier says: often a company or a warehouse, so any name of the shop is better."""
     order: str = ""
     contents: str = ""
     """What is in it, as the account at the shop says."""
@@ -93,7 +95,7 @@ class Parcel:
 
     @property
     def title(self) -> str:
-        return self.name or self.shop or self.number or self.subject
+        return self.name or self.shop or self.sender or self.number or self.subject
 
     def note(self, words: set[str]) -> None:
         """Keep the references of a carrier's mail."""
@@ -104,6 +106,7 @@ class Parcel:
         """Take what `other`, surely the same parcel, knows more. Returns whether the stage moved."""
         self.name = self.name or other.name
         self.shop, self.order = other.shop or self.shop, other.order or self.order
+        self.sender = self.sender or other.sender
         self.carrier = self.carrier or other.carrier
         self.contents, self.shipment = self.contents or other.contents, self.shipment or other.shipment
         self.expected, self.url = self.expected or other.expected, self.url or other.url
