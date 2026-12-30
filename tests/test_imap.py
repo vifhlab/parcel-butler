@@ -2,6 +2,7 @@
 
 from datetime import date
 import re
+import time
 from unittest.mock import patch
 
 import pytest
@@ -106,3 +107,11 @@ def test_errors(server) -> None:
 
 def test_folder_with_an_accent(server) -> None:
     imap.check(imap.Account("x", 993, ["test"], "right", folders=["Envoyés"]))
+
+
+def test_a_malformed_folder_list_does_not_freeze() -> None:
+    """A line without its closing quote is refused at once, instead of trying every way to read its backslashes."""
+    started = time.perf_counter()
+    assert imap._LISTED.match(b'() "' + b"\\!" * 24) is None
+    assert time.perf_counter() - started < 0.5
+    assert imap._LISTED.match(rb'(\HasNoChildren) "\\" "INBOX\\Sent"')["name"] == rb'"INBOX\\Sent"'
