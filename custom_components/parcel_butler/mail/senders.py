@@ -50,6 +50,7 @@ NAMES: dict[str, str] = {
     "dhl ecommerce": "dhl-ecommerce*", "dhl express": "dhl-express", "dhl parcel": "dhl-ecommerce*", "dpd": "dpd*",
     "econt": "econt", "evri": "evri-uk", "fan courier": "fan-courier", "fedex": "fedex", "geodis": "geodis",
     "gls": "gls*", "gofo": "gofo*", "helthjem": "helthjem", "heppner": "heppner", "hermes": "hermes*",
+    "hermes germany": "hermes-de",
     "india post": "india-post", "inpost": "inpost", "instabox": "instabox", "intelcom": "intelcom",
     "japan post": "japan-post", "la poste": "la-poste*", "lasership": "ontrac", "magyar posta": "magyar-posta",
     "matkahuolto": "matkahuolto", "mondial relay": "mondial-relay", "mrw": "mrw", "nacex": "nacex",
@@ -59,7 +60,8 @@ NAMES: dict[str, str] = {
     "postnl": "spring-gds", "postnord": "postnord", "purolator": "purolator", "relais colis": "relais-colis",
     "royal mail": "royal-mail", "sagawa": "sagawa", "sda": "poste-italiane", "sendle": "sendle", "seur": "seur",
     "singpost": "singapore-post", "swiss post": "swiss-post", "schweizerische post": "swiss-post", "tnt": "tnt",
-    "uniuni": "uniuni", "ups": "ups", "usps": "usps", "veho": "veho", "vinted go": "vinted-go", "yamato": "yamato",
+    "uniuni": "uniuni", "united parcel service": "ups", "united states postal service": "usps",
+    "federal express": "fedex", "ups": "ups", "usps": "usps", "veho": "veho", "vinted go": "vinted-go", "yamato": "yamato",
     "yodel": "inpost", "yunexpress": "yunexpress", "zásilkovna": "packeta",
 }
 
@@ -394,6 +396,11 @@ def known_shop(address: str) -> str | None:
         if brand in brands:
             return name
     return None
+
+
+def public_name(shop: str) -> str:
+    """A shop's name for a report that others will read. Any that is not in the list could be the name of a person."""
+    return shop if shop in SHOPS else "other" if shop else ""
 
 
 def shop_name(address: str, display: str) -> str:

@@ -1,5 +1,13 @@
-<!-- 0.2.0-beta.5 -->
-**New in beta 5**: a receipt is no longer taken for a parcel on its way because it ends with "this mail was sent by the shop". Remove by hand those already listed.
+<!-- 0.2.0-beta.6 -->
+**New in beta 6**: better reading of the mails of large shops. **Press "Read mails again" on each mailbox** to find what was missed.
+
+- Amazon in Germany, Austria, Spain, the Netherlands and Poland: several shipping mails were not read at all.
+- AliExpress and eBay: many mails were missed, and some parcels on their way were shown as delivered.
+- The diagnostics tell which well-known shop each parcel comes from and whether a number was found, with nothing personal. Please attach them when you report a mail.
+
+This was checked against real mails that other projects published, mostly German. None was found for SHEIN, Zalando and Etsy: your reports help most there.
+
+**Since beta 5**: a receipt is no longer taken for a parcel on its way because it ends with "this mail was sent by the shop". Remove by hand those already listed.
 
 **Since beta 4**: you sign in to Amazon on its own pages, in your browser, then paste the address of the last page, which does not exist. Amazon wants to check that a person is there, so the former form could not work. Parcel Butler no longer sees your password.
 
@@ -9,7 +17,7 @@
 - DPD, GLS, Hermes and others are the company of your country, and 01/02 is January 2 in the United States. Check that your country is set in Home Assistant, under Settings, System, General.
 - Many more mail providers, carriers and shops of other countries.
 
-These languages were tried on hand-written mails only: please report what is missed or misread, without personal data.
+Apart from German and English, these languages were mostly tried on hand-written mails: please report what is missed or misread, without personal data.
 
 New in 0.2:
 

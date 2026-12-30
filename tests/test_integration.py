@@ -242,11 +242,15 @@ async def test_parcels_survive_a_restart(hass, engine, new_entry, hass_storage) 
 
 
 async def test_diagnostics_hold_nothing_personal(hass, engine, inbox, new_entry) -> None:
-    inbox.return_value = mails("cdiscount ups")
+    inbox.return_value = mails("cdiscount ups", "vinted no number", "steps forwarded")
     entry = await new_entry(MAILBOX)
-    text = json.dumps(await async_get_config_entry_diagnostics(hass, entry))
+    told = await async_get_config_entry_diagnostics(hass, entry)
+    assert {(p["shop"], p["number_found"], p["order_found"]) for p in told["parcels"]} == {
+        ("Cdiscount", True, True), ("Vinted", False, False), ("other", False, True),
+    }
+    text = json.dumps(told)
     assert '"carrier": "ups"' in text
-    for private in (UPS, MAILBOX["email"], MAILBOX["password"], "Cdiscount"):
+    for private in (UPS, MAILBOX["email"], MAILBOX["password"], "2512281234ABCDE", "Jane", "A100200"):
         assert private not in text
 
 

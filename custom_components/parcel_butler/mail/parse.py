@@ -28,11 +28,11 @@ _F = re.IGNORECASE
 SUBJECT_WORDS = re.compile(
     r"colis|livr|exp[ée]di|suivi|transporteur|en route|en chemin|point relais|command|achat|retrait|"
     r"parcel|package|ship|deliver|dispatch|tracking|on (?:its|the) way|order|courier|"
-    r"paket|sendung|versand|verschickt|zugestellt|unterwegs|bestellung|"
-    r"env[ií]o|enviad|paquete|pedido|entrega|en camino|seguimiento|"
-    r"lieferung|geliefert|abhol|recog|spedi|pacco|consegn|ordine|ritir|in arrivo|"
+    r"paket|packst[üu]ck|sendung|versand|versendet|verschickt|zustell|zugestellt|zoll|unterwegs|bestellung|"
+    r"env[ií]o|enviad|paquete|pedido|entrega|en camino|en reparto|seguimiento|aduan|"
+    r"lieferung|geliefert|abhol|recog|spedi|pacco|consegn|ordine|ritir|in arrivo|dogan|customs|d[ée]douan|"
     r"verzonden|verstuurd|bezorg|pakket|onderweg|bestelling|afgehaald|levering|zending|"
-    r"encomenda|rastre|entregue|enviad|a caminho|przesy|paczk|zam[óo]wieni|dostaw|dor[ęe]cz|dostarcz|odbior|"
+    r"encomenda|rastre|entregue|enviad|a caminho|przesy|paczk|wys[łl]an|zam[óo]wieni|dostaw|dor[ęe]cz|dostarcz|odbior|"
     r"leverans|levere|f[öo]rs[äa]ndelse|skickat|pakke|forsendelse|afsendt|p[åa] v(?:[äa]g|ej|ei)\b",
     _F,
 )
@@ -42,7 +42,7 @@ _IGNORE_SUBJECT = re.compile(
     r"votre avis|ton avis|donnez|[ée]valu|enqu[êe]te|satisfaction|feedback|review|rate your|bewert|"
     r"facture|invoice|rechnung|newsletter|"
     r"article vendu|avez vendu|as vendu|bordereau|[ée]tiquette d'(?:envoi|exp)|you(?:'ve)? sold|"
-    r"annul|cancel|storniert|"
+    r"annul|cancel|stornier|abgebrochen|kauf abbrechen|"
     r"erstattung|gutschrift|gutschein|umfrage|hast .{0,60}verkauft|(?:gratis|kostenlose[rn]?) ?(?:versand|lieferung)|versandkostenfrei|"
     r"factura|reembolso|opini[óo]n|valora (?:tu|su)|has vendido|env[íi]o gratis|"
     r"fattura|rimborso|recension|annullat|hai venduto|spedizione gratuita|"
@@ -59,9 +59,10 @@ _NOT_YET = re.compile(
     r"(?:d[èe]s que|lorsque|quand|une fois|apr[èe]s que|as soon as|once|when|after|if|sobald|wenn|nachdem|cuando|una vez que|en cuanto|quando|(?:non )?appena|"
     r"dopo che|zodra|wanneer|nadat|assim que|gdy|kiedy|n[äå]r)\b"
     r"[^.!?\n]{0,120}|"
-    r"(?:sera|seront|va [êe]tre|vont [êe]tre|will be|wird|werden|ser[áa]n?|sar[àa]|zal|kommer att|vil blive?|zostanie)(?: \w+){0,2} "
+    r"(?:sera|seront|va [êe]tre|vont [êe]tre|will be|wird(?! (?:heute|gleich|jetzt|gerade)\b)|werden(?! heute)|ser[áa]n?|sar[àa]|zal|kommer att|vil blive?|zostanie)(?: \w+){0,2} "
     r"(?:livr|exp[ée]di|envoy|remis|deliver|ship|dispatch|sent|versandt|verschickt|geliefert|zugestellt|enviad|entreg"
-    r"|spedit|consegnat|bezorgd|geleverd|verzonden|leverer|dostarczon|dor[ęe]czon)\w*|"
+    r"|spedit|consegnat|bezorgd|geleverd|verzonden|leverer|dostarczon|dor[ęe]czon)\w*\b(?! (?:today|aujourd'hui|hoy|oggi|hoje))|"
+    r"(?:wird|werden)(?! (?:heute|gleich|jetzt|gerade)\b) [^.!?\n]{0,60}\b(?:zugestellt|geliefert)|"
     r"(?:pas encore|not yet|bient[ôo]t|soon|noch nicht|nicht zugestellt|todav[íi]a no|a[úu]n no|non ancora|nog niet|ainda n[ãa]o|jeszcze nie)[^.!?\n]{0,60}",
     _F,
 )
@@ -77,12 +78,17 @@ _THIS_MAIL = re.compile(
 
 _STAGES: tuple[tuple[str, re.Pattern[str]], ...] = (
     (DELIVERED, re.compile(
-        r"(?:a|ai|avez|ont) (?:bien )?[ée]t[ée] (?:livr[ée]|remis(?:e)? (?:[àa]|en main|dans)|distribu[ée]|retir[ée]|r[ée]cup[ée]r[ée])|"
+        r"(?:a|ai|avez|ont) (?:bien )?[ée]t[ée] (?:livr[ée]|remis(?:e)? (?:[àa]|en main|dans)|distribu[ée]|(?:retir[ée]|r[ée]cup[ée]r[ée])(?!e?s? par ))|"
         r"(?:est|sont) (?:bien )?(?:livr[ée]|arriv[ée]e?s? (?:chez vous|[àa] destination))|livraison effectu[ée]e|"
-        r"^\s*livr[ée]e?s?\b(?! par| en| sous| avant| gratuit)|"
-        r"(?:has|have|was|were) (?:been )?(?:successfully )?delivered|^\s*delivered\b|"
+        r"^\s*livr[ée]e?s?\b(?! par| en| sous| avant| gratuit| [àa] ?:)|"
+        r"(?:has|have|was|were) (?:been )?(?:successfully )?delivered|^\s*delivered\b(?! to ?:)|"
+        r"^\s*(?:(?:order|package|parcel|item)s? delivered|(?:commande|colis) livr[ée]e?|(?:bestellung|paket|sendung) (?:zugestellt|geliefert)|"
+        r"(?:pedido|paquete) entregado|(?:ordine|pacco) consegnato|(?:bestelling|pakket) bezorgd)\s*(?=[:!.\n]|$)|"
         r"(?:wurde|wurden|ist) (?:(?:erfolgreich|heute|soeben|gerade|eben|bereits|ihnen|dir) ){0,3}(?:zugestellt|geliefert)\b|"
-        r"^\s*(?:zugestellt|geliefert)\b(?! (?:von|bis|am|in|durch))|"
+        r"^\s*(?:zugestellt|geliefert)\b(?! (?:von|bis|am|an|in|durch|nach)\b)|(?:paket|sendung) erfolgreich zugestellt|"
+        r"(?:wurde|wurden)(?:(?!\bnicht\b)[^.!?\n]){0,40}(?:ablageort|wunschort|haust[üu]r|briefkasten|gew[üu]nschten ort)"
+        r" (?:erfolgreich )?(?:zugestellt|abgestellt|abgelegt|eingeworfen)|erfolgreiche (?:haust[üu]r)?zustellung|liegt im briefkasten|"
+        r"(?:bestellung|paket|sendung) ist angekommen(?=[.!\n]|$)|"
         r"(?:beim|(?:bei|an) (?:ihren|ihrem|deinen|deinem|einen|einem)) nachbarn? (?:abgegeben|zugestellt)|"
         r"(?:ha sido|fue) entregad[oa](?! a(?:l| la| los)? (?:transport|correos|mensaj|agencia))|se ha entregado (?!al? )|"
         r"hemos entregado|^\s*entregad[oa]\b(?! (?:por|en|al?)\b)|entrega realizada|"
@@ -90,14 +96,15 @@ _STAGES: tuple[tuple[str, re.Pattern[str]], ...] = (
         r"^\s*consegnat[oa]\b(?! (?:da|al?)\b)|consegna (?:effettuata|completata|avvenuta)|"
         r"(?:is|zijn|hebben (?:we|wij) [^.!?\n]{0,30}) ?bezorgd|^\s*(?:bezorgd|afgeleverd)\b(?! door)|is afgeleverd|"
         r"foi entregue(?! a(?:o|os)? (?:transport|correio))|^\s*entregue\b(?! (?:por|em|ao?)\b)|"
-        r"zosta[łl][aoy]? (?:dostarczon|dor[ęe]czon)[aey]?|"
+        r"zosta[łl][aoy]? (?:dostarczon|dor[ęe]czon)[aey]?|^\s*(?:dostarczono|dor[ęe]czono)\b|^\s*(?:levererat|leveret|levert)\b(?! til)|"
         r"har (?:levererats|blivit levererad|blevet leveret|blitt levert)(?! til)|(?:[äa]r|er) (?:levererat?|leveret|levert)\b(?! til)",
         _F | re.M)),
     (READY, re.compile(
         r"(?:disponible|pr[êe]te?|arriv[ée]e?)[^.!?\n]{0,30}(?:relais|locker|consigne|bureau de poste|point de retrait|retir[ée])|"
         r"(?:vous|t')\s?attend|peut [êe]tre retir[ée]|venez (?:le )?(?:chercher|retirer|r[ée]cup[ée]rer)|"
         r"ready (?:for|to) (?:be )?(?:pick(?:ed)?[ -]?up|collect\w*)|available for (?:pick ?up|collection)|"
-        r"liegt[^.!?\n]{0,60}(?:bereit|zur abholung)|abholbereit|zur abholung bereit|kann (?:(?!ab\b)\w+ ){0,4}abgeholt werden|"
+        r"liegt[^.!?\n]{0,60}(?:bereit|zur abholung)|abholbereit|zur abholung bereit|(?:paketshop|filiale|packstation) wartet|"
+        r"wartet[^.!?\n]{0,40} (?:paketshop|filiale|packstation)|kann (?:(?!ab\b)\w+ ){0,4}abgeholt werden|"
         r"list[oa] para (?:recoger|ser recogid[oa]|(?:su|la) recogida)|disponible para (?:(?:su |la )?recogida|recoger)|"
         r"(?:puedes|puede) (?:pasar a )?recoger|"
         r"pront[oa] (?:per (?:il |essere )?|al )ritir|disponibile (?:per il|al) ritiro|(?:puoi|pu[òo]) (?:gi[àa] |ora )?ritirar|"
@@ -107,13 +114,13 @@ _STAGES: tuple[tuple[str, re.Pattern[str]], ...] = (
         r"(?:redo|klar[at]?) (?:att h[äa]mtas|til (?:af)?henting|til afhentning)|finns att h[äa]mta|kan h(?:entes|[äa]mtas)", _F)),
     (OUT, re.compile(
         r"en cours de livraison|(?:livr[ée]e?s?|arrive|livraison)[^.!?\n]{0,25}aujourd'hui|en tourn[ée]e|"
-        r"out for delivery|(?:arriving|delivered|delivery|arrives) today|"
-        r"in zustellung|(?:kommt|lieferung|zustellung|trifft) heute|wird heute|(?:im|in das) zustellfahrzeug|"
+        r"out for delivery|(?:arriving|delivered|delivery|arrives|delivering it) today|with your local (?:\w+ )?courier|"
+        r"in zustellung|(?:kommt|lieferung|zustellung|trifft) heute|wird heute|(?:paket|sendung|lieferung) wird (?:gleich|jetzt|gerade) zugestellt|(?:im|in das) zustellfahrzeug|"
         r"en reparto|(?:sale|salido|sali[óo]) a reparto|(?:llega|entrega) hoy|"
         r"(?<!pres[oa] )in consegna|(?:arriva|consegna) oggi|"
         r"wordt vandaag|vandaag bezorgd|(?:komt|bezorging) vandaag|bezorger is onderweg|"
         r"saiu para entrega|em distribui[çc][ãa]o|(?:chega|entrega) hoje|"
-        r"wydan[aey] do dor[ęe]czenia|w dor[ęe]czeniu|"
+        r"wydan[aey] do dor[ęe]czenia|w dor[ęe]czeniu|dzi[śs] dor[ęe]cz\w+|"
         r"ute f[öo]r leverans|under utdelning|ude til levering|ute til levering", _F)),
     (SHIPPED, re.compile(
         r"(?:a|ont) (?:bien )?[ée]t[ée] (?:exp[ée]di|envoy|confi|remise? (?:au|[àa] notre) transporteur|pris(?:e)? en charge)\w*|"
@@ -121,17 +128,18 @@ _STAGES: tuple[tuple[str, re.Pattern[str]], ...] = (
         r"avons (?:exp[ée]di|envoy)\w*|a envoy[ée] (?:ton|votre) (?:colis|article)|^\s*exp[ée]di[ée]e?s?\b|"
         r"en cours d'acheminement|exp[ée]dition de (?:votre|ta) commande|confirmation d'exp[ée]dition|"
         r"(?:votre|ton) colis (?:est|arrive)|"
-        r"(?:has|have) (?:been )?(?:shipped|dispatched|sent)|(?:is|are) on (?:its|the|their) way|^\s*(?:shipped|dispatched)\b|"
+        r"(?:has|have) (?:been )?(?:packed and )?(?:shipped|dispatched|sent)|(?:is|are) on (?:its|the|their) way|^\s*(?:shipped|dispatched)\b|"
         r"^tracking (?:information|details|number) for your (?:[\w.-]+ ){0,2}order|"
         r"(?:order|package|parcel|item)s? (?:has |have )?(?:just )?shipped|shipping confirmation|we(?:'ve| have) shipped|"
         r"(?:wurde|wurden|haben (?:wir )?|hat )[^.!?\n]{0,50}(?:versandt|verschickt|versendet|abgeschickt)\b|"
-        r"^\s*(?:versandt|verschickt|versendet)\b|ist (?:unterwegs|auf dem weg)|auf den weg gebracht|versandbest[äa]tigung|"
+        r"^\s*(?:versandt|verschickt|versendet)\b|^\s*(?:onderweg|unterwegs)\s*:|zustellung (?:wurde )?versucht|versuchte zustellung|aktualisierung der lieferung|"
+        r"(?:beim|dem) versand(?:dienstleister|unternehmen|partner)|ist (?:unterwegs|auf dem weg)|auf den weg gebracht|versandbest[äa]tigung|"
         r"(?:ha sido|fue|hemos|se ha) enviad[oa]|^\s*enviad[oa]\b|en camino|en tr[áa]nsito|confirmaci[óo]n de(?:l)? env[íi]o|"
         r"(?:[èe] stat[oa]|abbiamo) spedit[oa]|^\s*spedit[oa]\b|[èe] (?:in viaggio|in arrivo|partit[oa])|"
         r"pres[oa] in (?:carico|consegna)|conferma (?:di|della) spedizione|"
         r"is (?:verzonden|verstuurd|onderweg)|hebben [^.!?\n]{0,40}(?:verzonden|verstuurd)|^\s*verzonden\b|verzendbevestiging|"
         r"foi (?:enviad|expedid|despachad|postad)[oa]|a caminho|em tr[âa]nsito|"
-        r"zosta[łl][aoy]? (?:wys[łl]an|nadan)[aey]?|(?:jest|ju[żz]) w drodze|wys[łl]ali[śs]my|"
+        r"zosta[łl][aoy]? (?:wys[łl]an|nadan)[aey]?|(?:jest|ju[żz]) w drodze|wys[łl]ali[śs]my|^\s*wys[łl]ano\b|^\s*skickat\b|"
         r"har skickats|(?:[äa]r|er) p[åa] v(?:[äa]g|ej|ei)\b|er (?:afsendt|sendt)", _F | re.M)),
 )
 
@@ -146,9 +154,33 @@ _STEP = (
     r"ordinato|in preparazione|spedito|in (?:transito|consegna)|consegnato|"
     r"besteld|in behandeling|verzonden|onderweg|bezorgd|"
     r"em (?:prepara[çc][ãa]o|tr[âa]nsito)|saiu para entrega|entregue|"
-    r"zam[óo]wiono|w przygotowaniu|wys[łl]ano|w drodze|dostarczono)"
+    r"zam[óo]wiono|w przygotowaniu|wys[łl]ano|w drodze|dostarczono|"
+    # Those of the marketplaces that send from another continent.
+    r"confirm[ée]e?|emball[ée]e?|(?:arriv[ée]e? )?dans votre pays(?: ?/ ?(?:votre )?r[ée]gion)?|"
+    r"confirmed|ready to ship|(?:arrived )?in your country(?: ?/ ?(?:your )?region)?|"
+    r"best[äa]tigt|verpackt|versandfertig|im transit|in ihrem land(?: ?/ ?ihrer region)?(?: (?:eingetroffen|angekommen))?|"
+    r"confirmado|empaquetado|embalado|(?:ha llegado a|en) (?:tu|su) pa[íi]s(?: ?/ ?regi[óo]n)?|"
+    r"confermato|imballato|(?:arrivato )?nel (?:tuo|suo) paese(?: ?/ ?(?:nella (?:tua|sua) )?regione)?|"
+    r"bevestigd|verpakt|potwierdzono|spakowano)"
 )
 _STEPS = re.compile(rf"(?<!\w){_STEP}(?:\W+{_STEP}){{2,}}(?!\w)", _F)
+# Where a parcel from another continent is. In a subject only: elsewhere, the words are also those of sale conditions.
+_MOVING = re.compile(
+    r"\bin transit\b|(?:collected|picked up) by (?:the |our )?(?:carrier|courier)|sorting cent(?:er|re)|customs (?:clearance|cleared)|"
+    r"(?:left|departed)(?: from)? the (?:departure|origin)|handed (?:over )?to (?:the |an )?(?:airline|carrier)|(?:in|reached) your country|"
+    r"delivery (?:status )?update|delivery attempt|"
+    r"\ben transit\b|(?:r[ée]cup[ée]r[ée]|retir[ée]|collect[ée])e? par (?:le |notre )?(?:transporteur|coursier|livreur)|centre de tri|"
+    r"d[ée]douanement|dans votre pays|tentative de livraison|"
+    r"\bim transit\b|vom (?:kurier|versandpartner|versanddienstleister) abgeholt|sortierzentrum|verzollung|zollabfertigung|beim zoll|"
+    r"abflugregion|an fluggesellschaft|in ihrem land|neuer lieferstatus|zustellversuch|"
+    r"en tr[áa]nsito|recogid[oa] por (?:el |la )?(?:transportista|mensajer|courier)|centro de clasificaci[óo]n|despacho (?:de aduanas|aduanero)|"
+    r"en (?:tu|su) pa[íi]s|intento de entrega|"
+    r"in transito|ritirat[oa] dal corriere|centro di smistamento|sdoganamento|nel (?:tuo|suo) paese|tentativo di consegna|"
+    r"opgehaald door (?:de |het )?(?:koerier|vervoerder)|sorteercentrum|"
+    r"em tr[âa]nsito|(?:coletad|recolhid)[oa] pel[ao] transportador|centro de triagem|desembara[çc]o|"
+    r"w tranzycie|odebran[aey] przez (?:kuriera|przewo[źz]nika)|sortowni|odprawa celna",
+    _F,
+)
 # An order confirmation: nothing has left yet, whatever its text says about what comes next.
 _ORDERED = re.compile(
     r"^\W*(?:command[ée]e?|ordered|bestellt|pedido|ordinato|besteld|zam[óo]wiono)\s*:|"
@@ -166,9 +198,20 @@ _MOVES = re.compile(r"exp[ée]di|livr|ship|dispatch|deliver|versand|versend|zust
 
 # --- Numbers ---
 
+_CARRIERS = "|".join(re.escape(name).replace(r"\ ", " ") for name in sorted(NAMES, key=len, reverse=True))
+# "Package 123: customs clearance started", in the subject of a shop.
+_SUBJECT_NUMBER = re.compile(
+    r"\b(?:paket|packst[üu]ck|package|parcel|colis|paquete|pacote|encomenda|pacco|pakket|paczk[ai]|przesy[łl]k[ai]|"
+    r"(?:zollabfertigung|customs clearance|d[ée]douanement|despacho de aduanas|sdoganamento|desembara[çc]o aduaneiro)(?: \w+){1,3}) "
+    r"([A-Z0-9]{8,35})\b(?! ?€)", _F
+)
+# A label to print is for a parcel that the reader sends.
+_LABEL_TO_PRINT = re.compile(
+    r"(?:versand|r[üu]cksende|paket)(?:etikett|marke|schein\b)|(?:shipping|return|postage) label|[ée]tiquette|etiqueta|etichetta|etykiet|verzendlabel", _F
+)
 _LABEL = re.compile(
     r"(?:(?:num[ée]ro|n[°ºo]\.?|code|r[ée]f(?:[ée]rence|\.)?) ?(?:de |du |d'|d’)?(?:votre )?"
-    r"(?:suivi|colis|exp[ée]dition|envoi)(?: (?:du |de (?:votre )?)?colis)?|"
+    r"(?:suivi|colis|exp[ée]dition|envoi)(?: (?:du |de (?:votre )?)?colis\b)?|"
     r"(?:colis|suivi|envoi) ?(?:n[°ºo]\.?|num[ée]ro)|"
     r"(?:tracking|parcel|shipment|package|waybill|consignment|awb)[ -]?(?:number|no\.?|id|code|ref(?:erence)?|#|nr\.?)|\bawb\b|"
     r"(?:sendungs|paket|paketschein|frachtbrief|tracking)[ -]?(?:verfolgungs)?(?:nummer|nr\.?|code|id)|"
@@ -180,7 +223,12 @@ _LABEL = re.compile(
     r"(?:kolli|sp[åa]rnings|f[öo]rs[äa]ndelse|paket|pakke|sporings|forsendelses)(?:nummer|nr\.?|id|-id))",
     _F,
 )
-_AFTER_LABEL = re.compile(r"[\s:：#°()\-–>]*(?:(?:est|is|ist|es|è|é|lautet|le|the|n°)\b[\s:：]*)?([A-Z0-9][A-Z0-9 .\-]{5,48})(?![a-zà-ÿ])")
+# "Your tracking number is 123", "votre numéro de suivi Colissimo est 123".
+_AFTER_LABEL = re.compile(
+    r"[\s:：#°()\-–>]*"
+    rf"(?:(?i:(?:de|d'|von|bei|di|del|van|bij|da|for|with|chez) ?)?(?i:{_CARRIERS})\b[\s:：#()]*)?"
+    r"(?:(?:est|is|ist|es|è|é|lautet|le|the|n°)\b[\s:：]*)?([A-Z0-9][A-Z0-9 .\-]{5,48})(?![a-zà-ÿ])"
+)
 # In the mail of a carrier: "votre colis AMAZON 520 011 114 705", without the words "tracking number".
 _IN_GROUPS = re.compile(
     r"\b(?:colis|parcel|package|paket|sendung|paquete|env[íi]o|pacco|pakket|encomenda|przesy[łl]ka|paczka)\b(?: [\w.&'-]{2,20}){0,2}? "
@@ -208,7 +256,6 @@ _NOT_THE_ORDER = re.compile(
     r"tracci|\breso\b|fattura|recension|aiuto|volg|hulp|factuur|zwrot|pomoc|"
     r"support|unsubscribe|qr-?code|conditions|autres?\b|other\b|histor", _F
 )
-_CARRIERS = "|".join(re.escape(name).replace(r"\ ", " ") for name in sorted(NAMES, key=len, reverse=True))
 _CARRIER_NAMES = re.compile(rf"\b({_CARRIERS})\b", _F)
 _AMAZON_ORDER = re.compile(r"\b\d{3}-\d{7}-\d{7}\b")
 # "Commande n. : 123", "commande Auchan n°123", "order with the reference 123". What follows is only looked at, not
@@ -231,6 +278,14 @@ _CUSTOMER = re.compile(
     r"n[úu]mero de cliente|(?:codice|numero) cliente)[\s:：#]*([A-Z0-9]{5,20})\b",
     _F,
 )
+# The number of an article looks like that of a parcel.
+_ITEM = re.compile(
+    r"(?:(?:artikel|item|article|produkt|product|object|sku)[ -]?(?:number|no\.?|id|nummer|nr\.?|n[°ºo]\.?|#)|\bsku|"
+    r"(?:num[ée]ro|n[°ºo]\.?) (?:de |d'|de l')?(?:objet|article)|n[úu]mero (?:de(?:l)? )?art[íi]culo|(?:numero|codice) (?:dell')?(?:oggetto|articolo))"
+    r"[\s:：#(]*([A-Z0-9]{8,20})\b", _F
+)
+# The orders in a parcel, in the links of AliExpress.
+_ORDERS_IN_LINK = re.compile(r"[?&](?:tradeOrderIds?|o_ids|orderIds?)=([\d,]{8,})(?:&|$)")
 _SENT_BY = re.compile(
     r"(?i:exp[ée]di[ée]e? par|envoy[ée]e? par|de la part de|commande chez|colis de(?: chez)?|(?:votre|ton) colis|sent by|parcel from|package from|"
     r"order from|(?:versendet|verschickt|versandt|paket|sendung|bestellung) von|(?:enviado|remetido) por|(?:spedito|inviato) da|"
@@ -314,7 +369,7 @@ _ETA_ENGLISH = (
 _ETA_CUE = re.compile(
     rf"\b(?:({_ETA_ENGLISH})|"
     r"livraison (?:est )?(?:pr[ée]vue|estim[ée]e)|date de livraison|arriv(?:e|era|ée pr[ée]vue)|sera livr[ée]e?|livr[ée]e? (?:le|entre)|"
-    r"(?:liefer|zustell)(?:termin|datum|tag|zeitraum)|(?:voraussichtliche|gesch[äa]tzte|erwartete|geplante)[rs]? (?:lieferung|zustellung|ankunft)|"
+    r"voraussichtliche (?:zustell|liefer)zeit|lieferung ca\b|(?:liefer|zustell)(?:termin|datum|tag|zeitraum)|(?:voraussichtliche|gesch[äa]tzte|erwartete|geplante)[rs]? (?:lieferung|zustellung|ankunft)|"
     r"(?:lieferung|zustellung|ankunft|kommt|trifft)(?=:| (?:voraussichtlich|am|bis|zwischen|heute|morgen|[üu]bermorgen)\b)|"
     r"(?:wird|werden)(?= [^!?\n]{0,60}(?:zugestellt|geliefert|ankommen|eintreffen))|"
     r"(?:entrega|llegada) (?:prevista|estimada)|fecha (?:prevista |estimada )?de (?:entrega|llegada)|llegar?[áa]?(?= (?:el|hoy|ma[ñn]ana|entre|pasado)\b)|"
@@ -478,6 +533,16 @@ def _header(message: Message, name: str) -> str:
         return ""
 
 
+# "Hide My Email" of Apple: orders_at_mail_shop_com_1a2b3c_4d5e6f@privaterelay.appleid.com.
+_RELAY = re.compile(r"^(.+)_at_([a-z0-9_-]+)_[a-z0-9]+_[a-z0-9]+@privaterelay\.appleid\.com$")
+
+
+def _real_sender(address: str) -> str:
+    """Who writes, behind the address that Apple puts instead."""
+    relay = _RELAY.match(address)
+    return f"{relay[1]}@{relay[2].replace('_', '.')}" if relay else address
+
+
 def open_mail(raw: bytes) -> Mail:
     """A mail as the server gives it, or its headers only."""
     message = message_from_bytes(raw, policy=policy.default)
@@ -487,7 +552,7 @@ def open_mail(raw: bytes) -> Mail:
     except (TypeError, ValueError):
         when = None
     mail = Mail(
-        _header(message, "Message-ID"), address.lower(), display, _header(message, "Subject").replace("’", "'"), when
+        _header(message, "Message-ID"), _real_sender(address.lower()), display, _header(message, "Subject").replace("’", "'"), when
     )
     plain, html = "", ""
     for part in message.walk():
@@ -525,22 +590,47 @@ def open_mail(raw: bytes) -> Mail:
 _REPOSITORY = re.compile(r"(re: ?)?\[[\w.-]+/[\w.-]+\]", re.I)
 
 
+_ABOUT_SHIPPING = re.compile(r"shipment|shipping|dispatch|versand|exp[ée]dition|env[ií]o|spedizione|verzend|order-update", _F)
+
+
 def worth_opening(mail: Mail) -> bool:
     """From sender and subject only: can this mail be about a parcel?"""
     if _IGNORE_SUBJECT.search(mail.subject) or _REPOSITORY.match(mail.subject):
         return False
-    return bool(carrier_of(mail.sender) or SUBJECT_WORDS.search(mail.subject))
+    if carrier_of(mail.sender) or SUBJECT_WORDS.search(mail.subject):
+        return True
+    # Only the name of the article in the subject, but sent from shipment-tracking@amazon.de.
+    return bool(known_shop(mail.sender) and _ABOUT_SHIPPING.search(mail.sender.rsplit("@", 1)[0]))
 
 
 def _stage(mail: Mail) -> str | None:
     """The subject first, as it says the essential. Then the start of the text."""
     ordered = _ORDERED.search(mail.subject) and not _MOVES.search(mail.subject)
-    for text in (mail.subject,) if ordered else (mail.subject, mail.text[:1500]):
-        text = _NOT_YET.sub(" ", _THIS_MAIL.sub(" ", _STEPS.sub(" ", text)))
+    subject = re.sub(r"^\W+", "", mail.subject)  # an emoji
+    for text in (subject,) if ordered else (subject, mail.text[:1500]):
+        words = _NOT_YET.sub(" ", _THIS_MAIL.sub(" ", _STEPS.sub(" ", text)))
         for stage, pattern in _STAGES:
-            if pattern.search(text):
+            if pattern.search(words):
                 return stage
+        if text is subject and (known_shop(mail.sender) or carrier_of(mail.sender)) and _MOVING.search(text):
+            return SHIPPED
+    if not ordered and known_shop(mail.sender) and not _LABEL_TO_PRINT.search(f"{mail.subject}\n{mail.text}"):
+        # It gives a tracking number without a word that we know: the parcel exists.
+        if _subject_number(mail) or _labelled(_CALL.sub(" ", mail.text)):
+            return SHIPPED
     return None
+
+
+def _subject_number(mail: Mail) -> str:
+    """The number of the parcel, when the subject of a shop is about it."""
+    found = _SUBJECT_NUMBER.search(mail.subject)
+    return found[1].upper() if found and _has_digits(found[1], 6) else ""
+
+
+def _orders_in_links(mail: Mail) -> list[str]:
+    """The order, if the links to the tracking all give the same one. A parcel can hold several."""
+    found = {o for url, _ in mail.links for ids in _ORDERS_IN_LINK.findall(unquote(url)) for o in ids.split(",") if o}
+    return list(found) if len(found) == 1 else []
 
 
 def _orders(text: str, brand: str = "") -> list[str]:
@@ -678,9 +768,9 @@ def read_mail(mail: Mail, country: str = "") -> Reading | None:
         return None
 
     numbers = _CALL.sub(" ", whole)
-    orders = _orders(whole, brand_of(mail.sender))
+    orders = _orders(whole, brand_of(mail.sender)) or ([] if sender_carrier else _orders_in_links(mail))
     compact_orders = {re.sub(r"[-_/]", "", o) for o in orders}
-    other_numbers = compact_orders | {n.upper() for n in _CUSTOMER.findall(whole)}
+    other_numbers = compact_orders | {n.upper() for n in _CUSTOMER.findall(whole) + _ITEM.findall(whole)}
     candidates: list[Candidate] = []
     track_url = ""
     for value in mail.schema[:6]:
@@ -697,6 +787,8 @@ def read_mail(mail: Mail, country: str = "") -> Reading | None:
             track_url = url
         if carrier_link and (tracks or _TRACK_PATH.search(url)):
             candidates.append(Candidate(url, LINK))
+    if not sender_carrier and (number := _subject_number(mail)) and number not in other_numbers:
+        candidates.append(Candidate(number, LABEL))
     candidates += [Candidate(v, LABEL) for v in _labelled(numbers) if v not in compact_orders]
     if sender_carrier:
         grouped = (m.replace(" ", "") for m in _IN_GROUPS.findall(numbers))

@@ -1,4 +1,4 @@
-"""Diagnostics to attach to a bug report: no number, address or mail subject."""
+"""Diagnostics to attach to a bug report: no number, address or mail subject, and only the names of well-known shops."""
 
 from __future__ import annotations
 
@@ -7,6 +7,7 @@ from typing import Any
 from homeassistant.core import HomeAssistant
 
 from .const import CONF_BROWSER, CONF_KEEP_UNCONFIRMED, CONF_SHOP, CONF_SHOW_UNNUMBERED, CONF_SITE
+from .mail.senders import listed_name, public_name
 from .manager import UNAVAILABLE, ParcelButlerEntry
 
 
@@ -37,6 +38,7 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: ParcelB
         ],
         "parcels": [
             {
+                "shop": public_name(listed_name(p.shop)), "number_found": bool(p.number), "order_found": bool(p.order),
                 "carrier": p.carrier, "stage": p.stage, "needs": p.needs, "error": p.error,
                 "reason": p.reason if p.error in UNAVAILABLE else "", "failures": p.failures,
                 "events": len(p.events), "from_mail": bool(p.mailbox), "from_shop": bool(p.shipment),
