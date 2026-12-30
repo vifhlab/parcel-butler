@@ -38,6 +38,7 @@ SERVICE = Service(
     more={"prompt": "login", "claims": json.dumps({"id_token": dict.fromkeys(_CLAIMS)}, separators=(",", ":"))},
 )
 _ZONE = dt_util.get_time_zone("Europe/Berlin")
+_LINK = re.compile(r"<a\b[^>]*>(.*?)</a>", re.I | re.S)
 _STAGES = {0: REGISTERED, 1: REGISTERED, 2: "in_transit", 3: "in_transit", 4: OUT_FOR_DELIVERY}
 # At this step, only the text says that the parcel is not on the van.
 _READY = re.compile(r"zur\s+abholung\s+bereit\b", re.I)
@@ -67,6 +68,30 @@ def _number(value: Any) -> int | None:
         return int(value)
     except (TypeError, ValueError):
         return None
+
+
+def _point(events: list[dict[str, Any]]) -> str:
+    """The Packstation or the branch, with its address: the link in the latest step that says that the parcel is there."""
+    for event in events:
+        said = event.get("status")
+        if isinstance(said, str) and _READY.search(_text(said)) and (link := _LINK.search(said)):
+            return _text(link[1].replace("<br", " <br"))[:200]
+    return ""
+
+
+def _expected(details: dict[str, Any]) -> tuple[str | None, str, str]:
+    """When it arrives, then the start and the end of the window. On the day itself, the live tracking knows better."""
+    delivery, live = _dict(details.get("zustellung")), _dict(_dict(details.get("liveTracking")).get("timeframe"))
+    pairs = ((live.get("from"), live.get("to")), (delivery.get("zustellzeitfensterVon"), delivery.get("zustellzeitfensterBis")))
+    # The live tracking may give hours alone, which do not say of which day.
+    start, end = next(((_time(a), _time(b)) for a, b in pairs if _time(a) or _time(b)), (None, None))
+    first = start or end or _time(delivery.get("zustelldatum"))
+    chosen = _time(_dict(details.get("services")).get("wunschtag"))
+    if chosen and (not first or chosen.astimezone(_ZONE).date() > first.astimezone(_ZONE).date()):
+        return f"{chosen.astimezone(_ZONE):%Y-%m-%d}", "", ""  # put off by the user: DHL leaves the window as it was
+    if not first:
+        return None, "", ""
+    return first.isoformat(), start.isoformat() if start else "", end.isoformat() if start and end else ""
 
 
 def _stage(details: dict[str, Any], course: dict[str, Any], texts: list[str], unknown: set[str]) -> str | None:
@@ -118,17 +143,15 @@ def parcel_from(raw: dict[str, Any], unknown: set[str]) -> ShopParcel | None:
     status = _text(course.get("status")) or _text(course.get("kurzStatus"))
     texts = [status, _text(course.get("kurzStatus")), *(_text(e.get("status")) for _, e in dated[:1])]
     stage = _stage(details, course, texts, unknown)
-    delivery = _dict(details.get("zustellung"))
-    expected = next(
-        (when for k in ("zustellzeitfensterVon", "zustellzeitfensterBis", "zustelldatum") if (when := _time(delivery.get(k)))),
-        None,
-    )
+    over = stage in (DELIVERED, RETURNED)
+    expected, start, end = (None, "", "") if over or stage == READY else _expected(details)
+    ended = (_time(course.get("datumAktuellerStatus")) or (dated[0][0] if dated else None)) if over else None
     return ShopParcel(
         key=number, number=number.upper(), carrier=CARRIER, by_carrier=True, tells_all=stage is not None,
         shop=(_text(about.get("sendungsname")) or _text(_dict(details.get("versender")).get("name")))[:80],
-        stage=stage, done=stage in (DELIVERED, RETURNED), status=status[:300],
-        ended=dated[0][0].isoformat() if dated and stage in (DELIVERED, RETURNED) else "",
-        expected=expected.isoformat() if expected and stage not in (READY, DELIVERED, RETURNED) else None,
+        stage=stage, done=over, status=status[:300],
+        ended=ended.isoformat() if ended else "",
+        expected=expected, expected_from=start, expected_until=end, pickup=_point([e for _, e in dated]),
         events=[
             {"time": when.isoformat(), "text": _text(e.get("status"))[:300], "place": _text(e.get("ort"))[:120], "stage": None}
             for when, e in dated

@@ -279,7 +279,8 @@
           "description": "Your own account at a carrier lists the parcels sent to you: they arrive here by themselves, with their number. It adds to your mails, and is read by your Home Assistant about every 30 minutes.",
           "menu_options": {
             "dhl": "DHL (Germany)",
-            "inpost": "InPost"
+            "inpost": "InPost",
+            "postnl": "PostNL (Netherlands, Belgium)"
           }
         },
         "dhl": {
@@ -312,13 +313,28 @@
           "data_description": {
             "link": "It contains `callback?code=`."
           }
+        },
+        "postnl": {
+          "title": "PostNL",
+          "description": "This is for the account of **postnl.nl or postnl.be**. You sign in with your mail address on PostNL's own page.\n\nAn access to your PostNL account is kept in Home Assistant. Your password stays between you and PostNL. PostNL offers no official access for this: it could refuse it one day."
+        },
+        "postnl_link": {
+          "title": "Sign in on the site of PostNL",
+          "description": "1. [Open PostNL's sign-in page]({url}) and sign in as usual.\n2. At the end, the page stays **empty**: this is expected. The address bar shows an address that starts with `{end}`.\n3. Copy this whole address and paste it here within a few minutes. Do not share it.",
+          "data": {
+            "link": "Last address"
+          },
+          "data_description": {
+            "link": "It contains `silent-renew` and `code=`."
+          }
         }
       },
       "error": {
         "carrier_auth": "The carrier refused this sign-in: {said}. Start again with the new link above.",
         "carrier_unreachable": "The carrier does not answer as expected: {said}. Start again with the new link above, now or later.",
         "dhl_link": "This is not the last address of this sign-in: it must start with \"dhllogin://\" and contain \"code=\". Copy it whole, after signing in with the link above.",
-        "inpost_link": "This is not the last address of this sign-in: it must start with \"{end}\" and contain \"code=\". Copy it whole, after signing in with the link above."
+        "inpost_link": "This is not the last address of this sign-in: it must start with \"{end}\" and contain \"code=\". Copy it whole, after signing in with the link above.",
+        "postnl_link": "This is not the last address of this sign-in: it must start with \"{end}\" and contain \"code=\". Copy it whole, after signing in with the link above."
       },
       "abort": {
         "already_configured": "This account is already read.",

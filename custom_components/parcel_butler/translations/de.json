@@ -279,7 +279,8 @@
           "description": "Dein eigenes Konto bei einem Paketdienst listet die Pakete an dich auf: Sie erscheinen hier von selbst, mit ihrer Nummer. Es ergänzt deine E-Mails und wird von deinem Home Assistant etwa alle 30 Minuten gelesen.",
           "menu_options": {
             "dhl": "DHL (Deutschland)",
-            "inpost": "InPost"
+            "inpost": "InPost",
+            "postnl": "PostNL (Niederlande, Belgien)"
           }
         },
         "dhl": {
@@ -312,13 +313,28 @@
           "data_description": {
             "link": "Sie enthält `callback?code=`."
           }
+        },
+        "postnl": {
+          "title": "PostNL",
+          "description": "Gemeint ist das Konto von **postnl.nl oder postnl.be**. Du meldest dich mit deiner E-Mail-Adresse auf der Seite von PostNL an.\n\nIn Home Assistant wird ein Zugang zu deinem PostNL-Konto gespeichert. Dein Passwort bleibt zwischen dir und PostNL. PostNL bietet dafür keinen offiziellen Zugang an und könnte ihn eines Tages ablehnen."
+        },
+        "postnl_link": {
+          "title": "Anmeldung auf der Website von PostNL",
+          "description": "1. [Öffne die Anmeldeseite von PostNL]({url}) und melde dich wie gewohnt an.\n2. Am Ende bleibt die Seite **leer**: Das ist normal. Die Adressleiste zeigt eine Adresse, die mit `{end}` beginnt.\n3. Kopiere diese vollständige Adresse und füge sie innerhalb weniger Minuten hier ein. Gib sie nicht weiter.",
+          "data": {
+            "link": "Letzte Adresse"
+          },
+          "data_description": {
+            "link": "Sie enthält `silent-renew` und `code=`."
+          }
         }
       },
       "error": {
         "carrier_auth": "Der Paketdienst hat diese Anmeldung abgelehnt: {said}. Beginne erneut mit dem neuen Link oben.",
         "carrier_unreachable": "Der Paketdienst antwortet nicht wie erwartet: {said}. Beginne erneut mit dem neuen Link oben, jetzt oder später.",
         "dhl_link": "Das ist nicht die letzte Adresse dieser Anmeldung: Sie muss mit „dhllogin://“ beginnen und „code=“ enthalten. Kopiere sie vollständig, nachdem du dich über den Link oben angemeldet hast.",
-        "inpost_link": "Das ist nicht die letzte Adresse dieser Anmeldung: Sie muss mit „{end}“ beginnen und „code=“ enthalten. Kopiere sie vollständig, nachdem du dich über den Link oben angemeldet hast."
+        "inpost_link": "Das ist nicht die letzte Adresse dieser Anmeldung: Sie muss mit „{end}“ beginnen und „code=“ enthalten. Kopiere sie vollständig, nachdem du dich über den Link oben angemeldet hast.",
+        "postnl_link": "Das ist nicht die letzte Adresse dieser Anmeldung: Sie muss mit „{end}“ beginnen und „code=“ enthalten. Kopiere sie vollständig, nachdem du dich über den Link oben angemeldet hast."
       },
       "abort": {
         "already_configured": "Dieses Konto wird bereits gelesen.",

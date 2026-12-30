@@ -279,7 +279,8 @@
           "description": "Tu propia cuenta en un transportista muestra los paquetes que te envían: llegan aquí solos, con su número. Se suma a tus correos, y la lee tu Home Assistant cada 30 minutos aproximadamente.",
           "menu_options": {
             "dhl": "DHL (Alemania)",
-            "inpost": "InPost"
+            "inpost": "InPost",
+            "postnl": "PostNL (Países Bajos, Bélgica)"
           }
         },
         "dhl": {
@@ -312,13 +313,28 @@
           "data_description": {
             "link": "Contiene `callback?code=`."
           }
+        },
+        "postnl": {
+          "title": "PostNL",
+          "description": "Se trata de la cuenta de **postnl.nl o postnl.be**. Inicias sesión con tu dirección de correo en la página de PostNL.\n\nEn Home Assistant se guarda un acceso a tu cuenta de PostNL. Tu contraseña queda entre tú y PostNL. PostNL no ofrece un acceso oficial para esto: podría rechazarlo algún día."
+        },
+        "postnl_link": {
+          "title": "Inicio de sesión en el sitio de PostNL",
+          "description": "1. [Abre la página de inicio de sesión de PostNL]({url}) e inicia sesión como siempre.\n2. Al final, la página se queda **vacía**: es normal. La barra de direcciones muestra una dirección que empieza por `{end}`.\n3. Copia esa dirección completa y pégala aquí en unos minutos. No la compartas.",
+          "data": {
+            "link": "Última dirección"
+          },
+          "data_description": {
+            "link": "Contiene `silent-renew` y `code=`."
+          }
         }
       },
       "error": {
         "carrier_auth": "El transportista ha rechazado este inicio de sesión: {said}. Vuelve a empezar con el nuevo enlace de arriba.",
         "carrier_unreachable": "El transportista no responde como se esperaba: {said}. Vuelve a empezar con el nuevo enlace de arriba, ahora o más tarde.",
         "dhl_link": "Esta no es la última dirección de este inicio de sesión: debe empezar por «dhllogin://» y contener «code=». Cópiala entera, después de iniciar sesión con el enlace de arriba.",
-        "inpost_link": "Esta no es la última dirección de este inicio de sesión: debe empezar por «{end}» y contener «code=». Cópiala entera, después de iniciar sesión con el enlace de arriba."
+        "inpost_link": "Esta no es la última dirección de este inicio de sesión: debe empezar por «{end}» y contener «code=». Cópiala entera, después de iniciar sesión con el enlace de arriba.",
+        "postnl_link": "Esta no es la última dirección de este inicio de sesión: debe empezar por «{end}» y contener «code=». Cópiala entera, después de iniciar sesión con el enlace de arriba."
       },
       "abort": {
         "already_configured": "Esta cuenta ya se lee.",
