@@ -23,6 +23,7 @@ import aiohttp
 from bs4 import BeautifulSoup, SoupStrainer, Tag
 
 from ..const import DELIVERED, ORDERED, OUT_FOR_DELIVERY, READY, SHIPPED
+from ..mail.items import join
 from ..mail.parse import expected_in, written_day
 from . import AMAZON, NAMES, ShopAsideError, ShopAuthError, ShopCaptchaError, ShopError, ShopParcel
 from .amazon_auth import USER_AGENT, AmazonAuth
@@ -111,7 +112,7 @@ def parse_orders(html: str, base_url: str) -> list[tuple[str, list[tuple[str, st
         for box in card.select(".delivery-box"):
             link = box.select_one(f'a[href*="{TRACKING_PATH}"]')
             items = [_text(item) for item in box.select(".yohtmlc-product-title")]
-            parcels.append((urljoin(base_url, str(link["href"])) if link else "", ", ".join(filter(None, items))[:160]))
+            parcels.append((urljoin(base_url, str(link["href"])) if link else "", join([item for item in items if item])))
         orders.append((order[0], parcels))
     return orders
 

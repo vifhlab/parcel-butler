@@ -8,7 +8,8 @@ from __future__ import annotations
 
 import re
 
-MAX_LENGTH = 160
+MAX_LENGTH = 1000  # of all the articles
+MAX_NAME = 250  # of one of them
 _F = re.IGNORECASE
 
 _AMOUNT = r"(?:(?:[A-Z]{2,3}|[^\W\d_]{0,2}[$€£¥₹]|zł|kr\.?) ?)?-?\d[\d ]{0,6}(?:[.,]\d{3})*(?:[.,]\d{2})?(?: ?(?:[A-Z]{3}|[$€£¥₹]|zł|kr\.?|Kč|Ft|lei))?"
@@ -120,9 +121,25 @@ def _of_line(lines: list[str], index: int, sku: bool) -> str:
     return ""
 
 
+def shorten(text: str, length: int) -> str:
+    """A text that is too long, cut between two words when it has some."""
+    if len(text) <= length:
+        return text
+    cut = text[:length - 1]
+    if text[length - 1] != " " and " " in cut[length // 2:]:
+        cut = cut.rsplit(" ", 1)[0]
+    return cut.rstrip(" ,;:-") + "…"
+
+
 def join(names: list[str]) -> str:
-    """Several articles in one text, each once."""
-    return ", ".join(dict.fromkeys(names))[:MAX_LENGTH].rstrip(", ")
+    """Several articles in one text, each once and whole: when there are too many, the last ones are left out."""
+    text = ""
+    for name in dict.fromkeys(shorten(name, MAX_NAME) for name in names):
+        longer = f"{text}, {name}" if text else name
+        if len(longer) > MAX_LENGTH:
+            return f"{text}, …"
+        text = longer
+    return text
 
 
 def items_in(text: str, sku: bool = False) -> str:

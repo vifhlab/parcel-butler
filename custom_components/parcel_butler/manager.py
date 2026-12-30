@@ -98,7 +98,7 @@ from .mail.imap import Account, MailAuthError, MailError, MailFolderError, Scan,
 from .mail.parse import CANCELLED, LABEL, LINK, PATTERN, SCHEMA, Mail, Reading, carrier_named, is_shared_page, read_mail
 from .mail.providers import PROVIDERS, mail_url, usernames
 from .microsoft import Microsoft
-from .parcels import MAX_EVENTS, Parcel, article_mark, beside, fingerprint, interval, order_mark, references, same_article, same_order
+from .parcels import MAX_EVENTS, Parcel, article_mark, beside, fingerprint, interval, order_mark, references, same_article, same_order, whole
 from .photos import Photos, async_download
 from .shops import (
     AIRMEE,
@@ -1098,7 +1098,7 @@ class Manager:
         parcel.shop = parcel.shop or reading.shop
         parcel.carrier_text = parcel.carrier_text or reading.carrier_text
         parcel.order = parcel.order or reading.order
-        parcel.contents = parcel.contents or reading.article or reading.contents
+        parcel.contents = whole(parcel.contents, reading.article or reading.contents)
         if reading.pickup and not parcel.pickup_sure:
             parcel.pickup = reading.pickup
         if parcel.order == reading.order:
