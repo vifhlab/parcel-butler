@@ -41,6 +41,17 @@ def test_same_placeholders(lang: str) -> None:
         assert sorted(re.findall(r"{\w+}", text)) == sorted(re.findall(r"{\w+}", other[key])), key
 
 
+@pytest.mark.parametrize("lang", sorted(TEXTS))
+def test_same_settings_when_adding_and_later(lang: str) -> None:
+    """Home Assistant wants these texts once per form."""
+    settings = TEXTS[lang]["options"]["step"]["init"]
+    steps = TEXTS[lang]["config"]["step"]
+    for part in ("data", "data_description"):
+        assert steps["user"][part] == settings[part]
+        own = {k: v for k, v in steps["manual"][part].items() if not k.startswith("engine_")}
+        assert own == {k: v for k, v in settings[part].items() if k not in ("browser", "postal_union")}
+
+
 def test_card_same_keys() -> None:
     texts = card_texts()
     for lang, other in texts.items():

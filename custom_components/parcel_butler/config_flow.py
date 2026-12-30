@@ -128,6 +128,34 @@ async def _engine_errors(hass: HomeAssistant, data: Mapping[str, Any]) -> dict[s
 _ENGINE_SCHEMA = {vol.Required(CONF_ENGINE_URL): str, vol.Optional(CONF_ENGINE_TOKEN): _PASSWORD}
 
 
+def _settings_schema(managed: bool, browser: bool) -> dict[vol.Marker, Any]:
+    """The settings, the same when adding the integration and later.
+
+    `managed` is for the engine that we install: one run with Docker has its own environment for these. `browser` is
+    the default of that setting. It is on for a new installation only: a browser of 3.5 GB is no surprise for the others.
+    """
+    return {
+        vol.Optional(CONF_POSTCODE): str,
+        **({
+            vol.Required(CONF_BROWSER, default=browser): bool, vol.Required(CONF_POSTAL_UNION, default=True): bool,
+        } if managed else {}),
+        vol.Required(CONF_SHOW_ORDERED, default=DEFAULT_SHOW_ORDERED): bool,
+        vol.Required(CONF_SHOW_UNNUMBERED, default=DEFAULT_SHOW_UNNUMBERED): bool,
+        vol.Required(CONF_KEEP_UNCONFIRMED, default=DEFAULT_KEEP_UNCONFIRMED): bool,
+        vol.Required(CONF_GIFT_MODE, default=DEFAULT_GIFT_MODE): bool,
+        vol.Required(CONF_GIFT_HIDE_SHOP, default=DEFAULT_GIFT_HIDE_SHOP): bool,
+        vol.Required(CONF_SCAN_MINUTES, default=DEFAULT_SCAN_MINUTES): _count(5, 240, "minutes"),
+        vol.Required(CONF_KEEP_DAYS, default=DEFAULT_KEEP_DAYS): _count(1, 60, "days"),
+        vol.Required(CONF_LOOKBACK_DAYS, default=DEFAULT_LOOKBACK_DAYS): _count(1, 60, "days"),
+    }
+
+
+def _settings(answer: Mapping[str, Any]) -> dict[str, Any]:
+    """What the form of the settings gives, ready to save."""
+    counts = {key: int(answer[key]) for key in (CONF_KEEP_DAYS, CONF_SCAN_MINUTES, CONF_LOOKBACK_DAYS)}
+    return {**answer, **counts, CONF_POSTCODE: answer.get(CONF_POSTCODE, "").strip()}
+
+
 class ParcelButlerConfigFlow(ConfigFlow, domain=DOMAIN):
     """The tracking engine."""
 
@@ -154,16 +182,19 @@ class ParcelButlerConfigFlow(ConfigFlow, domain=DOMAIN):
         if not is_hassio(self.hass):
             return await self.async_step_manual()
         if user_input is not None:
-            self._options = {CONF_POSTCODE: user_input.get(CONF_POSTCODE, "").strip()}
+            self._options = _settings(user_input)
             return await self.async_step_engine()
-        return self.async_show_form(step_id="user", data_schema=vol.Schema({vol.Optional(CONF_POSTCODE): str}))
+        return self.async_show_form(step_id="user", data_schema=vol.Schema(_settings_schema(True, True)))
 
     async def async_step_engine(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Install and start the engine: a few minutes the first time."""
         from .engine_app import async_ensure  # noqa: PLC0415
 
         if self._installing is None:
-            postal_union = watchdog = True
+            postal_union = self._options.get(CONF_POSTAL_UNION, True)
+            watchdog = True
+            # A wanted browser is installed in the background, once the integration is added: it is large, and the
+            # engine works without it.
             browser = False
             if self.source == SOURCE_RECONFIGURE:
                 entry = self._get_reconfigure_entry()
@@ -202,9 +233,9 @@ class ParcelButlerConfigFlow(ConfigFlow, domain=DOMAIN):
         """An engine that the user runs with Docker."""
         errors: dict[str, str] = {}
         if user_input is not None and not (errors := await _engine_errors(self.hass, user_input)):
-            options = {CONF_POSTCODE: user_input.pop(CONF_POSTCODE, "").strip()}
-            return self.async_create_entry(title="Parcel Butler", data=user_input, options=options)
-        schema = vol.Schema({**_ENGINE_SCHEMA, vol.Optional(CONF_POSTCODE): str})
+            engine = {key: user_input.pop(key) for key in (CONF_ENGINE_URL, CONF_ENGINE_TOKEN) if key in user_input}
+            return self.async_create_entry(title="Parcel Butler", data=engine, options=_settings(user_input))
+        schema = vol.Schema({**_ENGINE_SCHEMA, **_settings_schema(False, False)})
         return self.async_show_form(
             step_id="manual", errors=errors,
             data_schema=self.add_suggested_values_to_schema(
@@ -230,25 +261,9 @@ class ParcelButlerOptionsFlow(OptionsFlow):
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         if user_input is not None:
-            for key in (CONF_KEEP_DAYS, CONF_SCAN_MINUTES, CONF_LOOKBACK_DAYS):
-                user_input[key] = int(user_input[key])
-            return self.async_create_entry(data={CONF_POSTCODE: "", **user_input})
-        # An engine run with Docker has this setting in its own environment.
-        managed = self.config_entry.data.get(CONF_ENGINE_APP)
-        schema = vol.Schema({
-            vol.Optional(CONF_POSTCODE): str,
-            **({
-                vol.Required(CONF_BROWSER, default=False): bool, vol.Required(CONF_POSTAL_UNION, default=True): bool,
-            } if managed else {}),
-            vol.Required(CONF_SHOW_ORDERED, default=DEFAULT_SHOW_ORDERED): bool,
-            vol.Required(CONF_SHOW_UNNUMBERED, default=DEFAULT_SHOW_UNNUMBERED): bool,
-            vol.Required(CONF_KEEP_UNCONFIRMED, default=DEFAULT_KEEP_UNCONFIRMED): bool,
-            vol.Required(CONF_GIFT_MODE, default=DEFAULT_GIFT_MODE): bool,
-            vol.Required(CONF_GIFT_HIDE_SHOP, default=DEFAULT_GIFT_HIDE_SHOP): bool,
-            vol.Required(CONF_SCAN_MINUTES, default=DEFAULT_SCAN_MINUTES): _count(5, 240, "minutes"),
-            vol.Required(CONF_KEEP_DAYS, default=DEFAULT_KEEP_DAYS): _count(1, 60, "days"),
-            vol.Required(CONF_LOOKBACK_DAYS, default=DEFAULT_LOOKBACK_DAYS): _count(1, 60, "days"),
-        })
+            return self.async_create_entry(data=_settings(user_input))
+        # Off unless it was turned on: whoever never opened the settings has no browser.
+        schema = vol.Schema(_settings_schema(bool(self.config_entry.data.get(CONF_ENGINE_APP)), False))
         return self.async_show_form(
             step_id="init", data_schema=self.add_suggested_values_to_schema(schema, self.config_entry.options)
         )

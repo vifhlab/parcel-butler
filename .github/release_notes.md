@@ -1,5 +1,9 @@
-<!-- 0.3.0-beta.10 -->
-**New in beta 10**: a **gift mode**, so as not to spoil a surprise. Turn it on in the settings: what you ordered then shows nowhere, neither on the card nor in sensors, calendar and events, and the links to the mail and the order are hidden. A second setting also hides the name of the shop. Both are off by default. You can turn them on and off at any time, whenever the parcels arrived. [Read more](https://github.com/vifhlab/parcel-butler#gift-mode).
+<!-- 0.4.0-beta.1 -->
+**New in 0.4 beta 1**: all the settings show when you add the integration, and no longer only the postcode.
+
+"Use a browser for carriers that require one", such as Mondial Relay and DPD France, is now on by default for new installations on Home Assistant OS. It takes about 3.5 GB of disk and installs in the background: turn it off when you add the integration if you do not want it. **If you already have Parcel Butler, nothing changes**: turn it on in the settings if you want it.
+
+**New in 0.3 beta 10**: a **gift mode**, so as not to spoil a surprise. Turn it on in the settings: what you ordered then shows nowhere, neither on the card nor in sensors, calendar and events, and the links to the mail and the order are hidden. A second setting also hides the name of the shop. Both are off by default. You can turn them on and off at any time, whenever the parcels arrived. [Read more](https://github.com/vifhlab/parcel-butler#gift-mode).
 
 The other settings to turn on or off no longer depend on when a parcel arrived either: from this version, changing them also applies to the parcels already known.
 

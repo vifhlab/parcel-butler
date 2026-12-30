@@ -46,10 +46,29 @@ async def go_on(hass, result, answer=None):
 async def test_the_engine_is_installed(hass, engine, supervisor) -> None:
     result = await start(hass)
     assert (result["type"], result["step_id"]) == (FlowResultType.FORM, "user")
-    result = await go_on(hass, result, {"postcode": " 75001 "})
+    result = await go_on(hass, result, {"postcode": " 75001 ", "postal_union": False, "gift_mode": True, "keep_days": 7.0})
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert result["data"] == {"engine_url": URL, "engine_app": True, "engine_watchdog": True}
-    assert result["options"] == {"postcode": "75001"}
+    assert result["options"] == {
+        "postcode": "75001", "browser": True, "postal_union": False, "show_ordered": True, "show_unnumbered": True,
+        "keep_unconfirmed": True, "gift_mode": True, "gift_hide_shop": False, "scan_minutes": 10, "keep_days": 7,
+        "lookback_days": 14,
+    }
+    # The engine alone while the user waits, then its browser in the background.
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert [(call.args, call.kwargs["browser"]) for call in supervisor.await_args_list] == [
+        ((hass, False), False), ((hass, False), True),
+    ]
+
+
+async def test_the_same_settings_when_adding_and_later(hass, engine, supervisor, new_entry) -> None:
+    adding = (await start(hass))["data_schema"]
+    entry = await new_entry(data={"engine_app": True})
+    later = (await hass.config_entries.options.async_init(entry.entry_id))["data_schema"]
+    assert list(adding.schema) == list(later.schema)
+    # Who already has the integration does not get the browser unasked.
+    assert adding({}) == {**later({}), "browser": True}
+    assert later({})["browser"] is False
 
 
 async def test_a_failed_installation_can_be_tried_again(hass, engine, supervisor) -> None:
@@ -77,6 +96,8 @@ async def test_without_apps(hass, engine) -> None:
     result = await go_on(hass, result, {"engine_url": URL})
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert result["data"] == {"engine_url": URL}
+    assert not {"postal_union", "browser"} & result["options"].keys()  # set in the environment of the engine
+    assert (result["options"]["postcode"], result["options"]["keep_days"]) == ("", 5)
 
 
 async def test_only_once(hass, engine, new_entry) -> None:
