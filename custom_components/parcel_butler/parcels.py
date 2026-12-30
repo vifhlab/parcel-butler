@@ -57,6 +57,12 @@ class Parcel:
     """The last day this account gave: only a change is news."""
     account: str = ""
     """The account at a shop that lists it, by its identifier here."""
+    pickup: str = ""
+    """Where to collect it: the name of the pickup point, then its address."""
+    pickup_sure: bool = False
+    """Told by its carrier, which knows better than a mail."""
+    pickup_until: str | None = None
+    """The last day to collect it."""
     url: str = ""
     order_url: str = ""
     """The page of the order, at the shop."""
@@ -138,6 +144,9 @@ class Parcel:
             self.told_expected = self.told_expected or other.told_expected
             if other.followed and not self.told_events:
                 self.told_events, self.told_status = other.events, other.status
+        if other.pickup and (not self.pickup or other.pickup_sure > self.pickup_sure):
+            self.pickup, self.pickup_sure = other.pickup, other.pickup_sure
+        self.pickup_until = self.pickup_until or other.pickup_until
         self.url = self.url or other.url
         self.order_url = self.order_url or other.order_url
         self.extra = {**other.extra, **self.extra}

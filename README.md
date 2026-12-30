@@ -85,6 +85,7 @@ Every source completes the others:
 - **Steps**: those of the carrier, plus those that your shop account gives before or after them. If the carrier does not answer or does not know the parcel, those of the account show instead.
 - **Expected day**: the carrier's. When it gives none, or cannot be reached, the latest day given by a mail or an account.
 - **Delivery**: when a mail or an account says first that a parcel was delivered, the carrier is still asked, for a day, for its last steps and the time.
+- **Pickup point**: its name and address, from the carrier, or else from the mail that says that the parcel has arrived there. The last day to collect it shows when the carrier gives it.
 
 The card starts with the parcels to complete. Then come those in progress: to collect first, then out for delivery, then the others by expected day, orders that have not shipped yet included, and those without a day last. Delivered parcels end the list, the latest first.
 
@@ -369,7 +370,7 @@ Actions: `parcel_butler.add_parcel`, `update_parcel`, `remove_parcel`, `mark_del
 
 If you add a [shop account](#shop-accounts), Home Assistant keeps its address and an access token, and for each parcel its number, contents, order number and steps. They are only exchanged with that shop. The same goes for a [carrier account](#carrier-accounts), which is named by your mail address or phone number.
 
-Home Assistant stores passwords and tokens in its configuration, as for any integration: protect your backups. For mails that announce a parcel, only the subject, date, mail identifier, shop, order number and tracking details are kept, with fingerprints of the references in the mails of carriers, to recognize an order number later. The tracking number, and the postcode if you give it, are only sent to the tracking sites the engine queries. When a carrier has no answer, the number alone is also sent to the Universal Postal Union, the organization of the world's postal services, unless you turn that setting off. No commercial tracking service is used. When it starts, the optional browser asks a public service, such as ipify.org, for your public IP address, to set its time zone.
+Home Assistant stores passwords and tokens in its configuration, as for any integration: protect your backups. For mails that announce a parcel, only the subject, date, mail identifier, shop, order number, pickup point and tracking details are kept, with fingerprints of the references in the mails of carriers, to recognize an order number later. The tracking number, and the postcode if you give it, are only sent to the tracking sites the engine queries. When a carrier has no answer, the number alone is also sent to the Universal Postal Union, the organization of the world's postal services, unless you turn that setting off. No commercial tracking service is used. When it starts, the optional browser asks a public service, such as ipify.org, for your public IP address, to set its time zone.
 
 The integration itself is downloaded from GitHub, which publicly shows how many times each version was downloaded, without saying by whom.
 

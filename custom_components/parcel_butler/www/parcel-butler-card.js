@@ -7,6 +7,7 @@ const TEXT = {
     complete: "À compléter", active: "En cours", delivered: "Livrés récemment", today: "aujourd'hui", tomorrow: "demain", expected: "Prévu",
     openMail: "Ouvrir le mail", openOrder: "Voir la commande",
     open: "Suivre sur le site", done: "Marquer livré", remove: "Retirer", sure: "Confirmer ?", refresh: "Actualiser",
+    pickup: "Point de retrait", until: "Dernier jour",
     order: "Commande", contents: "Contenu", mail: "Mail", noEvents: "Pas encore de détail du transporteur", delivered_on: "Livré",
     needs: {
       number: "Expédié, mais le mail ne donne pas de numéro", carrier: "Quel transporteur ?",
@@ -35,6 +36,7 @@ const TEXT = {
     complete: "To complete", active: "In progress", delivered: "Recently delivered", today: "today", tomorrow: "tomorrow", expected: "Expected",
     openMail: "Open the mail", openOrder: "View the order",
     open: "Track on website", done: "Mark delivered", remove: "Remove", sure: "Confirm?", refresh: "Refresh",
+    pickup: "Pickup point", until: "Last day",
     order: "Order", contents: "Contents", mail: "Mail", noEvents: "No details from the carrier yet", delivered_on: "Delivered",
     needs: {
       number: "Shipped, but the mail has no tracking number", carrier: "Which carrier?",
@@ -63,6 +65,7 @@ const TEXT = {
     complete: "Zu ergänzen", active: "Unterwegs", delivered: "Kürzlich zugestellt", today: "heute", tomorrow: "morgen", expected: "Erwartet",
     openMail: "E-Mail öffnen", openOrder: "Bestellung ansehen",
     open: "Auf der Website verfolgen", done: "Als zugestellt markieren", remove: "Entfernen", sure: "Bestätigen?", refresh: "Aktualisieren",
+    pickup: "Abholort", until: "Letzter Tag",
     order: "Bestellung", contents: "Inhalt", mail: "E-Mail", noEvents: "Noch keine Angaben vom Paketdienst", delivered_on: "Zugestellt",
     needs: {
       number: "Versandt, aber die E-Mail enthält keine Sendungsnummer", carrier: "Welcher Paketdienst?",
@@ -91,6 +94,7 @@ const TEXT = {
     complete: "Por completar", active: "En curso", delivered: "Entregados recientemente", today: "hoy", tomorrow: "mañana", expected: "Previsto",
     openMail: "Abrir el correo", openOrder: "Ver el pedido",
     open: "Seguir en la web", done: "Marcar como entregado", remove: "Quitar", sure: "¿Confirmar?", refresh: "Actualizar",
+    pickup: "Punto de recogida", until: "Último día",
     order: "Pedido", contents: "Contenido", mail: "Correo", noEvents: "El transportista aún no da detalles", delivered_on: "Entregado",
     needs: {
       number: "Enviado, pero el correo no indica ningún número", carrier: "¿Qué transportista?",
@@ -119,6 +123,7 @@ const TEXT = {
     complete: "Da completare", active: "In corso", delivered: "Consegnati di recente", today: "oggi", tomorrow: "domani", expected: "Previsto",
     openMail: "Apri l'email", openOrder: "Vedi l'ordine",
     open: "Traccia sul sito", done: "Segna come consegnato", remove: "Rimuovi", sure: "Confermi?", refresh: "Aggiorna",
+    pickup: "Punto di ritiro", until: "Ultimo giorno",
     order: "Ordine", contents: "Contenuto", mail: "Email", noEvents: "Ancora nessun dettaglio dal corriere", delivered_on: "Consegnato",
     needs: {
       number: "Spedito, ma l'email non indica il numero", carrier: "Quale corriere?",
@@ -388,6 +393,7 @@ class ParcelButlerCard extends HTMLElement {
     const t = this._t;
     const final = p.stage === "delivered" || p.stage === "returned";
     const when = final ? this._day(p.delivered || p.updated) : p.stage === "ready_for_pickup" ? "" : this._day(p.expected);
+    const until = p.stage === "ready_for_pickup" && p.pickup_until ? `${t.until} ${this._day(p.pickup_until)}` : "";
     const needs = final ? "" : p.needs;
     const sub = needs === "number" || (p.stage === "ordered" && p.subject) ? p.subject : [p.title !== p.shop && p.shop, p.carrier_name, p.title !== p.number && p.number].filter(Boolean).join(", ");
     const ask = [p.error === "invalid_number" && t.errors.invalid_number, t.needs[needs] || needs].filter(Boolean).join(". ");
@@ -410,10 +416,12 @@ class ParcelButlerCard extends HTMLElement {
         sub && el("div", { class: "sub", text: sub }),
         !final && el("div", { class: "bar", "aria-hidden": "true" }, ...[1, 2, 3, 4].map((i) => el("i", { class: i <= (STEP[p.stage] || 0) ? "on" : "" }))),
         latest && el("div", { class: "sub", text: latest }),
+        p.stage === "ready_for_pickup" && p.pickup_point && el("div", { class: "sub", text: p.pickup_point }),
       ),
       el(
         "div", { class: "side" },
         el("div", { class: "stage", text: t.stage[p.stage] || p.stage }),
+        until && el("div", { class: "sub", text: until }),
         when && el("div", { class: "sub", text: final ? when : `${t.expected} ${when}` }),
       ),
     );
@@ -455,6 +463,7 @@ class ParcelButlerCard extends HTMLElement {
     const events = p.events || [];
     const colon = t === TEXT.fr ? " :" : ":";
     const facts = [
+      p.stage !== "ready_for_pickup" && p.pickup_point && `${t.pickup}${colon} ${p.pickup_point}`,
       p.order && `${t.order} ${p.order}`, p.contents && `${t.contents}${colon} ${p.contents}`,
       p.subject && `${t.mail}${colon} ${p.subject}`,
     ].filter(Boolean);

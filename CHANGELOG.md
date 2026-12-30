@@ -10,6 +10,7 @@ What each source says of a parcel was compared with what was kept, for the mails
 
 - "Read the account now", a button on each shop account and carrier account. It reads this account alone, at most every 5 minutes, and says why when it cannot.
 - The steps and the status given by an Amazon account show for every parcel, and no longer only for those that Amazon delivers itself. They complete those of the carrier, and replace them when it does not answer or does not know the parcel, or when there is no number.
+- The name and address of the pickup point, and the last day to collect the parcel, when the carrier gives them. Otherwise the pickup point comes from the mail that says that the parcel has arrived there. Automations find them in `pickup_point` and `pickup_until`.
 - What is in an Amazon parcel, from the subject of its mails, without an account.
 - A mail that only gives a new delivery day for a known order is now read.
 - When a mail or an account says first that a parcel was delivered, its carrier is still asked for its last steps and the time, for up to a day. Nothing is announced twice.
