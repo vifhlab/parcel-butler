@@ -1,5 +1,7 @@
 """Where to collect a parcel: from its carrier, or else from the mail that says that it is there."""
 
+from datetime import timedelta
+
 import pytest
 
 from custom_components.parcel_butler.mail.parse import open_mail, read_mail
@@ -111,3 +113,21 @@ def test_two_entries_of_the_same_parcel() -> None:
     first = Parcel(added=now.isoformat(), pickup="From a mail")
     first.absorb(Parcel(added=now.isoformat(), pickup="From the carrier", pickup_sure=True, pickup_until="2030-01-04"), now)
     assert (first.pickup, first.pickup_sure, first.pickup_until) == ("From the carrier", True, "2030-01-04")
+
+
+@pytest.mark.parametrize(("steps", "point", "collected"), [
+    (["delivered", "ready_for_pickup", "out_for_delivery"], None, True),
+    (["delivered", "out_for_delivery"], None, False),
+    (["delivered", "in_transit"], POINT, True),  # no step says that it waited there
+    (["delivered", "out_for_delivery", "ready_for_pickup"], POINT, False),  # brought home in the end
+])
+async def test_collected_or_delivered(hass, engine, new_entry, steps, point, collected) -> None:
+    now = dt_util.utcnow()
+    engine.answer = {"carrier": "ups", "result": {"current_stage": "delivered", "pickup_point": point, "events": [
+        {"time": (now - timedelta(hours=i)).isoformat(), "description": stage, "stage": stage} for i, stage in enumerate(steps)
+    ]}}
+    entry = await new_entry()
+    await act(hass, "add_parcel", number=UPS)
+    await track(hass, entry)
+    (parcel,) = [entry.runtime_data.summary(p) for p in entry.runtime_data.parcels.values()]
+    assert (parcel["stage"], parcel["collected"]) == ("delivered", collected)

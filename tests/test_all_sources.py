@@ -152,6 +152,33 @@ async def test_the_account_changes_the_day_once(hass, engine, inbox, new_shop, t
     assert (await parcels(hass))[0]["expected"] == days[4]
 
 
+async def test_the_day_of_the_shop_stays_when_the_carrier_takes_its_own_back(hass, engine, new_shop, told) -> None:  # noqa: F811
+    shop, carrier = (f"{dt_util.now() + timedelta(days=d):%Y-%m-%d}" for d in (1, 3))
+    engine.answer = answers()
+    told.return_value = [amazon_parcel(number=UPS, expected=shop)]
+    entry = await new_shop()
+    engine.answer = answers(expected_delivery_withdrawn=True)
+    await track(hass, entry)
+    assert (await parcels(hass))[0]["expected"] == shop  # the carrier had said nothing
+    engine.answer = answers(expected_delivery=carrier)
+    await track(hass, entry)
+    assert (await parcels(hass))[0]["expected"] == carrier
+    engine.answer = answers(expected_delivery_withdrawn=True)
+    await track(hass, entry)
+    assert (await parcels(hass))[0]["expected"] is None
+    await again(hass, entry)  # the shop still says the same
+    assert (await parcels(hass))[0]["expected"] == shop
+
+
+async def test_the_hours_written_after_the_day(hass, engine, new_entry) -> None:
+    engine.answer = answers(expected_delivery="2030-01-02 08:00–13:00")
+    entry = await new_entry()
+    await act(hass, "add_parcel", number=UPS)
+    await track(hass, entry)
+    (parcel,) = await parcels(hass)
+    assert (parcel["expected_from"], parcel["expected_until"]) == ("2030-01-02T08:00", "2030-01-02T13:00")
+
+
 async def test_a_mail_that_only_gives_a_new_day(hass, engine, inbox, new_shop, told) -> None:  # noqa: F811
     day = dt_util.now() + timedelta(days=4)
     update = raw(
