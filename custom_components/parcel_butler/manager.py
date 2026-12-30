@@ -63,6 +63,7 @@ from .const import (
     PROBLEMS,
     RANK,
     READY,
+    REGISTERED,
     SHIPPED,
     SUBENTRY_MAILBOX,
 )
@@ -1458,7 +1459,12 @@ class Manager:
         first, last = min(times), max(times)
         after = [] if parcel.closed else [e for e in told if (when := _minute(e["time"])) and when > last]
         before = [e for e in told if (when := _minute(e["time"])) and when < first]
-        return [*after, *own, *before][:MAX_EVENTS], (after[0]["text"] if after else parcel.status)
+        status = after[0]["text"] if after else parcel.status
+        ahead = RANK.get(parcel.stage, 0) >= RANK["in_transit"] and all(e["stage"] in (PENDING, REGISTERED) for e in own)
+        if ahead and not after:
+            # The carrier only knows that it is coming, while it already left a centre of the shop.
+            status = next((e["text"] for e in told if e["text"]), "") or status
+        return [*after, *own, *before][:MAX_EVENTS], status
 
     def summary(self, parcel: Parcel) -> dict[str, Any]:
         """A parcel as cards and automations see it."""
