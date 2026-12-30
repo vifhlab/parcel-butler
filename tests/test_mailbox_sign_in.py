@@ -141,3 +141,43 @@ async def test_a_mailbox_that_cannot_be_read(hass, engine, inbox, new_entry, aio
     with patch(f"{FLOW}.check", side_effect=failure):
         result = await code_entered(hass, await configure(hass, result, {"email": "test@example.org"}))
     assert result["reason"] == ("mail_auth" if isinstance(failure, MailAuthError) else "mail_unreachable")
+
+
+async def test_own_app_registration(hass, engine, inbox, new_entry, aioclient_mock) -> None:
+    """A mailbox added with one's own Microsoft app keeps it when it is signed in again."""
+    base = "https://login.microsoftonline.com/my-tenant/oauth2/v2.0"
+    aioclient_mock.post(f"{base}/devicecode", json=CODE)
+    aioclient_mock.post(f"{base}/token", json=TOKEN)
+    entry = await new_entry({
+        "provider": "outlook", "server": "outlook.office365.com", "email": "test@example.org", "client_id": "mine", "tenant": "old",
+        "folders": ["INBOX"], "token": {"access_token": "a", "refresh_token": "old", "expires_at": time.time() + 3600},
+    })
+    (box,) = entry.subentries.values()
+    result = await hass.config_entries.subentries.async_init(
+        (entry.entry_id, "mailbox"), context={"source": "reconfigure", "subentry_id": box.subentry_id}
+    )
+    assert result["step_id"] == "microsoft"
+    suggested = {str(key): key.description["suggested_value"] for key in result["data_schema"].schema}
+    assert suggested == {"email": "test@example.org", "client_id": "mine", "tenant": "old", "folders": ["INBOX"]}
+    typed = {"email": " Test@example.org ", "client_id": " mine ", "folders": ["INBOX"]}
+    result = await configure(hass, result, {**typed, "tenant": "evil.example/x?"})
+    assert result["errors"] == {"tenant": "invalid_tenant"}
+    assert not aioclient_mock.mock_calls
+    with patch(f"{FLOW}.check"):
+        result = await code_entered(hass, await configure(hass, result, {**typed, "tenant": "my-tenant"}))
+        if result["type"] is FlowResultType.MENU:
+            result = await configure(hass, result, {"next_step_id": "microsoft_no_links"})
+        assert result["reason"] == "reconfigure_successful"
+        await hass.async_block_till_done(wait_background_tasks=True)
+    (box,) = entry.subentries.values()
+    assert (box.data["email"], box.data["client_id"], box.data["tenant"]) == ("test@example.org", "mine", "my-tenant")
+    assert box.data["token"]["refresh_token"] == "r"
+
+
+async def test_microsoft_declined(hass, engine, inbox, new_entry, aioclient_mock) -> None:
+    aioclient_mock.post(f"{MICROSOFT}/devicecode", json=CODE)
+    aioclient_mock.post(f"{MICROSOFT}/token", status=400, json={"error": "authorization_declined"})
+    entry = await new_entry()
+    result = await code_entered(hass, await configure(hass, await add_mailbox(hass, entry, "outlook"), {"email": "test@example.org"}))
+    assert (result["type"], result["reason"]) == (FlowResultType.ABORT, "microsoft_declined")
+    assert not entry.subentries

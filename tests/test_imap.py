@@ -27,6 +27,13 @@ class Server:
         if password != "right" or username != "test":
             raise imap.imaplib.IMAP4.error("no")
 
+    def authenticate(self, mechanism, answer):
+        """As imaplib does: each question of the server is given to `answer`."""
+        self.log.append(f"{mechanism} {answer(b'').decode()}")
+        if "right" not in self.log[-1]:
+            assert answer(b'{"status":"400"}') == b"", "the server waits for an empty answer after its reason"
+            raise imap.imaplib.IMAP4.error("AUTHENTICATE failed")
+
     def logout(self):
         self.log.append("logout")
 
@@ -103,6 +110,33 @@ def test_errors(server) -> None:
         imap.check(imap.Account("x", 993, ["test"], "right", folders=["INBOX", "TRASH"]))
     assert error.value.folder == "TRASH"
     assert error.value.available == ["INBOX", "[Gmail]/Corbeille", "Envoyés & reçus", 'Say "hi"']
+
+
+def test_sign_in_with_an_access_token(server) -> None:
+    """Outlook takes no password."""
+    account = imap.Account("x", 993, ["me@example.org"], "", access_token="right")
+    imap.check(account)
+    assert server.log[0] == "XOAUTH2 user=me@example.org\x01auth=Bearer right\x01\x01"
+    with pytest.raises(imap.MailAuthError):
+        imap.check(imap.Account("x", 993, ["me@example.org"], "", access_token="old"))
+
+
+@pytest.mark.parametrize("failure", [imap.imaplib.IMAP4.abort("bye"), OSError("cut")])
+@pytest.mark.parametrize("how", [{"password": "right"}, {"password": "", "access_token": "right"}])
+def test_cut_during_the_sign_in(server, how, failure) -> None:
+    """The mailbox is tried again later: nothing says that the password is wrong."""
+    with (
+        patch.object(server, "login", side_effect=failure), patch.object(server, "authenticate", side_effect=failure),
+        pytest.raises(imap.MailError) as caught,
+    ):
+        imap.check(imap.Account("x", 993, ["test"], **how))
+    assert type(caught.value) is imap.MailError
+    assert server.log == ["logout"]
+
+
+def test_server_out_of_reach() -> None:
+    with patch.object(imap.imaplib, "IMAP4_SSL", side_effect=OSError("refused")), pytest.raises(imap.MailError, match="refused"):
+        imap.check(ACCOUNT)
 
 
 def test_folder_with_an_accent(server) -> None:

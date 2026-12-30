@@ -8,6 +8,17 @@ addopts = "-p no:respx"
 pythonpath = ["."]
 testpaths = ["tests"]
 
+[tool.coverage.run]
+source = ["custom_components/parcel_butler"]
+branch = true
+
+[tool.coverage.report]
+# Under this share of the code run by the tests, `pytest --cov` fails. The card has its own, in tests_card/conftest.py.
+fail_under = 95
+precision = 1
+show_missing = true
+skip_covered = true
+
 [tool.ruff]
 target-version = "py313"
 line-length = 125

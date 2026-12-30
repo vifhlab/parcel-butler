@@ -7,7 +7,7 @@ import base64
 from datetime import UTC, datetime, timedelta
 import hashlib
 import json
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, Mock, patch
 from urllib.parse import parse_qs, urlsplit
 
 import aiohttp
@@ -17,11 +17,12 @@ from pytest_homeassistant.common import async_capture_events
 from custom_components.parcel_butler.diagnostics import async_get_config_entry_diagnostics
 from custom_components.parcel_butler.engine import EngineError
 from custom_components.parcel_butler.manager import async_sign_out, shop_session
-from custom_components.parcel_butler.photos import async_download
+from custom_components.parcel_butler.photos import PhotoView, async_download
 from custom_components.parcel_butler.shops import ShopAuthError, ShopCaptchaError, ShopError, ShopParcel
 from custom_components.parcel_butler.shops.amazon import Amazon, parse_orders, parse_tracking, shipment_in, site_for
 from custom_components.parcel_butler.shops.amazon_auth import AmazonAuth, SignIn
 from custom_components.parcel_butler.shops.vinted_go import API, VintedGo, parcel_from, token_in
+from homeassistant.components.image import async_get_image
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import issue_registry as ir
@@ -845,11 +846,56 @@ async def test_stops_then_photo(hass, engine, told, aioclient_mock, new_shop) ->
     assert await manager.async_photo(parcel) == PHOTO
     state = hass.states.get("image.parcel_butler_photo_of_the_last_delivery")
     assert state and state.state != "unknown" and state.attributes["entity_picture"]
+    picture = await async_get_image(hass, state.entity_id)
+    assert (picture.content, picture.content_type) == (PHOTO, "image/jpeg")
+    answer = await PhotoView(hass).get(Mock(), parcel.id)
+    assert (answer.status, answer.body, answer.content_type) == (200, PHOTO, "image/jpeg")
+    assert answer.headers["Cache-Control"] == "private, no-store"
+    assert (await PhotoView(hass).get(Mock(), "another")).status == 404
     await manager._async_track_tick(NOW)
     assert await manager.async_photo(parcel) == PHOTO
     manager._forget(parcel)
     await manager._async_track_tick(NOW)
     assert await manager.photos.async_read(parcel.id) is None
+
+
+async def test_only_the_near_parcels_are_read(hass, aioclient_mock) -> None:
+    cookies(aioclient_mock)
+    aioclient_mock.get(BASE + link(ORDER, "SHIP1"), text=with_state(
+        tracking_page(code="OUT_FOR_DELIVERY"), mapTracking={"calloutMessage": "3 stops away"}))
+    near = {"SHIP1": (BASE + link(ORDER, "SHIP1"), ORDER), "SHIP2": ("https://evil.example/progress-tracker/package", OTHER)}
+    async with shop_session(hass) as session:
+        (parcel,) = await Amazon(AMAZON).async_follow(session, near, NOW)
+    assert (parcel.key, parcel.order, parcel.stops, parcel.url) == ("SHIP1", ORDER, 3, BASE + link(ORDER, "SHIP1"))
+    assert not any("evil" in str(call[1]) or "your-orders" in str(call[1]) for call in aioclient_mock.mock_calls)
+
+
+async def test_sign_out_of_amazon(hass, aioclient_mock, new_shop, told) -> None:
+    """Removing the integration removes our device from the account."""
+    entry = await new_shop()
+    aioclient_mock.post(AMAZON_TOKEN, json={"access_token": "SHORT"})
+    aioclient_mock.post("https://api.amazon.com/auth/deregister", json={})
+    await hass.config_entries.async_remove(entry.entry_id)
+    await hass.async_block_till_done()
+    *_, (method, url, data, headers) = aioclient_mock.mock_calls
+    assert (method.upper(), url.path) == ("POST", "/auth/deregister")
+    assert data == {"deregister_all_existing_accounts": False}
+    assert headers["Authorization"] == "Bearer SHORT"
+
+
+@pytest.mark.parametrize(("token", "status"), [({}, 200), ({"access_token": "SHORT"}, 400)])
+async def test_amazon_refuses_the_sign_out(hass, aioclient_mock, caplog, token, status) -> None:
+    aioclient_mock.post(AMAZON_TOKEN, json=token)
+    aioclient_mock.post("https://api.amazon.com/auth/deregister", status=status, json={"error": "no"})
+    await async_sign_out(hass, AMAZON)
+    assert "Could not sign out of amazon" in caplog.text
+
+
+async def test_photo_out_of_reach(hass, aioclient_mock, caplog) -> None:
+    aioclient_mock.get(PHOTO_URL, exc=TimeoutError())
+    async with shop_session(hass) as session:
+        assert await async_download(session, PHOTO_URL) is None
+    assert PHOTO_URL not in caplog.text
 
 
 async def test_photo_refused(hass, aioclient_mock) -> None:

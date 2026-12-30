@@ -1,6 +1,7 @@
 """The Outlook sign-in."""
 
 import time
+from unittest.mock import AsyncMock, patch
 
 import pytest
 
@@ -82,3 +83,32 @@ async def test_address_refused(microsoft, aioclient_mock) -> None:
     aioclient_mock.get(MESSAGES, status=403, json={})
     with pytest.raises(SignInError, match="403"):
         await microsoft.link({"access_token": "a"}, "<1@test>")
+
+
+async def test_waits_for_the_code_to_be_entered(microsoft) -> None:
+    """Asked to slow down, cut off, then told to go on: only the end counts."""
+    answers = [
+        (400, {"error": "slow_down"}), TimeoutError(), (400, {"error": "authorization_pending"}), (503, {}),
+        (200, {"access_token": "a", "refresh_token": "r"}),
+    ]
+    with (
+        patch.object(microsoft, "_post", AsyncMock(side_effect=answers)),
+        patch("custom_components.parcel_butler.microsoft.asyncio.sleep") as sleep,
+    ):
+        assert (await microsoft.wait(CODE))["access_token"] == "a"
+    assert [call.args[0] for call in sleep.call_args_list] == [CODE.interval] + [CODE.interval + 5] * 4
+
+
+async def test_code_never_entered(microsoft, aioclient_mock) -> None:
+    aioclient_mock.post(f"{BASE}/token", status=400, json={"error": "expired_token"})
+    with pytest.raises(SignInError, match="microsoft_expired"):
+        await microsoft.wait(CODE)
+
+
+async def test_microsoft_out_of_reach(microsoft, aioclient_mock) -> None:
+    aioclient_mock.post(f"{BASE}/token", exc=TimeoutError())
+    aioclient_mock.get(MESSAGES, exc=TimeoutError())
+    for asked in (microsoft.refresh({"refresh_token": "r"}), microsoft.link({"access_token": "a"}, "<1@test>")):
+        with pytest.raises(SignInError, match="microsoft_unreachable") as caught:
+            await asked
+        assert type(caught.value) is SignInError

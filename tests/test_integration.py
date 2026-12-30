@@ -127,6 +127,33 @@ async def test_engine_down_then_back(hass, engine, new_entry) -> None:
     assert entry.runtime_data.engine_ok
 
 
+async def test_add_while_the_engine_is_down(hass, engine, new_entry) -> None:
+    """A number is kept, and its carrier found later. Only the engine can read a link: it is refused."""
+    entry = await new_entry()
+    engine.down = EngineUnreachable("refused")
+    with pytest.raises(HomeAssistantError) as caught:
+        await act(hass, "add_parcel", number=f"https://ups.example/{UPS}")
+    assert caught.value.translation_key == "engine_unreachable"
+    assert await parcels(hass) == []
+    assert ir.async_get(hass).async_get_issue(DOMAIN, "engine_unreachable")
+    await act(hass, "add_parcel", number=UPS, name="A lamp")
+    (parcel,) = await parcels(hass)
+    assert (parcel["number"], parcel["title"], parcel["stage"]) == (UPS, "A lamp", "pending")
+    engine.down = None
+    entry.runtime_data.parcels[parcel["id"]].next_check = None
+    await act(hass, "refresh")
+    assert [(p["number"], p["stage"]) for p in await parcels(hass)] == [(UPS, "in_transit")]
+
+
+@pytest.mark.parametrize("text", ["abc", "https://ups.example/"])
+async def test_add_without_a_number(hass, engine, new_entry, text) -> None:
+    await new_entry()
+    with pytest.raises(ServiceValidationError) as caught:
+        await act(hass, "add_parcel", number=text)
+    assert caught.value.translation_key == "no_number"
+    assert await parcels(hass) == []
+
+
 async def test_mails(hass, engine, inbox, new_entry) -> None:
     inbox.return_value = mails("cdiscount ups", "vinted no number")
     entry = await new_entry(MAILBOX)
