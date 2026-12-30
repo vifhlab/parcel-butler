@@ -116,8 +116,8 @@ async def until(what: str, seconds: float, test: Any, pause: float = 5) -> Any:
             if found := await test():
                 say(f"{what}: after {time.monotonic() - began:.0f} s")
                 return found
-        except (RuntimeError, aiohttp.ClientError, TimeoutError) as err:
-            say(f"{what}: {err}")
+        except (RuntimeError, TypeError, aiohttp.ClientError, TimeoutError) as err:
+            say(f"{what}: {type(err).__name__} {err}")
         await asyncio.sleep(pause)
     check(False, f"{what}: not within {seconds:.0f} s")
     return None
@@ -180,8 +180,25 @@ async def main() -> None:
 
 
 async def restart(ha: HA) -> None:
-    await ha.ws("call_service", domain="homeassistant", service="restart")
-    await asyncio.sleep(20)
+    for _ in range(60):
+        try:
+            await ha.ws("call_service", domain="homeassistant", service="restart")
+        except RuntimeError as err:
+            # The Supervisor is still busy with the first start.
+            say("Not restarted yet:", err)
+            await asyncio.sleep(5)
+        except (aiohttp.ClientError, TypeError, TimeoutError):
+            break  # cut by the restart
+        else:
+            break
+
+    async def down() -> bool:
+        try:
+            async with ha.session.get(f"{URL}/manifest.json", timeout=aiohttp.ClientTimeout(total=3)) as r:
+                return r.status != 200
+        except (aiohttp.ClientError, TimeoutError):
+            return True
+    await until("Home Assistant stops", 180, down, 0.5)
     await ha.up()
 
     async def running() -> bool:
