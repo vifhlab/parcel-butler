@@ -8,7 +8,7 @@
 
 Parcels are in a more useful order: those to collect first, then those out for delivery, then the others by expected day. Delivered parcels go from the latest to the oldest.
 
-An Amazon parcel that your account says was delivered long ago now leaves the list at once.
+An Amazon parcel that your account says was delivered long ago now leaves the list at once. If Amazon does not give the day, the carrier is asked.
 
 **Since beta 3**: parcels without a tracking number are now shown by default, and stay until a mail confirms the delivery or you remove them. To go back, turn off "Show parcels without a tracking number" and "Keep parcels whose delivery is not confirmed" in the settings. If you have already saved the settings, your own choices stay.
 
