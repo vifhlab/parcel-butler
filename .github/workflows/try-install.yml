@@ -6,6 +6,9 @@ on:
     branches: [claude/project-thread-nec71n]
     paths: [.github/workflows/try-install.yml, .github/scripts/try_install.py]
   workflow_dispatch:
+    inputs:
+      release:
+        description: Published version to try (empty for the code of the branch)
 
 permissions: {}
 
@@ -17,7 +20,7 @@ jobs:
       contents: read
     env:
       HAOS: "18.4"
-      RELEASE: "0.4.0-beta.3"  # empty: the code of this branch
+      RELEASE: ${{ inputs.release }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

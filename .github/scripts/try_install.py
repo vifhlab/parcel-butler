@@ -254,6 +254,12 @@ async def tour(ha: HA, page: Page, context: Any) -> None:
     async def installed() -> bool:
         return (await ha.apps()).get("parcel_browser", {}).get("state") == "started"
     await until("the browser runs", 1200, installed, 10)
+
+    async def known() -> bool:
+        engine = (await ha.apps())["parcel_engine"]
+        info = await ha.supervisor(f"/addons/{engine['slug']}/info")
+        return info["state"] == "started" and bool(info["options"].get("browser_url"))
+    await until("the engine knows its browser, and has restarted", 180, known)
     for slug in ("parcel_engine", "parcel_browser"):
         app = (await ha.apps()).get(slug)
         info = await ha.supervisor(f"/addons/{app['slug']}/info") if app else {}
@@ -261,10 +267,6 @@ async def tour(ha: HA, page: Page, context: Any) -> None:
         say(slug, json.dumps(kept))
         check(info.get("state") == "started" and info.get("watchdog"), f"{slug} runs, with its watchdog")
 
-    async def known() -> bool:
-        engine = (await ha.apps())["parcel_engine"]["slug"]
-        return bool((await ha.supervisor(f"/addons/{engine}/info"))["options"].get("browser_url"))
-    await until("the engine knows its browser", 180, known)
     ours = [i for i in (await ha.ws("repairs/list_issues"))["issues"] if i["domain"] == "parcel_butler"]
     check(not ours, f"no repair: {ours}")
 
