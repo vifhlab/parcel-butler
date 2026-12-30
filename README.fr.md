@@ -11,7 +11,7 @@ Tous tes colis dans Home Assistant, suivis depuis chez toi, sans compte à crée
 
 - **Tes boîtes mail** sont lues par ton Home Assistant, en lecture seule. Les numéros de suivi sont trouvés et ajoutés pour toi.
 - **Tes comptes Amazon et Vinted Go**, si tu les ajoutes, donnent les numéros qui manquent dans les mails. Voir [Comptes marchands](#comptes-marchands).
-- **Tes comptes DHL (Allemagne), InPost (Pologne, Italie) et PostNL (Pays-Bas, Belgique)**, si tu les ajoutes, listent les colis qui te sont envoyés. Voir [Comptes de transporteurs](#comptes-de-transporteurs).
+- **Tes comptes de transporteurs**, si tu les ajoutes, listent les colis qui te sont envoyés : DHL (Allemagne), InPost (Pologne, Italie), PostNL (Pays-Bas, Belgique), La Poste suisse, Airmee (Suède, Danemark) et Instabox (pays nordiques, Pays-Bas, Belgique). Voir [Comptes de transporteurs](#comptes-de-transporteurs).
 - **Un colis expédié sans numéro dans le mail** apparaît dans « À compléter », où tu colles le numéro ou le lien. Si tu préfères ne le voir qu'une fois son numéro donné par un autre mail, désactive « Afficher les colis sans numéro de suivi » dans les réglages.
 - **Une commande pas encore expédiée** apparaît comme « Commandé » dès qu'un mail la confirme, et devient un colis à son expédition. Voir [Commandes](#commandes-pas-encore-expédiées).
 - **Les transporteurs** sont interrogés directement depuis chez toi, par un moteur que l'intégration installe pour toi.
@@ -89,7 +89,19 @@ Chaque source complète les autres :
 - **Étapes** : celles du transporteur, plus celles que ton compte marchand donne avant ou après. Si le transporteur ne répond pas ou ne connaît pas le colis, celles du compte s'affichent à la place.
 - **Jour prévu** : celui du transporteur. S'il n'en donne pas, ou s'il est injoignable, le dernier jour donné par un mail ou un compte.
 - **Livraison** : quand un mail ou un compte annonce la livraison en premier, le transporteur est encore interrogé, pendant un jour, pour ses dernières étapes et l'heure.
-- **Point de retrait** : son nom et son adresse, donnés par le transporteur, ou sinon par le mail qui annonce l'arrivée du colis. Le dernier jour pour le retirer s'affiche quand le transporteur le donne.
+- **Point de retrait** : son nom et son adresse, donnés par le transporteur, ou sinon par le mail qui annonce l'arrivée du colis. Le dernier jour pour le retirer et les horaires d'ouverture s'affichent quand le transporteur les donne.
+- **Un autre transporteur pour la fin du trajet**, comme pour beaucoup de colis venus de l'étranger : ses étapes rejoignent celles du premier, et la carte nomme les deux. Cela n'est fait que si le premier transporteur donne le numéro chez l'autre.
+- **Ce qui t'est demandé** : des taxes à payer, avec leur montant et la page de paiement quand le transporteur les donne, un numéro fiscal, un document, une adresse ou un rendez-vous. La carte le dit en rouge, comme pour un colis qui repart vers l'expéditeur.
+
+### Liens dans les mails des boutiques
+
+Certaines boutiques ne donnent pas de numéro dans leur mail, seulement un bouton vers une page de suivi. Quand le mail ne donne rien d'autre, Parcel Butler suit ce lien pour trouver le numéro :
+
+- Les pages d'AfterShip, Narvar, Sendcloud, parcelLab, ShipStation, 17TRACK et Shopify, entre autres, sont comprises, et les liens qui servent aux boutiques à compter les clics sont suivis. **La boutique peut alors voir que son lien a été ouvert**, comme si tu avais cliqué dessus.
+- Au plus 3 liens d'un mail sont ouverts, et seulement des adresses sur Internet, jamais celles de ton réseau. Si le numéro n'y est pas encore, Parcel Butler redemande plus tard.
+- Il faut l'application que l'intégration installe. Avec un moteur que tu [fais tourner toi-même](#sans-applications), seuls les liens qui contiennent le numéro sont compris.
+
+Cela n'a été essayé qu'avec des liens inventés pour l'instant, pas avec de vrais mails. Si une boutique est ignorée, ouvre un ticket avec son nom.
 
 La carte commence par les colis à compléter. Viennent ensuite les colis en cours : d'abord ceux à retirer, puis ceux en livraison, puis les autres par date prévue, commandes pas encore expédiées comprises, et enfin ceux sans date. Les colis livrés terminent la liste, du plus récent au plus ancien.
 
@@ -105,7 +117,7 @@ Pour ne pas gâcher une surprise, active **Mode cadeau** dans les réglages. Ce 
 
 - L'objet des mails est masqué aussi, car il nomme souvent l'article, tout comme les boutons **Ouvrir le mail** et **Voir la commande**. Le lien de suivi ne reste que s'il mène au site du transporteur.
 - La boutique, le transporteur, le numéro de suivi, le numéro de commande, les étapes et les noms que tu donnes toi-même restent visibles.
-- Pour masquer aussi la boutique, active en plus **Mode cadeau : masquer aussi le nom de la boutique**. Le colis porte alors son numéro de suivi, ou à défaut le nom de son transporteur. Son numéro de commande est masqué, car il trahit souvent la boutique, tout comme le transporteur quand c'est la boutique elle-même, par exemple Amazon. Dans les étapes, « … » remplace le nom de la boutique. Les capteurs de tes comptes marchands et les diagnostics nomment toujours les boutiques.
+- Pour masquer aussi la boutique, active en plus **Mode cadeau : masquer aussi le nom de la boutique**. Le colis porte alors son numéro de suivi, ou à défaut le nom de son transporteur. Son numéro de commande est masqué, car il trahit souvent la boutique, tout comme la photo de la livraison et le transporteur quand c'est la boutique elle-même, par exemple Amazon. Dans les étapes, « … » remplace le nom de la boutique. Les capteurs de tes comptes marchands et les diagnostics nomment toujours les boutiques.
 - Il s'applique à tous les colis. Désactive-le pour tout revoir : rien n'est perdu, car Parcel Butler connaît toujours le contenu, pour relier les mails aux colis.
 - Tu peux l'activer et le désactiver à tout moment, quelle que soit la date d'arrivée des colis. Que le mode soit activé ou non, l'historique de Home Assistant ne garde jamais le contenu ni la boutique, sauf ce qui a été enregistré avant la version 0.3.0-beta.10. Seules les notifications déjà envoyées restent.
 
@@ -274,6 +286,13 @@ Parcel Butler est alors enregistré comme un appareil, à la façon de l'intégr
 
 Beaucoup de colis sont livrés par Amazon lui-même. Aucun transporteur ne connaît leur numéro : leurs étapes viennent alors de la page de suivi d'Amazon.
 
+Pour ces colis, Parcel Butler montre aussi ce qu'Amazon donne sur cette page :
+
+- **Le nombre d'arrêts avant le tien**, le jour de la livraison. Tant que le livreur est proche, la page de ces colis est lue toutes les 10 minutes environ, pour 3 d'entre eux au plus.
+- **La photo de la livraison**, quand le livreur en a pris une. Elle s'affiche dans la carte quand tu ouvres le colis, et l'entité image « Photo de la dernière livraison » montre la plus récente, pour tes notifications. Elle est gardée dans ton Home Assistant, et supprimée avec le colis.
+
+Ces deux informations sont lues comme le fait un autre projet, et n'ont pas encore été vues ici sur un vrai colis.
+
 Sites : amazon.ae, .ca, .co.uk, .co.za, .com, .com.au, .com.be, .com.br, .com.mx, .com.tr, .de, .es, .fr, .ie, .in, .it, .nl, .pl, .sa, .se et .sg. Pas le Japon, dont les comptes se connectent autrement. Le jour prévu est compris dans les [langues des mails](#langues-et-pays). Le programme repris ici n'avait été essayé par son auteur qu'avec amazon.it.
 
 ### Vinted Go
@@ -286,13 +305,13 @@ Seuls les colis transportés par Vinted Go sont trouvés. Un achat Vinted envoy�
 
 Quand un marchand veut vérifier que tu n'es pas un robot, Parcel Butler ne contourne pas ce contrôle : il ne demande plus rien pendant 6 heures et Home Assistant affiche une réparation. Quand l'accès n'est plus accepté, une réparation te demande de te reconnecter. Tes mails sont toujours lus.
 
-Pour retirer l'accès, supprime le compte sur la page de l'intégration : Parcel Butler demande aussi au marchand de l'oublier. Pour Amazon, vérifie dans les appareils de ton compte que « Parcel Butler » a disparu.
+Pour retirer l'accès, supprime le compte sur la page de l'intégration : Parcel Butler demande aussi au marchand de l'oublier, quand c'est possible. Pour Amazon, vérifie dans les appareils de ton compte que « Parcel Butler » a disparu.
 
 ## Comptes de transporteurs
 
 Facultatif, et nouveau : **aucun n'a encore été essayé avec un vrai compte**. Ton propre compte chez un transporteur liste les colis qui te sont envoyés : ils arrivent dans Parcel Butler avec leur numéro, même quand aucun mail ne le donne. Il s'ajoute à tes boîtes mail et à tes comptes marchands : un même numéro de suivi fait un seul colis. Sur la page de l'intégration, utilise **Ajouter un compte de transporteur**. Il est lu aussi souvent qu'un compte marchand, et a le même bouton **Relire le compte**.
 
-Tu te connectes sur la page du transporteur, dans ton navigateur, et tu réponds toi-même à ses vérifications. Le mot de passe n'arrive jamais dans Parcel Butler. Tu copies ensuite l'adresse de la dernière page et tu la colles. Ne partage pas cette adresse.
+Pour la plupart, tu te connectes sur la page du transporteur, dans ton navigateur, et tu réponds toi-même à ses vérifications. Le mot de passe n'arrive jamais dans Parcel Butler. Tu copies ensuite l'adresse de la dernière page et tu la colles. Ne partage pas cette adresse. Airmee et Instabox n'ont pas de mot de passe : ils t'envoient un code, que tu saisis dans Parcel Butler.
 
 Aucun de ces transporteurs ne propose d'accès officiel pour cela. Parcel Butler se connecte au service de leur application ou de leur site, avec son identifiant public, et dit pour le reste qu'il est Home Assistant. Le transporteur peut l'arrêter à tout moment.
 
@@ -322,6 +341,27 @@ Le compte donne la consigne et, en Pologne, le dernier jour pour retirer le coli
 Pour les comptes de postnl.nl et postnl.be. Ouvre la page de connexion et connecte-toi comme d'habitude. La dernière page reste vide, c'est normal : copie son adresse entière, qui commence par `https://www.postnl.nl/silent-renew`, et colle-la.
 
 Le compte donne toutes les étapes, l'heure prévue, le point de retrait et le dernier jour pour retirer le colis. PostNL écrit en néerlandais si Home Assistant est en néerlandais, et en anglais sinon. Les colis que tu as envoyés sont laissés de côté.
+
+### La Poste suisse
+
+Pour le compte SwissID que tu utilises sur post.ch ou dans l'application Post. Il te faut un ordinateur, car la dernière adresse ne reste pas dans la barre d'adresse :
+
+1. Ouvre un nouvel onglet, appuie sur `F12` (sur un Mac : `Cmd+Option+I`), choisis **Réseau** et active **Conserver le journal** (**Conserver les journaux** dans Firefox).
+2. Dans cet onglet, ouvre la page de connexion que donne Parcel Butler, et connecte-toi. Tu arrives sur une page qui présente l'application Post, c'est normal.
+3. Écris `callback` dans le filtre, choisis la ligne qui commence par `https://app.post.ch/mainapp/auth/callback` et copie son **URL de requête**, en entier.
+4. Colle-la dans Parcel Butler dans les minutes qui suivent.
+
+Le compte donne le numéro, l'expéditeur, le jour prévu, l'office où un colis attend et si des taxes sont à payer. Les étapes viennent du site de La Poste suisse, interrogé lui aussi. Si le compte a plusieurs profils, c'est le profil privé qui est lu. Les colis que tu as envoyés sont laissés de côté.
+
+### Airmee (Suède et Danemark)
+
+Saisis le numéro de téléphone que tu donnes aux boutiques, puis le code qu'Airmee envoie par SMS. Le compte donne toutes les étapes et le créneau de livraison.
+
+### Instabox (Suède, Danemark, Finlande, Norvège, Pays-Bas, Belgique)
+
+Saisis l'adresse mail ou le numéro de téléphone de ton compte Instabox, puis le code reçu. Le compte donne l'état de chaque colis, son heure prévue, le nombre d'arrêts avant le tien, et pour une consigne son adresse, ses horaires et le dernier jour pour retirer le colis. Parcel Butler ne lit jamais le code qui ouvre la consigne. Les retours et les colis que tu as envoyés sont laissés de côté.
+
+Airmee et Instabox ne permettent pas de retirer un accès : si tu supprimes le compte, Parcel Butler l'oublie, mais il n'est pas annulé chez eux.
 
 ### Autres transporteurs
 
@@ -372,7 +412,7 @@ Le pays réglé dans Home Assistant (Paramètres, Système, Général) aide quan
 
 ## Automatisations
 
-L'entité événement « Colis » change à chaque étape : `ordered`, `added`, `number_missing`, `status_changed`, `out_for_delivery`, `ready_for_pickup`, `delivered`, `problem`. Les mêmes données sont envoyées dans un événement `parcel_butler_event`. `problem` couvre un passage manqué, un incident, un renvoi, et un transporteur qui te demande quelque chose, comme ton code postal. `delivered` couvre aussi un colis que tu es allé chercher, en point relais ou en consigne : la carte dit alors « Retiré », et les données contiennent `collected: true`. À la lecture d'une boîte mail, chaque colis est annoncé là où il en est, et non à chaque étape déjà passée, et ceux livrés depuis longtemps ne sont pas annoncés. `number_missing`, comme dans cet exemple, demande le réglage « Afficher les colis sans numéro de suivi ».
+L'entité événement « Colis » change à chaque étape : `ordered`, `added`, `number_missing`, `status_changed`, `out_for_delivery`, `ready_for_pickup`, `action_needed`, `delivered`, `problem`. Les mêmes données sont envoyées dans un événement `parcel_butler_event`. `problem` couvre un passage manqué, un incident, un renvoi, et un transporteur qui te demande quelque chose, comme ton code postal. `action_needed` signale que quelque chose t'est demandé pour recevoir le colis, comme des taxes à payer : `action`, dans les données, dit quoi. `delivered` couvre aussi un colis que tu es allé chercher, en point relais ou en consigne : la carte dit alors « Retiré », et les données contiennent `collected: true`. À la lecture d'une boîte mail, chaque colis est annoncé là où il en est, et non à chaque étape déjà passée, et ceux livrés depuis longtemps ne sont pas annoncés. `number_missing`, comme dans cet exemple, demande le réglage « Afficher les colis sans numéro de suivi ».
 
 ```yaml
 triggers:
@@ -391,9 +431,9 @@ Actions : `parcel_butler.add_parcel`, `update_parcel`, `remove_parcel`, `mark_de
 
 ## Tes données
 
-Si tu ajoutes un [compte marchand](#comptes-marchands), Home Assistant garde son adresse et un jeton d'accès, et pour chaque colis son numéro, son contenu, son numéro de commande et ses étapes. Ils ne sont échangés qu'avec ce marchand. Il en va de même pour un [compte de transporteur](#comptes-de-transporteurs), nommé par ton adresse mail ou ton numéro de téléphone.
+Si tu ajoutes un [compte marchand](#comptes-marchands), Home Assistant garde son adresse et un jeton d'accès, et pour chaque colis son numéro, son contenu, son numéro de commande et ses étapes. Ils ne sont échangés qu'avec ce marchand. Les photos des livraisons d'Amazon sont gardées aussi, tant que leur colis est dans la liste. Il en va de même pour un [compte de transporteur](#comptes-de-transporteurs), nommé par ton adresse mail ou ton numéro de téléphone.
 
-Home Assistant garde les mots de passe et les jetons dans sa configuration, comme pour toute intégration : protège tes sauvegardes. Pour les mails qui annoncent un colis, seuls l'objet, la date, l'identifiant du mail, la boutique, le numéro de commande, le point de retrait et les informations de suivi sont gardés, avec des empreintes des références citées dans les mails des transporteurs, pour reconnaître plus tard un numéro de commande. Le numéro de suivi, et le code postal si tu le donnes, ne sont envoyés qu'aux sites de suivi que le moteur interroge. Quand un transporteur n'a pas de réponse, le numéro seul est aussi envoyé à l'Union postale universelle, l'organisme des services postaux du monde, sauf si tu désactives ce réglage. Aucun service de suivi commercial n'est utilisé. À son démarrage, le navigateur facultatif demande ton adresse IP publique à un service public, comme ipify.org, pour régler son fuseau horaire.
+Home Assistant garde les mots de passe et les jetons dans sa configuration, comme pour toute intégration : protège tes sauvegardes. Pour les mails qui annoncent un colis, seuls l'objet, la date, l'identifiant du mail, la boutique, le numéro de commande, le point de retrait et les informations de suivi sont gardés, avec des empreintes des références citées dans les mails des transporteurs, pour reconnaître plus tard un numéro de commande. Le numéro de suivi, et le code postal si tu le donnes, ne sont envoyés qu'aux sites de suivi que le moteur interroge. Quand un transporteur n'a pas de réponse, le numéro seul est aussi envoyé à l'Union postale universelle, l'organisme des services postaux du monde, sauf si tu désactives ce réglage. Aucun service de suivi commercial n'est utilisé, sauf pour ouvrir la [page de suivi d'une boutique](#liens-dans-les-mails-des-boutiques) hébergée par l'un d'eux. À son démarrage, le navigateur facultatif demande ton adresse IP publique à un service public, comme ipify.org, pour régler son fuseau horaire.
 
 L'intégration elle-même est téléchargée depuis GitHub, qui montre publiquement combien de fois chaque version a été téléchargée, sans dire par qui.
 
@@ -407,7 +447,7 @@ Code sous [licence MIT](LICENSE), © 2026 vifhlab.
 
 Le moteur, [universal-parcel-scraper](https://github.com/plhery/universal-parcel-scraper), est un projet séparé sous PolyForm Noncommercial 1.0.0 : usage personnel autorisé, usage commercial interdit. Le navigateur facultatif, [TRAWL](https://github.com/germondai/trawl), en est un autre, sous AGPL-3.0.
 
-Les comptes marchands et de transporteurs reprennent du code de [ha-amazon-orders](https://github.com/LordHenry76/ha-amazon-orders) (MIT), [aioamazondevices](https://github.com/chemelli74/aioamazondevices) (Apache-2.0), [ha-vinted-go](https://github.com/ha-parcel-integrations/ha-vinted-go), [ha-dhl](https://github.com/ha-parcel-integrations/ha-dhl), [ha-inpost](https://github.com/ha-parcel-integrations/ha-inpost) (MIT) et [ha-postnl](https://github.com/ha-parcel-integrations/ha-postnl) (MIT et Apache-2.0). Leurs mentions sont dans [NOTICE.md](custom_components/parcel_butler/shops/NOTICE.md).
+Les comptes marchands et de transporteurs reprennent du code de [ha-amazon-orders](https://github.com/LordHenry76/ha-amazon-orders) (MIT), [aioamazondevices](https://github.com/chemelli74/aioamazondevices) (Apache-2.0), [ha-amazon](https://github.com/ha-parcel-integrations/ha-amazon), [ha-vinted-go](https://github.com/ha-parcel-integrations/ha-vinted-go), [ha-swiss-post](https://github.com/ha-parcel-integrations/ha-swiss-post), [ha-airmee](https://github.com/ha-parcel-integrations/ha-airmee), [ha-instabox](https://github.com/ha-parcel-integrations/ha-instabox), [ha-dhl](https://github.com/ha-parcel-integrations/ha-dhl), [ha-inpost](https://github.com/ha-parcel-integrations/ha-inpost) (MIT) et [ha-postnl](https://github.com/ha-parcel-integrations/ha-postnl) (MIT et Apache-2.0). Leurs mentions sont dans [NOTICE.md](custom_components/parcel_butler/shops/NOTICE.md).
 
 Ce projet n'est affilié ni à Home Assistant, ni à Nabu Casa, ni à Peek, ni à aucune boutique ou transporteur.
 

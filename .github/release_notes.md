@@ -1,5 +1,16 @@
 <!-- 0.4.0-beta.1 -->
-**New in 0.4 beta 1**: all the settings show when you add the integration, and no longer only the postcode.
+**New in 0.4 beta 1**: more from each source, and three more carrier accounts.
+
+- **Shops that give no number in their mail**, only a button to a tracking page (AfterShip, Narvar, Sendcloud, parcelLab, Shopify and others): Parcel Butler follows the link to find the number. The shop may see that its link was opened. Use "Read mails again" on the mailbox for the mails already read.
+- **Parcels handed over to another carrier**, as from abroad: the steps of both show together.
+- **What is asked of you**, such as duties to pay, shows in red on the card, with the amount and the page to pay when the carrier gives them. Automations get a new event, `action_needed`.
+- **Pickup points** show their opening hours when the carrier gives them.
+- **Amazon**, for the parcels that it delivers itself: the stops left before yours, and the photo of the delivery.
+- **New carrier accounts**: Swiss Post (SwissID), Airmee (Sweden, Denmark) and Instabox (Nordic countries, Netherlands, Belgium). On the integration page, use **Add a carrier account**.
+
+**All of this was only tried in simulations**, not with real parcels or accounts. Please [tell what works and what does not](https://github.com/vifhlab/parcel-butler/issues), with the diagnostics and without personal data.
+
+All the settings now show when you add the integration, and no longer only the postcode.
 
 "Use a browser for carriers that require one", such as Mondial Relay and DPD France, is now on by default for new installations on Home Assistant OS. It takes about 3.5 GB of disk and installs in the background: turn it off when you add the integration if you do not want it. **If you already have Parcel Butler, nothing changes**: turn it on in the settings if you want it.
 

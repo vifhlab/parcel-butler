@@ -28,7 +28,7 @@ class ParcelEvent(ParcelEntity, EventEntity):
     # Never in the history, where turning on the gift mode could not hide it.
     _unrecorded_attributes = frozenset({
         "title", "shop", "order", "contents", "subject", "mail_url", "order_url", "url", "carrier", "carrier_name", "status",
-        "place", "pickup_point",
+        "place", "pickup_point", "note", "charges",
     })
     _whole: dict[str, Any] | None = None
 

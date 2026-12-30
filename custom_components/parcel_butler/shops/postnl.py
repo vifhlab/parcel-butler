@@ -19,6 +19,7 @@ from homeassistant.util import dt as dt_util
 from ..const import DELIVERED, EXCEPTION, FAILED, OUT_FOR_DELIVERY, READY, REGISTERED, RETURNED
 from . import NAMES, POSTNL, ShopAuthError, ShopError, ShopParcel
 from .browser import TIMEOUT, Service, SignIn, async_exchange, async_renew, async_revoke, claims_in
+from .web import as_dict as _dict, as_text as _text
 
 CARRIER = "spring-gds"  # PostNL's identifier in the engine's catalog
 LIST = "https://jouw.postnl.nl/account/api/graphql"
@@ -62,14 +63,6 @@ SILENT = frozenset("A04 A18 A19 A44 A95 A96 A98 B03 K33 K50 K90 P02 P06".split()
 NOTES = frozenset("A20 A24 A25 A26 A27 A65 A94 J09 P20 P21 R31".split())
 # When no code is known: the bar of PostNL's own page.
 PHASES = {0: REGISTERED, 1: MOVING, 2: MOVING, 3: MOVING}
-
-
-def _dict(value: Any) -> dict[str, Any]:
-    return value if isinstance(value, dict) else {}
-
-
-def _text(value: Any) -> str:
-    return " ".join(str(value).split()) if isinstance(value, (str, int)) and not isinstance(value, bool) else ""
 
 
 def _time(value: Any) -> datetime | None:

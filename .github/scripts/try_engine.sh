@@ -26,6 +26,10 @@ for setting in true false; do
     [ "$ready" = yes ] || { echo "The engine does not start"; docker logs engine_try; refused parcel_engine; exit 1; }
     answer="$(ask "fetch('http://127.0.0.1:8080/v1/track', {method: 'POST', headers: {'content-type': 'application/json'},
         body: JSON.stringify({number: 'RB123456785FR', carrier: 'la-poste'})}).then(r => r.text()).then(console.log)")"
+    linked="$(ask "fetch('http://127.0.0.1:8081/shop-links', {method: 'POST', headers: {'content-type': 'application/json'},
+        body: JSON.stringify({links: [{url: 'https://track.aftership.com/colissimo/6A12345678901', words: ''}]})})
+        .then(r => r.text()).then(console.log)")"
+    grep -q '"carrier":"la-poste"' <<< "$linked" || { echo "The links of shops are not read: $linked"; exit 1; }
     asked=false
     if grep -q '"UPU"' <<< "$answer"; then asked=true; fi
     echo "Setting $setting: Universal Postal Union asked: $asked"

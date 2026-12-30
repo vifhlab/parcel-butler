@@ -25,7 +25,7 @@ except ModuleNotFoundError:
 from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.parcel_butler.const import DOMAIN
-from custom_components.parcel_butler.engine import Detection
+from custom_components.parcel_butler.engine import Detection, ShopLinks
 
 URL = "http://engine:8080"
 MAILBOX = {"provider": "gmail", "server": "imap.gmail.com", "email": "test@example.org", "password": "secret"}
@@ -38,6 +38,8 @@ class FakeEngine:
         self.answer: dict[str, Any] | Exception = {"carrier": "ups", "result": {"current_stage": "in_transit"}}
         self.asked: list[tuple[str, str | None, dict[str, str]]] = []
         self.down: Exception | None = None
+        self.linked = ShopLinks()
+        self.links_asked: list[tuple[list[tuple[str, str]], str]] = []
 
     async def check(self) -> None:
         if self.down:
@@ -58,6 +60,10 @@ class FakeEngine:
         if text == "AMBIGUOUS1":
             return Detection(text, None, False, ("ups", "la-poste"), False, "")
         return Detection("" if link else text, None, False, (), link, "")
+
+    async def shop_links(self, links: list[tuple[str, str]], session: str = "") -> ShopLinks:
+        self.links_asked.append((links, session))
+        return self.linked
 
     async def recognize(self, number: str) -> tuple[str | None, list[str]]:
         return None, ["ups", "la-poste"]
