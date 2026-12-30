@@ -23,7 +23,7 @@ from .conftest import MAILBOX
 from .samples import UPS
 from .test_failures import ACCOUNTS
 from .test_integration import act
-from .test_shops import AMAZON, BASE, NOW, ORDER, OTHER, again, amazon_parcel, link, new_shop, no_pause, orders_page, told, tracking_page
+from .test_shops import AMAZON, BASE, NOW, ORDER, OTHER, VINTED, again, amazon_parcel, link, new_shop, no_pause, orders_page, told, tracking_page
 
 __all__ = ["new_shop", "no_pause", "told"]
 MOVING = {"carrier": "ups", "result": {"current_stage": "in_transit", "events": [
@@ -357,3 +357,18 @@ async def test_odd_list_counts_as_a_failure(hass, new_shop, told) -> None:
     account.client.odd = "the parcels in the list of orders were not recognized"
     await again(hass, entry)
     assert entry.runtime_data.health[key].failures == 1 and not account.error
+
+
+async def test_parcels_that_the_account_never_listed(hass, engine, new_shop, told) -> None:
+    """Bought on Vinted, sent with another carrier: the account at Vinted Go is empty, and rightly so."""
+    engine.answer = MOVING
+    entry = await new_shop(data=VINTED)
+    await act(hass, "add_parcel", number=UPS)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    parcel = next(iter(entry.runtime_data.parcels.values()))
+    parcel.shop, parcel.mailbox, parcel.mail_date = "Vinted", MAILBOX["email"], dt_util.utcnow().isoformat()
+    key = next(iter(entry.runtime_data.accounts))
+    for _ in range(5):
+        age(entry)
+        await again(hass, entry)
+    assert parcel.events and not parcel.final and not entry.runtime_data.health[key].failures and not alerts(hass)
