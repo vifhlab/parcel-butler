@@ -1,11 +1,21 @@
-<!-- 0.2.0-beta.9 -->
-**New in beta 9**: delivered parcels are kept for 5 days by default, instead of 3. If you have already saved the settings, your own value stays: change "Keep delivered parcels for" there.
+<!-- 0.3.0-beta.1 -->
+**New in 0.3**: carrier accounts. Your own account at a carrier lists the parcels sent to you: they arrive by themselves, with their number, on top of your mails.
 
-**Since beta 8**: the mails of Vinted, those of Vinted Go and your Vinted Go account now make one parcel, linked by the exact title of the article. If two purchases on their way have the same title, nothing is combined.
+- **DHL (Germany)**, only if your Home Assistant is connected to the Internet from Germany. Its parcels no longer need the browser app.
+- **InPost**, in Poland and Italy.
+- On the integration page, use **Add a carrier account**. You sign in on the carrier's page, in your browser, then paste the address of the last page.
 
-**Since beta 7**: "Read mails again" no longer brings back an Amazon parcel that your account has already said was delivered.
+**Neither has been tried with a real account yet**: they were only tried in simulations. If you have one, please [tell whether it works](https://github.com/vifhlab/parcel-butler/issues), with the diagnostics and without personal data. [Read more, and why other carriers are not there](https://github.com/vifhlab/parcel-butler#carrier-accounts).
 
-**Since beta 6**: better reading of the mails of large shops. **Press "Read mails again" on each mailbox** to find what was missed.
+If you have neither account, nothing changes for you.
+
+**From 0.2 beta 9**: delivered parcels are kept for 5 days by default, instead of 3. If you have already saved the settings, your own value stays: change "Keep delivered parcels for" there.
+
+**From 0.2 beta 8**: the mails of Vinted, those of Vinted Go and your Vinted Go account now make one parcel, linked by the exact title of the article. If two purchases on their way have the same title, nothing is combined.
+
+**From 0.2 beta 7**: "Read mails again" no longer brings back an Amazon parcel that your account has already said was delivered.
+
+**From 0.2 beta 6**: better reading of the mails of large shops. **Press "Read mails again" on each mailbox** to find what was missed.
 
 - Amazon in Germany, Austria, Spain, the Netherlands and Poland: several shipping mails were not read at all.
 - AliExpress and eBay: many mails were missed, and some parcels on their way were shown as delivered.
@@ -13,11 +23,11 @@
 
 This was checked against real mails that other projects published, mostly German. None was found for SHEIN, Zalando and Etsy: your reports help most there.
 
-**Since beta 5**: a receipt is no longer taken for a parcel on its way because it ends with "this mail was sent by the shop". Remove by hand those already listed.
+**From 0.2 beta 5**: a receipt is no longer taken for a parcel on its way because it ends with "this mail was sent by the shop". Remove by hand those already listed.
 
-**Since beta 4**: you sign in to Amazon on its own pages, in your browser, then paste the address of the last page, which does not exist. Amazon wants to check that a person is there, so the former form could not work. Parcel Butler no longer sees your password.
+**From 0.2 beta 4**: you sign in to Amazon on its own pages, in your browser, then paste the address of the last page, which does not exist. Amazon wants to check that a person is there, so the former form could not work. Parcel Butler no longer sees your password.
 
-**Since beta 3**: made for everyone, not only for people in France.
+**From 0.2 beta 3**: made for everyone, not only for people in France.
 
 - The expected delivery day is read in German, Spanish and Italian too, and in the usual mails in Dutch, Portuguese, Polish, Swedish, Danish and Norwegian.
 - DPD, GLS, Hermes and others are the company of your country, and 01/02 is January 2 in the United States. Check that your country is set in Home Assistant, under Settings, System, General.

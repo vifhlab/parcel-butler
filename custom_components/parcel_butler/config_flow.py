@@ -59,6 +59,7 @@ from .const import (
     DOMAIN,
     ENGINE_PORT,
     MICROSOFT_CLIENT_ID,
+    SUBENTRY_CARRIER,
     SUBENTRY_MAILBOX,
     SUBENTRY_SHOP,
 )
@@ -67,7 +68,7 @@ from .mail.imap import MailAuthError, MailError, MailFolderError, check
 from .mail.providers import PROVIDERS, listed_for
 from .manager import account_from
 from .microsoft import LINK_SCOPE, SCOPE, Code, Microsoft
-from .shop_flow import ShopFlow
+from .shop_flow import CarrierFlow, ShopFlow
 from .signin import SignInError
 
 _PASSWORD = TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD))
@@ -132,7 +133,7 @@ class ParcelButlerConfigFlow(ConfigFlow, domain=DOMAIN):
     @classmethod
     @callback
     def async_get_supported_subentry_types(cls, config_entry: ConfigEntry) -> dict[str, type[ConfigSubentryFlow]]:
-        return {SUBENTRY_MAILBOX: MailboxFlow, SUBENTRY_SHOP: ShopFlow}
+        return {SUBENTRY_MAILBOX: MailboxFlow, SUBENTRY_SHOP: ShopFlow, SUBENTRY_CARRIER: CarrierFlow}
 
     def __init__(self) -> None:
         self._options: dict[str, Any] = {}

@@ -1,4 +1,4 @@
-"""Accounts at shops: what they say of the parcels on their way, on top of the mails."""
+"""Accounts at shops and carriers: what they say of the parcels on their way, on top of the mails."""
 
 from __future__ import annotations
 
@@ -7,7 +7,11 @@ from typing import Any
 
 AMAZON = "amazon"
 VINTED_GO = "vinted_go"
-NAMES = {AMAZON: "Amazon", VINTED_GO: "Vinted Go"}
+DHL = "dhl"
+INPOST = "inpost"
+NAMES = {AMAZON: "Amazon", VINTED_GO: "Vinted Go", DHL: "DHL", INPOST: "InPost"}
+
+CONF_MARKET = "market"
 
 
 class ShopError(Exception):
@@ -29,6 +33,7 @@ class ShopParcel:
     key: str
     """What identifies it at the shop, from one reading to the next."""
     shop: str
+    """Its name. For an account at a carrier, the sender's, if there is one."""
     number: str = ""
     carrier: str = ""
     """The carrier's identifier in the engine's catalog, when it is certain."""
@@ -51,3 +56,7 @@ class ShopParcel:
     events: list[dict[str, Any]] = field(default_factory=list)
     order_url: str = ""
     url: str = ""
+    by_carrier: bool = False
+    """The account is at the carrier itself."""
+    tells_all: bool = False
+    """This carrier's account gives every step: its site does not need to be asked too."""

@@ -2,6 +2,13 @@
 
 Notable changes of each version. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). While the version starts with 0, behavior can change in a minor version; it is then stated at the top of that version.
 
+## [0.3.0-beta.1] - 2026-12-30
+
+### Added
+
+- Carrier accounts: the parcels listed by your own account at DHL (Germany) or InPost (Poland, Italy) arrive by themselves, with their number. They add to the mails and to the shop accounts, and the same number makes one parcel. You sign in on the carrier's page, in your browser. Only tried in simulations so far, never with a real account.
+- The parcels of a DHL account follow the steps and the expected time that it gives, without the browser app.
+
 ## [0.2.0-beta.9] - 2026-12-30
 
 ### Changed

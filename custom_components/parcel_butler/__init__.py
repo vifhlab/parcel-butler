@@ -16,7 +16,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.helpers.typing import ConfigType
 from homeassistant.loader import async_get_integration
 
-from .const import CONF_BROWSER, CONF_ENGINE_APP, CONF_ENGINE_WATCHDOG, CONF_POSTAL_UNION, CONF_TOKEN, DOMAIN, PANEL_URL, SUBENTRY_SHOP
+from .const import ACCOUNTS, CONF_BROWSER, CONF_ENGINE_APP, CONF_ENGINE_WATCHDOG, CONF_POSTAL_UNION, CONF_TOKEN, DOMAIN, PANEL_URL
 from .manager import Manager, ParcelButlerEntry, async_sign_out
 from .services import async_setup_services
 
@@ -122,7 +122,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: ParcelButlerEntry) -> b
 async def async_remove_entry(hass: HomeAssistant, entry: ParcelButlerEntry) -> None:
     """Delete the parcel list, the repair issues and the engine that was installed for us."""
     for sub in entry.subentries.values():
-        if sub.subentry_type == SUBENTRY_SHOP:
+        if sub.subentry_type in ACCOUNTS:
             await async_sign_out(hass, sub.data)
     if entry.data.get(CONF_ENGINE_APP):
         from .engine_app import async_remove  # noqa: PLC0415

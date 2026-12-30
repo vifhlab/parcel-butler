@@ -7,6 +7,8 @@ MANUFACTURER = "vifhlab"
 PANEL_URL = "parcel-butler"
 SUBENTRY_MAILBOX = "mailbox"
 SUBENTRY_SHOP = "shop"
+SUBENTRY_CARRIER = "carrier"
+ACCOUNTS = (SUBENTRY_SHOP, SUBENTRY_CARRIER)
 
 CONF_ENGINE_URL = "engine_url"
 CONF_ENGINE_TOKEN = "engine_token"
@@ -25,6 +27,7 @@ CONF_TENANT = "tenant"
 CONF_TOKEN = "token"
 CONF_SHOP = "shop"
 CONF_SITE = "site"
+CONF_ACCOUNT = "account"  # names an account at a carrier: a phone number or a mail address
 
 # Parcel Butler's own app registration at Microsoft, shared by everyone: an identifier, not a secret.
 # A mailbox added with the user's own registration keeps it.

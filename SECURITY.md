@@ -13,8 +13,8 @@ Give the version of the integration, the version of Home Assistant, and how to r
 ## What counts as a flaw
 
 - A mailbox password or Microsoft token written to a log, to the diagnostics or to an entity, or sent anywhere but to its mail provider.
-- The token of a shop account, or the code of its sign-in, written there, or sent anywhere but to that shop. A code that is kept.
-- A shop account in which Parcel Butler changes anything, besides adding and removing its own access.
+- The token of an account at a shop or a carrier, or the code of its sign-in, written there, or sent anywhere but to that shop or carrier. A code that is kept.
+- An account at a shop or a carrier in which Parcel Butler changes anything, besides adding and removing its own access.
 - A mail changed, moved, deleted or marked as read.
 - A mail or a carrier's answer that runs code in Home Assistant or in the card.
 - Diagnostics that hold a tracking number, an address or a mail subject.

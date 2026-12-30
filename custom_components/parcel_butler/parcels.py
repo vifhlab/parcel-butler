@@ -34,7 +34,8 @@ class Parcel:
     shipment: str = ""
     """What identifies it at the shop, from the account."""
     followed: str = ""
-    """The shop whose account says where it is, when no carrier can: a shop that delivers it itself."""
+    """The shop whose account says where it is, when no carrier can: a shop that delivers it itself.
+    Or the account at its carrier, by its identifier here, when it tells every step."""
     carrier_text: str = ""
     """The carrier's name, as the shop writes it."""
     references: list[str] = field(default_factory=list)

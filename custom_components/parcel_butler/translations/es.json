@@ -264,6 +264,64 @@
         "already_configured": "Esta cuenta ya se lee.",
         "reconfigure_successful": "Sesión iniciada de nuevo."
       }
+    },
+    "carrier": {
+      "initiate_flow": {
+        "user": "Añadir una cuenta de transportista",
+        "reconfigure": "Volver a iniciar sesión"
+      },
+      "entry_type": "Cuenta de transportista",
+      "step": {
+        "user": {
+          "title": "Tu cuenta de transportista",
+          "description": "Tu propia cuenta en un transportista muestra los paquetes que te envían: llegan aquí solos, con su número. Se suma a tus correos, y la lee tu Home Assistant cada 30 minutos aproximadamente.",
+          "menu_options": {
+            "dhl": "DHL (Alemania)",
+            "inpost": "InPost"
+          }
+        },
+        "dhl": {
+          "title": "DHL (Alemania)",
+          "description": "Antes de continuar:\n\n- Se trata de una cuenta de cliente de **DHL en Alemania** (dhl.de). DHL solo responde allí: tu Home Assistant debe conectarse a Internet desde Alemania.\n- Necesitas **un ordenador**. La última dirección del inicio de sesión no aparece en la barra de direcciones: la buscarás en las herramientas del navegador.\n- En Home Assistant se guarda un acceso a tu cuenta de DHL. Tu contraseña queda entre tú y DHL.\n- DHL no ofrece un acceso oficial para esto: podría rechazarlo algún día."
+        },
+        "dhl_link": {
+          "title": "Inicio de sesión en el sitio de DHL",
+          "description": "1. Abre una pestaña nueva y pulsa `F12` (en un Mac: `Cmd+Option+I`). Elige **Red** y activa **Conservar registro** (**Persistir registros** en Firefox).\n2. En esa pestaña, abre la dirección de [la página de inicio de sesión de DHL]({url}) e inicia sesión como siempre. Después la página parece detenerse: es normal.\n3. En la lista, busca la línea que empieza por `dhllogin:` y copia su dirección completa (**URL de solicitud**). En Firefox, selecciona la última línea y copia la cabecera de respuesta **Location**.\n4. Pégala aquí en unos minutos. No la compartas.",
+          "data": {
+            "link": "Última dirección"
+          },
+          "data_description": {
+            "link": "Empieza por `dhllogin://` y contiene `code=`."
+          }
+        },
+        "inpost": {
+          "title": "InPost",
+          "description": "InPost da acceso a las cuentas de **Polonia e Italia**. Inicias sesión con tu número de teléfono en la página de InPost.\n\nEn Home Assistant se guarda un acceso a tu cuenta de InPost. InPost no ofrece un acceso oficial para esto: podría rechazarlo algún día.",
+          "data": {
+            "market": "País de la cuenta"
+          }
+        },
+        "inpost_link": {
+          "title": "Inicio de sesión en el sitio de InPost",
+          "description": "1. [Abre la página de inicio de sesión de InPost]({url}), mejor en un ordenador, e inicia sesión con tu número de teléfono. InPost puede pedirte que demuestres que no eres un robot.\n2. Al final, la barra de direcciones muestra una dirección que empieza por `https://account.inpost-group.com/callback`, diga lo que diga la página.\n3. Copia esa dirección completa y pégala aquí en unos minutos. No la compartas.\n\nSi se abre la aplicación de InPost, usa un ordenador.",
+          "data": {
+            "link": "Última dirección"
+          },
+          "data_description": {
+            "link": "Contiene `callback?code=`."
+          }
+        }
+      },
+      "error": {
+        "carrier_auth": "El transportista ha rechazado este inicio de sesión: {said}. Vuelve a empezar con el nuevo enlace de arriba.",
+        "carrier_unreachable": "El transportista no responde como se esperaba: {said}. Vuelve a empezar con el nuevo enlace de arriba, ahora o más tarde.",
+        "dhl_link": "Esta no es la última dirección de este inicio de sesión: debe empezar por «dhllogin://» y contener «code=». Cópiala entera, después de iniciar sesión con el enlace de arriba.",
+        "inpost_link": "Esta no es la última dirección de este inicio de sesión: debe empezar por «https://account.inpost-group.com/callback» y contener «code=». Cópiala entera, después de iniciar sesión con el enlace de arriba."
+      },
+      "abort": {
+        "already_configured": "Esta cuenta ya se lee.",
+        "reconfigure_successful": "Sesión iniciada de nuevo."
+      }
     }
   },
   "entity": {
@@ -477,6 +535,12 @@
       "unit_of_measurement": {
         "minutes": "minutos",
         "days": "días"
+      }
+    },
+    "market": {
+      "options": {
+        "pl": "Polonia",
+        "it": "Italia"
       }
     }
   }
