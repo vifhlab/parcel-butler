@@ -1,5 +1,10 @@
-<!-- 0.3.0-beta.5 -->
-**New in beta 5**: nothing that a source says of a parcel should be lost anymore. Mails, accounts and carriers complete each other.
+<!-- 0.3.0-beta.6 -->
+**Fixed in beta 6**, after trying beta 5 at home:
+
+- The mail of Mondial Relay that says that a parcel is available was not understood. Its state and pickup point are now read, and "Open the mail" leads to it. Use "Read mails again" on the mailbox for the parcels already listed.
+- "Read mails again" no longer announces, as a parcel without a number, one that your Amazon account already said was delivered.
+
+**Since beta 5**: nothing that a source says of a parcel should be lost anymore. Mails, accounts and carriers complete each other.
 
 - The steps given by your Amazon account show for every parcel, together with those of the carrier, or instead of them when it does not answer.
 - The expected day follows the latest news. It used to stay the first one given when the carrier gave none.
@@ -10,7 +15,7 @@
 - Each shop account and carrier account has a **Read the account now** button. It asks at most every 5 minutes.
 - Groceries to collect by car, such as Auchan Drive, are no longer taken for parcels. Remove by hand those already listed.
 
-This was checked with tests, not with a real account yet.
+This was tried with one real Amazon account so far.
 
 **Since beta 4**: orders that have not shipped yet are shown as "Ordered", and become parcels once they ship.
 
