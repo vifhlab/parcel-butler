@@ -539,7 +539,7 @@ async def test_no_link_when_the_provider_has_none(hass, engine, inbox, new_entry
     assert (await parcels(hass))[0]["mail_url"] == ""
 
 
-async def test_service_information(hass, engine, new_entry) -> None:
+async def test_service_information(hass, engine, inbox, new_entry) -> None:
     entry = await new_entry(MAILBOX, data={"engine_app": False}, browser=True)
     devices = dr.async_entries_for_config_entry(dr.async_get(hass), entry.entry_id)
     main, box = sorted(devices, key=lambda d: d.name != "Parcel Butler")
