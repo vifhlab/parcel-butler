@@ -222,7 +222,7 @@
         },
         "amazon": {
           "title": "Amazon",
-          "description": "Prima di continuare:\n\n- **Amazon vieta i programmi sul suo sito** nelle condizioni d'uso. Potrebbe chiedere verifiche o bloccare il tuo account. Non conosciamo nessun caso, ma il rischio è tuo.\n- In Home Assistant viene conservato un accesso a **tutto il tuo account Amazon**, non solo ai tuoi ordini.\n- La tua password resta tra te e Amazon: Parcel Butler non la vede mai.\n\nAmazon mostrerà un dispositivo chiamato \"Parcel Butler\" nel tuo account.",
+          "description": "Prima di continuare:\n\n- In Home Assistant viene conservato un accesso a **tutto il tuo account Amazon**, non solo ai tuoi ordini.\n- La tua password resta tra te e Amazon: Parcel Butler non la vede mai.\n\nAmazon mostrerà un dispositivo chiamato \"Parcel Butler\" nel tuo account.",
           "data": {
             "site": "Sito Amazon",
             "email": "Indirizzo email"

@@ -153,7 +153,7 @@ A review of the whole project for people outside France.
 
 ### Added
 
-- Shop accounts, on top of the mailboxes: **Amazon** and **Vinted Go** give the tracking numbers that their mails lack. What a shop says is combined with the mails only when the tracking number, the order number or the shipment is the same. Parcels that Amazon delivers itself are followed from its own tracking page. Read the [risks](README.md#shop-accounts) first: Amazon forbids programs on its site.
+- Shop accounts, on top of the mailboxes: **Amazon** and **Vinted Go** give the tracking numbers that their mails lack. What a shop says is combined with the mails only when the tracking number, the order number or the shipment is the same. Parcels that Amazon delivers itself are followed from its own tracking page.
 - A "Last read" sensor for each shop account, and repairs when a shop refuses the access or asks for a check.
 - The contents of a parcel, when the shop gives them, in the card.
 
