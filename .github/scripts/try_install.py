@@ -130,6 +130,16 @@ FIELDS = """() => { const found = []; const walk = (root) => { for (const e of r
   if (e.shadowRoot) walk(e.shadowRoot); } }; walk(document); return found; }"""
 
 
+async def press(page: Page, *names: str) -> None:
+    """The button that has one of these names."""
+    for name in names:
+        button = page.get_by_role("button", name=name, exact=True)
+        if await button.count():
+            await button.first.click()
+            return
+    check(False, f"no button {names}")
+
+
 async def main() -> None:
     async with aiohttp.ClientSession() as session:
         ha = HA(session)
@@ -211,25 +221,17 @@ async def tour(ha: HA, page: Page, context: Any) -> None:
     await page.goto(f"{URL}/config/integrations/dashboard/add?domain=parcel_butler")
     await page.wait_for_timeout(5000)
     await shot(page, "01-ask")
-    for name in ("OK", "Ok", "Oui", "Ajouter"):
-        button = page.get_by_role("button", name=name, exact=True)
-        if await button.count():
-            await button.first.click()
-            break
+    await press(page, "OK", "Ok", "Oui", "Ajouter")
     await page.get_by_text("Parcel Butler installe et démarre").wait_for(timeout=60000)
     await page.wait_for_timeout(2000)
     await shot(page, "02-form-top")
     fields = await page.evaluate(FIELDS)
     say("Form:", json.dumps(fields, ensure_ascii=False))
     (OUT / "form.json").write_text(json.dumps(fields, ensure_ascii=False, indent=1))
-    await page.get_by_text("remonter sur").last.scroll_into_view_if_needed()
+    await page.locator("ha-selector-number").last.evaluate("e => e.scrollIntoView()")
     await shot(page, "03-form-bottom")
     began = time.monotonic()
-    for name in ("Valider", "Soumettre", "Envoyer"):
-        button = page.get_by_role("button", name=name, exact=True)
-        if await button.count():
-            await button.first.click()
-            break
+    await press(page, "Valider", "Soumettre", "Envoyer")
     await page.wait_for_timeout(5000)
     await shot(page, "04-progress")
 
