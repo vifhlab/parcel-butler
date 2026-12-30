@@ -45,6 +45,7 @@ A few rules:
 - No personal data in the code, tests or examples. The mails in `tests/samples.py` are written by hand, with made-up numbers.
 - Mailboxes are only ever read: nothing marks, moves or deletes a mail.
 - When you add a source of data (an account, a carrier, a kind of mail), compare everything that it gives with what reaches the parcel: number, shop, contents, state, steps, expected day and hours, pickup point, last day to collect, day of delivery, links. A test covers it, for this source alone and combined with the others.
+- A setting to turn on or off can change at any time, and applies at once to the parcels already known, whatever its value when they arrived. So keep everything that is received, and only filter what is shown (`Manager.shown`, `Manager.veiled`). The same goes for every setting added later, with a test in `tests/test_settings_any_time.py` that turns it on and off after a parcel arrived.
 - When in doubt, a parcel is shown as "to complete" rather than given a wrong number.
 - Only carriers and the Universal Postal Union get a tracking number. No commercial tracking service.
 - `mail/parse.py`, `mail/senders.py` and `parcels.py` do not depend on Home Assistant and must stay that way.
