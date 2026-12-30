@@ -80,6 +80,8 @@ Les réglages à cocher peuvent changer à tout moment, et s'appliquent aussitô
 
 Les transporteurs sont interrogés plus ou moins souvent selon le colis, pour éviter d'être bloqué : toutes les 15 minutes quand il est en cours de livraison, 30 minutes le jour prévu, une heure en transit, 2 heures quand il est prêt à retirer ou juste annoncé, et 6 heures s'il est encore seulement annoncé après 3 jours. Le bouton **Actualiser** les interroge tout de suite.
 
+Un mail que quelqu'un te transfère compte aussi, par exemple celui d'une commande faite par un proche : son colis porte le nom de la boutique, pas celui de la personne.
+
 Chaque boîte mail a un bouton **Relire les mails**. Il remonte sur la durée du dernier réglage, complète ou corrige les colis déjà listés et ajoute ceux qui ont été manqués. Les colis que tu as enlevés de la liste ne reviennent pas, sauf un colis qui n'avait pas de numéro de suivi, si un mail suivant le donne. Si tu enlèves un colis en route, les autres colis de sa commande ne s'affichent pas non plus tant qu'ils n'ont pas de numéro ; si tu enlèves un colis déjà livré, ils s'affichent.
 
 Ce que plusieurs mails disent du même colis est combiné, quel que soit leur ordre d'arrivée et la boîte où ils se trouvent : la boutique, la commande, le numéro, le jour de livraison. Cela n'est fait que s'ils donnent le même numéro de suivi ou le même numéro de commande, pour toutes les boutiques et tous les transporteurs. Un numéro de commande de moins de 8 caractères ne compte que dans la même boutique, car beaucoup utilisent les mêmes. Dans le doute, par exemple quand une commande arrive en plusieurs colis, rien n'est modifié : une boutique qui ne donne jamais de numéro de commande peut alors avoir plusieurs lignes pour le même colis.
@@ -178,7 +180,7 @@ Microsoft n'accepte plus les mots de passe en IMAP : tu te connectes sur sa page
 3. Pour le bouton « Ouvrir le mail », autorise les liens et saisis un deuxième code, avec le même compte. Microsoft laisse alors Parcel Butler voir la liste de tes mails, sans leur contenu. Tu peux aussi terminer sans les liens.
 4. Si la boîte refuse l'accès, active l'IMAP dans les réglages d'Outlook.com, dans Courrier, Transfert et IMAP.
 
-Ton Home Assistant parle directement à Microsoft, et l'accès reste chez toi. Tu peux le retirer dans [ton compte Microsoft](https://account.live.com/consent/Manage). Un compte professionnel ou scolaire peut demander l'accord de son administrateur. S'il est refusé, crée dans Outlook une règle qui **redirige** les mails de livraison vers une autre boîte lue ici. N'utilise pas « transférer », qui remplace l'expéditeur d'origine.
+Ton Home Assistant parle directement à Microsoft, et l'accès reste chez toi. Tu peux le retirer dans [ton compte Microsoft](https://account.live.com/consent/Manage). Un compte professionnel ou scolaire peut demander l'accord de son administrateur. S'il est refusé, crée dans Outlook une règle qui **redirige** les mails de livraison vers une autre boîte lue ici. Préfère-la à « transférer », qui remplace l'expéditeur d'origine : un mail transféré est lu aussi, mais sa boutique n'est alors connue que par les lignes que la messagerie recopie au-dessus du texte.
 
 ### Dossiers à lire
 

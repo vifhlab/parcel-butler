@@ -20,6 +20,8 @@ Notable changes of each version. The format follows [Keep a Changelog](https://k
 
 - An error on the card shows beside what was pressed, and no longer at the top of the list, out of sight on a phone.
 - The refresh button of the card turns while it works. "Edit" closes the form when pressed again.
+- A mail that only says "follow your shipment", with a number to click on, is now read, whatever the shop. It was ignored when it had neither a word such as "shipped" nor "tracking number" before the number.
+- A mail that someone forwards to you is read as the one of its shop or carrier. The parcel had the name of the person as its shop, and the mails of a few carriers were ignored.
 - On a phone, the field for a tracking number has its own line: its label was cut. The buttons of a parcel all have the same height, and the texts in red are easier to read on a dark theme.
 - Emptying the name of a parcel shows the name that it will take.
 - "Other (IMAP)", in the list of mail providers, is translated. The last reading of an account has its own icon.
