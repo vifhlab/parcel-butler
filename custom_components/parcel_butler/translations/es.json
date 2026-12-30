@@ -220,15 +220,23 @@
         },
         "amazon": {
           "title": "Amazon",
-          "description": "Antes de continuar:\n\n- **Amazon prohíbe los programas en su sitio** en sus condiciones de uso. Podría pedir comprobaciones o bloquear tu cuenta. No conocemos ningún caso, pero el riesgo es tuyo.\n- En Home Assistant se guarda un acceso a **toda tu cuenta de Amazon**, no solo a tus pedidos. Tu contraseña y tu código se usan una vez y no se guardan.\n- Es obligatoria la verificación en dos pasos con una **aplicación de autenticación**. Los códigos por SMS no funcionan.\n\nAmazon mostrará un dispositivo llamado «Parcel Butler» en tu cuenta.",
+          "description": "Antes de continuar:\n\n- **Amazon prohíbe los programas en su sitio** en sus condiciones de uso. Podría pedir comprobaciones o bloquear tu cuenta. No conocemos ningún caso, pero el riesgo es tuyo.\n- En Home Assistant se guarda un acceso a **toda tu cuenta de Amazon**, no solo a tus pedidos.\n- Tu contraseña queda entre tú y Amazon: Parcel Butler nunca la ve.\n\nAmazon mostrará un dispositivo llamado «Parcel Butler» en tu cuenta.",
           "data": {
             "site": "Sitio de Amazon",
-            "email": "Dirección de correo",
-            "password": "Contraseña",
-            "code": "Código de la aplicación de autenticación"
+            "email": "Dirección de correo"
           },
           "data_description": {
-            "code": "Las 6 cifras que se muestran ahora."
+            "email": "La dirección solo sirve para nombrar la cuenta aquí."
+          }
+        },
+        "amazon_link": {
+          "title": "Inicio de sesión en el sitio de Amazon",
+          "description": "1. [Abre la página de inicio de sesión de Amazon]({url}), mejor en un ordenador, e inicia sesión como siempre. Amazon puede pedirte que demuestres que no eres un robot.\n2. Al final, Amazon muestra **una página que no existe**. Es normal.\n3. Copia la dirección completa de esa página de la barra de direcciones y pégala aquí en unos minutos.\n\nSi se abre la aplicación de Amazon, usa un ordenador o una ventana privada.",
+          "data": {
+            "link": "Dirección de la última página"
+          },
+          "data_description": {
+            "link": "Contiene `maplanding`."
           }
         },
         "vinted_go": {
@@ -247,11 +255,10 @@
         }
       },
       "error": {
-        "amazon_auth": "Amazon ha rechazado el inicio de sesión: {said}",
-        "shop_captcha": "Amazon pide demostrar que no eres un robot. Parcel Butler no elude este control. Inicia sesión en Amazon con tu navegador y vuelve a intentarlo más tarde.",
+        "amazon_auth": "Amazon ha rechazado este inicio de sesión: {said}. Vuelve a empezar con el nuevo enlace de arriba.",
         "shop_unreachable": "La tienda no responde. Vuelve a intentarlo más tarde.",
         "vinted_go_link": "Este enlace se ha rechazado o ha caducado. Cópialo entero, o empieza de nuevo para recibir otro.",
-        "amazon_page": "Amazon muestra una página que Parcel Butler no conoce. Si Amazon no te pide nada en tu cuenta, avísanos con este texto, que no contiene nada personal: {said}"
+        "amazon_link": "Esta no es la dirección de la última página: debe contener «openid.oa2.authorization_code». Cópiala entera, una vez iniciada la sesión."
       },
       "abort": {
         "already_configured": "Esta cuenta ya se lee.",

@@ -8,7 +8,7 @@ from typing import Any
 import voluptuous as vol
 
 from homeassistant.config_entries import SOURCE_RECONFIGURE, ConfigSubentryFlow, SubentryFlowResult
-from homeassistant.const import CONF_EMAIL, CONF_PASSWORD
+from homeassistant.const import CONF_EMAIL
 from homeassistant.helpers.selector import (
     SelectSelector,
     SelectSelectorConfig,
@@ -20,13 +20,12 @@ from homeassistant.helpers.selector import (
 
 from .const import CONF_SHOP, CONF_SITE, CONF_TOKEN
 from .manager import shop_session
-from .shops import AMAZON, NAMES, VINTED_GO, ShopAuthError, ShopCaptchaError, ShopError, ShopPageError
+from .shops import AMAZON, NAMES, VINTED_GO, ShopAuthError, ShopError
 from .shops.amazon import SITES, site_for
-from .shops.amazon_auth import AmazonAuth
+from .shops.amazon_auth import AmazonAuth, SignIn, code_in
 from .shops.vinted_go import VintedGo
 
 _EMAIL = TextSelector(TextSelectorConfig(type=TextSelectorType.EMAIL, autocomplete="email"))
-_PASSWORD = TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD))
 
 
 class ShopFlow(ConfigSubentryFlow):
@@ -34,6 +33,7 @@ class ShopFlow(ConfigSubentryFlow):
 
     def __init__(self) -> None:
         self._data: dict[str, Any] = {}
+        self._sign_in: SignIn
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
         """Which shop?"""
@@ -65,41 +65,47 @@ class ShopFlow(ConfigSubentryFlow):
         return self.async_create_entry(title=title, data=data, unique_id=self._unique_id)
 
     async def async_step_amazon(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
-        """The password and the code are used once, and not kept."""
-        errors: dict[str, str] = {}
-        said = ""
+        """Which account? The address only names it here."""
         if user_input is not None:
-            email = user_input[CONF_EMAIL].strip()
-            self._data = {CONF_SHOP: AMAZON, CONF_SITE: user_input[CONF_SITE], CONF_EMAIL: email.lower()}
+            self._data = {
+                CONF_SHOP: AMAZON, CONF_SITE: user_input[CONF_SITE], CONF_EMAIL: user_input[CONF_EMAIL].strip().lower()
+            }
             if self._known():
                 return self.async_abort(reason="already_configured")
-            try:
-                async with shop_session(self.hass, cookies=True) as session:
-                    token = await AmazonAuth(session).async_login(
-                        email, user_input[CONF_PASSWORD], user_input["code"].replace(" ", "")
-                    )
-            except ShopCaptchaError:
-                errors["base"] = "shop_captcha"
-            except ShopPageError as err:
-                errors["base"], said = "amazon_page", str(err)
-            except ShopAuthError as err:
-                errors["base"], said = "amazon_auth", str(err)
-            except ShopError:
-                errors["base"] = "shop_unreachable"
-            else:
-                return self._done(token)
+            self._sign_in = SignIn(SITES[self._data[CONF_SITE]])
+            return await self.async_step_amazon_link()
         schema = vol.Schema({
             vol.Required(CONF_SITE): SelectSelector(
                 SelectSelectorConfig(options=list(SITES), mode=SelectSelectorMode.DROPDOWN)
             ),
-            vol.Required(CONF_EMAIL): _EMAIL, vol.Required(CONF_PASSWORD): _PASSWORD, vol.Required("code"): str,
+            vol.Required(CONF_EMAIL): _EMAIL,
         })
         return self.async_show_form(
-            step_id="amazon", errors=errors,
+            step_id="amazon",
             data_schema=self.add_suggested_values_to_schema(
                 schema, {CONF_SITE: site_for(self.hass.config.country), **self._data}
             ),
-            description_placeholders={"said": said},
+        )
+
+    async def async_step_amazon_link(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        """The user signs in at Amazon, then gives the address of the page where that ends."""
+        errors: dict[str, str] = {}
+        said = ""
+        if user_input is not None:
+            if not (code := code_in(user_input["link"])):
+                errors["link"] = "amazon_link"
+            else:
+                try:
+                    async with shop_session(self.hass) as session:
+                        return self._done(await AmazonAuth(session).async_register(self._sign_in, code))
+                except ShopAuthError as err:
+                    errors["base"], said = "amazon_auth", str(err)
+                    self._sign_in = SignIn(SITES[self._data[CONF_SITE]])  # a code is only good once
+                except ShopError:
+                    errors["base"] = "shop_unreachable"
+        return self.async_show_form(
+            step_id="amazon_link", errors=errors, data_schema=vol.Schema({vol.Required("link"): str}),
+            description_placeholders={"said": said, "url": self._sign_in.url},
         )
 
     async def async_step_vinted_go(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:

@@ -220,15 +220,23 @@
         },
         "amazon": {
           "title": "Amazon",
-          "description": "Avant de continuer :\n\n- **Amazon interdit les programmes sur son site** dans ses conditions d'utilisation. Il pourrait demander des vérifications, ou bloquer ton compte. Nous n'en connaissons pas d'exemple, mais le risque est pour toi.\n- Un accès à **tout ton compte Amazon** est gardé dans Home Assistant, pas seulement à tes commandes. Ton mot de passe et ton code servent une fois et ne sont pas gardés.\n- La validation en deux étapes avec une **application d'authentification** est obligatoire. Les codes reçus par SMS ne marchent pas.\n\nAmazon affichera un appareil nommé « Parcel Butler » dans ton compte.",
+          "description": "Avant de continuer :\n\n- **Amazon interdit les programmes sur son site** dans ses conditions d'utilisation. Il pourrait demander des vérifications, ou bloquer ton compte. Nous n'en connaissons pas d'exemple, mais le risque est pour toi.\n- Un accès à **tout ton compte Amazon** est gardé dans Home Assistant, pas seulement à tes commandes.\n- Ton mot de passe reste entre toi et Amazon : Parcel Butler ne le voit jamais.\n\nAmazon affichera un appareil nommé « Parcel Butler » dans ton compte.",
           "data": {
             "site": "Site Amazon",
-            "email": "Adresse mail",
-            "password": "Mot de passe",
-            "code": "Code de l'application d'authentification"
+            "email": "Adresse mail"
           },
           "data_description": {
-            "code": "Les 6 chiffres affichés en ce moment."
+            "email": "L'adresse sert seulement à nommer le compte ici."
+          }
+        },
+        "amazon_link": {
+          "title": "Connexion sur le site d'Amazon",
+          "description": "1. [Ouvre la page de connexion d'Amazon]({url}), de préférence sur un ordinateur, et connecte-toi comme d'habitude. Amazon peut te demander de prouver que tu n'es pas un robot.\n2. À la fin, Amazon affiche **une page introuvable**. C'est normal.\n3. Copie l'adresse entière de cette page dans la barre d'adresse et colle-la ici dans les minutes qui suivent.\n\nSi l'application Amazon s'ouvre à la place, utilise un ordinateur ou une fenêtre privée.",
+          "data": {
+            "link": "Adresse de la dernière page"
+          },
+          "data_description": {
+            "link": "Elle contient `maplanding`."
           }
         },
         "vinted_go": {
@@ -247,11 +255,10 @@
         }
       },
       "error": {
-        "amazon_auth": "Amazon a refusé la connexion : {said}",
-        "shop_captcha": "Amazon demande de prouver que tu n'es pas un robot. Parcel Butler ne contourne pas ce contrôle. Connecte-toi à Amazon dans ton navigateur, puis réessaie plus tard.",
+        "amazon_auth": "Amazon a refusé cette connexion : {said}. Recommence avec le nouveau lien ci-dessus.",
         "shop_unreachable": "Le marchand ne répond pas. Réessaie plus tard.",
         "vinted_go_link": "Ce lien est refusé ou a expiré. Copie-le en entier, ou recommence pour en recevoir un autre.",
-        "amazon_page": "Amazon affiche une page que Parcel Butler ne connaît pas. Si Amazon ne te demande rien dans ton compte, signale-la avec ce texte, qui ne contient rien de personnel : {said}"
+        "amazon_link": "Ce n'est pas l'adresse de la dernière page : elle doit contenir « openid.oa2.authorization_code ». Copie-la en entier, une fois la connexion faite."
       },
       "abort": {
         "already_configured": "Ce compte est déjà suivi.",

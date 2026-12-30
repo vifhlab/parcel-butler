@@ -18,10 +18,6 @@ class ShopAuthError(ShopError):
     """The shop refuses the sign-in, or no longer accepts the one that was saved."""
 
 
-class ShopPageError(ShopAuthError):
-    """The sign-in leads to a page that we do not know. The text describes it, without personal data."""
-
-
 class ShopCaptchaError(ShopError):
     """The shop asks to prove that a person is there. We stop: this check is never bypassed."""
 

@@ -2,6 +2,12 @@
 
 Notable changes of each version. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). While the version starts with 0, behavior can change in a minor version; it is then stated at the top of that version.
 
+## [0.2.0-beta.4] - 2026-12-30
+
+### Changed
+
+- Amazon: you now sign in on Amazon's own pages, in your browser, then paste the address of the last page. Amazon asks a program to prove that it is not a robot, which only a person can answer. Parcel Butler never sees your password, and any two-step verification works, not only an authenticator app.
+
 ## [0.2.0-beta.3] - 2026-12-29
 
 A review of the whole project for people outside France.
