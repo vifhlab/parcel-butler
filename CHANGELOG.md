@@ -14,6 +14,11 @@ Notable changes of each version. The format follows [Keep a Changelog](https://k
 - Order of the parcels, in the card and in the `parcels` attribute of the sensors: those to collect come first, then those
   out for delivery, then the others by expected day. A parcel to collect without a day used to end up at the bottom.
 - Delivered parcels go from the latest to the oldest, instead of following the day they were expected.
+- A parcel without a number leaves the list at once, without a notification, when your Amazon account says that it was delivered longer ago than you keep delivered parcels. If Amazon does not give the day, its carrier is asked with the number that Amazon gives. It used to be announced as delivered, and to stay for as long as you keep them.
+
+### Fixed
+
+- When the Amazon account was read before the mails, the mail of an order already delivered no longer adds it to the list if it lacks the link of its parcel. This only applies to orders in one parcel.
 
 ## [0.3.0-beta.3] - 2026-12-30
 

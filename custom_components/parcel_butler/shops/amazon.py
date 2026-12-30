@@ -170,7 +170,10 @@ def parse_tracking(html: str, now: datetime) -> tuple[ShopParcel, str]:
     return ShopParcel(
         key=told(state.get("shipmentId")), shop=NAMES[AMAZON], number=number, order=told(state.get("orderId")),
         carrier_text=_CARRIER_CUE.sub("", header)[:60], own_delivery="amazon" in header.lower(), stage=stage,
-        done=stage == DELIVERED, status=(events[0]["text"] if events else message)[:300],
+        done=stage == DELIVERED,
+        # The latest event: the page does not say which one is the delivery.
+        ended=max((e["time"] for e in events if e["time"]), key=datetime.fromisoformat, default="") if stage == DELIVERED else "",
+        status=(events[0]["text"] if events else message)[:300],
         expected=day.isoformat() if day else None, events=events,
     ), code
 

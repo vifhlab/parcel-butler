@@ -50,7 +50,7 @@ class ShopParcel:
     done: bool = False
     """Nothing more to expect from the shop."""
     ended: str = ""
-    """When it finished, where only the title of the article links it to its mails."""
+    """When it finished, if the shop says it."""
     status: str = ""
     expected: str | None = None
     events: list[dict[str, Any]] = field(default_factory=list)

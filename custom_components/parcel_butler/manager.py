@@ -100,6 +100,7 @@ SHOP_EVERY = 30 * 60  # seconds between two readings of an account at a shop: as
 SHOP_AT_ONCE = 5 * 60  # the same, when the user asks for it
 SHOP_CAPTCHA = 6 * 3600  # how long a shop that asks for a CAPTCHA is left alone
 SHOP_DONE_MAX = 300
+DELIVERY_DAY_TIMEOUT = 30  # seconds: accounts and mails wait for this answer
 UNAVAILABLE = frozenset({"carrier_unavailable", "browser_needed"})
 
 
@@ -670,7 +671,7 @@ class Manager:
             return
         if reading.stage == DELIVERED or self._ignored_key(reading) in self._ignored or mail.message_id in self._ignored:
             return
-        if self._shop_finished(reading.track_url) or self._article_finished(reading.article, when):
+        if self._shop_finished(reading.track_url) or self._order_finished(reading, when) or self._article_finished(reading.article, when):
             return
         parcel = self._new(mail, reading, mailbox, when)
         if self._overdue(replace(parcel, stage=reading.stage), now):
@@ -707,8 +708,7 @@ class Manager:
                 self._mail_link(parcel, mail, reading, mailbox, when)
                 self._mail_stage(parcel, reading, when)
             return
-        key = self._ignored_key(reading)
-        if {key, f"ordered:{key}", mail.message_id} & self._ignored.keys():
+        if self._ignored_key(reading) in self._ignored or mail.message_id in self._ignored or self._order_finished(reading, when):
             return
         parcel = self._new(mail, reading, mailbox, when)
         if self._article_finished(reading.article, when) or self._overdue(replace(parcel, stage=ORDERED), now):
@@ -880,6 +880,19 @@ class Manager:
             return None  # another shipment
         return None if twin and twin.final and told.stage != DELIVERED else twin
 
+    async def _async_delivery_day(self, told: ShopParcel) -> datetime | None:
+        """When its carrier delivered it, if the shop only says that it was. No answer changes nothing."""
+        if not told.number or not (carrier := await self._async_shop_carrier(told)):
+            return None
+        extra = {"postcode": self._settings.get(CONF_POSTCODE, "")}
+        try:
+            async with asyncio.timeout(DELIVERY_DAY_TIMEOUT):
+                data = await self.engine.track(told.number, carrier, self.hass.config.language, extra)
+        except (EngineError, TimeoutError):
+            return None
+        result = data.get("result") or {}
+        return _parse(result.get("last_update")) if result.get("current_stage") == DELIVERED else None
+
     async def _async_apply_shop(self, told: ShopParcel, now: datetime, account: str) -> None:
         """File what an account says of a parcel. It adds to what the mails say, under the same rules."""
         parcel = next((p for p in self.parcels.values() if told.number and p.number == told.number), None)
@@ -895,8 +908,8 @@ class Manager:
                     self._ignored[told.number] = None  # said once: a mail read later would bring it back as on its way
                 if not told.by_carrier and told.shop == NAMES[VINTED_GO] and (ended := _parse(told.ended)):
                     self._finish_article(told.contents, ended)
-                if told.stage == DELIVERED and told.alone and told.order:
-                    self._ignored[f"ordered:{told.shop}|{told.order}"] = None  # its confirmation, read later, is no news
+                if told.stage == DELIVERED:
+                    self._finish_order(told, now)
                 return  # unknown, or finished before we ever knew about it
             if not told.number and (
                 same_order(self.parcels.values(), told.order, set()) or f"{told.shop}|{told.order}" in self._ignored
@@ -904,6 +917,17 @@ class Manager:
                 return  # maybe one that we know, or that the user removed
         elif told.stage is None and not told.number:
             return
+        elif parcel is None and told.shop == NAMES[AMAZON] and told.stage == DELIVERED:
+            ended = _parse(told.ended) or await self._async_delivery_day(told)
+            if twin.number or twin.id not in self.parcels:
+                return  # completed or removed by the user in the meantime
+            # Known from a mail that said it was on its way. A mail of a later day contradicts that day.
+            if ended and now - ended > self._keep and (_parse(twin.mail_date) or ended) <= ended + timedelta(days=1):
+                if told.number:
+                    self._ignored[told.number] = None
+                self._finish_order(told, now)
+                del self.parcels[twin.id]
+                return  # too old to be announced now
         carrier = None
         if told.number and (told.by_carrier or not (parcel and (parcel.carrier or parcel.followed))):
             carrier = await self._async_shop_carrier(told)
@@ -1178,6 +1202,17 @@ class Manager:
         """The account at the shop already said that the shipment of this link was delivered, and will not say it again."""
         shipment = shipment_in(url)
         return bool(shipment) and any(shipment in done for done in self._shop_done.values())
+
+    def _finish_order(self, told: ShopParcel, now: datetime) -> None:
+        """Its only parcel was delivered: the mails so far must not bring it back, even without the link of a parcel."""
+        if told.shop == NAMES[AMAZON] and told.alone and told.order:
+            self._ignored[f"order:{fingerprint(told.order)}:{now.isoformat()}"] = None
+
+    def _order_finished(self, reading: Reading, when: datetime) -> bool:
+        if not reading.order or shipment_in(reading.track_url):
+            return False  # the link says which parcel
+        start = f"order:{fingerprint(reading.order)}:"
+        return any(key.startswith(start) and key[len(start):] >= when.isoformat() for key in self._ignored)
 
     def _finish_article(self, title: str, ended: datetime) -> None:
         """Its mails, read again, must not bring it back. Those to come are about another article with this title."""

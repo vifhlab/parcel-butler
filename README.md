@@ -318,7 +318,7 @@ Mails from any shop are read when they confirm an order or announce a shipment, 
 
 The engine's catalog lists more than 5,500 carriers, from all over the world: DHL, UPS, FedEx, DPD, GLS and InPost, the postal services of most countries, and carriers such as Evri, Hermes, BRT, SEUR, PostNord, Packeta, Chronopost, Mondial Relay, OnTrac, Purolator, Delhivery or YunExpress. Being listed does not mean it works yet: see [the limits of this beta](CHANGELOG.md). Some, such as Mondial Relay and DPD France, [require a browser](#carriers-that-require-a-browser). A carrier can change its site or block requests for a while: the card says so and Parcel Butler tries again.
 
-**Parcels without a number**, as is common with Amazon, are shown unless you turn that setting off. An [Amazon account](#amazon) gives their number. They still move forward from the mails themselves: shipped, out for delivery, delivered.
+**Parcels without a number**, as is common with Amazon, are shown unless you turn that setting off. An [Amazon account](#amazon) gives their number, and removes those delivered longer ago than you keep delivered parcels. They still move forward from the mails themselves: shipped, out for delivery, delivered.
 
 ### Orders that have not shipped yet
 
