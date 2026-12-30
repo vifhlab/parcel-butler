@@ -2,6 +2,14 @@
 
 Notable changes of each version. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). While the version starts with 0, behavior can change in a minor version; it is then stated at the top of that version.
 
+## [Unreleased]
+
+### Changed
+
+- Order of the parcels, in the card and in the `parcels` attribute of the sensors: those to collect come first, then those
+  out for delivery, then the others by expected day. A parcel to collect without a day used to end up at the bottom.
+- Delivered parcels go from the latest to the oldest, instead of following the day they were expected.
+
 ## [0.3.0-beta.3] - 2026-12-30
 
 ### Changed

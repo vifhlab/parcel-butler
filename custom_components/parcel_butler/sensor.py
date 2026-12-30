@@ -12,9 +12,9 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.util import dt as dt_util
 
-from .const import DELIVERED, PROBLEMS, READY
+from .const import DELIVERED, OUT_FOR_DELIVERY, PROBLEMS, READY
 from .entity import MailboxEntity, ParcelEntity, ShopEntity
-from .manager import Mailbox, Manager, ParcelButlerEntry, ShopAccount
+from .manager import Mailbox, Manager, ParcelButlerEntry, ShopAccount, _parse
 from .parcels import Parcel
 
 SHOWN_EVENTS = 8
@@ -22,6 +22,15 @@ SHOWN_EVENTS = 8
 
 def _today(manager: Manager, parcel: Parcel) -> bool:
     return not parcel.final and parcel.stage != READY and manager.expected_day(parcel) == dt_util.now().date()
+
+
+def _order(manager: Manager, parcel: Parcel) -> tuple[int, float, str]:
+    """The order of the lists: what waits for the user first, then what comes soonest, then what is over, latest first."""
+    if parcel.final:
+        over = _parse(parcel.delivered or parcel.updated)
+        return 3, -over.timestamp() if over else 0, parcel.added
+    day = manager.expected_day(parcel)
+    return {READY: 0, OUT_FOR_DELIVERY: 1}.get(parcel.stage, 2), (day or date.max).toordinal(), parcel.added
 
 
 COUNTS: dict[str, Callable[[Manager, Parcel], bool]] = {
@@ -64,7 +73,7 @@ class CountSensor(ParcelEntity, SensorEntity):
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
-        parcels = sorted(self._parcels(), key=lambda p: (str(self.manager.expected_day(p) or "9999"), p.added))
+        parcels = sorted(self._parcels(), key=lambda p: _order(self.manager, p))
         return {"parcels": [{**self.manager.summary(p), "events": p.events[:SHOWN_EVENTS]} for p in parcels]}
 
 
