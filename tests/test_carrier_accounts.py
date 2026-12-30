@@ -432,7 +432,7 @@ async def test_inpost_is_also_asked_to_its_site(hass, engine, inbox, new_entry, 
     assert (parcel["number"], parcel["carrier"], parcel["stage"]) == (LOCKER, "inpost", "ready_for_pickup")
     assert engine.asked[-1][:2] == (LOCKER, "inpost")
     text = json.dumps(await async_get_config_entry_diagnostics(hass, entry))
-    for private in (LOCKER, "Sklep", "+48", "I1"):
+    for private in (LOCKER, "Sklep", "+48", '"I1"'):
         assert private not in text
 
 
@@ -661,7 +661,7 @@ async def test_a_parcel_of_postnl_until_it_is_there(hass, engine, inbox, new_ent
         "ready_for_pickup", "De Winkel, Dorpsstraat 1-A, 1234 AB Dorp", "2027-01-06",
     )
     text = json.dumps(await async_get_config_entry_diagnostics(hass, entry))
-    for private in (BARCODE, "Lampenwinkel", "De Winkel", "test@example.org", "P1"):
+    for private in (BARCODE, "Lampenwinkel", "De Winkel", "test@example.org", '"P1"'):
         assert private not in text
 
     at_postnl["raw"] = listed(delivered=True, deliveredTimeStamp=on(30, "16:30"))

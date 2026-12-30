@@ -69,12 +69,14 @@ These settings can be changed later on the integration page:
 | Ask the Universal Postal Union as a last resort | on | Also sends it the number of a parcel that a carrier has no answer for. Useful for international post |
 | Show orders that have not shipped yet | on | See [Orders](#orders-that-have-not-shipped-yet). Off, they are kept aside, without a notification, until they ship |
 | Show parcels without a tracking number | on | Off, those known from a mail that does not give their number are kept aside: page, card, sensors, calendar and events leave them out. They show once a mail with the same order number gives it. Some shops, such as Amazon, rarely give it |
-| Keep parcels whose delivery is not confirmed | on | Only for parcels without a tracking number, when they are shown. On, they stay until a mail confirms the delivery or you remove them. Off, they leave the list by themselves some days after their delivery day |
+| Keep parcels whose delivery is not confirmed | on | Only for parcels without a tracking number, when they are shown. On, they stay until a mail confirms the delivery or you remove them. Off, they leave the list by themselves some days after their delivery day, and are kept aside for 90 days in case you turn it back on |
 | Gift mode: hide what is in the parcels | off | See [Gift mode](#gift-mode) |
 | Gift mode: also hide the name of the shop | off | Only counts when the gift mode is on |
 | Read mailboxes every | 10 min | |
 | Keep delivered parcels for | 5 days | Counted from the day Parcel Butler learns it, when the carrier only answers later. Also how long a parcel without a number stays after its delivery day, when "Keep parcels whose delivery is not confirmed" is off. One that is ready for pickup stays 15 days |
 | When a mailbox is added or read again, look back | 14 days | |
+
+The settings to turn on or off can change at any time, and apply at once to the parcels already known. Only the notifications already sent, or not sent, stay as they were.
 
 Carriers are asked more or less often depending on the parcel, to avoid being blocked: every 15 minutes when it is out for delivery, 30 minutes on its delivery day, an hour in transit, 2 hours when it is ready for pickup or just announced, and 6 hours when it is still only announced after 3 days. The **Refresh** button asks at once.
 
@@ -105,7 +107,7 @@ So as not to spoil a surprise, turn on **Gift mode** in the settings. What you o
 - The shop, the carrier, the tracking number, the order number, the steps and the names that you give yourself stay.
 - To hide the shop as well, also turn on **Gift mode: also hide the name of the shop**. The parcel then goes by its tracking number, or else its carrier. Its order number is hidden, as it often tells the shop, and so is the carrier when it is the shop itself, such as Amazon. In the steps, "…" replaces the name of the shop. The sensors of your shop accounts and the diagnostics still name the shops.
 - It applies to every parcel. Turn it off to see everything again: nothing is lost, as Parcel Butler still knows the contents, to link the mails to the parcels.
-- What Home Assistant recorded before you turned it on, such as past events in the history, stays there until Home Assistant deletes it, after 10 days by default. Notifications already sent stay too.
+- You can turn it on and off at any time, whenever the parcels arrived. The history of Home Assistant never keeps the contents or the shop, whether it is on or off, except for what was recorded before version 0.3.0-beta.10. Only the notifications already sent stay.
 
 ## The engine
 

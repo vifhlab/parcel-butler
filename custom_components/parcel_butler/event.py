@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import Any
 
 from homeassistant.components.event import EventEntity
@@ -21,7 +22,15 @@ async def async_setup_entry(
 
 
 class ParcelEvent(ParcelEntity, EventEntity):
+    """The gift mode can be turned on and off at any time: the last event is kept whole, and only shown without the rest."""
+
     _attr_event_types = EVENT_TYPES
+    # Never in the history, where turning on the gift mode could not hide it.
+    _unrecorded_attributes = frozenset({
+        "title", "shop", "order", "contents", "subject", "mail_url", "order_url", "url", "carrier", "carrier_name", "status",
+        "place", "pickup_point",
+    })
+    _whole: dict[str, Any] | None = None
 
     async def async_added_to_hass(self) -> None:
         await super().async_added_to_hass()
@@ -29,14 +38,20 @@ class ParcelEvent(ParcelEntity, EventEntity):
             async_dispatcher_connect(self.hass, f"{self.manager.signal}_event", self._handle)
         )
 
+    @property
+    def extra_restore_state_data(self) -> Any:
+        return replace(super().extra_restore_state_data, last_event_attributes=self._whole)
+
     async def async_get_last_event_data(self) -> Any:
-        """The last event outlives a restart: the gift mode may have been turned on since."""
+        """Changing the settings loads everything again: this is where the last event follows them."""
         last = await super().async_get_last_event_data()
         if last and last.last_event_attributes:
-            last.last_event_attributes = self.manager.veiled(last.last_event_attributes)
+            self._whole = last.last_event_attributes
+            last.last_event_attributes = self.manager.veiled(self._whole)
         return last
 
     @callback
     def _handle(self, kind: str, data: dict[str, Any]) -> None:
-        self._trigger_event(kind, {k: v for k, v in data.items() if k not in ("type", "choices")})
+        self._whole = {k: v for k, v in data.items() if k != "choices"}
+        self._trigger_event(kind, self.manager.veiled(self._whole))
         self.async_write_ha_state()

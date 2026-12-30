@@ -6,10 +6,12 @@ Notable changes of each version. The format follows [Keep a Changelog](https://k
 
 ### Added
 
-- Gift mode, off by default: what you ordered and the subject of the mails show nowhere, and the links to the mail and the order are hidden. A second setting also hides the name of the shop.
+- Gift mode, off by default: what you ordered and the subject of the mails show nowhere, and the links to the mail and the order are hidden. A second setting also hides the name of the shop. Both can be turned on and off at any time, whenever the parcels arrived.
 
 ### Changed
 
+- The history of Home Assistant no longer keeps the title, shop, contents, order, links and status of the "Parcel" event and of the calendar, so that the gift mode has nothing to hide there. Automations still get them.
+- The settings to turn on or off no longer depend on when a parcel arrived. With "Keep parcels whose delivery is not confirmed" off, a parcel past its day is kept aside for 90 days instead of being forgotten, and shows again if you turn it back on. Turning on the browser or the Universal Postal Union asks again at once for the parcels that no carrier knew.
 - The expected day and the last day to collect stand out on the card.
 - The hours that Chronopost gives with the day are shown.
 - A parcel that you went to get, at a pickup point or a locker, shows as "Collected" and no longer as "Delivered". For automations nothing changes: its stage and its event are still `delivered`, with `collected: true` added.

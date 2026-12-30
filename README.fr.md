@@ -67,12 +67,14 @@ Ces réglages se changent ensuite sur la page de l'intégration :
 | Interroger l'Union postale universelle en dernier recours | activé | Lui envoie aussi le numéro d'un colis pour lequel un transporteur n'a pas de réponse. Utile pour le courrier international |
 | Afficher les commandes pas encore expédiées | activé | Voir [Commandes](#commandes-pas-encore-expédiées). Désactivé, elles sont gardées de côté, sans notification, jusqu'à leur expédition |
 | Afficher les colis sans numéro de suivi | activé | Désactivé, ceux connus par un mail qui ne donne pas leur numéro sont gardés de côté : ils n'apparaissent ni sur la page, ni dans la carte, les capteurs, le calendrier et les événements. Ils s'affichent quand un mail avec le même numéro de commande le donne. Certaines boutiques, comme Amazon, le donnent rarement |
-| Garder les colis dont la livraison n'est pas confirmée | activé | Seulement pour les colis sans numéro de suivi, quand ils sont affichés. Activé, ils restent jusqu'à ce qu'un mail confirme la livraison ou que tu les retires. Désactivé, ils quittent la liste tout seuls quelques jours après leur jour de livraison |
+| Garder les colis dont la livraison n'est pas confirmée | activé | Seulement pour les colis sans numéro de suivi, quand ils sont affichés. Activé, ils restent jusqu'à ce qu'un mail confirme la livraison ou que tu les retires. Désactivé, ils quittent la liste tout seuls quelques jours après leur jour de livraison, et sont gardés de côté 90 jours au cas où tu le réactives |
 | Mode cadeau : masquer le contenu des colis | désactivé | Voir [Mode cadeau](#mode-cadeau) |
 | Mode cadeau : masquer aussi le nom de la boutique | désactivé | Ne compte que si le mode cadeau est activé |
 | Relever les boîtes mail toutes les | 10 min | |
 | Garder les colis livrés pendant | 5 jours | À partir du jour où Parcel Butler l'apprend, si le transporteur ne répond que plus tard. Aussi la durée pendant laquelle un colis sans numéro reste après son jour de livraison, quand « Garder les colis dont la livraison n'est pas confirmée » est désactivé. Un colis à retirer reste 15 jours |
 | À l'ajout ou à la relecture d'une boîte, remonter sur | 14 jours | |
+
+Les réglages à cocher peuvent changer à tout moment, et s'appliquent aussitôt aux colis déjà connus. Seules les notifications déjà envoyées, ou non envoyées, restent telles quelles.
 
 Les transporteurs sont interrogés plus ou moins souvent selon le colis, pour éviter d'être bloqué : toutes les 15 minutes quand il est en cours de livraison, 30 minutes le jour prévu, une heure en transit, 2 heures quand il est prêt à retirer ou juste annoncé, et 6 heures s'il est encore seulement annoncé après 3 jours. Le bouton **Actualiser** les interroge tout de suite.
 
@@ -103,7 +105,7 @@ Pour ne pas gâcher une surprise, active **Mode cadeau** dans les réglages. Ce 
 - La boutique, le transporteur, le numéro de suivi, le numéro de commande, les étapes et les noms que tu donnes toi-même restent visibles.
 - Pour masquer aussi la boutique, active en plus **Mode cadeau : masquer aussi le nom de la boutique**. Le colis porte alors son numéro de suivi, ou à défaut le nom de son transporteur. Son numéro de commande est masqué, car il trahit souvent la boutique, tout comme le transporteur quand c'est la boutique elle-même, par exemple Amazon. Dans les étapes, « … » remplace le nom de la boutique. Les capteurs de tes comptes marchands et les diagnostics nomment toujours les boutiques.
 - Il s'applique à tous les colis. Désactive-le pour tout revoir : rien n'est perdu, car Parcel Butler connaît toujours le contenu, pour relier les mails aux colis.
-- Ce que Home Assistant a enregistré avant son activation, comme les événements passés dans l'historique, y reste jusqu'à ce que Home Assistant l'efface, après 10 jours par défaut. Les notifications déjà envoyées restent aussi.
+- Tu peux l'activer et le désactiver à tout moment, quelle que soit la date d'arrivée des colis. Que le mode soit activé ou non, l'historique de Home Assistant ne garde jamais le contenu ni la boutique, sauf ce qui a été enregistré avant la version 0.3.0-beta.10. Seules les notifications déjà envoyées restent.
 
 ## Le moteur
 
