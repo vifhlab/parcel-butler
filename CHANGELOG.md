@@ -14,6 +14,7 @@ Notable changes of each version. The format follows [Keep a Changelog](https://k
 - The calendar names a parcel as the card does: by the name you gave, then by what was bought, then by the shop. An automation that reads the title of these events gets the new one.
 - The calendar entity is on only while a parcel is still to come that day. It stayed on after the delivery, beside "Arriving today: 0". The delivered parcel stays in the calendar.
 - On the card, a delivery of the day before shows "yesterday".
+- The card is lighter. In an open parcel, the links to the sites and the mail come first, and "Edit", "Mark delivered" and "Remove" are apart, with an icon and no frame. The address of the pickup point stands out. A parcel that has not started no longer has an empty progress bar, and the name, the stage and the icons are on one line.
 
 ### Fixed
 

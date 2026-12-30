@@ -246,11 +246,13 @@ const CSS = `
   .open .row { background: color-mix(in srgb, var(--accent) 10%, transparent); }
   .row ha-icon { color: var(--state-icon-color, var(--primary-color)); }
   .bad .row ha-icon { color: var(--error-color); }
-  .row .chevron { --mdc-icon-size: 20px; color: var(--secondary-text-color); transition: transform .15s; }
+  /* The icons, the name and the stage are centered on one line, whatever the number of lines below. */
+  .row > ha-icon { margin-top: 1px; }
+  .row .chevron { --mdc-icon-size: 20px; margin-top: 3px; color: var(--secondary-text-color); transition: transform .15s; }
   .bad .row .chevron { color: var(--secondary-text-color); }
   .open .chevron { transform: rotate(180deg); }
   @media (prefers-reduced-motion: reduce) { .row .chevron { transition: none; } .icon:disabled ha-icon { animation: none; opacity: .5; } }
-  .name { font-weight: 500; }
+  .name { font-weight: 500; line-height: 20px; margin: 3px 0; }
   .name, .what { overflow: hidden; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
   .open .name, .open .what { -webkit-line-clamp: none; }
   .sub { color: var(--secondary-text-color); font-size: 13px; overflow-wrap: anywhere; }
@@ -269,6 +271,8 @@ const CSS = `
   }
   .stage.alert { background: color-mix(in srgb, var(--error-color) 85%, black); color: white; }
   .news { display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: 12px; }
+  .where { display: flex; gap: 4px; margin-bottom: 2px; font-size: 14px; overflow-wrap: anywhere; }
+  .row .where ha-icon { --mdc-icon-size: 18px; flex: none; color: inherit; }
   .day { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; }
   .day b { font-weight: 600; }
   .row .day ha-icon { --mdc-icon-size: 18px; color: inherit; }
@@ -296,7 +300,10 @@ const CSS = `
   .btn { min-height: 40px; box-sizing: border-box; padding: 0 14px; border-radius: 20px; color: var(--primary-color);
          border: 1px solid var(--divider-color); display: inline-flex; align-items: center; text-decoration: none; font-size: 14px; }
   .btn.main-btn { background: var(--primary-color); color: var(--text-primary-color); border-color: transparent; }
-  .btn.warn { color: var(--wrong); }
+  .manage { margin: 8px -10px 0; gap: 0 4px; }
+  .manage .btn { padding: 0 10px; gap: 6px; border-color: transparent; color: var(--secondary-text-color); }
+  .manage ha-icon { --mdc-icon-size: 18px; }
+  .btn.warn, .manage .btn.warn { color: var(--wrong); }
   .btn:disabled { opacity: .5; }
   input { font: inherit; font-size: 16px; min-height: 40px; box-sizing: border-box; flex: 1 1 160px; min-width: 0; padding: 0 12px;
           border-radius: 8px; border: 1px solid var(--divider-color); color: var(--primary-text-color);
@@ -585,11 +592,12 @@ class ParcelButlerCard extends HTMLElement {
         "div", { class: "under" },
         what && el("div", { class: "sub what", text: what }),
         sub && !beside && el("div", { class: "sub", text: sub }),
-        !final && el("div", { class: "bar", "aria-hidden": "true" }, ...[1, 2, 3, 4].map((i) => el("i", { class: i <= (STEP[p.stage] || 0) ? "on" : "" }))),
+        !final && STEP[p.stage] && el("div", { class: "bar", "aria-hidden": "true" }, ...[1, 2, 3, 4].map((i) => el("i", { class: i <= STEP[p.stage] ? "on" : "" }))),
         asked && el("div", { class: "sub asked", text: asked }),
         near && el("div", { class: "sub near", text: near }),
+        p.stage === "ready_for_pickup" && p.pickup_point
+          && el("div", { class: "where" }, el("ha-icon", { icon: "mdi:map-marker" }), el("span", { text: p.pickup_point })),
         (latest || day) && el("div", { class: "news" }, el("div", { class: "sub", text: latest || beside }), date),
-        p.stage === "ready_for_pickup" && p.pickup_point && el("div", { class: "sub", text: p.pickup_point }),
       ),
     );
     more.append(...this._details(p, final));
@@ -708,25 +716,34 @@ class ParcelButlerCard extends HTMLElement {
       [t.mail, p.subject],
     ].filter(([, value]) => value);
     // Neither can be undone: both are confirmed.
-    const act = (label, service, extra = "") => {
+    const act = (icon, label, service, extra = "") => {
       let armed = false;
+      const text = el("span", { text: label });
       const button = el("button", {
-        class: `btn ${extra}`, type: "button", text: label,
+        class: `btn ${extra}`, type: "button",
         onclick: () => {
           if (!armed) {
             armed = true;
-            button.textContent = t.sure;
+            text.textContent = t.sure;
             setTimeout(() => {
               armed = false;
-              button.textContent = label;
+              text.textContent = label;
             }, 4000);
             return;
           }
           this._call(service, { parcel: p.id }, button);
         },
-      });
+      }, el("ha-icon", { icon }), text);
       return button;
     };
+    const link = (label, href, extra = "") => href?.startsWith("https://")
+      && el("a", { class: `btn ${extra}`, href, target: "_blank", rel: "noopener noreferrer", text: label });
+    const links = [
+      !final && link(t.pay, p.charges?.url, "main-btn"),
+      link(t.open, p.url),
+      mailLink(p) && el("a", { class: "btn", href: mailLink(p), target: "_blank", rel: "noopener noreferrer", text: t.openMail }),
+      p.order_url !== p.url && link(t.openOrder, p.order_url),
+    ].filter(Boolean);
     return [
       facts.length && el("dl", {}, ...facts.flatMap(([label, value]) => [el("dt", { text: label }), el("dd", { text: value })])),
       p.photo && el("img", { class: "photo", alt: t.photo, hidden: true }),
@@ -734,17 +751,13 @@ class ParcelButlerCard extends HTMLElement {
         ? el("ol", {}, ...events.map((e) =>
             el("li", { text: e.text }, el("span", { text: [this._time(e.time), e.place].filter(Boolean).join(", ") }))))
         : p.number && !final && el("div", { class: "sub", text: t.noEvents }),
+      links.length && el("div", { class: "actions" }, ...links),
       this._edit?.id === p.id && this._edit.form,
+      // What changes the list, apart from what opens a page.
       el(
-        "div", { class: "actions" },
-        !final && p.charges?.url?.startsWith("https://")
-          && el("a", { class: "btn main-btn", href: p.charges.url, target: "_blank", rel: "noopener noreferrer", text: t.pay }),
-        p.url?.startsWith("https://") && el("a", { class: "btn", href: p.url, target: "_blank", rel: "noopener noreferrer", text: t.open }),
-        mailLink(p) && el("a", { class: "btn", href: mailLink(p), target: "_blank", rel: "noopener noreferrer", text: t.openMail }),
-        p.order_url?.startsWith("https://") && p.order_url !== p.url
-          && el("a", { class: "btn", href: p.order_url, target: "_blank", rel: "noopener noreferrer", text: t.openOrder }),
+        "div", { class: "actions manage" },
         el("button", {
-          class: "btn", type: "button", text: t.edit,
+          class: "btn", type: "button",
           onclick: (event) => {
             if (this._edit?.id === p.id && this._edit.form.isConnected) {
               this._edit.close();
@@ -752,12 +765,12 @@ class ParcelButlerCard extends HTMLElement {
             }
             this._edit?.form.remove(); // one at a time
             const [form, first] = this._editor(p);
-            event.target.parentNode.before(form);
+            event.currentTarget.parentNode.before(form);
             first.focus();
           },
-        }),
-        !final && act(t.done, "mark_delivered"),
-        act(t.remove, "remove_parcel", "warn"),
+        }, el("ha-icon", { icon: "mdi:pencil" }), el("span", { text: t.edit })),
+        !final && act("mdi:check", t.done, "mark_delivered"),
+        act("mdi:delete-outline", t.remove, "remove_parcel", "warn"),
       ),
     ].filter(Boolean);
   }
