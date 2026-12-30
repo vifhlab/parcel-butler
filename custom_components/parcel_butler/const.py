@@ -30,7 +30,7 @@ CONF_SITE = "site"
 # A mailbox added with the user's own registration keeps it.
 MICROSOFT_CLIENT_ID = "46d60b60-1479-43fb-a1f3-f0026da30a3e"
 
-DEFAULT_KEEP_DAYS = 3
+DEFAULT_KEEP_DAYS = 5
 DEFAULT_LOOKBACK_DAYS = 14
 DEFAULT_SCAN_MINUTES = 10
 

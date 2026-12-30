@@ -106,7 +106,7 @@ async def test_out_for_delivery_days_ago_is_not_today(hass, engine, inbox, new_e
     (parcel,) = await parcels(hass)
     assert (parcel["stage"], count(hass, "arriving_today")) == ("out_for_delivery", 0)
     # Nothing else will come: it leaves like the others, days after its own.
-    entry.runtime_data.parcels[parcel["id"]].expected = day(5)
+    entry.runtime_data.parcels[parcel["id"]].expected = day(7)
     await act(hass, "refresh")
     assert await parcels(hass) == []
 
@@ -114,7 +114,7 @@ async def test_out_for_delivery_days_ago_is_not_today(hass, engine, inbox, new_e
 async def test_a_parcel_to_collect_stays(hass, engine, inbox, new_entry) -> None:
     """Pickup points keep a parcel for about two weeks: it must not leave the list before."""
     inbox.return_value = read(
-        shop_mail(ORDER, dt_util.now().date() - timedelta(days=5), "a", 7),
+        shop_mail(ORDER, dt_util.now().date() - timedelta(days=7), "a", 9),
         amazon("Votre colis est disponible en point relais", "b", 5),
     )
     entry = await new_entry(MAILBOX)
