@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+from collections import Counter
 from collections.abc import AsyncIterator, Callable, Collection, Mapping
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field, replace
@@ -253,6 +254,8 @@ class Manager:
         self._store: Store[dict[str, Any]] = Store(hass, 1, f"{DOMAIN}.{entry.entry_id}")
         self.photos = Photos(hass, entry.entry_id)
         self._cursors: dict[str, dict[str, dict[str, int]]] = {}
+        self.links: Counter[str] = Counter()
+        """What the links in the mails of shops gave, for the diagnostics: numbers only, no address."""
         self._seen: dict[str, None] = {}
         self._ignored: dict[str, None] = {}
         self._redone: dict[str, tuple[str, str | None]] = {}
@@ -283,6 +286,7 @@ class Manager:
         data = await self._store.async_load() or {}
         self.parcels = {p["id"]: Parcel.load(p) for p in data.get("parcels", [])}
         self._cursors = data.get("cursors", {})
+        self.links = Counter(data.get("links", {}))
         self._seen = dict.fromkeys(data.get("seen", []))
         self._ignored = dict.fromkeys(data.get("ignored", []))
         self.carriers = data.get("carriers", {})
@@ -358,6 +362,7 @@ class Manager:
         return {
             "parcels": [p.dump() for p in self.parcels.values()],
             "cursors": self._cursors,
+            "links": dict(self.links),
             "seen": list(self._seen)[-SEEN_MAX:],
             "ignored": list(self._ignored)[-IGNORED_MAX:],
             "carriers": self.carriers,
@@ -699,12 +704,22 @@ class Manager:
                 likely = [c for c in choices if c == reading.carrier or c in reading.family] or choices
                 carrier = likely[0] if len(likely) == 1 else reading.carrier if not choices else None
             found.setdefault(one.number, Found(one.number, carrier, () if carrier else tuple(choices), one.url))
+        self.links["mails"] += 1
+        self.links["mails_with_number"] += bool(found)
+        self._count_links(told)
         return list(found.values()), told
+
+    def _count_links(self, told: ShopLinks) -> None:
+        if not told.answered:
+            self.links["not_answered"] += 1
+        self.links.update(f"page: {page}" for page in told.opened)
 
     async def _async_try_link(self, parcel: Parcel) -> None:
         """The shop had no number yet, or did not answer: ask it again, less and less often."""
         now, link = dt_util.utcnow(), parcel.shop_link
         told = await self.engine.shop_links([(link, "tracking")], parcel.shop_session)
+        self.links["asked_again"] += 1
+        self._count_links(told)
         if parcel.id not in self.parcels or parcel.number or parcel.final or parcel.shop_link != link:
             return
         if not told.parcels:

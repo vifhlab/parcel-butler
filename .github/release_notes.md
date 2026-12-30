@@ -1,4 +1,6 @@
-<!-- 0.4.0-beta.1 -->
+<!-- 0.4.0-beta.2 -->
+**New in 0.4 beta 2**: the diagnostics tell what the links in the mails of shops gave, without their address. If a shop gives no number in its mail and its parcel is not found, please [attach them to your report](https://github.com/vifhlab/parcel-butler/issues).
+
 **New in 0.4 beta 1**: more from each source, and three more carrier accounts.
 
 - **Shops that give no number in their mail**, only a button to a tracking page (AfterShip, Narvar, Sendcloud, parcelLab, Shopify and others): Parcel Butler follows the link to find the number. The shop may see that its link was opened. Use "Read mails again" on the mailbox for the mails already read.
