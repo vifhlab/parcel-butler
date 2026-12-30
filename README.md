@@ -332,7 +332,7 @@ They come from the mails that confirm an order, and from your [Amazon account](#
 - **The mail has to give the order number**, or the title of the article for Vinted. Without it, nothing could link the order to its parcel, so it is not shown.
 - **If the shipping mail does not repeat this number**, the parcel shows beside its order. Remove the order by hand, or let it leave by itself.
 - **An order leaves the list** if a mail says that it was cancelled, or 30 days after its expected day, or after its mail if it has none. If it ships later, it comes back.
-- **Meals, tickets and downloads** are left out as far as the mail allows it. One that still shows can be removed.
+- **Groceries to collect by car** (Auchan Drive, Click & Collect and the like), **meals, tickets and downloads** are left out as far as the mail allows it, once they are ready too. The parcels of the same shops are still followed. One that still shows can be removed.
 
 Mails already read before this setting existed are not read again by themselves: use **Read mails again** on the mailbox.
 

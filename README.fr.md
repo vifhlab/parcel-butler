@@ -330,7 +330,7 @@ Elles viennent des mails qui confirment une commande, et de ton [compte Amazon](
 - **Le mail doit donner le numéro de commande**, ou le titre de l'article pour Vinted. Sans lui, rien ne pourrait relier la commande à son colis, elle n'est donc pas affichée.
 - **Si le mail d'expédition ne répète pas ce numéro**, le colis apparaît à côté de sa commande. Retire la commande à la main, ou laisse-la partir toute seule.
 - **Une commande quitte la liste** si un mail dit qu'elle est annulée, ou 30 jours après son jour prévu, ou après son mail si elle n'en a pas. Si elle est expédiée plus tard, elle revient.
-- **Les repas, billets et téléchargements** sont écartés autant que le mail le permet. Si l'un d'eux apparaît quand même, tu peux le retirer.
+- **Les courses à retirer en voiture** (Auchan Drive et autres drives), **les repas, billets et téléchargements** sont écartés autant que le mail le permet, même une fois prêts. Les colis de ces mêmes enseignes restent suivis. Si l'un d'eux apparaît quand même, tu peux le retirer.
 
 Les mails déjà lus avant l'arrivée de ce réglage ne sont pas relus tout seuls : utilise **Relire les mails** sur la boîte.
 

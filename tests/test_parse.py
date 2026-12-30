@@ -4,7 +4,7 @@ import pytest
 
 from custom_components.parcel_butler.mail.parse import open_mail, read_mail
 
-from .samples import BAD, CANCELLED, GOOD, NOT_ORDERED, ORDERED, raw
+from .samples import BAD, CANCELLED, COLLECTED, GOOD, NOT_COLLECTED, NOT_ORDERED, ORDERED, raw
 
 
 @pytest.mark.parametrize("case", GOOD, ids=[c[0] for c in GOOD])
@@ -33,6 +33,21 @@ def test_cancelled_orders(case):
 def test_a_confirmation_that_says_how_to_cancel():
     text = "Votre commande n° 2212345678 est confirmée. Votre commande peut être annulée avant sa livraison."
     assert read_mail(open_mail(raw("Shop <x@shop.example>", "Merci pour votre commande", text))).stage == "ordered"
+
+
+@pytest.mark.parametrize("case", COLLECTED, ids=[c[0] for c in COLLECTED])
+def test_groceries_to_collect_are_not_parcels(case):
+    assert read_mail(open_mail(raw(*case[1:]))) is None
+
+
+def test_a_new_day_for_groceries_to_collect_is_not_read():
+    text = "Commande n° 370000000. Auchan Drive Exemple. Nouveau créneau de retrait : livraison prévue le 31/12/2026 à 10h."
+    assert read_mail(open_mail(raw("Auchan <info@auchan.example>", "Votre commande Drive a été modifiée", text))) is None
+
+
+@pytest.mark.parametrize("case", NOT_COLLECTED, ids=[c[0] for c in NOT_COLLECTED])
+def test_parcels_of_the_shops_with_groceries(case):
+    assert read_mail(open_mail(raw(*case[1:4]))).stage == case[4]
 
 
 @pytest.mark.parametrize("case", NOT_ORDERED, ids=[c[0] for c in NOT_ORDERED])
