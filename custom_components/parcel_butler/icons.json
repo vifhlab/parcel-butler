@@ -1,6 +1,6 @@
 {
   "entity": {
-    "button": {"refresh": {"default": "mdi:refresh"}, "reread": {"default": "mdi:email-sync"}},
+    "button": {"refresh": {"default": "mdi:refresh"}, "reread": {"default": "mdi:email-sync"}, "read_account": {"default": "mdi:account-sync"}},
     "calendar": {"deliveries": {"default": "mdi:truck-delivery"}},
     "event": {"parcel": {"default": "mdi:package-variant"}},
     "sensor": {

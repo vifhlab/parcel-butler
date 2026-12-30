@@ -9,6 +9,7 @@ from dataclasses import dataclass, field, replace
 from datetime import date, datetime, timedelta
 from functools import partial
 import logging
+import math
 import re
 import time
 from typing import Any
@@ -137,6 +138,8 @@ class ShopAccount:
     found: int = 0
     next_read: float = 0
     """On the monotonic clock."""
+    last_try: float | None = None
+    """The same, for the last time the account was asked, whatever it answered."""
 
 
 @dataclass(frozen=True)
@@ -820,13 +823,19 @@ class Manager:
         if subentry := self.entry.subentries.get(key):
             self.hass.config_entries.async_update_subentry(self.entry, subentry, data={**subentry.data, CONF_TOKEN: token})
 
+    @staticmethod
+    def _shop_wait(account: ShopAccount, asked: bool) -> float:
+        """How many seconds to leave the account alone. The user may ask sooner, except after a CAPTCHA."""
+        if asked and account.error != "captcha":
+            return 0 if account.last_try is None else account.last_try + SHOP_AT_ONCE - time.monotonic()
+        return account.next_read - time.monotonic() if account.next_read else 0
+
     async def _async_scan_shop(self, account: ShopAccount, asked: bool) -> None:
         """Read an account, less often than the mails: a shop does not expect a program."""
         clock, key = time.monotonic(), account.subentry.subentry_id
-        soon = account.next_read - (SHOP_EVERY - SHOP_AT_ONCE if asked and account.error != "captcha" else 0)
-        if account.error == "auth" or (account.next_read and clock < soon):
+        if account.error == "auth" or self._shop_wait(account, asked) > 0:
             return  # refused: not again before a new sign-in, which reloads the integration
-        account.next_read = clock + SHOP_EVERY - 60  # the timer may be a little early
+        account.last_try, account.next_read = clock, clock + SHOP_EVERY - 60  # the timer may be a little early
         done = self._shop_done.setdefault(key, [])
         issues = {"auth": f"shop_auth_{key}", "captcha": f"shop_captcha_{key}"}
         now = dt_util.utcnow()
@@ -1579,6 +1588,29 @@ class Manager:
             await self._async_scan_box(box)
             async_dispatcher_send(self.hass, self.signal)
         await self.async_track_due()
+
+    async def async_read_account(self, account: ShopAccount) -> None:
+        """Read one account now, and say why when it is not possible: pressing again must not get it blocked."""
+        async with self._reading:
+            if account.error not in ("auth", "captcha") and self._shop_wait(account, asked=True) > 0:
+                raise self._account_error(account, "account_too_soon")
+            try:
+                await self._async_scan_shop(account, asked=True)
+            finally:
+                async_dispatcher_send(self.hass, self.signal)
+            if account.error:
+                raise self._account_error(account, {
+                    "auth": "account_auth", "captcha": "account_captcha", "engine": "engine_unreachable",
+                }.get(account.error, "account_unreachable"))
+        await self.async_track_due()
+
+    def _account_error(self, account: ShopAccount, key: str) -> HomeAssistantError:
+        """What to tell the user who asked to read an account."""
+        minutes = max(1, math.ceil(self._shop_wait(account, asked=True) / 60))
+        return HomeAssistantError(
+            translation_domain=DOMAIN, translation_key=key,
+            translation_placeholders={"account": account.subentry.title, "minutes": str(minutes)},
+        )
 
     async def async_retry(self) -> None:
         """Ask again now about the parcels whose carrier could not be reached."""

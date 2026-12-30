@@ -233,7 +233,7 @@ Ces exemples viennent de la documentation des messageries et d'autres utilisateu
 
 ## Comptes marchands
 
-Facultatif. Un compte s'ajoute à tes boîtes mail et ne les remplace pas : ce que le marchand et les mails disent d'un colis est combiné, s'ils donnent le même numéro de suivi, de commande ou d'expédition. Sur la page de l'intégration, utilise **Ajouter un compte marchand**. Il est lu toutes les 30 minutes environ, et au plus toutes les 5 minutes quand tu cliques sur **Actualiser**.
+Facultatif. Un compte s'ajoute à tes boîtes mail et ne les remplace pas : ce que le marchand et les mails disent d'un colis est combiné, s'ils donnent le même numéro de suivi, de commande ou d'expédition. Sur la page de l'intégration, utilise **Ajouter un compte marchand**. Il est lu toutes les 30 minutes environ, ou quand tu appuies sur **Relire le compte** sur sa page, ou sur **Actualiser** pour tout. Il est alors interrogé au plus toutes les 5 minutes, pour éviter un blocage : si tu appuies trop tôt, un message dit quand réessayer.
 
 Aucun des deux marchands ne propose d'accès officiel pour cela. Parcel Butler lit les mêmes pages que toi, donc un changement de leur côté peut l'arrêter jusqu'à une mise à jour. Chacun a été essayé avec **un seul vrai compte pour l'instant**, sur Amazon.fr et Vinted Go en France. Les autres pays d'Amazon n'ont été essayés qu'en simulation.
 
@@ -271,7 +271,7 @@ Pour retirer l'accès, supprime le compte sur la page de l'intégration : Parcel
 
 ## Comptes de transporteurs
 
-Facultatif, et nouveau : **aucun des deux n'a encore été essayé avec un vrai compte**. Ton propre compte chez un transporteur liste les colis qui te sont envoyés : ils arrivent dans Parcel Butler avec leur numéro, même quand aucun mail ne le donne. Il s'ajoute à tes boîtes mail et à tes comptes marchands : un même numéro de suivi fait un seul colis. Sur la page de l'intégration, utilise **Ajouter un compte de transporteur**. Il est lu aussi souvent qu'un compte marchand.
+Facultatif, et nouveau : **aucun des deux n'a encore été essayé avec un vrai compte**. Ton propre compte chez un transporteur liste les colis qui te sont envoyés : ils arrivent dans Parcel Butler avec leur numéro, même quand aucun mail ne le donne. Il s'ajoute à tes boîtes mail et à tes comptes marchands : un même numéro de suivi fait un seul colis. Sur la page de l'intégration, utilise **Ajouter un compte de transporteur**. Il est lu aussi souvent qu'un compte marchand, et a le même bouton **Relire le compte**.
 
 Tu te connectes sur la page du transporteur, dans ton navigateur, et tu réponds toi-même à ses vérifications. Le mot de passe n'arrive jamais dans Parcel Butler. Tu copies ensuite l'adresse de la dernière page et tu la colles. Ne partage pas cette adresse.
 

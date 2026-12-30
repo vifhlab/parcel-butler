@@ -333,6 +333,9 @@
       },
       "reread": {
         "name": "Read mails again"
+      },
+      "read_account": {
+        "name": "Read the account now"
       }
     },
     "calendar": {
@@ -501,6 +504,18 @@
     },
     "already_tracked": {
       "message": "This parcel is already tracked."
+    },
+    "account_too_soon": {
+      "message": "{account} was asked less than 5 minutes ago. To avoid being blocked, try again in {minutes} min."
+    },
+    "account_captcha": {
+      "message": "{account} asked for a check against robots. It is left alone for another {minutes} min."
+    },
+    "account_auth": {
+      "message": "{account} refuses the sign-in. Sign in to this account again in Parcel Butler."
+    },
+    "account_unreachable": {
+      "message": "{account} does not answer. Try again later."
     }
   },
   "issues": {
