@@ -69,6 +69,10 @@ class Parcel:
     url: str = ""
     order_url: str = ""
     """The page of the order, at the shop."""
+    shop_link: str = ""
+    """A link of the shop that will lead to the number, once the shop has one."""
+    shop_session: str = ""
+    shop_tries: int = 0
     extra: dict[str, str] = field(default_factory=dict)
     """What else the carrier asks for, given by the user (postcode, phoneDigits...)."""
     needs: str = ""
@@ -152,6 +156,8 @@ class Parcel:
             self.pickup, self.pickup_sure = other.pickup, other.pickup_sure
         self.pickup_until = self.pickup_until or other.pickup_until
         self.url = self.url or other.url
+        if not self.shop_link:
+            self.shop_link, self.shop_session, self.shop_tries = other.shop_link, other.shop_session, other.shop_tries
         self.order_url = self.order_url or other.order_url
         self.extra = {**other.extra, **self.extra}
         self.references = list(dict.fromkeys([*self.references, *other.references]))[-MAX_REFERENCES:]

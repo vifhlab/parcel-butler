@@ -363,6 +363,11 @@ _SENDER = re.compile(
 _TRACK_TEXT = re.compile(
     r"suiv(?:re|i|ez)|track|o[ùu] est|sendung|verfolg|seguir|seguimiento|rastre|traccia|segui|volg|[śs]led|sp[åa]r|spor|d[óo]nde est|dov.[èe]|waar is|wo ist", _F
 )
+# Tracking pages that shops share, often with the number in their address: AfterShip, Narvar, Sendcloud, parcelLab...
+_SHARED_PAGE = re.compile(
+    r"(?:^|\.)(?:aftership\.com|narvar\.com|sendcloud\.sc|shipping-portal\.com|delivery-status\.com|versand-status\.de|"
+    r"shipstation\.com|17track\.net|parcelsapp\.com)$"
+)
 _TRACK_PATH = re.compile(r"track|suivi|trace|parcel|colis|sendung|seguimiento|numero|barcode|shipment|spedizion|tracci|zending|verfolg|rastre|sledz|sporing", _F)
 # "Chronopost via La Boutique": a shop that writes in the name of its carrier.
 _VIA = re.compile(rf"^{_CARRIER_NAMES.pattern} via (?=\w)", _F)
@@ -513,6 +518,8 @@ class Reading:
     order_url: str = ""
     article: str = ""
     """What was bought, at a shop whose mails give no order number: Vinted."""
+    shop_links: list[tuple[str, str]] = field(default_factory=list)
+    """The links of a shop that is sending something, with their words: one may lead to the number."""
     contents: str = ""
     """What is in the parcel, in the words of the shop. It never links two mails."""
     pickup: str = ""
@@ -932,6 +939,22 @@ def _is_carrier_link(url: str) -> bool:
     return bool(host and carrier_at(host))
 
 
+def _shop_links(mail: Mail) -> list[tuple[str, str]]:
+    """The links that are not a carrier's, the shared tracking pages first, then those that speak of tracking."""
+    found: dict[str, str] = {}
+    for url, label in mail.links:
+        try:
+            if url.startswith(("https://", "http://")) and len(url) <= 2000 and not _is_carrier_link(url):
+                found[url] = found.get(url) or label[:200]
+        except ValueError:
+            continue
+    return sorted(found.items(), key=lambda link: 0 if is_shared_page(link[0]) else 1 if _TRACK_TEXT.search(link[1]) else 2)[:60]
+
+
+def is_shared_page(url: str) -> bool:
+    return bool(_SHARED_PAGE.search((urlsplit(url).hostname or "").lower()))
+
+
 def _order_url(mail: Mail, order: str) -> str:
     """The page of the order at the shop, if the mail leads to it."""
     named = ""
@@ -1038,10 +1061,11 @@ def read_mail(mail: Mail, country: str = "") -> Reading | None:
         candidates=[] if stage in (ORDERED, CANCELLED) or (stage is None and not sender_carrier) else list(dict.fromkeys(candidates))[:24],
         track_url=track_url,
         order_url="" if sender_carrier else _order_url(mail, orders[0] if orders else ""),
+        shop_links=_shop_links(mail) if not sender_carrier and stage in (SHIPPED, OUT, READY) else [],
         article=_article(mail),
         contents=_contents(mail),
         pickup=_pickup(mail) if stage == READY else "",
     )
 
 
-__all__ = ["Candidate", "Mail", "Reading", "known_shop", "open_mail", "read_mail", "worth_opening"]
+__all__ = ["Candidate", "Mail", "Reading", "is_shared_page", "known_shop", "open_mail", "read_mail", "worth_opening"]

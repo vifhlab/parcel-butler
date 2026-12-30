@@ -11,4 +11,5 @@ fi
 # The address of the Parcel Browser app, empty without it.
 FLARESOLVERR_URL=$(node -p 'JSON.parse(require("fs").readFileSync("/data/options.json", "utf8")).browser_url || ""')
 export FLARESOLVERR_URL
-exec setpriv --reuid=node --regid=node --init-groups env HOME=/home/node node dist/cli/index.js serve
+exec setpriv --reuid=node --regid=node --init-groups env HOME=/home/node \
+    node --import /app/shop-links.mjs dist/cli/index.js serve

@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from aiohttp import ClientError, ClientSession, ClientTimeout
+from yarl import URL
 
 TRACK_SECONDS = 100
 
@@ -54,12 +55,25 @@ class Detection:
     url: str
 
 
+@dataclass(frozen=True)
+class ShopLinks:
+    """What the links of a shop lead to."""
+
+    parcels: tuple[Detection, ...] = ()
+    again: str = ""
+    """The link to ask again later: the shop has no number yet, or did not answer."""
+    session: str = ""
+    """What to give back with it, to be the same visitor: Shopify only shows an order to a few."""
+
+
 class Engine:
     """HTTP client of the engine."""
 
-    def __init__(self, session: ClientSession, url: str, token: str = "") -> None:
+    def __init__(self, session: ClientSession, url: str, token: str = "", links_port: int = 0) -> None:
+        """`links_port`: where our own app reads the links of shops. The published engine does not offer it."""
         self._session = session
         self._url = url.rstrip("/")
+        self._links_url = str(URL(self._url).with_port(links_port).with_path("/shop-links")) if links_port else ""
         self._headers = {"Authorization": f"Bearer {token}"} if token else {}
 
     async def _request(self, method: str, path: str, body: dict[str, Any] | None = None, seconds: float = 20) -> Any:
@@ -119,6 +133,28 @@ class Engine:
             candidates=tuple(data.get("preferred") or ()) or tuple(data.get("candidates") or ()),
             from_link=data.get("source") == "link",
             url=data.get("trackingUrl") or "",
+        )
+
+    async def shop_links(self, links: list[tuple[str, str]], session: str = "") -> ShopLinks:
+        """Ask our app which parcels these links, with their words, lead to. It never fails: a mail does not wait for it."""
+        if not self._links_url or not links:
+            return ShopLinks()
+        body = {"links": [{"url": url, "words": words} for url, words in links], "session": session}
+        try:
+            async with self._session.post(self._links_url, json=body, timeout=ClientTimeout(total=45)) as response:
+                data = await response.json(content_type=None) if response.status == 200 else {}
+        except (ClientError, TimeoutError, ValueError):
+            return ShopLinks()
+        again = data.get("again") or {}
+        return ShopLinks(
+            tuple(
+                Detection(
+                    p["number"], None if p.get("carrier") in (None, "", "unknown") else p["carrier"], bool(p.get("sure")), (), True,
+                    p.get("url") or "",
+                )
+                for p in data.get("parcels") or [] if p.get("number")
+            ),
+            again.get("url") or "", again.get("session") or "",
         )
 
     async def recognize(self, number: str) -> tuple[str | None, list[str]]:

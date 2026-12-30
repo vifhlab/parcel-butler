@@ -70,10 +70,12 @@ from .const import (
     READY,
     REGISTERED,
     SHIPPED,
+    SHOP_LINKS_PORT,
     SUBENTRY_MAILBOX,
 )
 from . import dhl
 from .engine import (
+    Detection,
     Engine,
     EngineAuthError,
     EngineError,
@@ -81,9 +83,10 @@ from .engine import (
     InputRequired,
     InvalidNumber,
     NotFound,
+    ShopLinks,
 )
 from .mail.imap import Account, MailAuthError, MailError, MailFolderError, Scan, scan, trashed
-from .mail.parse import CANCELLED, LABEL, LINK, PATTERN, SCHEMA, Mail, Reading, carrier_named, read_mail
+from .mail.parse import CANCELLED, LABEL, LINK, PATTERN, SCHEMA, Mail, Reading, carrier_named, is_shared_page, read_mail
 from .mail.providers import PROVIDERS, mail_url, usernames
 from .microsoft import Microsoft
 from .parcels import MAX_EVENTS, Parcel, article_mark, fingerprint, interval, references, same_article, same_order
@@ -111,6 +114,7 @@ SHOP_CAPTCHA = 6 * 3600  # how long a shop that asks for a CAPTCHA is left alone
 SHOP_DONE_MAX = 300
 FINISH_EVERY = 6 * 3600  # seconds between two questions about the end of a delivered parcel, for a day
 DELIVERY_DAY_TIMEOUT = 30  # seconds: accounts and mails wait for this answer
+SHOP_LINK_TRIES = 8  # then the link is given up: after about 9 days
 UNAVAILABLE = frozenset({"carrier_unavailable", "browser_needed"})
 # Chronopost gives its hours after the day: 2027-01-06 08:00–13:00.
 _HOURS = re.compile(r"(\d{4}-\d\d-\d\d)[ T](\d\d:\d\d)\s*[-–]\s*(\d\d:\d\d)")
@@ -244,7 +248,8 @@ class Manager:
 
     def _engine(self) -> Engine:
         return Engine(
-            async_get_clientsession(self.hass), self._settings[CONF_ENGINE_URL], self._settings.get(CONF_ENGINE_TOKEN, "")
+            async_get_clientsession(self.hass), self._settings[CONF_ENGINE_URL], self._settings.get(CONF_ENGINE_TOKEN, ""),
+            SHOP_LINKS_PORT if self._settings.get(CONF_ENGINE_APP) else 0,
         )
 
     # --- Lifecycle ---
@@ -609,6 +614,72 @@ class Manager:
             found[number] = Found(number, carrier, choices if not carrier else (), seen.url)
         return list(found.values())
 
+    async def _async_linked(self, reading: Reading) -> tuple[list[Found], ShopLinks]:
+        """The numbers behind the links of the shop, when its mail gives none."""
+        told = await self.engine.shop_links(reading.shop_links)
+        seen = list(told.parcels)
+        if not seen:
+            # The engine alone reads those written in the address of a shared page.
+            pages = [url for url, _ in reading.shop_links if is_shared_page(url)]
+            seen = [s for url in pages[:4] if (s := await self.engine.detect(url)).number and s.from_link]
+        found: dict[str, Found] = {}
+        for one in seen[:6]:
+            carrier, choices = one.carrier if one.sure else None, one.candidates
+            if not carrier:
+                other = await self.engine.detect(one.number)
+                choices = other.candidates or choices
+                carrier = other.carrier if other.sure else None
+            if not carrier:
+                likely = [c for c in choices if c == reading.carrier or c in reading.family] or choices
+                carrier = likely[0] if len(likely) == 1 else reading.carrier if not choices else None
+            found.setdefault(one.number, Found(one.number, carrier, () if carrier else tuple(choices), one.url))
+        return list(found.values()), told
+
+    async def _async_try_link(self, parcel: Parcel) -> None:
+        """The shop had no number yet, or did not answer: ask it again, less and less often."""
+        now, link = dt_util.utcnow(), parcel.shop_link
+        told = await self.engine.shop_links([(link, "tracking")], parcel.shop_session)
+        if parcel.id not in self.parcels or parcel.number or parcel.final or parcel.shop_link != link:
+            return
+        if not told.parcels:
+            parcel.shop_tries += 1
+            parcel.shop_link = (told.again or link) if parcel.shop_tries < SHOP_LINK_TRIES else ""
+            parcel.shop_session = (told.session or parcel.shop_session) if parcel.shop_link else ""
+            parcel.next_check = (now + timedelta(hours=min(6 * 2 ** parcel.shop_tries, 48))).isoformat()
+            self._changed()
+            return
+        parcel.shop_link = parcel.shop_session = ""
+        first, *others = told.parcels
+        if first.number in self._ignored:
+            self.parcels.pop(parcel.id, None)  # it was this one all along: finished, or removed by the user
+        elif twin := next((p for p in self.parcels.values() if p.number == first.number), None):
+            self._combine(twin, parcel, now)
+        else:
+            shown = self._is_shown(parcel)
+            self._link_number(parcel, first)
+            if not shown:
+                self._tell(parcel, new=True)
+        for other in others:
+            # The rest of the same order.
+            if other.number not in self._ignored and all(p.number != other.number for p in self.parcels.values()):
+                more = Parcel(
+                    shop=parcel.shop, order=parcel.order, order_url=parcel.order_url, mailbox=parcel.mailbox, subject=parcel.subject,
+                    mail_date=parcel.mail_date, added=now.isoformat(), message_id=parcel.message_id, mail_thread=parcel.mail_thread,
+                    shown_id=parcel.shown_id, shown_date=parcel.shown_date, mail_link=parcel.mail_link,
+                )
+                self.parcels[more.id] = more
+                self._link_number(more, other)
+                self._tell(more, new=True)
+        self._changed()
+
+    @staticmethod
+    def _link_number(parcel: Parcel, seen: Detection) -> None:
+        parcel.identify(seen.number)
+        parcel.carrier = (seen.carrier if seen.sure else None) or parcel.carrier
+        parcel.choices, parcel.needs, parcel.next_check = [], "", None
+        if seen.url:
+            parcel.extra["trackingUrl"] = seen.url
+
     async def async_apply(self, mail: Mail, reading: Reading, mailbox: str) -> None:
         """File what a mail says."""
         now = dt_util.utcnow()
@@ -635,6 +706,13 @@ class Manager:
         incomplete = [
             p for p in related if not p.number and not (moving and p.final and when > (_parse(p.delivered) or when))
         ]
+
+        later = ShopLinks()
+        if not numbers and reading.shop_links and not any(p.number for p in related) and not self._over(mail, reading, when):
+            numbers, later = await self._async_linked(reading)
+        if not incomplete and mail.message_id:
+            # The parcel this mail brought when it gave no number, now that it is read again.
+            incomplete = [p for p in self.parcels.values() if p.message_id == mail.message_id and not p.number and not p.final]
 
         for index, found in enumerate(numbers):
             twin = incomplete[0] if index == 0 and len(incomplete) == 1 else None
@@ -704,12 +782,11 @@ class Manager:
             if not parcel.number:
                 parcel.carrier, parcel.url = parcel.carrier or reading.carrier, parcel.url or reading.track_url
             self._complete(parcel, reading, words)
+            self._ask_later(parcel, later)
             self._mail_link(parcel, mail, reading, mailbox, when)
             self._mail_stage(parcel, reading, when)
             return
-        if reading.stage == DELIVERED or self._ignored_key(reading) in self._ignored or mail.message_id in self._ignored:
-            return
-        if self._shop_finished(reading.track_url) or self._order_finished(reading, when) or self._article_finished(reading.article, when):
+        if reading.stage == DELIVERED or self._over(mail, reading, when):
             return
         parcel = self._new(mail, reading, mailbox, when)
         if self._overdue(replace(parcel, stage=reading.stage), now):
@@ -717,6 +794,7 @@ class Manager:
         parcel.carrier, parcel.needs = reading.carrier, "number"
         parcel.url = reading.track_url
         self._complete(parcel, reading, words)
+        self._ask_later(parcel, later)
         self._mail_stage(parcel, reading, when)
         self.parcels[parcel.id] = parcel
         self._tell(parcel, new=True)
@@ -757,6 +835,12 @@ class Manager:
         self._mail_stage(parcel, reading, when)
         self.parcels[parcel.id] = parcel
         self._tell(parcel, new=True)
+
+    @staticmethod
+    def _ask_later(parcel: Parcel, later: ShopLinks) -> None:
+        if later.again and not parcel.number:
+            parcel.shop_link, parcel.shop_session, parcel.shop_tries = later.again, later.session, 0
+            parcel.next_check = (dt_util.utcnow() + timedelta(hours=6)).isoformat()
 
     @staticmethod
     def _complete(parcel: Parcel, reading: Reading, words: set[str]) -> None:
@@ -1089,6 +1173,8 @@ class Manager:
                 if self._unfinished(parcel) and (parcel.next_check or "") <= now:
                     await self._async_finish(parcel)
                     continue
+                if parcel.shop_link and not parcel.number and not parcel.final and (parcel.next_check or "") <= now:
+                    await self._async_try_link(parcel)
                 if parcel.final or not parcel.number or parcel.needs or parcel.followed or (parcel.next_check or "") > now:
                     continue
                 await self._async_track(parcel)
@@ -1347,6 +1433,14 @@ class Manager:
         """Its only parcel was delivered: the mails so far must not bring it back, even without the link of a parcel."""
         if told.shop == NAMES[AMAZON] and told.alone and told.order:
             self._ignored[f"order:{fingerprint(told.order)}:{now.isoformat()}"] = None
+
+    def _over(self, mail: Mail, reading: Reading, when: datetime) -> bool:
+        """What this mail is about was delivered since, or removed by the user."""
+        return (
+            self._ignored_key(reading) in self._ignored or mail.message_id in self._ignored
+            or self._shop_finished(reading.track_url) or self._order_finished(reading, when)
+            or self._article_finished(reading.article, when)
+        )
 
     def _order_finished(self, reading: Reading, when: datetime) -> bool:
         if not reading.order or shipment_in(reading.track_url):
@@ -1710,7 +1804,8 @@ class Manager:
     async def async_refresh(self) -> None:
         """Read mailboxes and ask again about every parcel."""
         for parcel in self.parcels.values():
-            parcel.next_check = None
+            if parcel.number:
+                parcel.next_check = None  # a shop that has no number yet keeps its own pace
         await self.async_scan(asked=True)
         await self.async_track_due()
 
