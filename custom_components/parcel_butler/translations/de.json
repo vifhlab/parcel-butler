@@ -433,6 +433,36 @@
         "already_configured": "Dieses Konto wird bereits gelesen.",
         "reconfigure_successful": "Neu angemeldet."
       }
+    },
+    "notification": {
+      "initiate_flow": {
+        "user": "Benachrichtigung hinzufügen",
+        "reconfigure": "Benachrichtigung bearbeiten"
+      },
+      "entry_type": "Benachrichtigung",
+      "step": {
+        "notification": {
+          "title": "Benachrichtigung",
+          "description": "Informiere jemanden über die Pakete, ohne eine Automation zu schreiben. Jede Benachrichtigung hat ihre eigenen Schritte: Füge eine pro Person hinzu.",
+          "data": {
+            "targets": "Senden an",
+            "events": "Schritte, die gemeldet werden",
+            "reminder": "Vor dem letzten Abholtag eines Pakets erinnern"
+          },
+          "data_description": {
+            "targets": "Telefone mit der Home-Assistant-App und deine anderen Benachrichtigungsdienste. „Home Assistant“ ist die Glocke in der Seitenleiste.",
+            "events": "Eine Benachrichtigung wartet etwa zwei Minuten nach der letzten Neuigkeit zu einem Paket, und länger, solange E-Mails und Konten gelesen werden, um nichts zu melden, was sich gleich ändert.",
+            "reminder": "Am Tag davor, ab 9 Uhr, wenn der Paketdienst diesen letzten Tag angibt."
+          }
+        }
+      },
+      "error": {
+        "no_target": "Wähle mindestens einen Empfänger.",
+        "no_event": "Wähle mindestens einen Schritt oder die Erinnerung."
+      },
+      "abort": {
+        "reconfigure_successful": "Benachrichtigung aktualisiert."
+      }
     }
   },
   "entity": {
@@ -459,6 +489,9 @@
       },
       "read_account": {
         "name": "Konto jetzt abrufen"
+      },
+      "test_notification": {
+        "name": "Test senden"
       }
     },
     "calendar": {
@@ -654,6 +687,9 @@
     },
     "account_unreachable": {
       "message": "{account} antwortet nicht. Versuche es später erneut."
+    },
+    "notification_failed": {
+      "message": "Der Test konnte nicht an alle Empfänger gesendet werden. Das Protokoll nennt den Grund."
     }
   },
   "issues": {
@@ -696,6 +732,10 @@
     "carrier_broken": {
       "title": "{source} liefert keine Sendungsverfolgung mehr",
       "description": "Die Pakete dieses Paketdienstes konnten seit {since} nicht verfolgt werden, obwohl es vorher funktioniert hat. Die Website ist vielleicht gestört oder wurde geändert.\n\nLetzte Antwort: {reason}\n\nEs wird von selbst erneut versucht. Wenn die Website deine Pakete in deinem Browser anzeigt, sieh nach, ob das Problem [schon gemeldet]({known}) ist, oder [melde es]({report}), ohne deine Sendungsnummer."
+    },
+    "notification_target": {
+      "title": "{notification}: Ein Empfänger existiert nicht mehr",
+      "description": "Diese Benachrichtigung erreicht nicht mehr alle Empfänger: Ein Telefon oder ein Dienst wurde entfernt. Bearbeite diese Benachrichtigung in Parcel Butler, um neu zu wählen."
     }
   },
   "selector": {
@@ -720,6 +760,19 @@
         "no": "Norwegen",
         "nl": "Niederlande",
         "be": "Belgien"
+      }
+    },
+    "notification_event": {
+      "options": {
+        "out_for_delivery": "In Zustellung",
+        "ready_for_pickup": "Abholbereit",
+        "action_needed": "Handlung nötig, etwa Zoll zu zahlen",
+        "problem": "Problem",
+        "delivered": "Zugestellt",
+        "number_missing": "Sendungsnummer fehlt",
+        "ordered": "Bestellung bestätigt",
+        "added": "Neues Paket",
+        "status_changed": "Alle anderen Schritte"
       }
     }
   }

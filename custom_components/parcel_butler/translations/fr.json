@@ -433,6 +433,36 @@
         "already_configured": "Ce compte est déjà suivi.",
         "reconfigure_successful": "Compte reconnecté."
       }
+    },
+    "notification": {
+      "initiate_flow": {
+        "user": "Ajouter une notification",
+        "reconfigure": "Modifier la notification"
+      },
+      "entry_type": "Notification",
+      "step": {
+        "notification": {
+          "title": "Notification",
+          "description": "Préviens quelqu'un de l'avancée des colis, sans écrire d'automatisation. Chaque notification a ses propres étapes : ajoutes-en une par personne.",
+          "data": {
+            "targets": "Envoyer à",
+            "events": "Étapes à signaler",
+            "reminder": "Rappeler avant le dernier jour pour retirer un colis"
+          },
+          "data_description": {
+            "targets": "Les téléphones avec l'application Home Assistant, et tes autres services de notification. « Home Assistant » correspond à la cloche de la barre latérale.",
+            "events": "Une notification attend environ deux minutes après la dernière nouvelle d'un colis, et plus longtemps pendant la lecture des mails et des comptes, pour ne pas annoncer ce qui va changer.",
+            "reminder": "La veille, à partir de 9 h, quand le transporteur donne ce dernier jour."
+          }
+        }
+      },
+      "error": {
+        "no_target": "Choisis au moins un destinataire.",
+        "no_event": "Choisis au moins une étape, ou le rappel."
+      },
+      "abort": {
+        "reconfigure_successful": "Notification mise à jour."
+      }
     }
   },
   "entity": {
@@ -459,6 +489,9 @@
       },
       "read_account": {
         "name": "Relire le compte"
+      },
+      "test_notification": {
+        "name": "Envoyer un essai"
       }
     },
     "calendar": {
@@ -654,6 +687,9 @@
     },
     "account_unreachable": {
       "message": "{account} ne répond pas. Réessaie plus tard."
+    },
+    "notification_failed": {
+      "message": "L'essai n'a pas pu être envoyé à tous les destinataires. Le journal dit pourquoi."
     }
   },
   "issues": {
@@ -696,6 +732,10 @@
     "carrier_broken": {
       "title": "{source} ne donne plus le suivi",
       "description": "Les colis de ce transporteur n'ont pas pu être suivis depuis le {since}, alors que cela fonctionnait avant. Son site est peut-être en panne, ou a peut-être changé.\n\nDernière réponse : {reason}\n\nUn nouvel essai se fait tout seul. Si son site affiche tes colis dans ton navigateur, regarde si le problème est [déjà signalé]({known}), ou [signale-le]({report}), sans ton numéro de suivi."
+    },
+    "notification_target": {
+      "title": "{notification} : un destinataire n'existe plus",
+      "description": "Cette notification ne peut plus joindre tous ses destinataires : un téléphone ou un service a été supprimé. Dans Parcel Butler, modifie cette notification pour choisir à nouveau."
     }
   },
   "selector": {
@@ -720,6 +760,19 @@
         "no": "Norvège",
         "nl": "Pays-Bas",
         "be": "Belgique"
+      }
+    },
+    "notification_event": {
+      "options": {
+        "out_for_delivery": "En livraison",
+        "ready_for_pickup": "À retirer",
+        "action_needed": "Action demandée, comme des taxes à payer",
+        "problem": "Problème",
+        "delivered": "Livré",
+        "number_missing": "Numéro de suivi manquant",
+        "ordered": "Commande confirmée",
+        "added": "Nouveau colis",
+        "status_changed": "Toutes les autres étapes"
       }
     }
   }

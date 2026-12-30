@@ -5,7 +5,7 @@
       "parcel_to_collect": {"default": "mdi:store-outline", "state": {"on": "mdi:store-marker"}},
       "parcel_action_needed": {"default": "mdi:hand-back-right-outline", "state": {"on": "mdi:hand-back-right"}}
     },
-    "button": {"refresh": {"default": "mdi:refresh"}, "reread": {"default": "mdi:email-sync"}, "read_account": {"default": "mdi:account-sync"}},
+    "button": {"refresh": {"default": "mdi:refresh"}, "reread": {"default": "mdi:email-sync"}, "read_account": {"default": "mdi:account-sync"}, "test_notification": {"default": "mdi:bell-ring-outline"}},
     "calendar": {"deliveries": {"default": "mdi:truck-delivery"}},
     "event": {"parcel": {"default": "mdi:package-variant"}},
     "image": {"delivery_photo": {"default": "mdi:image-outline"}},

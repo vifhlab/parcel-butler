@@ -2,10 +2,14 @@
 
 Notable changes of each version. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). While the version starts with 0, behavior can change in a minor version; it is then stated at the top of that version.
 
-## [Unreleased]
+## [0.5.0-beta.1] - 2026-12-31
 
 ### Added
 
+- Notifications, without writing an automation: "Add a notification", on the integration page, chooses who is told and of which steps. Phones with the Home Assistant app, notify entities and the other notification services are listed. On a phone, each parcel has one notification, which the next one replaces and which opens the page of the parcels.
+- A reminder before the last day to collect a parcel, when the carrier gives it.
+- A step is only told once mails, accounts and carriers have been read and nothing has changed for two minutes, and if it is still true: reading the mails again no longer has to mean false news. The events for automations are still sent at once.
+- A button sends a test, and a repair tells when a phone or a service of a notification no longer exists.
 - For your own automations, four binary sensors: "Parcel out for delivery", "Parcel to collect", "Action needed" and "Problem with a parcel". Until now, duties to pay had an event but no entity.
 - Three sensors: "Start of the next delivery window", to act some time before the driver comes, "Days left to collect", and, with an Amazon account, "Stops before delivery".
 - Each parcel, in the events, sensors and actions, has a `display_name`, the name the card shows, and an `expected_day` that is always a date: `expected` is sometimes a date and sometimes a time.

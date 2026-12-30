@@ -1,12 +1,14 @@
-"""The buttons: refresh everything now, read the mails of a mailbox again, and read one account now."""
+"""The buttons: refresh everything now, read the mails of a mailbox again, read one account now, and try a notification."""
 
 from __future__ import annotations
 
 from homeassistant.components.button import ButtonEntity
+from homeassistant.config_entries import ConfigSubentry
+from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .entity import MailboxEntity, ParcelEntity, ShopEntity
+from .entity import MailboxEntity, NotificationEntity, ParcelEntity, ShopEntity
 from .manager import Mailbox, Manager, ParcelButlerEntry, ShopAccount
 
 
@@ -19,6 +21,8 @@ async def async_setup_entry(
         async_add_entities([RereadButton(manager, box)], config_subentry_id=key)
     for key, account in manager.accounts.items():
         async_add_entities([ReadAccountButton(manager, account)], config_subentry_id=key)
+    for key, subentry in manager.notices.subentries.items():
+        async_add_entities([TestButton(manager, subentry)], config_subentry_id=key)
 
 
 class RefreshButton(ParcelEntity, ButtonEntity):
@@ -44,3 +48,15 @@ class ReadAccountButton(ShopEntity, ButtonEntity):
 
     async def async_press(self) -> None:
         await self.manager.async_read_account(self._account)
+
+
+class TestButton(NotificationEntity, ButtonEntity):
+    """Sends a test: the first real notification may only come days later."""
+
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+
+    def __init__(self, manager: Manager, subentry: ConfigSubentry) -> None:
+        super().__init__(manager, subentry, "test_notification")
+
+    async def async_press(self) -> None:
+        await self.manager.notices.async_test(self._subentry)

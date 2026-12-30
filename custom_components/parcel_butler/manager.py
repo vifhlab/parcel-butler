@@ -78,6 +78,7 @@ from .const import (
     SHIPPED,
     SHOP_LINKS_PORT,
     SUBENTRY_MAILBOX,
+    SUBENTRY_NOTIFICATION,
 )
 from . import dhl
 from .answers import combine, details, opening
@@ -99,6 +100,7 @@ from .mail.items import shorten
 from .mail.parse import CANCELLED, LABEL, LINK, PATTERN, SCHEMA, Mail, Reading, carrier_named, is_shared_page, read_mail
 from .mail.providers import PROVIDERS, mail_url, usernames
 from .microsoft import Microsoft
+from .notices import Notices
 from .parcels import MAX_EVENTS, Parcel, article_mark, beside, fingerprint, interval, order_mark, references, same_article, same_order, whole
 from .photos import Photos, async_download
 from .shops import (
@@ -264,6 +266,7 @@ class Manager:
             s.subentry_id: ShopAccount(s, shop_client(dict(s.data), partial(self._keep_shop_token, s.subentry_id)), s.data)
             for s in entry.subentries.values() if s.subentry_type in ACCOUNTS
         }
+        self.notices = Notices(self, (s for s in entry.subentries.values() if s.subentry_type == SUBENTRY_NOTIFICATION))
         self._shop_done: dict[str, list[str]] = {}
         """Per account, the parcels with nothing more to expect from the shop."""
         self._settings = {**entry.data, **entry.options}
@@ -312,6 +315,7 @@ class Manager:
         data = await self._store.async_load() or {}
         self.parcels = {p["id"]: Parcel.load(p) for p in data.get("parcels", [])}
         self._cursors = data.get("cursors", {})
+        self.notices.load(data.get("notices", {}))
         self.links = Counter(data.get("links", {}))
         self._seen = dict.fromkeys(data.get("seen", []))
         self._ignored = dict.fromkeys(data.get("ignored", []))
@@ -344,6 +348,7 @@ class Manager:
             if domain == DOMAIN and (
                 (issue.startswith("mailbox_") and about not in self.mailboxes)
                 or (issue.startswith("shop_") and about not in self.accounts)
+                or (issue.startswith("notification_") and about not in self.notices.subentries)
             ):
                 ir.async_delete_issue(self.hass, DOMAIN, issue)  # about a mailbox or an account that was removed
 
@@ -366,6 +371,7 @@ class Manager:
         self._unsubs = [
             async_track_time_interval(self.hass, self._async_track_tick, timedelta(minutes=1)),
             async_track_time_interval(self.hass, self._async_scan_tick, timedelta(minutes=minutes)),
+            async_track_time_interval(self.hass, self.notices.async_tick, timedelta(minutes=1)),
             async_track_time_change(self.hass, self._async_new_day, hour=0, minute=0, second=0),
         ]
         self.entry.async_create_background_task(self.hass, self._async_first_run(), f"{DOMAIN}_first_run")
@@ -431,13 +437,24 @@ class Manager:
             "health": {key: health.dump() for key, health in self.health.items()},
             "postcode": self._settings.get(CONF_POSTCODE, ""),
             "last_resorts": self._last_resorts,
+            "notices": self.notices.waiting,
         }
+
+    @property
+    def busy(self) -> bool:
+        """Mails or accounts are being read."""
+        return self._reading.locked()
+
+    @callback
+    def async_save_soon(self) -> None:
+        if not self._stopped:
+            self._store.async_delay_save(self._data, SAVE_DELAY)
 
     @callback
     def _changed(self) -> None:
         if self._stopped:
             return
-        self._store.async_delay_save(self._data, SAVE_DELAY)
+        self.async_save_soon()
         async_dispatcher_send(self.hass, self.signal)
 
     @callback
@@ -1890,6 +1907,7 @@ class Manager:
         data = self._summary(parcel)
         self.hass.bus.async_fire(EVENT_PARCEL, {"type": kind, **self.veiled(data)})
         async_dispatcher_send(self.hass, f"{self.signal}_event", kind, data)
+        self.notices.note(kind, parcel)
 
     def carrier_name(self, carrier: str | None) -> str:
         return self.carriers.get(carrier or "", {}).get("name", carrier or "")
@@ -2125,6 +2143,7 @@ class Manager:
         )
         self.parcels[parcel.id] = parcel
         self._event("added", parcel)
+        self.notices.drop(parcel)
         self._changed()
         self._track_soon()
         return parcel
@@ -2194,6 +2213,7 @@ class Manager:
         parcel.needs = "" if parcel.number else parcel.needs
         if parcel.advance(DELIVERED, now):
             self._stage_event(parcel)
+        self.notices.drop(parcel)
         self._changed()
 
     @callback
