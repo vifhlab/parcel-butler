@@ -196,6 +196,8 @@ class Instabox:
         """The parcels to receive, without those in `done`."""
         cards = [*await self._async_cards(session, "active"), *await self._async_cards(session, "inactive")]
         tokens = [as_text(as_dict(card.get("meta")).get("token")) for card in cards]
+        if cards and not any(tokens):
+            raise ShopError("Instabox answered with parcels without a token")
         found = []
         for token in [t for t in dict.fromkeys(tokens) if t and t not in done][:MAX_DETAILS]:
             raw = await self._async_details(session, token)

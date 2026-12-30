@@ -1,4 +1,8 @@
-<!-- 0.4.0-beta.4 -->
+<!-- 0.4.0-beta.5 -->
+**New in 0.4 beta 5**: Home Assistant tells you when a source stops working.
+
+When a mailbox, an account or a carrier that worked can no longer be read for 24 hours, a **repair** shows, with a link to report it here. Until then, a site that had changed could look like a site with no parcel. It goes away by itself once the source answers again. [Read more](https://github.com/vifhlab/parcel-butler#when-a-source-stops-working).
+
 **New in 0.4 beta 4**: three details on the display.
 
 - A parcel carried by **Cainiao** no longer mentions AliExpress when it comes from another shop.

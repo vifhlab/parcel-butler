@@ -661,6 +661,18 @@
     "shop_captcha": {
       "title": "{account} verlangt eine Prüfung",
       "description": "Der Shop will sicherstellen, dass du kein Roboter bist. Parcel Butler umgeht diese Prüfung nicht: Es lässt den Shop 6 Stunden in Ruhe und versucht es dann erneut. Eine Anmeldung beim Shop im Browser kann helfen. Deine E-Mails werden weiterhin gelesen."
+    },
+    "mailbox_broken": {
+      "title": "{source} kann nicht mehr gelesen werden",
+      "description": "Dieses Postfach konnte seit {since} nicht gelesen werden, obwohl es vorher funktioniert hat: Der Server antwortet nicht, oder die E-Mails sind nicht lesbar. Neue Pakete erscheinen vorerst nicht, und es wird von selbst erneut versucht.\n\nWenn du deine E-Mails anderswo lesen kannst, sieh nach, ob das Problem [schon gemeldet]({known}) ist, oder [melde es]({report}). Die Meldung ist öffentlich: Gib deine Adresse nicht an."
+    },
+    "shop_broken": {
+      "title": "{source} kann nicht mehr gelesen werden",
+      "description": "In diesem Konto konnte seit {since} nichts gelesen werden, obwohl es vorher funktioniert hat. Die Website ist vielleicht gestört oder wurde geändert.\n\nLetzte Antwort: {reason}\n\nEs wird von selbst erneut versucht, und deine E-Mails werden weiterhin gelesen. Wenn die Website in deinem Browser funktioniert, sieh nach, ob das Problem [schon gemeldet]({known}) ist, oder [melde es]({report}), ohne persönliche Daten."
+    },
+    "carrier_broken": {
+      "title": "{source} liefert keine Sendungsverfolgung mehr",
+      "description": "Die Pakete dieses Paketdienstes konnten seit {since} nicht verfolgt werden, obwohl es vorher funktioniert hat. Die Website ist vielleicht gestört oder wurde geändert.\n\nLetzte Antwort: {reason}\n\nEs wird von selbst erneut versucht. Wenn die Website deine Pakete in deinem Browser anzeigt, sieh nach, ob das Problem [schon gemeldet]({known}) ist, oder [melde es]({report}), ohne deine Sendungsnummer."
     }
   },
   "selector": {

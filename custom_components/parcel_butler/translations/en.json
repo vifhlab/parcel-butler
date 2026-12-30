@@ -661,6 +661,18 @@
     "shop_captcha": {
       "title": "{account} asks for a check",
       "description": "The shop wants to make sure that you are not a robot. Parcel Butler does not get past this check: it leaves the shop alone for 6 hours, then tries again. Signing in to the shop in your browser can help. Your mails are still read."
+    },
+    "mailbox_broken": {
+      "title": "{source} can no longer be read",
+      "description": "This mailbox has not been read since {since}, although it worked before: its server does not answer, or its mails cannot be read. New parcels do not show for now, and it is tried again by itself.\n\nIf you can read your mails elsewhere, see whether it was [already reported]({known}), or [report it]({report}). The report is public: do not add your address."
+    },
+    "shop_broken": {
+      "title": "{source} can no longer be read",
+      "description": "Nothing could be read in this account since {since}, although it worked before. The site may be out of order, or may have changed.\n\nLast answer: {reason}\n\nIt is tried again by itself, and your mails are still read. If the site works in your browser, see whether it was [already reported]({known}), or [report it]({report}), without personal data."
+    },
+    "carrier_broken": {
+      "title": "{source} no longer gives the tracking",
+      "description": "The parcels of this carrier could not be tracked since {since}, although it worked before. Its site may be out of order, or may have changed.\n\nLast answer: {reason}\n\nIt is tried again by itself. If its site shows your parcels in your browser, see whether it was [already reported]({known}), or [report it]({report}), without your tracking number."
     }
   },
   "selector": {

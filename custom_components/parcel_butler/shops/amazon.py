@@ -24,7 +24,7 @@ from bs4 import BeautifulSoup, SoupStrainer, Tag
 
 from ..const import DELIVERED, ORDERED, OUT_FOR_DELIVERY, READY, SHIPPED
 from ..mail.parse import expected_in, written_day
-from . import AMAZON, NAMES, ShopAuthError, ShopCaptchaError, ShopError, ShopParcel
+from . import AMAZON, NAMES, ShopAsideError, ShopAuthError, ShopCaptchaError, ShopError, ShopParcel
 from .amazon_auth import USER_AGENT, AmazonAuth
 
 _LOGGER = logging.getLogger(__name__)
@@ -62,6 +62,7 @@ STAGES = {
 _ORDER_ID = re.compile(r"\b\d{3}-\d{7}-\d{7}\b")
 # While parsing, a filter sees the class attribute as one string: a plain string would have to equal all of it.
 _ORDER_CARD = re.compile(r"(?:^|\s)js-order-card(?:\s|$)")
+_TRACKING_LINK = re.compile(rf'href="[^"]*{TRACKING_PATH}')
 _PAGES = re.compile(r"(?:^|\s)a-pagination(?:\s|$)")
 _PAGE_STATE = re.compile(r'<script\b[^>]*\bdata-a-state="[^"]*page-state[^"]*"[^>]*>(.*?)</script>', re.S)
 _CAPTCHA = ("/errors/validateCaptcha", "auth-captcha-image")
@@ -113,6 +114,11 @@ def parse_orders(html: str, base_url: str) -> list[tuple[str, list[tuple[str, st
             parcels.append((urljoin(base_url, str(link["href"])) if link else "", ", ".join(filter(None, items))[:160]))
         orders.append((order[0], parcels))
     return orders
+
+
+def misses_parcels(html: str, orders: list[tuple[str, list[tuple[str, str]]]]) -> bool:
+    """The page leads to parcels, and none was found in it: its layout changed."""
+    return bool(_TRACKING_LINK.search(html)) and not any(url for _, parcels in orders for url, _ in parcels)
 
 
 def next_page(html: str, base_url: str) -> str:
@@ -231,6 +237,8 @@ class Amazon:
         self._cookies: dict[str, str] = {}
         self.unknown: set[str] = set()
         """Codes that are not in STAGES yet, for the diagnostics."""
+        self.odd = ""
+        """What was not understood in the last list of orders, although the rest was read."""
         self.known: dict[str, tuple[str, str]] = {}
         """The parcels of this account still on their way: the page and the order of each shipment.
         Bought more than 30 days ago, they are no longer in the list."""
@@ -239,7 +247,7 @@ class Amazon:
         """The parcels of the last 30 days, without those in `done`. `session` must not keep cookies."""
         orders = await self._async_orders(session)
         found: list[ShopParcel] = []
-        pages, failure = 0, None
+        pages, failures = 0, dict[str, ShopError]()
         for order, parcels in orders:
             for url, contents in parcels:
                 if not url or shipment_in(url) in done:
@@ -252,7 +260,7 @@ class Amazon:
                 try:
                     parcel, code = await asyncio.to_thread(parse_tracking, page, now)
                 except ShopError as err:
-                    failure = err
+                    failures[shipment_in(url)] = err
                     continue
                 if code and code not in STAGES and code not in NOT_SHIPPED:
                     self.unknown.add(code[:40])
@@ -260,7 +268,10 @@ class Amazon:
                     parcel, key=parcel.key or shipment_in(url), order=order, alone=len(parcels) == 1, contents=contents,
                     url=url, order_url=f"{self._base}/your-orders/order-details?orderID={order}",
                 ))
-        if failure and not found:
+        if failures and not found:
+            failure = next(iter(failures.values()))
+            if len(failures) == 1 and not failures.keys() & self.known.keys():
+                raise ShopAsideError(f"{failure}, for a single parcel") from failure
             raise failure
         listed = {shipment_in(url) for _, parcels in orders for url, _ in parcels}
         for shipment, (url, order) in self.known.items():
@@ -297,6 +308,7 @@ class Amazon:
     async def _async_orders(self, session: aiohttp.ClientSession) -> list[tuple[str, list[tuple[str, str]]]]:
         """The orders of the last 30 days, on every page of the list."""
         orders: dict[str, list[tuple[str, str]]] = {}
+        self.odd = ""
         url, read = self._base + ORDERS_PATH, set[str]()
         while url and url not in read and len(read) < MAX_LISTS:
             if read:
@@ -304,7 +316,10 @@ class Amazon:
             read.add(url)
             try:
                 html = await self._async_page(session, url)
-                orders |= await asyncio.to_thread(parse_orders, html, self._base)
+                listed = await asyncio.to_thread(parse_orders, html, self._base)
+                if misses_parcels(html, listed):
+                    self.odd = "the parcels in the list of orders were not recognized"
+                orders |= listed
             except (ShopAuthError, ShopCaptchaError):
                 raise
             except ShopError:

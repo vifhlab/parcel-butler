@@ -15,7 +15,7 @@ from typing import Any
 import aiohttp
 
 from ..const import DELIVERED, EXCEPTION, OUT_FOR_DELIVERY, READY, REGISTERED
-from . import AIRMEE, NAMES, ShopAuthError, ShopCodeError, ShopError, ShopParcel
+from . import AIRMEE, NAMES, ShopAuthError, ShopCodeError, ShopError, ShopParcel, check_fields
 from .web import as_dict, as_text, async_json, from_epoch
 
 CARRIER = "airmee"
@@ -132,7 +132,10 @@ class Airmee:
                 continue
             if status != 200 or not isinstance(answer, list):
                 raise ShopError(f"Airmee answered HTTP {status}, without a list of parcels")
-            return [raw for raw in answer if isinstance(raw, dict)]
+            listed = [raw for raw in answer if isinstance(raw, dict)]
+            if not any("receipt_id" in raw for raw in listed):
+                check_fields(NAMES[AIRMEE], listed, "id")
+            return listed
         raise ShopAuthError("Airmee refuses a renewed access")
 
     async def async_read(self, session: aiohttp.ClientSession, done: set[str], now: datetime) -> list[ShopParcel]:

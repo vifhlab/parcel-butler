@@ -21,8 +21,14 @@ from .const import (
     DEFAULT_SHOW_ORDERED,
     DEFAULT_SHOW_UNNUMBERED,
 )
+from .health import Health
 from .mail.senders import listed_name, public_name
 from .manager import UNAVAILABLE, ParcelButlerEntry
+
+
+def _failing(health: Health | None) -> dict[str, Any] | None:
+    """Since when a source could not be read, and why."""
+    return health.dump() if health and health.failures else None
 
 
 async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: ParcelButlerEntry) -> dict[str, Any]:
@@ -38,11 +44,16 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: ParcelB
         "engine_ok": manager.engine_ok,
         "carriers": len(manager.carriers),
         "shop_links": {"read_by_app": await manager.engine.reads_links(), **manager.links},
+        "failing_carriers": {
+            key.removeprefix("carrier_"): _failing(health) for key, health in manager.health.items()
+            if health.failures and key.startswith("carrier_")
+        },
         "mailboxes": [
             {
                 "provider": b.subentry.data.get("provider"), "error": b.error, "found": b.found,
                 "links_allowed": None if b.link_token is None else bool(b.link_token),
                 "last_scan": b.last_scan.isoformat() if b.last_scan else None,
+                "failing": _failing(manager.health.get(b.subentry.subentry_id)),
             }
             for b in manager.mailboxes.values()
         ],
@@ -51,6 +62,7 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: ParcelB
                 "shop": a.subentry.data[CONF_SHOP], "site": a.subentry.data.get(CONF_SITE), "error": a.error,
                 "found": a.found, "unknown_states": sorted(a.client.unknown),
                 "last_scan": a.last_scan.isoformat() if a.last_scan else None,
+                "failing": _failing(manager.health.get(a.subentry.subentry_id)),
             }
             for a in manager.accounts.values()
         ],

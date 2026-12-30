@@ -16,7 +16,7 @@ import aiohttp
 
 from ..const import DELIVERED, REGISTERED
 from ..parcels import article_mark
-from . import NAMES, VINTED_GO, ShopAuthError, ShopError, ShopParcel
+from . import NAMES, VINTED_GO, ShopAuthError, ShopError, ShopParcel, check_fields
 
 API = "https://carrier.vintedgo.com/members"
 TIMEOUT = aiohttp.ClientTimeout(total=30)
@@ -104,7 +104,9 @@ class VintedGo:
             raise ShopAuthError("Vinted Go refuses a renewed session")
         if status != 200 or not isinstance(answer, list):
             raise ShopError(f"Vinted Go answered HTTP {status}")
-        found = [p for shipment in answer if isinstance(shipment, dict) and (p := parcel_from(shipment))]
+        listed = [shipment for shipment in answer if isinstance(shipment, dict)]
+        check_fields(NAMES[VINTED_GO], listed, "tracking_code", "contact_type")
+        found = [p for shipment in listed if (p := parcel_from(shipment))]
         moving = [article_mark(p.contents) for p in found if not p.done]
         return [
             replace(p, alone=moving.count(article_mark(p.contents)) == (0 if p.done else 1))

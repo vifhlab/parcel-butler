@@ -661,6 +661,18 @@
     "shop_captcha": {
       "title": "{account} demande une vérification",
       "description": "Le marchand veut s'assurer que tu n'es pas un robot. Parcel Butler ne contourne pas ce contrôle : il laisse le marchand tranquille pendant 6 heures, puis réessaie. Te connecter au marchand dans ton navigateur peut aider. Tes mails sont toujours lus."
+    },
+    "mailbox_broken": {
+      "title": "{source} ne peut plus être lue",
+      "description": "Cette boîte mail n'a pas pu être lue depuis le {since}, alors qu'elle fonctionnait avant : son serveur ne répond pas, ou ses mails sont illisibles. Les nouveaux colis ne s'affichent pas pour l'instant, et un nouvel essai se fait tout seul.\n\nSi tu peux lire tes mails ailleurs, regarde si le problème est [déjà signalé]({known}), ou [signale-le]({report}). Le signalement est public : n'y mets pas ton adresse."
+    },
+    "shop_broken": {
+      "title": "{source} ne peut plus être lu",
+      "description": "Rien n'a pu être lu dans ce compte depuis le {since}, alors qu'il fonctionnait avant. Le site est peut-être en panne, ou a peut-être changé.\n\nDernière réponse : {reason}\n\nUn nouvel essai se fait tout seul, et tes mails sont toujours lus. Si le site fonctionne dans ton navigateur, regarde si le problème est [déjà signalé]({known}), ou [signale-le]({report}), sans donnée personnelle."
+    },
+    "carrier_broken": {
+      "title": "{source} ne donne plus le suivi",
+      "description": "Les colis de ce transporteur n'ont pas pu être suivis depuis le {since}, alors que cela fonctionnait avant. Son site est peut-être en panne, ou a peut-être changé.\n\nDernière réponse : {reason}\n\nUn nouvel essai se fait tout seul. Si son site affiche tes colis dans ton navigateur, regarde si le problème est [déjà signalé]({known}), ou [signale-le]({report}), sans ton numéro de suivi."
     }
   },
   "selector": {

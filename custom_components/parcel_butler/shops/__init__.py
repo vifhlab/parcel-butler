@@ -37,6 +37,16 @@ class ShopCaptchaError(ShopError):
     """The shop asks to prove that a person is there. We stop: this check is never bypassed."""
 
 
+class ShopAsideError(ShopError):
+    """Not read, but nothing says that the shop changed: a single odd page, or terms that the user must accept first."""
+
+
+def check_fields(name: str, listed: list[dict[str, Any]], *fields: str) -> None:
+    """Parcels that all lack a field: the shop changed its answer. Without this, it would look like an empty list."""
+    if listed and not any(all(field in raw for field in fields) for raw in listed):
+        raise ShopError(f"{name} answered with parcels without {' and '.join(fields)}")
+
+
 @dataclass(frozen=True)
 class ShopParcel:
     """A parcel as the account shows it."""
