@@ -77,6 +77,8 @@ class Parcel:
     """What else the carrier asks for, given by the user (postcode, phoneDigits...)."""
     more: dict[str, Any] = field(default_factory=dict)
     """What else its carrier said last: duties, what it asks for, the carrier that finishes the way (see answers.py)."""
+    told_more: dict[str, Any] = field(default_factory=dict)
+    """The same, as the account at its carrier says it."""
     stops: int | None = None
     """How many stops the driver has left before this one, when the account at the shop says it."""
     photo: bool = False
@@ -129,6 +131,11 @@ class Parcel:
     def title(self) -> str:
         return self.name or self.shop or self.sender or self.number or self.subject
 
+    @property
+    def facts(self) -> dict[str, Any]:
+        """What else is known beside its stage, from its carrier and from the account."""
+        return {**self.told_more, **self.more}
+
     def has(self, number: str) -> bool:
         """Is it its number, or the one it has at the carrier that finishes the way?"""
         return bool(number) and number in (self.number, self.more.get("local_number"))
@@ -165,6 +172,7 @@ class Parcel:
         if other.pickup and (not self.pickup or other.pickup_sure > self.pickup_sure):
             self.pickup, self.pickup_sure = other.pickup, other.pickup_sure
         self.pickup_until = self.pickup_until or other.pickup_until
+        self.told_more, self.more = {**other.told_more, **self.told_more}, {**other.more, **self.more}
         self.url = self.url or other.url
         if not self.shop_link:
             self.shop_link, self.shop_session, self.shop_tries = other.shop_link, other.shop_session, other.shop_tries

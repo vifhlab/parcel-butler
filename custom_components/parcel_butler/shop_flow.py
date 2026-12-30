@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+import re
 import time
 from typing import Any
 
@@ -21,17 +22,49 @@ from homeassistant.helpers.selector import (
 
 from .const import CONF_ACCOUNT, CONF_SHOP, CONF_SITE, CONF_TOKEN
 from .manager import shop_session
-from .shops import AMAZON, CONF_MARKET, DHL, INPOST, NAMES, POSTNL, VINTED_GO, ShopAuthError, ShopError
+from .shops import (
+    AIRMEE,
+    AMAZON,
+    CONF_MARKET,
+    DHL,
+    INPOST,
+    INSTABOX,
+    NAMES,
+    POSTNL,
+    SWISS_POST,
+    VINTED_GO,
+    ShopAuthError,
+    ShopCodeError,
+    ShopError,
+)
+from .shops.airmee import COUNTRIES as AIRMEE_COUNTRIES, Airmee
 from .shops.amazon import SITES, site_for
 from .shops.amazon_auth import AmazonAuth, SignIn, code_in
 from .shops.browser import SignIn as BrowserSignIn
 from .shops.dhl_account import DhlAccount
 from .shops.inpost import MARKETS, InPost
+from .shops.instabox import COUNTRIES as INSTABOX_COUNTRIES, Instabox
 from .shops.postnl import PostNL
+from .shops.swiss_post import SwissPost
 from .shops.vinted_go import VintedGo
 
-_CARRIERS = {DHL: DhlAccount, INPOST: InPost, POSTNL: PostNL}
+_CARRIERS = {DHL: DhlAccount, INPOST: InPost, POSTNL: PostNL, SWISS_POST: SwissPost}
+_BY_CODE = {AIRMEE: Airmee, INSTABOX: Instabox}
 _EMAIL = TextSelector(TextSelectorConfig(type=TextSelectorType.EMAIL, autocomplete="email"))
+
+
+def contact_in(text: str, dialling: str) -> str:
+    """A mail address, or a phone number with the code of its country. Empty: neither."""
+    text = text.strip()
+    if "@" in text:
+        name, _, domain = text.partition("@")
+        return text.lower() if name and "." in domain.strip(".") and not re.search(r"\s", text) else ""
+    digits = re.sub(r"[\s().-]", "", text)
+    if digits.startswith("00"):
+        digits = f"+{digits[2:]}"
+    if not digits.startswith("+"):
+        digits = f"+{dialling}{digits.removeprefix('0')}"
+    return digits if re.fullmatch(r"\+[0-9]{8,15}", digits) else ""
 
 
 class ShopFlow(ConfigSubentryFlow):
@@ -155,15 +188,19 @@ class CarrierFlow(ConfigSubentryFlow):
     def __init__(self) -> None:
         self._data: dict[str, Any] = {}
         self._sign_in: BrowserSignIn
+        self._sent: dict[str, str] = {}
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
         """Which carrier?"""
-        return self.async_show_menu(step_id="user", menu_options=list(_CARRIERS))
+        return self.async_show_menu(step_id="user", menu_options=[*_CARRIERS, *_BY_CODE])
 
     async def async_step_reconfigure(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
         """Sign in again."""
         self._data = dict(self._get_reconfigure_subentry().data)
-        steps = {DHL: self.async_step_dhl, INPOST: self.async_step_inpost, POSTNL: self.async_step_postnl}
+        steps = {
+            DHL: self.async_step_dhl, INPOST: self.async_step_inpost, POSTNL: self.async_step_postnl,
+            SWISS_POST: self.async_step_swiss_post, AIRMEE: self.async_step_airmee, INSTABOX: self.async_step_instabox,
+        }
         return await steps[self._data[CONF_SHOP]]()
 
     def _done(self, token: str, kept: dict[str, str]) -> SubentryFlowResult:
@@ -236,3 +273,76 @@ class CarrierFlow(ConfigSubentryFlow):
 
     async def async_step_postnl_link(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
         return await self._async_link(POSTNL, PostNL.sign_in, user_input)
+
+    async def async_step_swiss_post(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        """What to know before: there is nothing to enter."""
+        if user_input is None:
+            return self.async_show_form(step_id=SWISS_POST, data_schema=vol.Schema({}))
+        self._data = {CONF_SHOP: SWISS_POST}
+        return await self.async_step_swiss_post_link()
+
+    async def async_step_swiss_post_link(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        return await self._async_link(SWISS_POST, SwissPost.sign_in, user_input)
+
+    async def _async_contact(self, step: str, countries: dict[str, str], user_input: dict[str, Any] | None) -> SubentryFlowResult:
+        """Where to send the code."""
+        errors: dict[str, str] = {}
+        said = ""
+        if user_input is not None:
+            market = user_input[CONF_MARKET].upper()
+            contact = contact_in(user_input["contact"], countries[market])
+            if not contact or (step == AIRMEE and not contact.startswith(f"+{countries[market]}")):
+                errors["contact"] = f"{step}_contact"
+            else:
+                self._data = {CONF_SHOP: step, CONF_MARKET: market, CONF_ACCOUNT: contact}
+                try:
+                    async with shop_session(self.hass) as session:
+                        self._sent = await _BY_CODE[step].async_send_code(session, market, contact)
+                    return await self._async_code(step, None)
+                except ShopCodeError:
+                    errors["contact"] = f"{step}_contact"
+                except ShopError as err:
+                    errors["base"], said = "code_unreachable", str(err)
+        country = self._data.get(CONF_MARKET) or self.hass.config.country
+        known = user_input or {"contact": self._data.get(CONF_ACCOUNT, "")}
+        if country in countries:
+            known = {CONF_MARKET: country.lower(), **known}
+        schema = vol.Schema({
+            vol.Required(CONF_MARKET): SelectSelector(
+                SelectSelectorConfig(options=[m.lower() for m in countries], translation_key=CONF_MARKET)
+            ),
+            vol.Required("contact"): str,
+        })
+        return self.async_show_form(
+            step_id=step, errors=errors, data_schema=self.add_suggested_values_to_schema(schema, known),
+            description_placeholders={"said": said},
+        )
+
+    async def _async_code(self, step: str, user_input: dict[str, Any] | None) -> SubentryFlowResult:
+        errors: dict[str, str] = {}
+        said = ""
+        if user_input is not None:
+            try:
+                async with shop_session(self.hass) as session:
+                    code = re.sub(r"\s", "", user_input["code"])
+                    return self._done(*await _BY_CODE[step].async_sign_in(session, self._sent, code))
+            except ShopCodeError:
+                errors["code"] = "code"
+            except ShopError as err:
+                errors["base"], said = "carrier_auth" if isinstance(err, ShopAuthError) else "code_unreachable", str(err)
+        return self.async_show_form(
+            step_id=f"{step}_code", errors=errors, data_schema=vol.Schema({vol.Required("code"): str}),
+            description_placeholders={"said": said, "contact": self._data[CONF_ACCOUNT]},
+        )
+
+    async def async_step_airmee(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        return await self._async_contact(AIRMEE, AIRMEE_COUNTRIES, user_input)
+
+    async def async_step_airmee_code(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        return await self._async_code(AIRMEE, user_input)
+
+    async def async_step_instabox(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        return await self._async_contact(INSTABOX, INSTABOX_COUNTRIES, user_input)
+
+    async def async_step_instabox_code(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        return await self._async_code(INSTABOX, user_input)

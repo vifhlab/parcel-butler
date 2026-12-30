@@ -92,11 +92,28 @@ from .mail.providers import PROVIDERS, mail_url, usernames
 from .microsoft import Microsoft
 from .parcels import MAX_EVENTS, Parcel, article_mark, fingerprint, interval, references, same_article, same_order
 from .photos import Photos, async_download
-from .shops import AMAZON, DHL, INPOST, NAMES, POSTNL, VINTED_GO, ShopAuthError, ShopCaptchaError, ShopError, ShopParcel
+from .shops import (
+    AIRMEE,
+    AMAZON,
+    DHL,
+    INPOST,
+    INSTABOX,
+    NAMES,
+    POSTNL,
+    SWISS_POST,
+    VINTED_GO,
+    ShopAuthError,
+    ShopCaptchaError,
+    ShopError,
+    ShopParcel,
+)
+from .shops.airmee import Airmee
 from .shops.amazon import Amazon, shipment_in
 from .shops.dhl_account import DhlAccount
 from .shops.inpost import InPost
+from .shops.instabox import Instabox
 from .shops.postnl import PostNL
+from .shops.swiss_post import SwissPost
 from .shops.vinted_go import VintedGo
 from .signin import SignInAuthError, SignInError, is_fresh
 
@@ -167,7 +184,7 @@ class Found:
     url: str = ""
 
 
-type Client = Amazon | VintedGo | DhlAccount | InPost | PostNL
+type Client = Amazon | VintedGo | DhlAccount | InPost | PostNL | SwissPost | Airmee | Instabox
 type ParcelButlerEntry = ConfigEntry[Manager]
 
 
@@ -186,7 +203,11 @@ def account_from(data: dict[str, Any], access_token: str = "") -> Account:
 def shop_client(data: Mapping[str, Any], keep: Callable[[str], None] | None = None) -> Client:
     if data[CONF_SHOP] == AMAZON:
         return Amazon(data)
-    return {VINTED_GO: VintedGo, DHL: DhlAccount, INPOST: InPost, POSTNL: PostNL}[data[CONF_SHOP]](data, keep)
+    clients = {
+        VINTED_GO: VintedGo, DHL: DhlAccount, INPOST: InPost, POSTNL: PostNL, SWISS_POST: SwissPost, AIRMEE: Airmee,
+        INSTABOX: Instabox,
+    }
+    return clients[data[CONF_SHOP]](data, keep)
 
 
 @asynccontextmanager
@@ -410,7 +431,7 @@ class Manager:
     def _forget_stops(self, account: str) -> None:
         """Nobody tells them any more."""
         for parcel in self.parcels.values():
-            if parcel.account == account:
+            if account in (parcel.account, parcel.followed):
                 parcel.stops = None
 
     async def _async_photo(self, told: ShopParcel) -> None:
@@ -1114,6 +1135,7 @@ class Manager:
                 self.parcels.pop(twin.id, None)  # it was this one all along: finished, or removed by the user
             return
         ordered = twin is not None and twin.stage == ORDERED
+        asked = parcel.facts.get("action") if parcel else None
         if parcel is None and twin is None:
             if told.stage in (None, DELIVERED):
                 if told.by_carrier and told.stage == DELIVERED:
@@ -1179,6 +1201,8 @@ class Manager:
                 parcel.delivered = parcel.updated if parcel.stage == DELIVERED else None
             self._tell(parcel, new=ordered)
             parcel.mail_date = now.isoformat()  # what the shop just said is newer than what the carrier's site may show
+        if told.action and parcel.facts["action"] != asked and not parcel.final:
+            self._event("action_needed", parcel)
 
     @staticmethod
     def _turn(parcel: Parcel, stage: str | None, when: datetime | None) -> bool:
@@ -1207,7 +1231,10 @@ class Manager:
         if not told.by_carrier:
             parcel.contents, parcel.shipment = told.contents or parcel.contents, told.key or parcel.shipment
             parcel.carrier_text, parcel.account = told.carrier_text or parcel.carrier_text, account
+        if told.stops is not None or follows or not told.by_carrier:
             parcel.stops = told.stops
+        if told.by_carrier:
+            parcel.told_more = {k: v for k, v in (("action", told.action), ("hours", told.hours)) if v}
         if told.url and shipment_in(parcel.url):
             parcel.url = told.url  # the page itself, not the link of a mail that leads to it
         parcel.url, parcel.order_url = parcel.url or told.url, parcel.order_url or told.order_url
@@ -1407,7 +1434,7 @@ class Manager:
         stage = result.get("current_stage") or before
         events = _events(result)
         parcel.events = events or parcel.events
-        asked = parcel.more.get("action")
+        asked = parcel.facts.get("action")
         self._more(parcel, details(result), now)
         if point := _place(result.get("pickup_point")):
             parcel.pickup, parcel.pickup_sure = point, True
@@ -1444,7 +1471,7 @@ class Manager:
             parcel.learned = now.isoformat()
         if parcel.stage != before:
             self._stage_event(parcel)
-        if (action := parcel.more.get("action")) and action != asked and parcel.id in self.parcels:
+        if (action := parcel.facts.get("action")) and action != asked and parcel.id in self.parcels:
             self._event("action_needed", parcel)
 
     def _more(self, parcel: Parcel, told: dict[str, Any], now: datetime) -> None:
@@ -1692,6 +1719,7 @@ class Manager:
     def _summary(self, parcel: Parcel) -> dict[str, Any]:
         """All that is known, whatever the gift mode: only for `veiled`."""
         events, status = self.history(parcel)
+        facts = parcel.facts
         expected, day = parcel.expected, self.expected_day(parcel)
         if day and day != day_of(expected):
             expected = day.isoformat()
@@ -1717,15 +1745,15 @@ class Manager:
             "place": events[0]["place"] if events else "",
             "pickup_point": parcel.pickup,
             "pickup_until": parcel.pickup_until,
-            "pickup_hours": opening(parcel.more.get("hours"), dt_util.now().date()) if parcel.stage == READY else [],
-            "delivery_carrier": parcel.more.get("local_carrier"),
-            "delivery_carrier_name": self.carrier_name(parcel.more.get("local_carrier")),
-            "delivery_number": parcel.more.get("local_number") or "",
-            "charges": parcel.more.get("charges"),
-            "action": "" if parcel.final else parcel.more.get("action", ""),
-            "returning": not parcel.final and bool(parcel.more.get("returning")),
-            "signature": not parcel.final and bool(parcel.more.get("signature")),
-            "note": parcel.more.get("note", ""),
+            "pickup_hours": opening(facts.get("hours"), dt_util.now().date()) if parcel.stage == READY else [],
+            "delivery_carrier": facts.get("local_carrier"),
+            "delivery_carrier_name": self.carrier_name(facts.get("local_carrier")),
+            "delivery_number": facts.get("local_number") or "",
+            "charges": facts.get("charges"),
+            "action": "" if parcel.final else facts.get("action", ""),
+            "returning": not parcel.final and bool(facts.get("returning")),
+            "signature": not parcel.final and bool(facts.get("signature")),
+            "note": facts.get("note", ""),
             "stops": parcel.stops if parcel.stage == OUT_FOR_DELIVERY else None,
             "photo": parcel.photo,
             "needs": parcel.needs,

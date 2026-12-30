@@ -315,7 +315,10 @@
           "menu_options": {
             "dhl": "DHL (Germany)",
             "inpost": "InPost",
-            "postnl": "PostNL (Netherlands, Belgium)"
+            "postnl": "PostNL (Netherlands, Belgium)",
+            "swiss_post": "Swiss Post",
+            "airmee": "Airmee (Sweden, Denmark)",
+            "instabox": "Instabox"
           }
         },
         "dhl": {
@@ -362,6 +365,56 @@
           "data_description": {
             "link": "It contains `silent-renew` and `code=`."
           }
+        },
+        "swiss_post": {
+          "title": "Swiss Post",
+          "description": "This is for the **SwissID** account that you use at Swiss Post (post.ch) or in its app.\n\n- You need **a computer**. The last address of the sign-in does not stay in the address bar: you will look for it in the tools of the browser.\n- An access to your account is kept in Home Assistant. Your password stays between you and SwissID.\n- Swiss Post offers no official access for this: it could refuse it one day."
+        },
+        "swiss_post_link": {
+          "title": "Sign in on the site of SwissID",
+          "description": "1. Open a new tab and press `F12` (on a Mac: `Cmd+Option+I`). Choose **Network**, then turn on **Preserve log** (**Persist Logs** in Firefox).\n2. In this tab, open the address of [the SwissID sign-in page]({url}) and sign in as usual. You end up on a page about the Post app: this is expected.\n3. Type `callback` in the filter of the list, choose the line that starts with `{end}` and copy its whole address (**Request URL**).\n4. Paste it here within a few minutes. Do not share it.",
+          "data": {
+            "link": "Last address"
+          },
+          "data_description": {
+            "link": "It contains `auth/callback?code=`."
+          }
+        },
+        "airmee": {
+          "title": "Airmee",
+          "description": "For the parcels that Airmee brings to your phone number, in **Sweden and Denmark**. Airmee sends you a code by SMS.\n\nAn access to your account is kept in Home Assistant. Airmee offers no official access for this: it could refuse it one day.",
+          "data": {
+            "market": "Country",
+            "contact": "Phone number"
+          },
+          "data_description": {
+            "contact": "The one that you give to the shops."
+          }
+        },
+        "airmee_code": {
+          "title": "Enter the code",
+          "description": "The code was just sent to {contact}.",
+          "data": {
+            "code": "Code"
+          }
+        },
+        "instabox": {
+          "title": "Instabox",
+          "description": "For the parcels of your **Instabox** account. Instabox sends you a code, by mail or by SMS.\n\nAn access to your account is kept in Home Assistant. Instabox offers no official access for this: it could refuse it one day.",
+          "data": {
+            "market": "Country of the account",
+            "contact": "Mail address or phone number"
+          },
+          "data_description": {
+            "contact": "The one of your Instabox account."
+          }
+        },
+        "instabox_code": {
+          "title": "Enter the code",
+          "description": "The code was just sent to {contact}.",
+          "data": {
+            "code": "Code"
+          }
         }
       },
       "error": {
@@ -369,7 +422,12 @@
         "carrier_unreachable": "The carrier does not answer as expected: {said}. Start again with the new link above, now or later.",
         "dhl_link": "This is not the last address of this sign-in: it must start with \"dhllogin://\" and contain \"code=\". Copy it whole, after signing in with the link above.",
         "inpost_link": "This is not the last address of this sign-in: it must start with \"{end}\" and contain \"code=\". Copy it whole, after signing in with the link above.",
-        "postnl_link": "This is not the last address of this sign-in: it must start with \"{end}\" and contain \"code=\". Copy it whole, after signing in with the link above."
+        "postnl_link": "This is not the last address of this sign-in: it must start with \"{end}\" and contain \"code=\". Copy it whole, after signing in with the link above.",
+        "swiss_post_link": "This is not the last address of this sign-in: it must start with \"{end}\" and contain \"code=\". Copy it whole, after signing in with the link above.",
+        "airmee_contact": "Airmee does not accept this number. It must be a number of this country.",
+        "instabox_contact": "Instabox does not accept this address or this number.",
+        "code": "This code was refused. Check it, or start again to get another one.",
+        "code_unreachable": "The carrier does not answer as expected: {said}. Try again later."
       },
       "abort": {
         "already_configured": "This account is already read.",
@@ -615,7 +673,13 @@
     "market": {
       "options": {
         "pl": "Poland",
-        "it": "Italy"
+        "it": "Italy",
+        "se": "Sweden",
+        "dk": "Denmark",
+        "fi": "Finland",
+        "no": "Norway",
+        "nl": "Netherlands",
+        "be": "Belgium"
       }
     }
   }

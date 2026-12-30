@@ -10,7 +10,13 @@ VINTED_GO = "vinted_go"
 DHL = "dhl"
 INPOST = "inpost"
 POSTNL = "postnl"
-NAMES = {AMAZON: "Amazon", VINTED_GO: "Vinted Go", DHL: "DHL", INPOST: "InPost", POSTNL: "PostNL"}
+SWISS_POST = "swiss_post"
+AIRMEE = "airmee"
+INSTABOX = "instabox"
+NAMES = {
+    AMAZON: "Amazon", VINTED_GO: "Vinted Go", DHL: "DHL", INPOST: "InPost", POSTNL: "PostNL", SWISS_POST: "Swiss Post",
+    AIRMEE: "Airmee", INSTABOX: "Instabox",
+}
 
 CONF_MARKET = "market"
 
@@ -21,6 +27,10 @@ class ShopError(Exception):
 
 class ShopAuthError(ShopError):
     """The shop refuses the sign-in, or no longer accepts the one that was saved."""
+
+
+class ShopCodeError(ShopAuthError):
+    """What the user just entered is refused: the code, or the address or number to send it to."""
 
 
 class ShopCaptchaError(ShopError):
@@ -62,6 +72,10 @@ class ShopParcel:
     pickup_until: str = ""
     """The last day to collect it."""
     events: list[dict[str, Any]] = field(default_factory=list)
+    hours: dict[str, Any] = field(default_factory=dict)
+    """The opening hours of the pickup point, as the engine writes them."""
+    action: str = ""
+    """What the carrier waits for, one of `answers.ACTIONS`."""
     stops: int | None = None
     """How many stops its driver has left before this one."""
     photo: str = ""

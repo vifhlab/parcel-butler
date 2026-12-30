@@ -315,7 +315,10 @@
           "menu_options": {
             "dhl": "DHL (Deutschland)",
             "inpost": "InPost",
-            "postnl": "PostNL (Niederlande, Belgien)"
+            "postnl": "PostNL (Niederlande, Belgien)",
+            "swiss_post": "Schweizerische Post",
+            "airmee": "Airmee (Schweden, Dänemark)",
+            "instabox": "Instabox"
           }
         },
         "dhl": {
@@ -362,6 +365,56 @@
           "data_description": {
             "link": "Sie enthält `silent-renew` und `code=`."
           }
+        },
+        "swiss_post": {
+          "title": "Schweizerische Post",
+          "description": "Es geht um das **SwissID**-Konto, das du bei der Schweizerischen Post (post.ch) oder in ihrer App verwendest.\n\n- Du brauchst **einen Computer**. Die letzte Adresse der Anmeldung bleibt nicht in der Adressleiste: Du suchst sie in den Werkzeugen des Browsers.\n- Ein Zugang zu deinem Konto wird in Home Assistant gespeichert. Dein Passwort bleibt zwischen dir und SwissID.\n- Die Schweizerische Post bietet dafür keinen offiziellen Zugang an: Sie könnte ihn eines Tages verweigern."
+        },
+        "swiss_post_link": {
+          "title": "Anmeldung auf der Website von SwissID",
+          "description": "1. Öffne einen neuen Tab und drücke `F12` (auf dem Mac: `Cmd+Option+I`). Wähle **Netzwerk** und schalte **Protokoll beibehalten** ein (**Logs nicht leeren** in Firefox).\n2. Öffne in diesem Tab die Adresse der [Anmeldeseite von SwissID]({url}) und melde dich wie gewohnt an. Du landest auf einer Seite über die Post-App: Das ist normal.\n3. Gib `callback` in den Filter der Liste ein, wähle die Zeile, die mit `{end}` beginnt, und kopiere ihre ganze Adresse (**Anfrage-URL**).\n4. Füge sie innerhalb weniger Minuten hier ein. Teile sie nicht.",
+          "data": {
+            "link": "Letzte Adresse"
+          },
+          "data_description": {
+            "link": "Sie enthält `auth/callback?code=`."
+          }
+        },
+        "airmee": {
+          "title": "Airmee",
+          "description": "Für die Pakete, die Airmee in **Schweden und Dänemark** an deine Telefonnummer liefert. Airmee schickt dir einen Code per SMS.\n\nEin Zugang zu deinem Konto wird in Home Assistant gespeichert. Airmee bietet dafür keinen offiziellen Zugang an: Er könnte eines Tages verweigert werden.",
+          "data": {
+            "market": "Land",
+            "contact": "Telefonnummer"
+          },
+          "data_description": {
+            "contact": "Die, die du den Shops gibst."
+          }
+        },
+        "airmee_code": {
+          "title": "Code eingeben",
+          "description": "Der Code wurde gerade an {contact} geschickt.",
+          "data": {
+            "code": "Code"
+          }
+        },
+        "instabox": {
+          "title": "Instabox",
+          "description": "Für die Pakete deines **Instabox**-Kontos. Instabox schickt dir einen Code per E-Mail oder SMS.\n\nEin Zugang zu deinem Konto wird in Home Assistant gespeichert. Instabox bietet dafür keinen offiziellen Zugang an: Er könnte eines Tages verweigert werden.",
+          "data": {
+            "market": "Land des Kontos",
+            "contact": "E-Mail-Adresse oder Telefonnummer"
+          },
+          "data_description": {
+            "contact": "Die deines Instabox-Kontos."
+          }
+        },
+        "instabox_code": {
+          "title": "Code eingeben",
+          "description": "Der Code wurde gerade an {contact} geschickt.",
+          "data": {
+            "code": "Code"
+          }
         }
       },
       "error": {
@@ -369,7 +422,12 @@
         "carrier_unreachable": "Der Paketdienst antwortet nicht wie erwartet: {said}. Beginne erneut mit dem neuen Link oben, jetzt oder später.",
         "dhl_link": "Das ist nicht die letzte Adresse dieser Anmeldung: Sie muss mit „dhllogin://“ beginnen und „code=“ enthalten. Kopiere sie vollständig, nachdem du dich über den Link oben angemeldet hast.",
         "inpost_link": "Das ist nicht die letzte Adresse dieser Anmeldung: Sie muss mit „{end}“ beginnen und „code=“ enthalten. Kopiere sie vollständig, nachdem du dich über den Link oben angemeldet hast.",
-        "postnl_link": "Das ist nicht die letzte Adresse dieser Anmeldung: Sie muss mit „{end}“ beginnen und „code=“ enthalten. Kopiere sie vollständig, nachdem du dich über den Link oben angemeldet hast."
+        "postnl_link": "Das ist nicht die letzte Adresse dieser Anmeldung: Sie muss mit „{end}“ beginnen und „code=“ enthalten. Kopiere sie vollständig, nachdem du dich über den Link oben angemeldet hast.",
+        "swiss_post_link": "Das ist nicht die letzte Adresse dieser Anmeldung: Sie muss mit „{end}“ beginnen und „code=“ enthalten. Kopiere sie vollständig, nachdem du dich über den Link oben angemeldet hast.",
+        "airmee_contact": "Airmee akzeptiert diese Nummer nicht. Es muss eine Nummer dieses Landes sein.",
+        "instabox_contact": "Instabox akzeptiert diese Adresse oder Nummer nicht.",
+        "code": "Dieser Code wurde abgelehnt. Prüfe ihn oder beginne von vorn, um einen neuen zu erhalten.",
+        "code_unreachable": "Der Paketdienst antwortet nicht wie erwartet: {said}. Versuche es später noch einmal."
       },
       "abort": {
         "already_configured": "Dieses Konto wird bereits gelesen.",
@@ -615,7 +673,13 @@
     "market": {
       "options": {
         "pl": "Polen",
-        "it": "Italien"
+        "it": "Italien",
+        "se": "Schweden",
+        "dk": "Dänemark",
+        "fi": "Finnland",
+        "no": "Norwegen",
+        "nl": "Niederlande",
+        "be": "Belgien"
       }
     }
   }
