@@ -433,6 +433,36 @@
         "already_configured": "Esta cuenta ya se lee.",
         "reconfigure_successful": "Sesión iniciada de nuevo."
       }
+    },
+    "notification": {
+      "initiate_flow": {
+        "user": "Añadir una notificación",
+        "reconfigure": "Editar la notificación"
+      },
+      "entry_type": "Notificación",
+      "step": {
+        "notification": {
+          "title": "Notificación",
+          "description": "Avisa a alguien sobre los paquetes, sin escribir una automatización. Cada notificación tiene sus propias etapas: añade una por persona.",
+          "data": {
+            "targets": "Enviar a",
+            "events": "Etapas que avisar",
+            "reminder": "Recordar antes del último día para recoger un paquete"
+          },
+          "data_description": {
+            "targets": "Los teléfonos con la aplicación de Home Assistant y tus otros servicios de notificación. «Home Assistant» es la campana de la barra lateral.",
+            "events": "Una notificación espera unos dos minutos después de la última novedad de un paquete, y más mientras se leen los correos y las cuentas, para no anunciar lo que está a punto de cambiar.",
+            "reminder": "El día anterior, a partir de las 9, cuando el transportista indica ese último día."
+          }
+        }
+      },
+      "error": {
+        "no_target": "Elige al menos un destinatario.",
+        "no_event": "Elige al menos una etapa o el recordatorio."
+      },
+      "abort": {
+        "reconfigure_successful": "Notificación actualizada."
+      }
     }
   },
   "entity": {
@@ -459,6 +489,9 @@
       },
       "read_account": {
         "name": "Releer la cuenta"
+      },
+      "test_notification": {
+        "name": "Enviar una prueba"
       }
     },
     "calendar": {
@@ -654,6 +687,9 @@
     },
     "account_unreachable": {
       "message": "{account} no responde. Inténtalo más tarde."
+    },
+    "notification_failed": {
+      "message": "No se pudo enviar la prueba a todos los destinatarios. El registro indica el motivo."
     }
   },
   "issues": {
@@ -696,6 +732,10 @@
     "carrier_broken": {
       "title": "{source} ya no da el seguimiento",
       "description": "Los paquetes de este transportista no se han podido seguir desde el {since}, aunque antes funcionaba. Puede que su sitio esté averiado o que haya cambiado.\n\nÚltima respuesta: {reason}\n\nSe vuelve a intentar solo. Si su sitio muestra tus paquetes en tu navegador, mira si el problema [ya está comunicado]({known}) o [comunícalo]({report}), sin tu número de seguimiento."
+    },
+    "notification_target": {
+      "title": "{notification}: un destinatario ya no existe",
+      "description": "Esta notificación ya no puede llegar a todos sus destinatarios: se eliminó un teléfono o un servicio. En Parcel Butler, edita esta notificación para volver a elegir."
     }
   },
   "selector": {
@@ -720,6 +760,19 @@
         "no": "Noruega",
         "nl": "Países Bajos",
         "be": "Bélgica"
+      }
+    },
+    "notification_event": {
+      "options": {
+        "out_for_delivery": "En reparto",
+        "ready_for_pickup": "Listo para recoger",
+        "action_needed": "Acción necesaria, como impuestos por pagar",
+        "problem": "Problema",
+        "delivered": "Entregado",
+        "number_missing": "Falta el número de seguimiento",
+        "ordered": "Pedido confirmado",
+        "added": "Nuevo paquete",
+        "status_changed": "Todas las demás etapas"
       }
     }
   }

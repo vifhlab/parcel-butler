@@ -433,6 +433,36 @@
         "already_configured": "This account is already read.",
         "reconfigure_successful": "Signed in again."
       }
+    },
+    "notification": {
+      "initiate_flow": {
+        "user": "Add a notification",
+        "reconfigure": "Edit the notification"
+      },
+      "entry_type": "Notification",
+      "step": {
+        "notification": {
+          "title": "Notification",
+          "description": "Tell someone about the parcels, without writing an automation. Each notification has its own steps: add one per person.",
+          "data": {
+            "targets": "Send to",
+            "events": "Steps to tell",
+            "reminder": "Remind me before the last day to collect a parcel"
+          },
+          "data_description": {
+            "targets": "Phones with the Home Assistant app, and your other notification services. \"Home Assistant\" is the bell in the sidebar.",
+            "events": "A notification waits about two minutes after the last news of a parcel, and longer while mails and accounts are read, so as not to tell what is about to change.",
+            "reminder": "The day before, from 9 am, when the carrier gives this last day."
+          }
+        }
+      },
+      "error": {
+        "no_target": "Choose at least one.",
+        "no_event": "Choose at least one step, or the reminder."
+      },
+      "abort": {
+        "reconfigure_successful": "Notification updated."
+      }
     }
   },
   "entity": {
@@ -459,6 +489,9 @@
       },
       "read_account": {
         "name": "Read the account now"
+      },
+      "test_notification": {
+        "name": "Send a test"
       }
     },
     "calendar": {
@@ -654,6 +687,9 @@
     },
     "account_unreachable": {
       "message": "{account} does not answer. Try again later."
+    },
+    "notification_failed": {
+      "message": "The test could not be sent to every recipient. The log says why."
     }
   },
   "issues": {
@@ -696,6 +732,10 @@
     "carrier_broken": {
       "title": "{source} no longer gives the tracking",
       "description": "The parcels of this carrier could not be tracked since {since}, although it worked before. Its site may be out of order, or may have changed.\n\nLast answer: {reason}\n\nIt is tried again by itself. If its site shows your parcels in your browser, see whether it was [already reported]({known}), or [report it]({report}), without your tracking number."
+    },
+    "notification_target": {
+      "title": "{notification}: a recipient no longer exists",
+      "description": "This notification can no longer reach everyone it was meant for: a phone or a service was removed. In Parcel Butler, edit this notification to choose again."
     }
   },
   "selector": {
@@ -720,6 +760,19 @@
         "no": "Norway",
         "nl": "Netherlands",
         "be": "Belgium"
+      }
+    },
+    "notification_event": {
+      "options": {
+        "out_for_delivery": "Out for delivery",
+        "ready_for_pickup": "Ready to collect",
+        "action_needed": "Action needed, such as duties to pay",
+        "problem": "Problem",
+        "delivered": "Delivered",
+        "number_missing": "Tracking number missing",
+        "ordered": "Order confirmed",
+        "added": "New parcel",
+        "status_changed": "Every other step"
       }
     }
   }

@@ -15,6 +15,7 @@ All your parcels in Home Assistant, tracked from your own home, with no account 
 - **A parcel shipped without a number in the mail** shows up under "To complete", where you paste the number or link. If you prefer to see it only once another mail gives its number, turn off "Show parcels without a tracking number" in the settings.
 - **An order that has not shipped yet** shows as "Ordered" as soon as a mail confirms it, and becomes a parcel once it ships. See [Orders](#orders-that-have-not-shipped-yet).
 - **Carriers** are queried directly from your home by an engine that the integration installs for you.
+- **Notifications** on your phones, for the steps that you choose, without writing an automation. See [Notifications](#notifications).
 
 > Early version. Mails are understood in English, French, German, Spanish and Italian, and the usual ones in Dutch, Portuguese, Polish, Swedish, Danish and Norwegian. This was checked on real mails that other projects published, mostly German, and on hand-written samples for the rest. If a mail is missed or misread, please open an issue, without any personal data.
 
@@ -423,6 +424,24 @@ Shops and carriers change their sites without notice, and Parcel Butler may then
 - It leads to a report on GitHub, already filled in with the name of the site, the versions and the last answer, but neither your address nor a tracking number. Nothing is sent before you submit it.
 
 One change stays hard to notice: when a shop writes its mails in another way, its parcels may be missed without any failure. If a parcel does not show, please [report it](https://github.com/vifhlab/parcel-butler/issues).
+
+## Notifications
+
+On the integration page, use **Add a notification**. No automation to write: choose who is told, and of what. Add one per person if they do not want the same.
+
+- **Send to**: the phones with the Home Assistant app, your other notification services, or the bell in the sidebar of Home Assistant.
+- **Steps to tell**: out for delivery, ready to collect, action needed, problem, delivered and tracking number missing are on. Order confirmed, new parcel and every other step are off, as they come often.
+- **The reminder before the last day to collect a parcel**, on by default: the day before, from 9 am, or on the last day if it is only known then. It needs a carrier that gives this day, and several do not.
+
+What to know:
+
+- **A notification comes a little later than the step**, about 2 to 3 minutes. While mails are read, above all with "Read mails again", a parcel can show and then go because its carrier or an account says that it is over. Parcel Butler waits for the end of the reading and for the answer of the carriers about the parcels just found, then only tells what is still true. If they do not answer, it tells what it knows after 30 minutes.
+- A delivery found more than 2 days late, and what you do yourself in Home Assistant, such as "Mark delivered", are not told.
+- On a phone, each parcel has one notification, which the next one replaces, and pressing it opens the page of your parcels. On Android, their sound is set in the "Parcel Butler" channel of the app. The other services only get a title and a message.
+- The [gift mode](#gift-mode) applies.
+- **Send a test**, on the device of the notification, checks that it arrives. If a phone is removed from Home Assistant, a repair tells you.
+
+For anything else, such as another text or a light that turns on, write an [automation](#automations).
 
 ## Automations
 

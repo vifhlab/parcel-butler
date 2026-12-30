@@ -8,13 +8,16 @@ from homeassistant.core import HomeAssistant
 
 from .const import (
     CONF_BROWSER,
+    CONF_EVENTS,
     CONF_GIFT_HIDE_SHOP,
     CONF_GIFT_MODE,
     CONF_KEEP_UNCONFIRMED,
+    CONF_REMINDER,
     CONF_SHOP,
     CONF_SHOW_ORDERED,
     CONF_SHOW_UNNUMBERED,
     CONF_SITE,
+    CONF_TARGETS,
     DEFAULT_GIFT_HIDE_SHOP,
     DEFAULT_GIFT_MODE,
     DEFAULT_KEEP_UNCONFIRMED,
@@ -66,6 +69,14 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: ParcelB
             }
             for a in manager.accounts.values()
         ],
+        "notifications": [
+            {
+                "targets": [t.partition(":")[0] for t in s.data[CONF_TARGETS]],  # a phone may have the name of a person
+                "events": s.data[CONF_EVENTS], "reminder": s.data[CONF_REMINDER],
+            }
+            for s in manager.notices.subentries.values()
+        ],
+        "notifications_waiting": len(manager.notices.waiting),
         "parcels": [
             {
                 "shop": public_name(listed_name(p.shop)), "number_found": bool(p.number), "order_found": bool(p.order), "contents_found": bool(p.contents),

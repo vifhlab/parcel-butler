@@ -1,4 +1,13 @@
-<!-- 0.4.0-beta.7 -->
+<!-- 0.5.0-beta.1 -->
+**New in 0.5 beta 1**: notifications without writing an automation, and entities made for your own automations.
+
+- On the integration page, use **Add a notification**: choose the phones and the steps. Out for delivery, ready to collect, action needed, problem, delivered and tracking number missing are on. Add one per person.
+- **A reminder before the last day to collect a parcel**, when the carrier gives this day.
+- Notifications come 2 to 3 minutes after the step, or later while mails are read: a parcel that shows and goes again during "Read mails again" is not told. [Read more](https://github.com/vifhlab/parcel-butler#notifications).
+- **For your own automations**: binary sensors such as "Parcel to collect" and "Action needed", the start of the next delivery window, the days left to collect, and one name for each parcel, `display_name`. [Which one to use](https://github.com/vifhlab/parcel-butler#automations).
+
+If you already have an automation that sends these notifications, turn it off or you will get both.
+
 **New in 0.4 beta 7**: a long list of articles shows whole.
 
 - When you open a parcel, **what you ordered** is no longer cut in the middle of a word, whatever the shop. Only a very long list, beyond 1,000 characters, loses its last articles, and "…" says so.

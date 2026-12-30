@@ -8,6 +8,7 @@ PANEL_URL = "parcel-butler"
 SUBENTRY_MAILBOX = "mailbox"
 SUBENTRY_SHOP = "shop"
 SUBENTRY_CARRIER = "carrier"
+SUBENTRY_NOTIFICATION = "notification"
 ACCOUNTS = (SUBENTRY_SHOP, SUBENTRY_CARRIER)
 
 CONF_ENGINE_URL = "engine_url"
@@ -82,6 +83,14 @@ EVENT_TYPES = [
     "delivered",
     "problem",
 ]
+
+# The notifications, in the order of the form, and those that are on unless the user says otherwise.
+CONF_TARGETS = "targets"
+CONF_EVENTS = "events"
+CONF_REMINDER = "reminder"  # before the last day to collect a parcel
+DEFAULT_EVENTS = ("out_for_delivery", "ready_for_pickup", "action_needed", "problem", "delivered", "number_missing")
+NOTICE_ORDER = (*DEFAULT_EVENTS, "ordered", "added", "status_changed")
+DEFAULT_REMINDER = True
 
 # Stages of a parcel: the engine's own, plus "shipped" for a parcel known from a mail only, and "ordered" for one that has not left.
 PENDING = "pending"

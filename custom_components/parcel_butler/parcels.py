@@ -120,6 +120,11 @@ class Parcel:
     """Its carrier was asked for the end of its history, or gave it."""
     quiet: bool = False
     """Found in an old mail, it may have been delivered since: announced once its carrier says that it was not."""
+    notified: str = ""
+    """Its steps in the last notification, not to tell them twice."""
+    notified_day: str = ""
+    reminded: str = ""
+    """The last day to collect it that was reminded: another one is reminded again."""
     checked: str | None = None
     next_check: str | None = None
     failures: int = 0
@@ -205,6 +210,9 @@ class Parcel:
             self.mail_thread, self.mail_trashed = other.mail_thread, other.mail_trashed
             self.mail_link = other.mail_link
         self.message_id = self.message_id or other.message_id
+        if not self.notified:
+            self.notified, self.notified_day = other.notified, other.notified_day
+        self.reminded = self.reminded or other.reminded
         return self.advance(other.stage, now)
 
     def expect(

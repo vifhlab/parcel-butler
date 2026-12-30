@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 
+from homeassistant.config_entries import ConfigSubentry
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity import Entity
 
@@ -72,4 +73,17 @@ class ShopEntity(ParcelEntity):
             identifiers={(DOMAIN, account.subentry.subentry_id)}, name=account.subentry.title,
             entry_type=DeviceEntryType.SERVICE, manufacturer=MANUFACTURER,
             model=NAMES[account.subentry.data[CONF_SHOP]], sw_version=manager.version,
+        )
+
+
+class NotificationEntity(ParcelEntity):
+    """An entity of one notification."""
+
+    def __init__(self, manager: Manager, subentry: ConfigSubentry, key: str) -> None:
+        super().__init__(manager, key)
+        self._subentry = subentry
+        self._attr_unique_id = f"{subentry.subentry_id}_{key}"
+        self._attr_device_info = DeviceInfo(
+            identifiers={(DOMAIN, subentry.subentry_id)}, name=subentry.title,
+            entry_type=DeviceEntryType.SERVICE, manufacturer=MANUFACTURER, sw_version=manager.version,
         )

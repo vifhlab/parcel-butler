@@ -15,6 +15,7 @@ Tous tes colis dans Home Assistant, suivis depuis chez toi, sans compte à crée
 - **Un colis expédié sans numéro dans le mail** apparaît dans « À compléter », où tu colles le numéro ou le lien. Si tu préfères ne le voir qu'une fois son numéro donné par un autre mail, désactive « Afficher les colis sans numéro de suivi » dans les réglages.
 - **Une commande pas encore expédiée** apparaît comme « Commandé » dès qu'un mail la confirme, et devient un colis à son expédition. Voir [Commandes](#commandes-pas-encore-expédiées).
 - **Les transporteurs** sont interrogés directement depuis chez toi, par un moteur que l'intégration installe pour toi.
+- **Des notifications** sur tes téléphones, pour les étapes que tu choisis, sans écrire d'automatisation. Voir [Notifications](#notifications).
 
 > Version de test. Les mails sont compris en français, anglais, allemand, espagnol et italien, et les plus courants en néerlandais, portugais, polonais, suédois, danois et norvégien. Cela a été vérifié sur de vrais mails publiés par d'autres projets, surtout allemands, et sur des exemples écrits à la main pour le reste. Si un mail est ignoré ou mal lu, ouvre un ticket, sans aucune donnée personnelle.
 
@@ -421,6 +422,24 @@ Les marchands et les transporteurs changent leur site sans prévenir, et Parcel 
 - Elle mène à un signalement sur GitHub déjà rempli, avec le nom du site, les versions et la dernière réponse, mais ni ton adresse ni un numéro de suivi. Rien n'est envoyé avant que tu le valides.
 
 Un changement reste difficile à remarquer : quand une boutique écrit ses mails autrement, ses colis peuvent être manqués sans aucun échec. Si un colis ne s'affiche pas, [signale-le](https://github.com/vifhlab/parcel-butler/issues).
+
+## Notifications
+
+Sur la page de l'intégration, utilise **Ajouter une notification**. Aucune automatisation à écrire : choisis qui est prévenu, et de quoi. Ajoutes-en une par personne si elles ne veulent pas la même chose.
+
+- **Envoyer à** : les téléphones avec l'application Home Assistant, tes autres services de notification, ou la cloche de la barre latérale de Home Assistant.
+- **Étapes à signaler** : en livraison, à retirer, action demandée, problème, livré et numéro de suivi manquant sont cochés. Commande confirmée, nouveau colis et toutes les autres étapes ne le sont pas, car elles sont fréquentes.
+- **Le rappel avant le dernier jour pour retirer un colis**, activé par défaut : la veille, à partir de 9 h, ou le dernier jour s'il n'est connu qu'à ce moment-là. Il faut que le transporteur donne ce jour, et plusieurs ne le font pas.
+
+À savoir :
+
+- **Une notification arrive un peu après l'étape**, 2 à 3 minutes environ. Pendant la lecture des mails, surtout avec « Relire les mails », un colis peut apparaître puis disparaître parce que son transporteur ou un compte dit que c'est fini. Parcel Butler attend la fin de la lecture et la réponse des transporteurs sur les colis tout juste trouvés, puis ne signale que ce qui est encore vrai. S'ils ne répondent pas, il signale ce qu'il sait au bout de 30 minutes.
+- Une livraison découverte avec plus de 2 jours de retard, et ce que tu fais toi-même dans Home Assistant, comme « Marquer livré », ne sont pas signalés.
+- Sur un téléphone, chaque colis a une seule notification, que la suivante remplace, et appuyer dessus ouvre la page de tes colis. Sur Android, leur son se règle dans le canal « Parcel Butler » de l'application. Les autres services ne reçoivent qu'un titre et un message.
+- Le [mode cadeau](#mode-cadeau) s'applique.
+- **Envoyer un essai**, sur l'appareil de la notification, vérifie qu'elle arrive. Si un téléphone est supprimé de Home Assistant, une réparation te le dit.
+
+Pour tout le reste, comme un autre texte ou une lampe qui s'allume, écris une [automatisation](#automatisations).
 
 ## Automatisations
 
