@@ -2,6 +2,16 @@
 
 Notable changes of each version. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). While the version starts with 0, behavior can change in a minor version; it is then stated at the top of that version.
 
+## [0.3.0-beta.2] - 2026-12-30
+
+How a carrier account combines with the mails, the shop accounts and the parcels added by hand, checked in every order of arrival.
+
+### Fixed
+
+- The name of the shop, from its mail or its account, is kept when the carrier account came first. Until then, the name that the sender gave to the carrier, often a warehouse, stayed.
+- A mail read after the carrier account said that the parcel was delivered no longer brings it back as on its way.
+- A parcel whose carrier was wrong, and never answered, takes the carrier whose account lists it.
+
 ## [0.3.0-beta.1] - 2026-12-30
 
 ### Added

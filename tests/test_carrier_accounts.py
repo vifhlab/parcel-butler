@@ -6,19 +6,21 @@ The parcels are invented, on the model of what ha-inpost and ha-dhl describe. No
 import base64
 from datetime import UTC, datetime
 import hashlib
+from itertools import permutations
 import json
 from types import MappingProxyType
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 from urllib.parse import parse_qs, urlsplit
 
 import pytest
 
 from custom_components.parcel_butler.diagnostics import async_get_config_entry_diagnostics
-from custom_components.parcel_butler.engine import EngineError
+from custom_components.parcel_butler.engine import Detection, EngineError
 from custom_components.parcel_butler.manager import shop_session
 from custom_components.parcel_butler.mail.imap import Scan
 from custom_components.parcel_butler.mail.parse import open_mail
 from custom_components.parcel_butler.shops import ShopAuthError, ShopError
+from custom_components.parcel_butler.shops.amazon import Amazon
 from custom_components.parcel_butler.shops import dhl_account as dhl, inpost
 from homeassistant.config_entries import ConfigSubentry
 from homeassistant.data_entry_flow import FlowResultType
@@ -27,7 +29,7 @@ from homeassistant.helpers import issue_registry as ir
 from .conftest import MAILBOX
 from .samples import raw
 from .test_integration import act, parcels
-from .test_shops import again
+from .test_shops import AMAZON, again, amazon_parcel, bring
 
 NOW = datetime(2026, 12, 30, 12, tzinfo=UTC)
 NUMBER = "00340434161094000001"
@@ -432,3 +434,127 @@ async def test_inpost_is_also_asked_to_its_site(hass, engine, inbox, new_entry, 
     text = json.dumps(await async_get_config_entry_diagnostics(hass, entry))
     for private in (LOCKER, "Sklep", "+48", "I1"):
         assert private not in text
+
+
+# --- Every source, in every order ---
+
+ORDER = "171-0000000-0000009"
+
+
+@pytest.fixture
+def known_number(engine):
+    """The engine recognizes the number of DHL. DHL refuses to be asked."""
+    detect = engine.detect
+
+    async def seen(text):
+        return Detection(NUMBER, "dhl", True, ("dhl",), "://" in text, "") if NUMBER in text else await detect(text)
+
+    engine.answer = EngineError("challenge")
+    with patch.object(engine, "detect", seen):
+        yield
+
+
+def order_mail(ident: str = "<order@test>") -> bytes:
+    return raw(
+        "Amazon.de <versandbestaetigung@amazon.de>", 'Versendet: "Lampe"', ident=ident,
+        html=f"<p>Dein Paket wurde versendet.</p><p>Bestellnummer {ORDER}</p>",
+    )
+
+
+def dhl_mail(ident: str = "<dhl@test>") -> bytes:
+    return raw(
+        "DHL Paket <noreply@dhl.de>", "Ihr Paket ist unterwegs", ident=ident,
+        text=f"Ihr Paket {NUMBER} wurde versendet. Referenz: {ORDER}",
+    )
+
+
+@pytest.mark.parametrize("arrival", list(permutations(["shop", "carrier", "account"])))
+async def test_two_mails_and_the_account(hass, engine, inbox, new_entry, at_dhl, known_number, arrival) -> None:
+    entry = await add(hass, inbox, new_entry, DHL)
+    for source in arrival:
+        if source == "account":
+            at_dhl.append(sent(step=4))
+            await again(hass, entry)
+        else:
+            await bring(entry, inbox, order_mail() if source == "shop" else dhl_mail())
+    await entry.runtime_data.async_track_due()
+    await again(hass, entry)
+    (parcel,) = entry.runtime_data.parcels.values()
+    assert (parcel.number, parcel.carrier, parcel.order, parcel.shop) == (NUMBER, "dhl", ORDER, "Amazon")
+    assert (parcel.sender, parcel.stage, parcel.error, parcel.title) == ("S & T Shop", "out_for_delivery", "", "Amazon")
+    assert parcel.subject and parcel.events
+
+
+@pytest.mark.parametrize("arrival", list(permutations(["mail", "amazon", "dhl"])))
+async def test_the_accounts_of_a_shop_and_of_its_carrier(hass, engine, inbox, new_entry, at_dhl, known_number, arrival) -> None:
+    """The mail has no number, Amazon gives it, and DHL knows it too."""
+    with patch.object(Amazon, "async_read", AsyncMock(return_value=[])) as amazon:
+        entry = await add(hass, inbox, new_entry, DHL)
+        hass.config_entries.async_add_subentry(entry, ConfigSubentry(
+            data=MappingProxyType(AMAZON), subentry_type="shop", title="A shop", unique_id="shop",
+        ))
+        await hass.async_block_till_done(wait_background_tasks=True)
+        for source in arrival:
+            if source == "mail":
+                await bring(entry, inbox, order_mail())
+            elif source == "dhl":
+                at_dhl.append(sent())
+            else:
+                amazon.return_value = [amazon_parcel(order=ORDER, number=NUMBER, carrier_text="DHL")]
+            await again(hass, entry)
+        (parcel,) = entry.runtime_data.parcels.values()
+        assert (parcel.number, parcel.carrier, parcel.order, parcel.shop) == (NUMBER, "dhl", ORDER, "Amazon")
+        assert (parcel.contents, parcel.shipment, parcel.error) == ("A lamp", "SHIP1", "")
+        assert parcel.subject and parcel.followed in entry.runtime_data.accounts
+        assert parcel.events[0]["text"] == "Im Paketzentrum."
+
+
+@pytest.mark.parametrize("by_hand_first", [True, False])
+async def test_added_by_hand(hass, engine, inbox, new_entry, at_dhl, known_number, by_hand_first) -> None:
+    entry = await add(hass, inbox, new_entry, DHL)
+    if by_hand_first:
+        await act(hass, "add_parcel", number=NUMBER, name="Lamp")
+        at_dhl.append(sent())
+        await again(hass, entry)
+    else:
+        at_dhl.append(sent())
+        await again(hass, entry)
+        await act(hass, "update_parcel", parcel=NUMBER, name="Lamp")
+    (parcel,) = await parcels(hass)
+    assert (parcel["title"], parcel["stage"], parcel["error"]) == ("Lamp", "in_transit", "")
+
+
+async def test_the_carrier_guessed_from_the_number_was_wrong(hass, engine, inbox, new_entry, at_dhl, known_number) -> None:
+    entry = await add(hass, inbox, new_entry, DHL)
+    await act(hass, "add_parcel", number=NUMBER, carrier="ups")
+    at_dhl.append(sent())
+    await again(hass, entry)
+    (parcel,) = await parcels(hass)
+    assert (parcel["carrier"], parcel["error"]) == ("dhl", "")
+
+
+async def test_delivered_before_its_mail_is_read(hass, engine, inbox, new_entry, at_dhl, known_number) -> None:
+    """The account says it once. The mail only says that it is on its way."""
+    at_dhl.append(sent(step=5))
+    entry = await add(hass, inbox, new_entry, DHL)
+    await bring(entry, inbox, dhl_mail())
+    assert not entry.runtime_data.parcels
+
+
+async def test_nothing_in_common_nothing_is_combined(hass, engine, inbox, new_entry, at_dhl, known_number) -> None:
+    """The same shop, and a parcel at DHL: it may be another one."""
+    at_dhl.append(sent(about={"sendungsname": "Amazon"}))
+    entry = await add(hass, inbox, new_entry, DHL, order_mail())
+    assert sorted(p.number for p in entry.runtime_data.parcels.values()) == ["", NUMBER]
+
+
+async def test_the_same_parcel_in_two_accounts(hass, engine, inbox, new_entry, at_dhl, known_number) -> None:
+    """Two people of the same home."""
+    at_dhl.append(sent())
+    entry = await add(hass, inbox, new_entry, DHL)
+    hass.config_entries.async_add_subentry(entry, ConfigSubentry(
+        data=MappingProxyType({**DHL, "account": "b"}), subentry_type="carrier", title="B", unique_id="b",
+    ))
+    await hass.async_block_till_done(wait_background_tasks=True)
+    await again(hass, entry)
+    assert len(entry.runtime_data.parcels) == 1

@@ -832,6 +832,8 @@ class Manager:
             return
         if parcel is None and twin is None:
             if told.stage in (None, DELIVERED):
+                if told.by_carrier and told.stage == DELIVERED:
+                    self._ignored[told.number] = None  # said once: a mail read later would bring it back as on its way
                 if not told.by_carrier and told.shop == NAMES[VINTED_GO] and (ended := _parse(told.ended)):
                     self._finish_article(told.contents, ended)
                 return  # not shipped yet, or finished before we ever knew about it
@@ -860,6 +862,9 @@ class Manager:
             # No carrier to ask: the shop says where it is.
             parcel.carrier, parcel.followed = carrier, "" if carrier else told.shop
             parcel.needs, parcel.next_check, parcel.error = "", None, ""
+        elif told.by_carrier and parcel.carrier != told.carrier and not parcel.events:
+            # Guessed from its number, and that carrier never answered: this one has it.
+            parcel.carrier, parcel.choices, parcel.needs, parcel.next_check, parcel.error = told.carrier, [], "", None, ""
         if told.tells_all and parcel.carrier == told.carrier:
             parcel.followed, parcel.needs, parcel.error, parcel.failures = account, "", "", 0
         self._shop_details(parcel, told, bool(parcel.followed) and parcel.followed in (told.shop, account))
@@ -876,7 +881,11 @@ class Manager:
 
     @callback
     def _shop_details(self, parcel: Parcel, told: ShopParcel, follows: bool) -> None:
-        parcel.shop, parcel.order = parcel.shop or told.shop, parcel.order or told.order
+        parcel.order = parcel.order or told.order
+        if told.by_carrier:
+            parcel.sender = told.shop or parcel.sender
+        else:
+            parcel.shop = parcel.shop or told.shop
         if not told.by_carrier:
             parcel.contents, parcel.shipment = told.contents or parcel.contents, told.key or parcel.shipment
             parcel.carrier_text = told.carrier_text
@@ -1230,7 +1239,7 @@ class Manager:
             "number": parcel.number,
             "carrier": parcel.carrier,
             "carrier_name": self.carrier_name(parcel.carrier) or parcel.carrier_text,
-            "shop": parcel.shop,
+            "shop": parcel.shop or parcel.sender,
             "order": parcel.order,
             "contents": parcel.contents,
             "stage": parcel.stage,

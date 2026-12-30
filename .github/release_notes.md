@@ -1,4 +1,6 @@
-<!-- 0.3.0-beta.1 -->
+<!-- 0.3.0-beta.2 -->
+**New in beta 2**: carrier accounts combine better with the other sources, whatever comes first. The shop keeps its own name instead of the one of its warehouse, a mail read late no longer brings back a delivered parcel, and a wrong carrier is corrected.
+
 **New in 0.3**: carrier accounts. Your own account at a carrier lists the parcels sent to you: they arrive by themselves, with their number, on top of your mails.
 
 - **DHL (Germany)**, only if your Home Assistant is connected to the Internet from Germany. Its parcels no longer need the browser app.
