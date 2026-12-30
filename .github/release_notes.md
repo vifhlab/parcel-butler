@@ -1,4 +1,11 @@
-<!-- 0.3.0-beta.7 -->
+<!-- 0.3.0-beta.8 -->
+**New in beta 8**: a clearer card, which says what you ordered.
+
+- Each parcel has its own frame, and an open one stands out, with its history as a timeline.
+- What you ordered is the name of the parcel, with the shop and the carrier below. A name that you gave stays first.
+- It is now read in the mails of any shop, when they give it with a quantity, an item number or data meant for programs. If a name is wrong or missing, please [report it](https://github.com/vifhlab/parcel-butler/issues), without personal data.
+- Use "Read mails again" on the mailbox for the parcels already listed. It reads every folder set for that mailbox.
+
 **New in beta 7**: your **PostNL** account, for the Netherlands and Belgium. On the integration page, use **Add a carrier account**. The last page of the sign-in stays empty, which is expected: paste its address.
 
 **It has not been tried with a real account yet.** If you have one, please [tell whether it works](https://github.com/vifhlab/parcel-butler/issues), with the diagnostics and without personal data.

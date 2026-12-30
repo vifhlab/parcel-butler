@@ -2,6 +2,18 @@
 
 Notable changes of each version. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). While the version starts with 0, behavior can change in a minor version; it is then stated at the top of that version.
 
+## [0.3.0-beta.8] - 2026-12-30
+
+### Added
+
+- What you ordered is read in the mails of any shop, and no longer only those of Amazon and Vinted, when they give it with a quantity, an item number or schema.org data. Use "Read mails again" on the mailbox for the parcels already listed.
+- The diagnostics say whether the contents of each parcel were found, without giving them.
+
+### Changed
+
+- The card is clearer. Each parcel has its own frame, and an open one stands out: colored frame and header, details set apart, history as a timeline.
+- What you ordered shows without opening the parcel, when it is known. It replaces the shop as the name, unless you named the parcel yourself. The tracking number of these parcels, and of those you named, is now in the details.
+
 ## [0.3.0-beta.7] - 2026-12-30
 
 Everything that each carrier account gives was compared with what reached the parcel.

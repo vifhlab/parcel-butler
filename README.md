@@ -89,7 +89,9 @@ Every source completes the others:
 
 The card starts with the parcels to complete. Then come those in progress: to collect first, then out for delivery, then the others by expected day, orders that have not shipped yet included, and those without a day last. Delivered parcels end the list, the latest first.
 
-In the card, open a parcel to see its history. **Open the mail** leads to the latest mail that says where it is, with Gmail, Outlook, Fastmail and iCloud. For Gmail, it opens in the browser, on a computer or a phone. On a phone, a mail you have just moved to the trash, or back, leads to the inbox until the next reading of the mailbox. The button does not show on tablets, where it has not been tried. For Outlook, it opens in the browser too. If the mailbox was added before version 0.1.0-beta.9, reconfigure it to sign in again and allow the links. For iCloud, it only shows on an iPhone, iPad or Mac, and opens the Mail app, where the account must be set up. No link to a given mail is known for the other providers. **View the order** leads to the order at the shop, when its mail links to it. For Amazon, whose mails do not, the address is made from the order number. The shop may ask you to sign in.
+Each parcel is named after what you ordered when it is known, with the shop and the carrier below. It comes from the mails of the shop, whichever it is, or from your Amazon or Vinted Go account. In a mail, an article is only recognized by its quantity, its item number or data meant for programs: many shops give one of these, in the mail that confirms the order or the one that ships it, but not all. Carriers do not know what is in a parcel. Without it, a parcel is named after the shop. If you gave it a name, that name comes first and what you ordered follows.
+
+In the card, open a parcel to see its tracking number, its order and its history. **Open the mail** leads to the latest mail that says where it is, with Gmail, Outlook, Fastmail and iCloud. For Gmail, it opens in the browser, on a computer or a phone. On a phone, a mail you have just moved to the trash, or back, leads to the inbox until the next reading of the mailbox. The button does not show on tablets, where it has not been tried. For Outlook, it opens in the browser too. If the mailbox was added before version 0.1.0-beta.9, reconfigure it to sign in again and allow the links. For iCloud, it only shows on an iPhone, iPad or Mac, and opens the Mail app, where the account must be set up. No link to a given mail is known for the other providers. **View the order** leads to the order at the shop, when its mail links to it. For Amazon, whose mails do not, the address is made from the order number. The shop may ask you to sign in.
 
 The interface and the card follow the language of your Home Assistant: English, French, German, Spanish or Italian, and English for any other. The last three have not been reviewed by native speakers yet: corrections are welcome.
 
@@ -173,6 +175,7 @@ Gmail has labels instead of folders. Use the name of the label:
 | Label "Parcels" | `Parcels` |
 | Label "Parcels" inside "Shopping" | `Shopping/Parcels` |
 | All mail, archived mails included | `[Gmail]/All Mail` |
+| Trash, if you put your delivery mails there | `[Gmail]/Trash` |
 
 The names that start with `[Gmail]/` follow the language of Gmail: `[Gmail]/Tous les messages` in French, for example. If a label is not found, open Gmail on a computer, then Settings, **See all settings**, **Labels**, and tick **Show in IMAP** next to it.
 

@@ -8,7 +8,7 @@ const TEXT = {
     openMail: "Ouvrir le mail", openOrder: "Voir la commande",
     open: "Suivre sur le site", done: "Marquer livré", remove: "Retirer", sure: "Confirmer ?", refresh: "Actualiser",
     pickup: "Point de retrait", until: "Dernier jour",
-    order: "Commande", contents: "Contenu", mail: "Mail", noEvents: "Pas encore de détail du transporteur", delivered_on: "Livré",
+    order: "Commande", tracking: "Numéro de suivi", mail: "Mail", noEvents: "Pas encore de détail du transporteur", delivered_on: "Livré",
     needs: {
       number: "Expédié, mais le mail ne donne pas de numéro", carrier: "Quel transporteur ?",
       postcode: "Le transporteur demande ton code postal", phoneDigits: "Le transporteur demande la fin de ton téléphone",
@@ -37,7 +37,7 @@ const TEXT = {
     openMail: "Open the mail", openOrder: "View the order",
     open: "Track on website", done: "Mark delivered", remove: "Remove", sure: "Confirm?", refresh: "Refresh",
     pickup: "Pickup point", until: "Last day",
-    order: "Order", contents: "Contents", mail: "Mail", noEvents: "No details from the carrier yet", delivered_on: "Delivered",
+    order: "Order", tracking: "Tracking number", mail: "Mail", noEvents: "No details from the carrier yet", delivered_on: "Delivered",
     needs: {
       number: "Shipped, but the mail has no tracking number", carrier: "Which carrier?",
       postcode: "The carrier asks for your postcode", phoneDigits: "The carrier asks for the end of your phone number",
@@ -66,7 +66,7 @@ const TEXT = {
     openMail: "E-Mail öffnen", openOrder: "Bestellung ansehen",
     open: "Auf der Website verfolgen", done: "Als zugestellt markieren", remove: "Entfernen", sure: "Bestätigen?", refresh: "Aktualisieren",
     pickup: "Abholort", until: "Letzter Tag",
-    order: "Bestellung", contents: "Inhalt", mail: "E-Mail", noEvents: "Noch keine Angaben vom Paketdienst", delivered_on: "Zugestellt",
+    order: "Bestellung", tracking: "Sendungsnummer", mail: "E-Mail", noEvents: "Noch keine Angaben vom Paketdienst", delivered_on: "Zugestellt",
     needs: {
       number: "Versandt, aber die E-Mail enthält keine Sendungsnummer", carrier: "Welcher Paketdienst?",
       postcode: "Der Paketdienst fragt nach deiner Postleitzahl", phoneDigits: "Der Paketdienst fragt nach dem Ende deiner Telefonnummer",
@@ -95,7 +95,7 @@ const TEXT = {
     openMail: "Abrir el correo", openOrder: "Ver el pedido",
     open: "Seguir en la web", done: "Marcar como entregado", remove: "Quitar", sure: "¿Confirmar?", refresh: "Actualizar",
     pickup: "Punto de recogida", until: "Último día",
-    order: "Pedido", contents: "Contenido", mail: "Correo", noEvents: "El transportista aún no da detalles", delivered_on: "Entregado",
+    order: "Pedido", tracking: "Número de seguimiento", mail: "Correo", noEvents: "El transportista aún no da detalles", delivered_on: "Entregado",
     needs: {
       number: "Enviado, pero el correo no indica ningún número", carrier: "¿Qué transportista?",
       postcode: "El transportista pide tu código postal", phoneDigits: "El transportista pide el final de tu teléfono",
@@ -124,7 +124,7 @@ const TEXT = {
     openMail: "Apri l'email", openOrder: "Vedi l'ordine",
     open: "Traccia sul sito", done: "Segna come consegnato", remove: "Rimuovi", sure: "Confermi?", refresh: "Aggiorna",
     pickup: "Punto di ritiro", until: "Ultimo giorno",
-    order: "Ordine", contents: "Contenuto", mail: "Email", noEvents: "Ancora nessun dettaglio dal corriere", delivered_on: "Consegnato",
+    order: "Ordine", tracking: "Numero di tracciamento", mail: "Email", noEvents: "Ancora nessun dettaglio dal corriere", delivered_on: "Consegnato",
     needs: {
       number: "Spedito, ma l'email non indica il numero", carrier: "Quale corriere?",
       postcode: "Il corriere chiede il tuo codice postale", phoneDigits: "Il corriere chiede le ultime cifre del tuo telefono",
@@ -174,23 +174,43 @@ const CSS = `
   .icon { width: 44px; height: 44px; border-radius: 50%; color: var(--secondary-text-color); }
   .body { padding: 0 16px 16px; }
   h3 { margin: 16px 0 4px; font-size: 14px; font-weight: 500; color: var(--secondary-text-color); }
-  .parcel { border-top: 1px solid var(--divider-color); }
-  .parcel:first-of-type { border-top: 0; }
-  .row { display: flex; gap: 12px; align-items: center; width: 100%; padding: 12px 0; text-align: start; }
-  .row ha-icon { color: var(--state-icon-color, var(--primary-color)); flex: none; }
-  .bad ha-icon, .bad .stage { color: var(--error-color); }
-  .main { flex: 1; min-width: 0; }
-  .name { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .parcel { --accent: var(--primary-color); margin-top: 8px; border: 1px solid var(--divider-color); border-radius: 12px; overflow: hidden; }
+  .parcel.bad { --accent: var(--error-color); }
+  .parcel.open { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); margin: 12px 0; }
+  .row { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto 20px; column-gap: 12px; align-items: start; width: 100%;
+         padding: 12px; text-align: start; }
+  .row:focus-visible { outline-offset: -3px; border-radius: 12px; }
+  .open .row { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+  .row ha-icon { color: var(--state-icon-color, var(--primary-color)); }
+  .bad .row ha-icon, .bad .stage { color: var(--error-color); }
+  .row .chevron { --mdc-icon-size: 20px; color: var(--secondary-text-color); transition: transform .15s; }
+  .bad .row .chevron { color: var(--secondary-text-color); }
+  .open .chevron { transform: rotate(180deg); }
+  @media (prefers-reduced-motion: reduce) { .row .chevron { transition: none; } }
+  .name { font-weight: 500; }
+  .name, .what { overflow: hidden; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+  .open .name, .open .what { -webkit-line-clamp: none; }
   .sub { color: var(--secondary-text-color); font-size: 13px; overflow-wrap: anywhere; }
-  .side { text-align: end; font-size: 13px; flex: none; max-width: 40%; }
-  .stage { font-weight: 500; }
-  .bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin: 6px 0 2px; }
+  .sub.what { color: inherit; }
+  .stage { font-weight: 500; font-size: 13px; text-align: end; max-width: 130px; }
+  .news { display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: 12px; }
+  .sub.day { color: inherit; }
+  .under { grid-column: 2 / -1; }
+  .bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin: 8px 0 4px; }
   .bar i { height: 4px; border-radius: 2px; background: var(--divider-color); }
-  .bar i.on { background: var(--primary-color); }
-  .bad .bar i.on { background: var(--error-color); }
-  .more { padding: 0 0 12px 36px; }
-  ol { list-style: none; margin: 0; padding: 0; }
-  li { padding: 4px 0; font-size: 13px; }
+  .bar i.on { background: var(--accent); }
+  .ask { padding: 0 12px 12px 48px; }
+  .open .ask { padding-top: 4px; }
+  .more { padding: 12px; border-top: 1px solid var(--divider-color); }
+  dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; margin: 0 0 12px; font-size: 13px; }
+  dt { color: var(--secondary-text-color); }
+  dd { margin: 0; overflow-wrap: anywhere; }
+  ol { list-style: none; margin: 0 0 12px; padding: 0; }
+  li { position: relative; padding: 0 0 10px 20px; font-size: 13px; }
+  li::before { content: ""; position: absolute; left: 3px; top: 5px; width: 8px; height: 8px; border-radius: 50%; background: var(--divider-color); }
+  li:first-child::before { background: var(--accent); }
+  li:not(:last-child)::after { content: ""; position: absolute; left: 6px; top: 16px; bottom: -3px; width: 2px; background: var(--divider-color); }
+  li:last-child { padding-bottom: 0; }
   li span { display: block; color: var(--secondary-text-color); font-size: 12px; }
   .actions, form, .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; align-items: center; }
   .btn { min-height: 40px; padding: 0 14px; border-radius: 20px; color: var(--primary-color);
@@ -407,38 +427,45 @@ class ParcelButlerCard extends HTMLElement {
     const when = final ? this._day(p.delivered || p.updated) : p.stage === "ready_for_pickup" ? "" : this._expected(p);
     const until = p.stage === "ready_for_pickup" && p.pickup_until ? `${t.until} ${this._day(p.pickup_until)}` : "";
     const needs = final ? "" : p.needs;
-    const sub = needs === "number" || (p.stage === "ordered" && p.subject) ? p.subject : [p.title !== p.shop && p.shop, p.carrier_name, p.title !== p.number && p.number].filter(Boolean).join(", ");
+    // What was bought says more than the shop, but not more than the name given by the user.
+    const named = p.title && ![p.shop, p.number, p.subject].includes(p.title);
+    const name = (!named && p.contents) || p.title || p.number;
+    const what = p.contents !== name && p.contents;
+    const mail = !p.contents && (needs === "number" || p.stage === "ordered") && p.subject !== name && p.subject;
+    const number = !named && !p.contents && p.number; // nothing else tells two parcels of a shop apart
+    const sub = mail || [...new Set([p.shop, p.carrier_name, number])].filter((text) => text && text !== name).join(", ");
     const ask = [p.error === "invalid_number" && t.errors.invalid_number, t.needs[needs] || needs].filter(Boolean).join(". ");
     const latest = needs ? ask : (!final && !(p.error === "not_found" && p.status) && t.errors[p.error]) || p.status;
+    const day = until || (when && (final ? when : `${t.expected} ${when}`));
+    const beside = final && !latest && day ? sub : ""; // no line of its own for the day
     const more = el("div", { class: "more", id: `d-${p.id}`, hidden: !this._open.has(p.id) });
+    const box = el("div", { class: BAD.has(p.stage) ? "parcel bad" : "parcel" });
+    const toggle = (open) => {
+      more.hidden = !open;
+      box.classList.toggle("open", open);
+      row.setAttribute("aria-expanded", String(open));
+      this._open[open ? "add" : "delete"](p.id);
+    };
     const row = el(
       "button",
-      {
-        class: "row", type: "button", "aria-expanded": String(this._open.has(p.id)), "aria-controls": more.id,
-        onclick: () => {
-          more.hidden = !more.hidden;
-          more.hidden ? this._open.delete(p.id) : this._open.add(p.id);
-          row.setAttribute("aria-expanded", String(!more.hidden));
-        },
-      },
+      { class: "row", type: "button", "aria-controls": more.id, onclick: () => toggle(more.hidden) },
       el("ha-icon", { icon: needs ? "mdi:package-variant-closed-plus" : ICONS[p.stage] || ICONS.pending }),
+      el("div", { class: "name", text: name }),
+      el("div", { class: "stage", text: t.stage[p.stage] || p.stage }),
+      el("ha-icon", { class: "chevron", icon: "mdi:chevron-down" }),
       el(
-        "div", { class: "main" },
-        el("div", { class: "name", text: p.title || p.number }),
-        sub && el("div", { class: "sub", text: sub }),
+        "div", { class: "under" },
+        what && el("div", { class: "sub what", text: what }),
+        sub && !beside && el("div", { class: "sub", text: sub }),
         !final && el("div", { class: "bar", "aria-hidden": "true" }, ...[1, 2, 3, 4].map((i) => el("i", { class: i <= (STEP[p.stage] || 0) ? "on" : "" }))),
-        latest && el("div", { class: "sub", text: latest }),
+        (latest || day) && el("div", { class: "news" }, el("div", { class: "sub", text: latest || beside }), day && el("div", { class: "sub day", text: day })),
         p.stage === "ready_for_pickup" && p.pickup_point && el("div", { class: "sub", text: p.pickup_point }),
-      ),
-      el(
-        "div", { class: "side" },
-        el("div", { class: "stage", text: t.stage[p.stage] || p.stage }),
-        until && el("div", { class: "sub", text: until }),
-        when && el("div", { class: "sub", text: final ? when : `${t.expected} ${when}` }),
       ),
     );
     more.append(...this._details(p, final));
-    return el("div", { class: BAD.has(p.stage) ? "parcel bad" : "parcel" }, row, needs ? this._ask(p) : null, more);
+    box.append(row, ...(needs ? [this._ask(p)] : []), more);
+    toggle(this._open.has(p.id));
+    return box;
   }
 
   /** What is missing to track this parcel. */
@@ -467,18 +494,18 @@ class ParcelButlerCard extends HTMLElement {
           return chip;
         }))
       : null;
-    return el("div", { class: "more" }, chips, form);
+    return el("div", { class: "ask" }, chips, form);
   }
 
   _details(p, final) {
     const t = this._t;
     const events = p.events || [];
-    const colon = t === TEXT.fr ? " :" : ":";
     const facts = [
-      p.stage !== "ready_for_pickup" && p.pickup_point && `${t.pickup}${colon} ${p.pickup_point}`,
-      p.order && `${t.order} ${p.order}`, p.contents && `${t.contents}${colon} ${p.contents}`,
-      p.subject && `${t.mail}${colon} ${p.subject}`,
-    ].filter(Boolean);
+      [t.tracking, p.number],
+      [t.pickup, p.stage !== "ready_for_pickup" && p.pickup_point],
+      [t.order, p.order],
+      [t.mail, p.subject],
+    ].filter(([, value]) => value);
     const act = (label, service, extra = "") => {
       let armed = false;
       const button = el("button", {
@@ -499,7 +526,7 @@ class ParcelButlerCard extends HTMLElement {
       return button;
     };
     return [
-      ...facts.map((text) => el("div", { class: "sub", text })),
+      facts.length && el("dl", {}, ...facts.flatMap(([label, value]) => [el("dt", { text: label }), el("dd", { text: value })])),
       events.length
         ? el("ol", {}, ...events.map((e) =>
             el("li", { text: e.text }, el("span", { text: [this._time(e.time), e.place].filter(Boolean).join(", ") }))))
