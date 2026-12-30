@@ -202,6 +202,10 @@ const CSS = `
   .stage.moving { --tone: var(--primary-color); }
   .stage.done { --tone: var(--success-color, #43a047); }
   .stage.now { background: var(--primary-color); color: var(--text-primary-color); }
+  /* Some themes keep white text on a light primary color: take black there. */
+  @supports (color: oklch(from red l c h)) {
+    .stage.now { color: oklch(from var(--primary-color) clamp(0, (0.65 - l) * 1000, 1) 0 0); }
+  }
   .stage.alert { background: color-mix(in srgb, var(--error-color) 85%, black); color: white; }
   .news { display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: 12px; }
   .sub.day { color: inherit; }
