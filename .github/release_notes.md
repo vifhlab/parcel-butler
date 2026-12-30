@@ -1,4 +1,9 @@
-<!-- 0.5.0-beta.1 -->
+<!-- 0.5.0-beta.2 -->
+**New in 0.5 beta 2**: two corrections after trying beta 1 at home.
+
+- **Pressing a notification opens your parcels**, also when it is sent to a group of phones. It opened the home page.
+- "Parcel to collect", "Action needed" and the two others show **Yes or No** instead of On or Off. Automations are not affected.
+
 **New in 0.5 beta 1**: notifications without writing an automation, and entities made for your own automations.
 
 - On the integration page, use **Add a notification**: choose the phones and the steps. Out for delivery, ready to collect, action needed, problem, delivered and tracking number missing are on. Add one per person.

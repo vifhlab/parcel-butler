@@ -437,7 +437,7 @@ What to know:
 
 - **A notification comes a little later than the step**, about 2 to 3 minutes. While mails are read, above all with "Read mails again", a parcel can show and then go because its carrier or an account says that it is over. Parcel Butler waits for the end of the reading and for the answer of the carriers about the parcels just found, then only tells what is still true. If they do not answer, it tells what it knows after 30 minutes.
 - A delivery found more than 2 days late, and what you do yourself in Home Assistant, such as "Mark delivered", are not told.
-- On a phone, each parcel has one notification, which the next one replaces, and pressing it opens the page of your parcels. On Android, their sound is set in the "Parcel Butler" channel of the app. The other services only get a title and a message.
+- On a phone, each parcel has one notification, which the next one replaces, and pressing it opens the page of your parcels. On Android, their sound is set in the "Parcel Butler" channel of the app. The same goes for a group with only phones. The other services, and a group that mixes them with phones, only get a title and a message: pressing it then opens the home page.
 - The [gift mode](#gift-mode) applies.
 - **Send a test**, on the device of the notification, checks that it arrives. If a phone is removed from Home Assistant, a repair tells you.
 
