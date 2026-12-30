@@ -8,6 +8,7 @@ from __future__ import annotations
 import asyncio
 import json
 from pathlib import Path
+import re
 import secrets
 import subprocess
 import sys
@@ -263,12 +264,14 @@ async def tour(ha: HA, page: Page, context: Any) -> None:
         settled.append(info["state"] == "started" and bool(info["options"].get("browser_url")))
         return len(settled) > 2 and all(settled[-3:])
     await until("the engine knows its browser, and has restarted", 180, known)
-    for slug in ("parcel_engine", "parcel_browser"):
+    wanted = dict(re.findall(r'^(ENGINE|BROWSER)_VERSION = "(.+)"', (TEMP / "pb/parcel_butler/const.py").read_text("utf-8"), re.M))
+    for slug, name in (("parcel_engine", "ENGINE"), ("parcel_browser", "BROWSER")):
         app = (await ha.apps()).get(slug)
         info = await ha.supervisor(f"/addons/{app['slug']}/info") if app else {}
         kept = {k: info.get(k) for k in ("version", "version_latest", "state", "watchdog", "boot", "options", "apparmor", "rating")}
         say(slug, json.dumps(kept))
         check(info.get("state") == "started" and info.get("watchdog"), f"{slug} runs, with its watchdog")
+        check(info.get("version") == wanted[name], f"{slug} is at version {wanted[name]}")
 
     ours = [i for i in (await ha.ws("repairs/list_issues"))["issues"] if i["domain"] == "parcel_butler"]
     check(not ours, f"no repair: {ours}")
