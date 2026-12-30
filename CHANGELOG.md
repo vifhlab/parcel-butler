@@ -2,7 +2,11 @@
 
 Notable changes of each version. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). While the version starts with 0, behavior can change in a minor version; it is then stated at the top of that version.
 
-## [Unreleased]
+## [0.5.0-beta.2] - 2026-12-31
+
+### Fixed
+
+- Pressing a notification sent through a group of phones opens the page of the parcels, and no longer the home page. It also replaces the former one about the same parcel. This applies to the test too. A group that has something else than phones still only gets a title and a message.
 
 ### Changed
 

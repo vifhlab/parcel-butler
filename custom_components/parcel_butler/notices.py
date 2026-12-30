@@ -7,6 +7,7 @@ it is still true.
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Iterable
 from datetime import date, datetime, timedelta
 import logging
@@ -115,6 +116,44 @@ def _known(hass: HomeAssistant, target: str) -> bool:
     return target == SCREEN or target in _phones(hass)
 
 
+@callback
+def _phone_group(hass: HomeAssistant, name: str, seen: frozenset[str] = frozenset()) -> bool:
+    """Is this service a group with only phones, maybe through other groups?
+
+    Only then does it get what opens the page: another service in the group could refuse what it does not know.
+    """
+    if name in seen:
+        return False
+    if name in {service for _, service in _phones(hass).values()}:
+        return True
+    # Home Assistant has no function for it, and the group itself does not tell its members.
+    groups = hass.data.get("notify_services", {}).get("group", [])
+    members = next((getattr(g, "entities", []) for g in groups if getattr(g, "_service_name", None) == name), [])
+    return bool(members) and all(_phone_group(hass, m.get("action", ""), seen | {name}) for m in members)
+
+
+@callback
+def _phones_of(hass: HomeAssistant, entity_id: str) -> list[str]:
+    """The phones of a group of notify entities, when it has nothing else."""
+    state = hass.states.get(entity_id)
+    members = state.attributes.get(ATTR_ENTITY_ID) if state else None
+    if not isinstance(members, (list, tuple)):
+        return []
+    registry, phones = er.async_get(hass), _phones(hass)
+    found = [f"{PHONE}:{e.config_entry_id}" if (e := registry.async_get(m)) else "" for m in members]
+    return found if all(target in phones for target in found) else []
+
+
+def _for_phones(tag: str) -> dict[str, str]:
+    """What opens the page, and replaces the former notification with the same tag."""
+    page = f"/{PANEL_URL}"
+    return {
+        "tag": tag, "group": DOMAIN,
+        "clickAction": page, "channel": "Parcel Butler",  # Android
+        "url": page,  # iOS
+    }
+
+
 async def _async_send_to_entity(hass: HomeAssistant, entity_id: str, title: str, message: str) -> None:
     from homeassistant.components.notify import NotifyEntityFeature  # noqa: PLC0415
 
@@ -133,9 +172,17 @@ async def _async_send(hass: HomeAssistant, target: str, title: str, message: str
         found = er.async_get(hass).async_get(key)
         if found is None:
             raise HomeAssistantError("This notification entity no longer exists")
-        await _async_send_to_entity(hass, found.entity_id, title, message)
+        if not (phones := _phones_of(hass, found.entity_id)):
+            await _async_send_to_entity(hass, found.entity_id, title, message)
+            return
+        # Not through the group, which only takes a title and a message. One that fails does not stop the others.
+        results = await asyncio.gather(*(_async_send(hass, p, title, message, tag) for p in phones), return_exceptions=True)
+        for error in results:
+            if isinstance(error, BaseException):
+                raise error
     elif kind == SERVICE:
-        await hass.services.async_call(NOTIFY, key, {"title": title, "message": message}, blocking=True)
+        more = {"data": _for_phones(tag)} if _phone_group(hass, key) else {}
+        await hass.services.async_call(NOTIFY, key, {"title": title, "message": message, **more}, blocking=True)
     else:
         phone = _phones(hass).get(target)
         if phone is None:
@@ -143,12 +190,8 @@ async def _async_send(hass: HomeAssistant, target: str, title: str, message: str
         if not phone[1]:
             await _async_send_to_entity(hass, _entity_of(hass, key), title, message)
             return
-        page = f"/{PANEL_URL}"
-        await hass.services.async_call(NOTIFY, phone[1], {"title": title, "message": message, "data": {
-            "tag": tag, "group": DOMAIN,
-            "clickAction": page, "channel": "Parcel Butler",  # Android
-            "url": page,  # iOS
-        }}, blocking=True)
+        data = {"title": title, "message": message, "data": _for_phones(tag)}
+        await hass.services.async_call(NOTIFY, phone[1], data, blocking=True)
 
 
 # --- What it says ---

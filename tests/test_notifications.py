@@ -14,6 +14,7 @@ import pytest
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er, issue_registry as ir
+from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed, async_mock_service
 
@@ -372,6 +373,66 @@ async def test_a_phone_with_an_entity_only(hass, engine, notified, pixel) -> Non
     move(entry, "out_for_delivery")
     await later(hass, entry)
     assert [c.data["entity_id"] for c in calls] in ([entity.entity_id], [[entity.entity_id]])
+
+
+def grouped(hass, **groups: list[str]) -> None:
+    """Groups of services, as Home Assistant makes them from its configuration file."""
+    hass.data["notify_services"] = {"group": [
+        SimpleNamespace(_service_name=name, entities=[{"action": m} for m in members]) for name, members in groups.items()
+    ]}
+
+
+@pytest.mark.parametrize(("groups", "opens"), [
+    ({"bell": ["mobile_app_pixel"]}, True),
+    ({"bell": ["home"], "home": ["mobile_app_pixel"]}, True),
+    ({"bell": ["mobile_app_pixel", "television"]}, False),
+    ({"bell": ["home"], "home": ["bell"]}, False),
+    ({"bell": []}, False),
+    ({}, False),
+])
+async def test_a_group_of_phones_opens_the_page(hass, engine, bell, notified, pixel, groups, opens) -> None:
+    async_mock_service(hass, "notify", "mobile_app_pixel")
+    grouped(hass, **groups)
+    entry = await added(hass, notified, wants())
+    move(entry, "out_for_delivery")
+    await later(hass, entry)
+    (call,) = bell
+    assert call.data.get("data", {}).get("clickAction") == call.data.get("data", {}).get("url") == ("/parcel-butler" if opens else None)
+
+
+async def test_the_group_of_home_assistant_itself(hass, engine, notified, pixel) -> None:
+    """The real one: its members and its name are read from it, and it hands over what opens the page."""
+    calls = async_mock_service(hass, "notify", "mobile_app_pixel")
+    group = {"platform": "group", "name": "Family", "services": [{"action": "mobile_app_pixel", "data": {"data": {"ttl": 0}}}]}
+    assert await async_setup_component(hass, "notify", {"notify": [group]})
+    await hass.async_block_till_done()
+    entry = await added(hass, notified, wants(to=("service:family",)))
+    move(entry, "out_for_delivery")
+    await later(hass, entry)
+    (call,) = calls
+    assert call.data["data"]["clickAction"] == call.data["data"]["url"] == "/parcel-butler"
+    assert call.data["data"]["ttl"] == 0
+
+
+@pytest.mark.parametrize("fails", [False, True])
+async def test_a_group_of_phone_entities(hass, engine, notified, pixel, fails) -> None:
+    calls = async_mock_service(hass, "notify", "mobile_app_pixel", raise_exception=HomeAssistantError("no") if fails else None)
+    direct = async_mock_service(hass, "notify", "send_message")
+    registry = er.async_get(hass)
+    phone = registry.async_get_or_create("notify", "mobile_app", "pixel", config_entry=pixel)
+    other = registry.async_get_or_create("notify", "demo", "tv")
+    group = registry.async_get_or_create("notify", "group", "home")
+    hass.states.async_set(group.entity_id, "unknown", {"supported_features": 1, "entity_id": [phone.entity_id]})
+    entry = await added(hass, notified, wants(to=(f"entity:{group.id}",)))
+    move(entry, "out_for_delivery")
+    await later(hass, entry)
+    assert [c.data["data"]["clickAction"] for c in calls] == ["/parcel-butler"] * len(calls) and calls and not direct
+    # With something else in it, the group itself is told.
+    calls.clear()
+    hass.states.async_set(group.entity_id, "unknown", {"supported_features": 1, "entity_id": [phone.entity_id, other.entity_id]})
+    move(entry, "delivered", delivered=dt_util.utcnow().isoformat())
+    await later(hass, entry)
+    assert len(direct) == 1 and not calls
 
 
 async def test_an_entity_and_the_bell_of_home_assistant(hass, engine, notified) -> None:

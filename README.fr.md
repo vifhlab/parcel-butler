@@ -435,7 +435,7 @@ Sur la page de l'intégration, utilise **Ajouter une notification**. Aucune auto
 
 - **Une notification arrive un peu après l'étape**, 2 à 3 minutes environ. Pendant la lecture des mails, surtout avec « Relire les mails », un colis peut apparaître puis disparaître parce que son transporteur ou un compte dit que c'est fini. Parcel Butler attend la fin de la lecture et la réponse des transporteurs sur les colis tout juste trouvés, puis ne signale que ce qui est encore vrai. S'ils ne répondent pas, il signale ce qu'il sait au bout de 30 minutes.
 - Une livraison découverte avec plus de 2 jours de retard, et ce que tu fais toi-même dans Home Assistant, comme « Marquer livré », ne sont pas signalés.
-- Sur un téléphone, chaque colis a une seule notification, que la suivante remplace, et appuyer dessus ouvre la page de tes colis. Sur Android, leur son se règle dans le canal « Parcel Butler » de l'application. Les autres services ne reçoivent qu'un titre et un message.
+- Sur un téléphone, chaque colis a une seule notification, que la suivante remplace, et appuyer dessus ouvre la page de tes colis. Sur Android, leur son se règle dans le canal « Parcel Butler » de l'application. C'est pareil pour un groupe qui ne contient que des téléphones. Les autres services, et un groupe qui les mélange avec des téléphones, ne reçoivent qu'un titre et un message : appuyer dessus ouvre alors la page d'accueil.
 - Le [mode cadeau](#mode-cadeau) s'applique.
 - **Envoyer un essai**, sur l'appareil de la notification, vérifie qu'elle arrive. Si un téléphone est supprimé de Home Assistant, une réparation te le dit.
 
