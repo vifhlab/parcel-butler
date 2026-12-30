@@ -1,5 +1,7 @@
-<!-- 0.2.0-beta.6 -->
-**New in beta 6**: better reading of the mails of large shops. **Press "Read mails again" on each mailbox** to find what was missed.
+<!-- 0.2.0-beta.7 -->
+**New in beta 7**: "Read mails again" no longer brings back an Amazon parcel that your account has already said was delivered.
+
+**Since beta 6**: better reading of the mails of large shops. **Press "Read mails again" on each mailbox** to find what was missed.
 
 - Amazon in Germany, Austria, Spain, the Netherlands and Poland: several shipping mails were not read at all.
 - AliExpress and eBay: many mails were missed, and some parcels on their way were shown as delivered.

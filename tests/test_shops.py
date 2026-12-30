@@ -327,6 +327,32 @@ async def test_in_doubt_nothing_is_combined(hass, new_shop, told) -> None:
     assert sorted(p["number"] for p in await parcels(hass)) == ["", "FR1"]
 
 
+async def test_a_delivered_parcel_does_not_come_back_with_its_mail(hass, inbox, new_shop, told) -> None:
+    """The account says once that a parcel was delivered. Its mail, read again, only says that it was sent."""
+    from .test_integration import press_reread
+
+    told.return_value = [amazon_parcel(number=UPS, stage="delivered", done=True)]
+    entry = await new_shop(show_unnumbered=True, keep_unconfirmed=True)
+    manager = entry.runtime_data
+    from custom_components.parcel_butler.mail.imap import Scan
+    from custom_components.parcel_butler.mail.parse import open_mail
+
+    inbox.return_value = {"INBOX": Scan([open_mail(shipped_mail())], {"validity": 1, "uid": 2})}
+    await press_reread(hass)
+    assert await parcels(hass) == []
+
+    # Another shipment of the same order is still on its way.
+    inbox.return_value = {"INBOX": Scan([open_mail(shipped_mail(shipment="SHIP2"))], {"validity": 1, "uid": 3})}
+    await press_reread(hass)
+    (parcel,) = await parcels(hass)
+    assert parcel["needs"] == "number"
+
+    # Listed by an earlier version: it goes away by itself.
+    manager._shop_done[next(iter(manager.accounts))].append("SHIP2")
+    manager._clean()
+    assert await parcels(hass) == []
+
+
 async def test_a_mail_about_another_parcel_of_the_order(hass, inbox, new_shop, told) -> None:
     from custom_components.parcel_butler.mail.imap import Scan
     from custom_components.parcel_butler.mail.parse import open_mail

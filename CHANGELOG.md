@@ -2,6 +2,12 @@
 
 Notable changes of each version. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). While the version starts with 0, behavior can change in a minor version; it is then stated at the top of that version.
 
+## [0.2.0-beta.7] - 2026-12-30
+
+### Fixed
+
+- "Read mails again" no longer brings back, without a number, an Amazon parcel that your Amazon account has already said was delivered. One that came back this way leaves the list by itself.
+
 ## [0.2.0-beta.6] - 2026-12-30
 
 The mails of the most used shops, checked for the first time against about 170 real mails, made anonymous and published by other projects. Most are in German, the others in English, Italian and Polish. To find the parcels missed so far, press "Read mails again" on each mailbox.
