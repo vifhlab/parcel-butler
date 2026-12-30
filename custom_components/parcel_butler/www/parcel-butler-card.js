@@ -159,6 +159,11 @@ const STEP = {
   ready_for_pickup: 3, delivered: 4, returned: 4,
 };
 const BAD = new Set(["exception", "failed_attempt", "returned"]);
+// How much the stage stands out: filled when there is something to do or to expect today, tinted otherwise.
+const TONE = {
+  in_transit: "moving", customs: "moving", out_for_delivery: "now", ready_for_pickup: "now", delivered: "done",
+  exception: "alert", failed_attempt: "alert", returned: "alert",
+};
 const FIELD = {
   number: "number", carrier: "carrier", postcode: "postcode", phoneDigits: "phone_digits", houseNumber: "house_number",
   trackingUrl: "tracking_url",
@@ -182,7 +187,7 @@ const CSS = `
   .row:focus-visible { outline-offset: -3px; border-radius: 12px; }
   .open .row { background: color-mix(in srgb, var(--accent) 10%, transparent); }
   .row ha-icon { color: var(--state-icon-color, var(--primary-color)); }
-  .bad .row ha-icon, .bad .stage { color: var(--error-color); }
+  .bad .row ha-icon { color: var(--error-color); }
   .row .chevron { --mdc-icon-size: 20px; color: var(--secondary-text-color); transition: transform .15s; }
   .bad .row .chevron { color: var(--secondary-text-color); }
   .open .chevron { transform: rotate(180deg); }
@@ -192,7 +197,12 @@ const CSS = `
   .open .name, .open .what { -webkit-line-clamp: none; }
   .sub { color: var(--secondary-text-color); font-size: 13px; overflow-wrap: anywhere; }
   .sub.what { color: inherit; }
-  .stage { font-weight: 500; font-size: 13px; text-align: end; max-width: 130px; }
+  .stage { --tone: var(--secondary-text-color); box-sizing: border-box; max-width: 140px; padding: 3px 10px; border-radius: 13px;
+           background: color-mix(in srgb, var(--tone) 28%, transparent); font-weight: 600; font-size: 13px; line-height: 20px; text-align: center; }
+  .stage.moving { --tone: var(--primary-color); }
+  .stage.done { --tone: var(--success-color, #43a047); }
+  .stage.now { background: var(--primary-color); color: var(--text-primary-color); }
+  .stage.alert { background: color-mix(in srgb, var(--error-color) 85%, black); color: white; }
   .news { display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: 12px; }
   .sub.day { color: inherit; }
   .under { grid-column: 2 / -1; }
@@ -451,7 +461,7 @@ class ParcelButlerCard extends HTMLElement {
       { class: "row", type: "button", "aria-controls": more.id, onclick: () => toggle(more.hidden) },
       el("ha-icon", { icon: needs ? "mdi:package-variant-closed-plus" : ICONS[p.stage] || ICONS.pending }),
       el("div", { class: "name", text: name }),
-      el("div", { class: "stage", text: t.stage[p.stage] || p.stage }),
+      el("div", { class: `stage ${TONE[p.stage] || ""}`, text: t.stage[p.stage] || p.stage }),
       el("ha-icon", { class: "chevron", icon: "mdi:chevron-down" }),
       el(
         "div", { class: "under" },

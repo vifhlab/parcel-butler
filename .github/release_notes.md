@@ -1,4 +1,6 @@
-<!-- 0.3.0-beta.8 -->
+<!-- 0.3.0-beta.9 -->
+**New in beta 9**: the stage of each parcel stands out on the card, as a coloured label. It is filled when the parcel arrives today, waits for you or has a problem.
+
 **New in beta 8**: a clearer card, which says what you ordered.
 
 - Each parcel has its own frame, and an open one stands out, with its history as a timeline.
