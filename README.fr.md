@@ -10,7 +10,7 @@
 Tous tes colis dans Home Assistant, suivis depuis chez toi, sans compte à créer ni serveur intermédiaire.
 
 - **Tes boîtes mail** sont lues par ton Home Assistant, en lecture seule. Les numéros de suivi sont trouvés et ajoutés pour toi.
-- **Tes comptes Amazon et Vinted Go**, si tu les ajoutes, donnent les numéros qui manquent dans les mails. Lis d'abord [Comptes marchands](#comptes-marchands).
+- **Tes comptes Amazon et Vinted Go**, si tu les ajoutes, donnent les numéros qui manquent dans les mails. Voir [Comptes marchands](#comptes-marchands).
 - **Tes comptes DHL (Allemagne) et InPost (Pologne, Italie)**, si tu les ajoutes, listent les colis qui te sont envoyés. Voir [Comptes de transporteurs](#comptes-de-transporteurs).
 - **Un colis expédié sans numéro dans le mail** apparaît dans « À compléter », où tu colles le numéro ou le lien. Si tu préfères ne le voir qu'une fois son numéro donné par un autre mail, désactive « Afficher les colis sans numéro de suivi » dans les réglages.
 - **Une commande pas encore expédiée** apparaît comme « Commandé » dès qu'un mail la confirme, et devient un colis à son expédition. Voir [Commandes](#commandes-pas-encore-expédiées).
@@ -242,7 +242,6 @@ Aucun des deux marchands ne propose d'accès officiel pour cela. Parcel Butler l
 
 À lire avant d'ajouter le compte :
 
-- **Les [conditions d'utilisation d'Amazon.com](https://www.amazon.com/gp/help/customer/display.html?nodeId=508088) interdisent les programmes qui lisent son site**, et celles des autres sites peuvent le faire aussi. Amazon pourrait demander des vérifications ou bloquer ton compte. Nous n'en connaissons pas d'exemple, mais le risque est pour toi.
 - **L'accès porte sur tout ton compte Amazon**, pas seulement sur tes commandes. Il reste dans ton Home Assistant, et dans ses sauvegardes.
 - **Ton mot de passe reste entre toi et Amazon.** Tu te connectes sur les pages d'Amazon, dans ton navigateur, avec n'importe quelle validation en deux étapes.
 
@@ -332,7 +331,7 @@ Elles viennent des mails qui confirment une commande, et de ton [compte Amazon](
 - **Le mail doit donner le numéro de commande**, ou le titre de l'article pour Vinted. Sans lui, rien ne pourrait relier la commande à son colis, elle n'est donc pas affichée.
 - **Si le mail d'expédition ne répète pas ce numéro**, le colis apparaît à côté de sa commande. Retire la commande à la main, ou laisse-la partir toute seule.
 - **Une commande quitte la liste** si un mail dit qu'elle est annulée, ou 30 jours après son jour prévu, ou après son mail si elle n'en a pas. Si elle est expédiée plus tard, elle revient.
-- **Les repas, billets et téléchargements** sont écartés autant que le mail le permet. Si l'un d'eux apparaît quand même, tu peux le retirer.
+- **Les courses à retirer en voiture** (Auchan Drive et autres drives), **les repas, billets et téléchargements** sont écartés autant que le mail le permet, même une fois prêts. Les colis de ces mêmes enseignes restent suivis. Si l'un d'eux apparaît quand même, tu peux le retirer.
 
 Les mails déjà lus avant l'arrivée de ce réglage ne sont pas relus tout seuls : utilise **Relire les mails** sur la boîte.
 

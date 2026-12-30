@@ -7,6 +7,7 @@
 - After a delivery announced by a mail or an account, the carrier is asked for the last steps and the time.
 - A parcel to collect shows its pickup point, and the last day to collect it when the carrier gives it.
 - The contents of an Amazon parcel are read in the subject of its mails. Use "Read mails again" on the mailbox for the parcels already listed.
+- Groceries to collect by car, such as Auchan Drive, are no longer taken for parcels. Remove by hand those already listed.
 - Each shop account and carrier account has a **Read the account now** button. To avoid being blocked, it asks at most every 5 minutes.
 
 This was checked with tests, not with a real account yet.
@@ -70,7 +71,7 @@ Connect your **Amazon** and **Vinted Go** accounts, to get the tracking numbers 
 - What the shop and the mails say about a parcel is combined only when it is certain: same tracking number, order number or shipment.
 - Parcels that Amazon delivers itself are followed from its own tracking page.
 
-**Before you add Amazon**: it forbids programs on its site and could block your account, and the access that Home Assistant keeps covers the whole account. [Read more](https://github.com/vifhlab/parcel-butler#shop-accounts).
+**Before you add Amazon**: the access that Home Assistant keeps covers the whole account. [Read more](https://github.com/vifhlab/parcel-butler#shop-accounts).
 
 The two accounts were tried with one real account each, on Amazon.fr and Vinted Go in France. The other countries of Amazon were only tried in simulations: please report problems, without personal data.
 

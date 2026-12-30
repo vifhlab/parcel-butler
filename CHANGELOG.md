@@ -25,6 +25,7 @@ What each source says of a parcel was compared with what was kept, for the mails
 - A mail of the carrier now tells which carrier has a number that fitted several, or that no other one knew.
 - A later mail completes the carrier and the tracking link of a parcel without a number.
 - An answer of a carrier without any step no longer erases those already known.
+- Groceries to collect by car, such as Auchan Drive, are no longer shown as orders or parcels. The parcels of the same shops still are. Remove by hand those already listed.
 
 ## [0.3.0-beta.4] - 2026-12-30
 
@@ -156,7 +157,7 @@ A review of the whole project for people outside France.
 
 ### Added
 
-- Shop accounts, on top of the mailboxes: **Amazon** and **Vinted Go** give the tracking numbers that their mails lack. What a shop says is combined with the mails only when the tracking number, the order number or the shipment is the same. Parcels that Amazon delivers itself are followed from its own tracking page. Read the [risks](README.md#shop-accounts) first: Amazon forbids programs on its site.
+- Shop accounts, on top of the mailboxes: **Amazon** and **Vinted Go** give the tracking numbers that their mails lack. What a shop says is combined with the mails only when the tracking number, the order number or the shipment is the same. Parcels that Amazon delivers itself are followed from its own tracking page.
 - A "Last read" sensor for each shop account, and repairs when a shop refuses the access or asks for a check.
 - The contents of a parcel, when the shop gives them, in the card.
 
