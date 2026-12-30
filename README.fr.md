@@ -10,7 +10,7 @@
 Tous tes colis dans Home Assistant, suivis depuis chez toi, sans compte à créer ni serveur intermédiaire.
 
 - **Tes boîtes mail** sont lues par ton Home Assistant, en lecture seule. Les numéros de suivi sont trouvés et ajoutés pour toi.
-- **Tes comptes Amazon et Vinted Go**, si tu les ajoutes, donnent les numéros qui manquent dans les mails. Lis d'abord [Comptes marchands](#comptes-marchands).
+- **Tes comptes Amazon et Vinted Go**, si tu les ajoutes, donnent les numéros qui manquent dans les mails. Voir [Comptes marchands](#comptes-marchands).
 - **Tes comptes DHL (Allemagne) et InPost (Pologne, Italie)**, si tu les ajoutes, listent les colis qui te sont envoyés. Voir [Comptes de transporteurs](#comptes-de-transporteurs).
 - **Un colis expédié sans numéro dans le mail** apparaît dans « À compléter », où tu colles le numéro ou le lien. Si tu préfères ne le voir qu'une fois son numéro donné par un autre mail, désactive « Afficher les colis sans numéro de suivi » dans les réglages.
 - **Une commande pas encore expédiée** apparaît comme « Commandé » dès qu'un mail la confirme, et devient un colis à son expédition. Voir [Commandes](#commandes-pas-encore-expédiées).
@@ -241,7 +241,6 @@ Aucun des deux marchands ne propose d'accès officiel pour cela. Parcel Butler l
 
 À lire avant d'ajouter le compte :
 
-- **Les [conditions d'utilisation d'Amazon.com](https://www.amazon.com/gp/help/customer/display.html?nodeId=508088) interdisent les programmes qui lisent son site**, et celles des autres sites peuvent le faire aussi. Amazon pourrait demander des vérifications ou bloquer ton compte. Nous n'en connaissons pas d'exemple, mais le risque est pour toi.
 - **L'accès porte sur tout ton compte Amazon**, pas seulement sur tes commandes. Il reste dans ton Home Assistant, et dans ses sauvegardes.
 - **Ton mot de passe reste entre toi et Amazon.** Tu te connectes sur les pages d'Amazon, dans ton navigateur, avec n'importe quelle validation en deux étapes.
 

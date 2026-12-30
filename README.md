@@ -10,7 +10,7 @@
 All your parcels in Home Assistant, tracked from your own home, with no account to create and no server in between.
 
 - **Your mailboxes** are read by your Home Assistant, read-only. Tracking numbers are found and added for you.
-- **Your Amazon and Vinted Go accounts**, if you add them, give the numbers that the mails lack. See [Shop accounts](#shop-accounts) first.
+- **Your Amazon and Vinted Go accounts**, if you add them, give the numbers that the mails lack. See [Shop accounts](#shop-accounts).
 - **Your DHL (Germany) and InPost (Poland, Italy) accounts**, if you add them, list the parcels sent to you. See [Carrier accounts](#carrier-accounts).
 - **A parcel shipped without a number in the mail** shows up under "To complete", where you paste the number or link. If you prefer to see it only once another mail gives its number, turn off "Show parcels without a tracking number" in the settings.
 - **An order that has not shipped yet** shows as "Ordered" as soon as a mail confirms it, and becomes a parcel once it ships. See [Orders](#orders-that-have-not-shipped-yet).
@@ -243,7 +243,6 @@ Neither shop offers an official access for this. Parcel Butler reads the same pa
 
 Read this before you add the account:
 
-- **The [conditions of use of Amazon.com](https://www.amazon.com/gp/help/customer/display.html?nodeId=508088) forbid programs that read its site**, and those of the other sites may too. Amazon could ask for checks or block your account. We know of no such case, but the risk is yours.
 - **The access covers your whole Amazon account**, not only your orders. It stays in your Home Assistant, and in its backups.
 - **Your password stays between you and Amazon.** You sign in on Amazon's own pages, in your browser, with any two-step verification.
 

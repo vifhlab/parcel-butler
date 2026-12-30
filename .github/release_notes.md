@@ -69,7 +69,7 @@ Connect your **Amazon** and **Vinted Go** accounts, to get the tracking numbers 
 - What the shop and the mails say about a parcel is combined only when it is certain: same tracking number, order number or shipment.
 - Parcels that Amazon delivers itself are followed from its own tracking page.
 
-**Before you add Amazon**: it forbids programs on its site and could block your account, and the access that Home Assistant keeps covers the whole account. [Read more](https://github.com/vifhlab/parcel-butler#shop-accounts).
+**Before you add Amazon**: the access that Home Assistant keeps covers the whole account. [Read more](https://github.com/vifhlab/parcel-butler#shop-accounts).
 
 The two accounts were tried with one real account each, on Amazon.fr and Vinted Go in France. The other countries of Amazon were only tried in simulations: please report problems, without personal data.
 
