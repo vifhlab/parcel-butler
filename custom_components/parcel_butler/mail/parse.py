@@ -363,6 +363,27 @@ _SENDER = re.compile(
 _TRACK_TEXT = re.compile(
     r"suiv(?:re|i|ez)|track|o[ùu] est|sendung|verfolg|seguir|seguimiento|rastre|traccia|segui|volg|[śs]led|sp[åa]r|spor|d[óo]nde est|dov.[èe]|waar is|wo ist", _F
 )
+# "You can follow your shipment", for a mail that says nothing else of where the parcel is. Not "follow your order": it may not
+# have left.
+_FOLLOW = re.compile(
+    r"\bsuiv(?:i|re|ez|s) (?:(?:de |du |d')?(?:l'(?:acheminement|exp[ée]dition|envoi|[ée]tat) (?:de |du |d')?)?)?(?:l'|(?:votre|ton|le|la) )?"
+    r"(?:envoi|colis|exp[ée]dition|livraison|acheminement)\b|"
+    r"\btrack(?:ing)? (?:(?:information |details )?(?:of |for |on )?(?:your |the )?)(?:shipment|parcel|package|delivery)\b|"
+    r"\bfollow (?:your|the) (?:shipment|parcel|package|delivery)\b|\b(?:shipment|parcel|package|delivery) tracking\b|"
+    r"\b(?:sendungs|paket)(?:ver|nachver)folgung|\b(?:sendung|paket|lieferung) (?:[\w:]+ ){0,4}(?:nach)?(?:zu)?verfolgen\b|"
+    r"\bverfolge(?:n sie)? (?:ihre?|deine?|die|das) (?:sendung|paket|lieferung)\b|"
+    r"\b(?:seguimiento de(?:l)?|(?:hacer )?seguir|sigue|siga|rastrea[r]?|rastree) (?:(?:tu|su|el|al?) )?(?:env[íi]o|paquete)\b|"
+    r"\b(?:tracciamento|traccia(?:re)?|segui(?:re)?|monitora(?:re)?) (?:(?:del(?:la)?|la|il|tua|tuo|sua|suo) ){0,2}(?:spedizione|pacco|consegna)\b|"
+    r"\b(?:volg|track|traceer) (?:hier )?(?:je|jouw|uw|de|het) (?:zending|pakket|pakje|levering)\b|"
+    r"\b(?:zending|pakket|pakje) (?:\w+ ){0,3}volgen\b|"
+    r"\b(?:seguimento|rastreamento|rastreio|acompanh(?:e|ar|a)|rastre(?:ie|ar)|seguir) (?:(?:d?[oa]|teu|tua|seu|sua) ){0,2}(?:envio|encomenda|pacote|entrega)\b|"
+    r"\b[śs]led(?:zenie|zi[ćc]|[źz]) (?:(?:twoj|swoj)\w+ )?(?:przesy[łl]k|paczk)\w+|"
+    r"\b(?:sp[åa]ra|sporing av|spor|f[öoø]lj?g?) (?:(?:din|ditt|dit|en|et) )?(?:f[öo]rs[äa]ndelse|paket|pakken?|forsendelsen?|sendingen?|leverans(?:en)?)\b",
+    _F,
+)
+# In a mail without HTML, a link follows its own text: "6A12345678901 <https://...>".
+_TEXT_OF_LINK = re.compile(r"(?<![\w-])([A-Z0-9]{8,35}) ?[<(\[] ?https?://")
+
 # Tracking pages that shops share, often with the number in their address: AfterShip, Narvar, Sendcloud, parcelLab...
 _SHARED_PAGE = re.compile(
     r"(?:^|\.)(?:aftership\.com|narvar\.com|sendcloud\.sc|shipping-portal\.com|delivery-status\.com|versand-status\.de|"
@@ -494,6 +515,8 @@ class Mail:
     schema: list[str] = field(default_factory=list)
     items: list[str] = field(default_factory=list)
     """The articles, in its schema.org data."""
+    dated: bool = True
+    """`when` is the day it was written. If not, "tomorrow" means nothing."""
     thread: str = ""
     """The number of its conversation, that only Gmail gives."""
 
@@ -664,7 +687,84 @@ def open_mail(raw: bytes) -> Mail:
     if plain:
         known = {url for url, _ in mail.links}
         mail.links += [(u, "") for u in re.findall(r"https?://[^\s<>\")\]]+", plain) if u not in known]
+    return _inside(mail)
+
+
+# How mail programs mark a mail passed on, in the languages of the mails: "Fwd: ", "TR : ", "WG: "...
+_FORWARD = re.compile(r"^(?:(?:fwd?|tr|wg|rv|i|enc|doorst|vb|vs|pd|re[ée]nv|inoltro|weitergeleitet) ?: ?)+", _F)
+# The headers that they copy above it.
+_HEADERS = {
+    "from": r"from|de|von|da|van|od|fr[åa]n|fra|exp[ée]diteur|absender|mittente|remitente|afzender|remetente|nadawca|avs[äa]ndare|afsender|avsender",
+    "subject": r"subject|objet|sujet|betreff|asunto|oggetto|onderwerp|assunto|temat|[äa]mne|emne",
+    "date": r"date|sent|envoy[ée](?: le)?|datum|gesendet(?: am)?|fecha|enviad[oa](?: el| em)?|data|inviato|verzonden|wys[łl]ano|skickat|dato|sendt",
+    "to": r"to|cc|[àa]|pour|destinataires?|an|kopie|para|a|per|aan|do|dw|till?|kopia|kopi|reply-to|r[ée]pondre [àa]|antwort an",
+}
+_COPIED = re.compile(r"^[> *]*(?:" + "|".join(f"(?P<{k}>{v})" for k, v in _HEADERS.items()) + r")[ *]*[:：][ *]*(?P<value>.*)$", _F)
+_ADDRESS = re.compile(r"[\w.+%=-]+@[\w-]+(?:\.[\w-]+)+")
+
+
+def _copied_headers(lines: list[str]) -> tuple[int, dict[str, str]]:
+    """The headers of the mail inside, and the line where its text starts. Only with who wrote it and its subject."""
+    index = 0
+    while index < len(lines):
+        found: dict[str, str] = {}
+        while index < len(lines) and (header := _COPIED.match(lines[index])):
+            name = next(k for k in _HEADERS if header[k])
+            if name in found and name != "to":
+                break  # those of another mail, passed on before
+            found[name] = header["value"].strip()
+            index += 1
+        if found.get("from") and "subject" in found:
+            return index, found
+        index += not found
+    return 0, {}
+
+
+def _inside(mail: Mail) -> Mail:
+    """The mail that someone passed on, in place of theirs: its shop, not their name."""
+    for _ in range(3):  # it can be passed on again
+        if not (prefix := _FORWARD.match(mail.subject)):
+            break
+        lines = mail.text.split("\n")
+        start, headers = _copied_headers(lines)
+        if not headers:
+            # All we know is who passed it on, which says nothing of the shop. Without its text, it is not read yet.
+            mail.subject = mail.subject[prefix.end():]
+            mail.dated = False
+            if mail.text:
+                mail.sender = mail.display = ""
+            break
+        author = headers["from"]
+        address = _ADDRESS.search(author)
+        mail.sender = _real_sender(address[0].lower()) if address else ""
+        mail.display = re.sub(r"\s*[<(\[]?(?:mailto:)?$", "", author[: address.start()] if address else author).strip(" \"'*")
+        mail.subject = headers["subject"] or mail.subject[prefix.end():]
+        mail.text = re.sub(r"^(?:> ?)+", "", "\n".join(lines[start:]), flags=re.M).strip()
+        _written_on(mail, headers.get("date", ""))
     return mail
+
+
+def _written_on(mail: Mail, text: str) -> None:
+    """Take the day of the mail inside, if it is sure: programs write it in many ways."""
+    mail.dated = False
+    if mail.when is None:
+        return
+    iso, day = _ISO.search(text), written_day(text)
+    try:
+        if iso:
+            written = date(int(iso[1]), int(iso[2]), int(iso[3]))
+        elif day and day[3]:
+            written = date(day[3], day[2], day[1])
+        else:
+            return
+    except ValueError:
+        return
+    days = (mail.when.date() - written).days
+    if days < -1:
+        return  # nobody passes on a mail that is not written yet
+    mail.dated = True
+    if days > 0:
+        mail.when = mail.when.replace(year=written.year, month=written.month, day=written.day, hour=12, minute=0, second=0)
 
 
 # "[owner/repository] ...": GitHub and others, about software. This one has "parcel" in its name.
@@ -791,9 +891,14 @@ def _stage(mail: Mail) -> str | None:
                 return stage
         if text is subject and (known_shop(mail.sender) or carrier_of(mail.sender)) and _MOVING.search(text):
             return SHIPPED
-    if not ordered and known_shop(mail.sender) and not _LABEL_TO_PRINT.search(f"{mail.subject}\n{mail.text}"):
+    if not ordered and not carrier_of(mail.sender) and not _LABEL_TO_PRINT.search(f"{mail.subject}\n{mail.text}"):
         # It gives a tracking number without a word that we know: the parcel exists.
-        if _subject_number(mail) or _labelled(_CALL.sub(" ", mail.text)):
+        if known_shop(mail.sender) and _subject_number(mail):
+            return SHIPPED
+        # From any other shop, only if the mail is there to follow the parcel.
+        if (known_shop(mail.sender) or _FOLLOW.search(_NOT_YET.sub(" ", subject))) and _labelled(_CALL.sub(" ", mail.text)):
+            return SHIPPED
+        if _linked(mail):
             return SHIPPED
     return None
 
@@ -879,6 +984,23 @@ def _labelled(text: str) -> list[str]:
             if 7 <= len(value) <= 35 and _has_digits(value) and not _PHONE.match(value):
                 found.append(value)
     return list(dict.fromkeys(found))
+
+
+def _linked(mail: Mail) -> list[str]:
+    """Numbers to click on, right after "you can follow your shipment here"."""
+    labels = [re.sub(r"[ .-]", "", label) for url, label in mail.links if url.startswith("http") and len(label) <= 45]
+    found = []
+    for value in dict.fromkeys(labels + _TEXT_OF_LINK.findall(mail.text)):
+        if not re.fullmatch(r"[A-Z0-9]{8,35}", value) or not _has_digits(value, 6) or _PHONE.match(value):
+            continue
+        shown = re.search(r"(?<![\w-])" + "[ .-]?".join(value) + r"(?![\w-])", mail.text)
+        if shown and _FOLLOW.search(_NOT_YET.sub(" ", mail.text[max(0, shown.start() - 200) : shown.start()])):
+            found.append(value)
+    # The number of the order, of the customer or of an article can be a link too.
+    whole = f"{mail.subject}\n{mail.text}"
+    others = {re.sub(r"[-_/]", "", o) for o in _orders(whole, brand_of(mail.sender))}
+    others |= {n.upper() for n in _CUSTOMER.findall(whole) + _ITEM.findall(whole)}
+    return [value for value in found if value not in others]
 
 
 def _near(day: int, month: int, year: int | None, sent: date) -> date | None:
@@ -998,6 +1120,7 @@ def read_mail(mail: Mail, country: str = "") -> Reading | None:
     numbers = _CALL.sub(" ", whole)
     compact_orders = {re.sub(r"[-_/]", "", o) for o in orders}
     other_numbers = compact_orders | {n.upper() for n in _CUSTOMER.findall(whole) + _ITEM.findall(whole)}
+    linked = [] if sender_carrier else _linked(mail)
     candidates: list[Candidate] = []
     track_url = ""
     for value in mail.schema[:6]:
@@ -1009,7 +1132,7 @@ def read_mail(mail: Mail, country: str = "") -> Reading | None:
             carrier_link = _is_carrier_link(url)
         except ValueError:
             continue
-        tracks = bool(_TRACK_TEXT.search(label))
+        tracks = bool(_TRACK_TEXT.search(label)) or re.sub(r"[ .-]", "", label) in linked
         if tracks and not track_url:
             track_url = url
         if carrier_link and (tracks or _TRACK_PATH.search(url)):
@@ -1017,6 +1140,7 @@ def read_mail(mail: Mail, country: str = "") -> Reading | None:
     if not sender_carrier and (number := _subject_number(mail)) and number not in other_numbers:
         candidates.append(Candidate(number, LABEL))
     candidates += [Candidate(v, LABEL) for v in _labelled(numbers) if v not in compact_orders]
+    candidates += [Candidate(v, LABEL) for v in linked]
     if sender_carrier:
         grouped = (m.replace(" ", "") for m in _IN_GROUPS.findall(numbers))
         candidates += [Candidate(v, PATTERN) for v in grouped if 10 <= len(v) <= 30 and not _PHONE.match(v)]
@@ -1046,7 +1170,7 @@ def read_mail(mail: Mail, country: str = "") -> Reading | None:
     else:
         shop = shop_name(mail.sender, _VIA.sub("", mail.display))
     sent = mail.when.date() if mail.when else date.today()
-    expected = expected_in(whole[:6000], sent, theirs or country, bool(theirs))
+    expected = expected_in(whole[:6000], sent, theirs or country, bool(theirs)) if mail.dated else None
     if stage is None and not sender_carrier and not expected:
         return None  # otherwise, a new day for an order that we may know
     return Reading(

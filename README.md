@@ -82,6 +82,8 @@ The settings to turn on or off can change at any time, and apply at once to the 
 
 Carriers are asked more or less often depending on the parcel, to avoid being blocked: every 15 minutes when it is out for delivery, 30 minutes on its delivery day, an hour in transit, 2 hours when it is ready for pickup or just announced, and 6 hours when it is still only announced after 3 days. The **Refresh** button asks at once.
 
+A mail that someone forwards to you counts too, such as the one of a gift or of an order made by your partner: its parcel gets the name of the shop, not of the person.
+
 Each mailbox has a **Read mails again** button. It goes back as far as the last setting says, completes or corrects the parcels already listed and adds those that were missed. Parcels you removed do not come back, except one that had no tracking number, if a later mail gives it. If you remove a parcel on its way, the other parcels of its order do not show either as long as they have no number; if you remove one already delivered, they do.
 
 What several mails say about the same parcel is combined, whichever comes first and whichever mailbox it is in: the shop, the order, the number, the delivery day. This is only done when they give the same tracking number or the same order number, for every shop and carrier. An order number shorter than 8 characters only counts within the same shop, as many shops use the same ones. When in doubt, for example when an order comes in several parcels, nothing is changed: a shop that never gives an order number can then have several lines for the same parcel.
@@ -180,7 +182,7 @@ Microsoft no longer accepts passwords over IMAP: you sign in on its page, with n
 3. For the button "Open the mail", allow the links and enter a second code, with the same account. Microsoft then lets Parcel Butler see the list of your mails, without their content. You can also finish without the links.
 4. If the mailbox refuses access, turn IMAP on in the Outlook.com settings, under Mail, Forwarding and IMAP.
 
-Your Home Assistant talks to Microsoft directly, and the access stays there. You can withdraw it in [your Microsoft account](https://account.live.com/consent/Manage). A work or school account may need its administrator's approval. If it is refused, create an Outlook rule that **redirects** delivery mails to another mailbox read here. Do not use "forward", which replaces the original sender.
+Your Home Assistant talks to Microsoft directly, and the access stays there. You can withdraw it in [your Microsoft account](https://account.live.com/consent/Manage). A work or school account may need its administrator's approval. If it is refused, create an Outlook rule that **redirects** delivery mails to another mailbox read here. Prefer it to "forward", which replaces the original sender: a forwarded mail is read too, but its shop is then only known from the lines that the mail program copies above the text.
 
 ### Folders to read
 

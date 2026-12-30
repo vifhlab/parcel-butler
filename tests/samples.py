@@ -94,7 +94,7 @@ GOOD = [
     ("colis privé", "Colis Prive <livraison@notification.colisprive.com>", "Nous avons un colis pour vous !",
      "Votre colis AMAZON 520 012 345 678 vient d'être pris en charge par nos équipes.", "", "shipped", "520012345678", "Amazon"),
     # The marketplaces in other languages, modelled on the wording of real mails with invented numbers.
-    ("steps forwarded", "Jane Roe <jane@example.org>", "Fwd: Your order is on its way", "Order number: A100200", "", "shipped", None, "Jane Roe"),
+    ("steps forwarded", "Jane Roe <jane@example.org>", "Fwd: Your order is on its way", "Order number: A100200", "", "shipped", None, ""),
     ("amazon de shipped", "Amazon.de <versandbestaetigung@amazon.de>", "Versendet: „USB-Kabel...“",
      "Dein Paket wurde versendet!\nBestellt\nVersendet\nIn Zustellung\nZugestellt\nZustellung: Donnerstag\nBestellnr.\n171-1234567-1234567", "",
      "shipped", None, "Amazon"),
