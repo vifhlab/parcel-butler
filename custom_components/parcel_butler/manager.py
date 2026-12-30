@@ -641,6 +641,8 @@ class Manager:
             return
         if reading.stage == DELIVERED or self._ignored_key(reading) in self._ignored or mail.message_id in self._ignored:
             return
+        if self._shop_finished(reading.track_url):
+            return
         parcel = self._new(mail, reading, mailbox, when)
         if self._overdue(replace(parcel, stage=reading.stage), now):
             return
@@ -1060,6 +1062,11 @@ class Manager:
         unconfirmed = not parcel.number and not parcel.final
         return unconfirmed and self._show_unnumbered and bool(self._settings.get(CONF_KEEP_UNCONFIRMED, False))
 
+    def _shop_finished(self, url: str) -> bool:
+        """The account at the shop already said that the shipment of this link was delivered, and will not say it again."""
+        shipment = shipment_in(url)
+        return bool(shipment) and any(shipment in done for done in self._shop_done.values())
+
     @callback
     def _clean(self) -> None:
         """Drop parcels finished long enough ago, those past their day, and those nothing was ever heard about."""
@@ -1067,6 +1074,11 @@ class Manager:
         for parcel in list(self.parcels.values()):
             # Since the last news, or since the user added a parcel that had none for long.
             silent = max(filter(None, map(_parse, (parcel.updated, parcel.mail_date, parcel.added))), default=None)
+            if not parcel.number and not parcel.final and self._shop_finished(parcel.url):
+                # Brought back by its mail, read again. The order is not forgotten: it may have other parcels.
+                del self.parcels[parcel.id]
+                self._changed()
+                continue
             if self._kept_by_choice(parcel):
                 continue
             if self._overdue(parcel, now):
