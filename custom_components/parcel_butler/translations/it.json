@@ -436,6 +436,20 @@
     }
   },
   "entity": {
+    "binary_sensor": {
+      "parcel_out_for_delivery": {
+        "name": "Pacco in consegna"
+      },
+      "parcel_to_collect": {
+        "name": "Pacco da ritirare"
+      },
+      "parcel_action_needed": {
+        "name": "Azione richiesta"
+      },
+      "parcel_problem": {
+        "name": "Problema con un pacco"
+      }
+    },
     "button": {
       "refresh": {
         "name": "Aggiorna"
@@ -502,6 +516,15 @@
       },
       "next_delivery": {
         "name": "Prossima consegna"
+      },
+      "next_window": {
+        "name": "Inizio della prossima fascia di consegna"
+      },
+      "days_to_collect": {
+        "name": "Giorni rimasti per il ritiro"
+      },
+      "stops": {
+        "name": "Fermate prima della consegna"
       },
       "mailbox": {
         "name": "Ultima lettura"

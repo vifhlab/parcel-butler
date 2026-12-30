@@ -826,6 +826,8 @@ async def test_stops_then_photo(hass, engine, told, aioclient_mock, new_shop) ->
     manager = entry.runtime_data
     (parcel,) = manager.parcels.values()
     assert manager.summary(parcel)["stops"] == 4
+    stops = hass.states.get("sensor.parcel_butler_stops_before_delivery")
+    assert (stops.state, len(stops.attributes["names"])) == ("4", 1)
     # No photo yet: the icon shows, and not the address of a picture that does not exist.
     state = hass.states.get("image.parcel_butler_photo_of_the_last_delivery")
     assert state.state == "unknown" and "entity_picture" not in state.attributes

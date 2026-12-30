@@ -426,7 +426,81 @@ One change stays hard to notice: when a shop writes its mails in another way, it
 
 ## Automations
 
-The "Parcel" event entity changes at every step: `ordered`, `added`, `number_missing`, `status_changed`, `out_for_delivery`, `ready_for_pickup`, `action_needed`, `delivered`, `problem`. The same data is fired as a `parcel_butler_event` event. `problem` covers a missed delivery, an incident, a return, and a carrier that asks you for something, such as your postcode. `action_needed` tells that something is asked of you to get the parcel, such as duties: `action` in the data says what. `delivered` also covers a parcel that you went to get, at a pickup point or a locker: the card then says "Collected", and the data has `collected: true`. When a mailbox is read, each parcel is announced where it is now, not at every step it went through, and those delivered long ago are not announced. `number_missing`, as in this example, needs the setting "Show parcels without a tracking number".
+Everything can be done from the menus of Home Assistant, without a template, except to name a parcel in a message. The names below are those of the English interface.
+
+### What to trigger on
+
+| You want to act when | Use |
+|---|---|
+| Something happens to a parcel: each one counts, even if another is in the same case | The **Parcel** event, with the trigger "Event received" and the types you want (Home Assistant 2026.7 or newer) |
+| There is, or there is no longer, a parcel in this case | The binary sensors **Parcel out for delivery**, **Parcel to collect**, **Action needed** and **Problem with a parcel**, from off to on, or as a condition |
+| The driver comes soon | **Start of the next delivery window**, with the trigger "Time" and an offset, such as 30 minutes before. Only when the carrier or the shop gives hours |
+| The driver is close | **Stops before delivery**, below 3 for example. With an [Amazon account](#amazon) only |
+| A parcel will be sent back | **Days left to collect**, below 2 for example: 0 means that today is the last day. Only when the last day is known |
+| There are many parcels | The counters: **In progress**, **Arriving today**, **To collect**, **To complete**, **Problems**, **Recently delivered** |
+
+- Choose "from off to on" for a binary sensor. With "to on" alone, the automation also runs when Home Assistant restarts while a parcel is in this case.
+- Set the mode of the automation to "Queued": several parcels can be announced at once.
+- "Parcel out for delivery" turns off at the end of the day, even if the carrier says nothing more.
+
+The types of the event are `ordered`, `added`, `number_missing`, `status_changed`, `out_for_delivery`, `ready_for_pickup`, `action_needed`, `delivered` and `problem`:
+
+- `problem` covers a missed delivery, an incident, a return, and a carrier that asks you for something, such as your postcode. The binary sensor and the counter leave this last one out: it is in **To complete**.
+- `action_needed` tells that something is asked of you to get the parcel, such as duties: `action` in the data says what.
+- `delivered` also covers a parcel that you went to get, at a pickup point or a locker: the card then says "Collected", and the data has `collected: true`.
+- `number_missing` needs the setting "Show parcels without a tracking number".
+- When a mailbox is read, each parcel is announced where it is now, not at every step it went through, and those delivered long ago are not announced.
+
+### What to say
+
+The event has the details of its parcel as attributes. The most useful ones:
+
+| Attribute | Content |
+|---|---|
+| `display_name` | One name for the parcel: the one you gave, or what was bought, or else the shop |
+| `carrier_name`, `shop` | The carrier and the shop |
+| `status`, `place` | The last step, in the words of the carrier, and where |
+| `expected_day` | The expected day, always as a date. `expected_from` and `expected_until` give the hours, when they are known |
+| `pickup_point`, `pickup_until` | Where to collect it, and until when |
+| `collected` | It was collected, not delivered at home |
+| `number`, `url` | The tracking number, and the page of the carrier |
+
+All the sensors but those of the mailboxes and accounts have `names`, the list of the parcels that they are about. The [gift mode](#gift-mode) applies everywhere.
+
+Two examples. The identifiers of the entities depend on the language of your Home Assistant.
+
+```yaml
+# Each parcel delivered
+mode: queued
+triggers:
+  - trigger: event.received
+    target:
+      entity_id: event.parcel_butler_parcel
+    options:
+      event_type:
+        - delivered
+actions:
+  - action: notify.notify
+    data:
+      message: "{{ state_attr('event.parcel_butler_parcel', 'display_name') }} has arrived"
+```
+
+```yaml
+# Every evening, what remains to be collected
+triggers:
+  - trigger: time
+    at: "18:00:00"
+conditions:
+  - condition: state
+    entity_id: binary_sensor.parcel_butler_parcel_to_collect
+    state: "on"
+actions:
+  - action: notify.notify
+    data:
+      message: "To collect: {{ state_attr('binary_sensor.parcel_butler_parcel_to_collect', 'names') | join(', ') }}"
+```
+
+The same data is also fired as a `parcel_butler_event` event, with its type in `type`, for any version of Home Assistant:
 
 ```yaml
 triggers:
@@ -437,7 +511,7 @@ triggers:
 actions:
   - action: notify.notify
     data:
-      title: "{{ trigger.event.data.title }}"
+      title: "{{ trigger.event.data.display_name }}"
       message: Shipped, but the tracking number is missing
 ```
 

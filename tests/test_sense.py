@@ -335,7 +335,7 @@ async def test_order_of_the_lists(hass, engine, new_entry) -> None:
     await hass.async_block_till_done()
 
     def names(key: str) -> list[str]:
-        (state,) = (s for s in hass.states.async_all("sensor") if s.entity_id.endswith(key))
+        (state,) = (s for s in hass.states.async_all("sensor") if s.entity_id.endswith(key) and "days_left" not in s.entity_id)
         return [p["title"] for p in state.attributes["parcels"]]
 
     assert names("in_progress") == ["to collect", "out", "tomorrow", "in 3 days", "no day, old", "no day, new"]

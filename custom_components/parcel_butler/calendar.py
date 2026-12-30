@@ -11,7 +11,6 @@ from homeassistant.util import dt as dt_util
 
 from .const import READY
 from .entity import ParcelEntity
-from .mail.items import shorten
 from .manager import ParcelButlerEntry, day_of
 
 
@@ -38,8 +37,7 @@ class DeliveryCalendar(ParcelEntity, CalendarEntity):
             carrier = shown["carrier_name"] if parcel.carrier else ""
             events.append(
                 CalendarEvent(
-                    # Named as on the card: the name given by the user, then what was bought, then the shop.
-                    start=day, end=day + timedelta(days=1), summary=shown["name"] or shorten(shown["contents"], 160) or shown["title"],
+                    start=day, end=day + timedelta(days=1), summary=shown["display_name"],
                     description=" ".join(filter(None, (carrier, parcel.number, shown["status"]))), uid=parcel.id,
                 )
             )

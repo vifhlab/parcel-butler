@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
+
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity import Entity
 
 from .const import BROWSER_VERSION, CONF_BROWSER, CONF_ENGINE_APP, CONF_PROVIDER, CONF_SHOP, DOMAIN, ENGINE_VERSION, MANUFACTURER, PANEL_URL
 from .mail.providers import PROVIDERS
 from .manager import Mailbox, Manager, ShopAccount
+from .parcels import Parcel
 from .shops import NAMES
 
 
@@ -38,6 +41,10 @@ class ParcelEntity(Entity):
 
     async def async_added_to_hass(self) -> None:
         self.async_on_remove(self.manager.async_listen(self.async_write_ha_state))
+
+    def _names(self, parcels: Iterable[Parcel]) -> list[str]:
+        """The names to show or to say, with nothing to work out in a template."""
+        return [self.manager.summary(p)["display_name"] for p in parcels]
 
 
 class MailboxEntity(ParcelEntity):

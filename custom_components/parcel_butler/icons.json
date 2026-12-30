@@ -1,5 +1,10 @@
 {
   "entity": {
+    "binary_sensor": {
+      "parcel_out_for_delivery": {"default": "mdi:truck-outline", "state": {"on": "mdi:truck-fast"}},
+      "parcel_to_collect": {"default": "mdi:store-outline", "state": {"on": "mdi:store-marker"}},
+      "parcel_action_needed": {"default": "mdi:hand-back-right-outline", "state": {"on": "mdi:hand-back-right"}}
+    },
     "button": {"refresh": {"default": "mdi:refresh"}, "reread": {"default": "mdi:email-sync"}, "read_account": {"default": "mdi:account-sync"}},
     "calendar": {"deliveries": {"default": "mdi:truck-delivery"}},
     "event": {"parcel": {"default": "mdi:package-variant"}},
@@ -12,6 +17,9 @@
       "problems": {"default": "mdi:package-variant-closed-remove"},
       "delivered": {"default": "mdi:package-variant-closed-check"},
       "next_delivery": {"default": "mdi:calendar-clock"},
+      "next_window": {"default": "mdi:clock-start"},
+      "days_to_collect": {"default": "mdi:calendar-alert"},
+      "stops": {"default": "mdi:map-marker-path"},
       "mailbox": {"default": "mdi:email-search"},
       "shop": {"default": "mdi:account-search"}
     }

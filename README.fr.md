@@ -424,7 +424,81 @@ Un changement reste difficile à remarquer : quand une boutique écrit ses mails
 
 ## Automatisations
 
-L'entité événement « Colis » change à chaque étape : `ordered`, `added`, `number_missing`, `status_changed`, `out_for_delivery`, `ready_for_pickup`, `action_needed`, `delivered`, `problem`. Les mêmes données sont envoyées dans un événement `parcel_butler_event`. `problem` couvre un passage manqué, un incident, un renvoi, et un transporteur qui te demande quelque chose, comme ton code postal. `action_needed` signale que quelque chose t'est demandé pour recevoir le colis, comme des taxes à payer : `action`, dans les données, dit quoi. `delivered` couvre aussi un colis que tu es allé chercher, en point relais ou en consigne : la carte dit alors « Retiré », et les données contiennent `collected: true`. À la lecture d'une boîte mail, chaque colis est annoncé là où il en est, et non à chaque étape déjà passée, et ceux livrés depuis longtemps ne sont pas annoncés. `number_missing`, comme dans cet exemple, demande le réglage « Afficher les colis sans numéro de suivi ».
+Tout peut se faire depuis les menus de Home Assistant, sans modèle à écrire, sauf pour nommer un colis dans un message.
+
+### Ce qui déclenche
+
+| Tu veux agir quand | Utilise |
+|---|---|
+| Il arrive quelque chose à un colis : chacun compte, même si un autre est déjà dans ce cas | L'événement **Colis**, avec le déclencheur « Événement reçu » (`event.received`) et les types voulus (Home Assistant 2026.7 ou plus récent) |
+| Il y a, ou il n'y a plus, un colis dans ce cas | Les capteurs binaires **Colis en livraison**, **Colis à retirer**, **Action demandée** et **Problème de colis**, de désactivé à activé, ou comme condition |
+| Le livreur passe bientôt | **Début du prochain créneau de livraison**, avec le déclencheur « Heure » et un décalage, par exemple 30 minutes avant. Seulement si le transporteur ou la boutique donne des heures |
+| Le livreur est tout près | **Arrêts avant la livraison**, par exemple en dessous de 3. Avec un [compte Amazon](#amazon) seulement |
+| Un colis va être renvoyé | **Jours restants pour retirer**, par exemple en dessous de 2 : 0 veut dire que c'est le dernier jour. Seulement si le dernier jour est connu |
+| Il y a beaucoup de colis | Les compteurs : **En cours**, **Attendus aujourd'hui**, **À retirer**, **À compléter**, **Problèmes**, **Livrés récemment** |
+
+- Choisis « de désactivé à activé » pour un capteur binaire. Avec « à activé » seul, l'automatisation se lance aussi quand Home Assistant redémarre alors qu'un colis est dans ce cas.
+- Mets l'automatisation en mode « File d'attente » : plusieurs colis peuvent être annoncés d'un coup.
+- « Colis en livraison » s'éteint à la fin de la journée, même si le transporteur ne dit plus rien.
+
+Les types de l'événement sont `ordered`, `added`, `number_missing`, `status_changed`, `out_for_delivery`, `ready_for_pickup`, `action_needed`, `delivered` et `problem` :
+
+- `problem` couvre un passage manqué, un incident, un renvoi, et un transporteur qui te demande quelque chose, comme ton code postal. Le capteur binaire et le compteur ne comptent pas ce dernier cas : il est dans **À compléter**.
+- `action_needed` signale que quelque chose t'est demandé pour recevoir le colis, comme des taxes à payer : `action`, dans les données, dit quoi.
+- `delivered` couvre aussi un colis que tu es allé chercher, en point relais ou en consigne : la carte dit alors « Retiré », et les données contiennent `collected: true`.
+- `number_missing` demande le réglage « Afficher les colis sans numéro de suivi ».
+- À la lecture d'une boîte mail, chaque colis est annoncé là où il en est, et non à chaque étape déjà passée, et ceux livrés depuis longtemps ne sont pas annoncés.
+
+### Ce qu'il y a à dire
+
+L'événement porte les détails de son colis en attributs. Les plus utiles :
+
+| Attribut | Contenu |
+|---|---|
+| `display_name` | Un seul nom pour le colis : celui que tu as donné, ou ce qui a été acheté, ou sinon la boutique |
+| `carrier_name`, `shop` | Le transporteur et la boutique |
+| `status`, `place` | La dernière étape, avec les mots du transporteur, et le lieu |
+| `expected_day` | Le jour prévu, toujours sous forme de date. `expected_from` et `expected_until` donnent les heures, si elles sont connues |
+| `pickup_point`, `pickup_until` | Où le retirer, et jusqu'à quand |
+| `collected` | Il a été retiré, et non livré à domicile |
+| `number`, `url` | Le numéro de suivi, et la page du transporteur |
+
+Tous les capteurs, sauf ceux des boîtes mail et des comptes, ont `names`, la liste des colis dont ils parlent. Le [mode cadeau](#mode-cadeau) s'applique partout.
+
+Deux exemples. Les identifiants des entités dépendent de la langue de ton Home Assistant : vérifie-les dans la page de l'intégration.
+
+```yaml
+# Chaque colis livré
+mode: queued
+triggers:
+  - trigger: event.received
+    target:
+      entity_id: event.parcel_butler_colis
+    options:
+      event_type:
+        - delivered
+actions:
+  - action: notify.notify
+    data:
+      message: "{{ state_attr('event.parcel_butler_colis', 'display_name') }} est arrivé"
+```
+
+```yaml
+# Chaque soir, ce qui reste à retirer
+triggers:
+  - trigger: time
+    at: "18:00:00"
+conditions:
+  - condition: state
+    entity_id: binary_sensor.parcel_butler_colis_a_retirer
+    state: "on"
+actions:
+  - action: notify.notify
+    data:
+      message: "À retirer : {{ state_attr('binary_sensor.parcel_butler_colis_a_retirer', 'names') | join(', ') }}"
+```
+
+Les mêmes données sont aussi envoyées dans un événement `parcel_butler_event`, avec son type dans `type`, pour toute version de Home Assistant :
 
 ```yaml
 triggers:
@@ -435,7 +509,7 @@ triggers:
 actions:
   - action: notify.notify
     data:
-      title: "{{ trigger.event.data.title }}"
+      title: "{{ trigger.event.data.display_name }}"
       message: Expédié, mais il manque le numéro de suivi
 ```
 

@@ -8,3 +8,4 @@ venv/
 htmlcov/
 *.egg-info/
 .DS_Store
+tests/testing_config/
