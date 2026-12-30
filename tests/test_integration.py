@@ -175,7 +175,7 @@ async def test_a_parcel_delivered_long_ago(hass, engine, inbox, new_entry) -> No
     await act(hass, "add_parcel", number=UPS)
     (parcel,) = await parcels(hass)
     assert (parcel["stage"], parcel["delivered"], count(hass, "delivered")) == ("delivered", "2026-01-05T10:00:00+00:00", 1)
-    entry.runtime_data.get(parcel["id"]).learned = (dt_util.utcnow() - timedelta(days=4)).isoformat()
+    entry.runtime_data.get(parcel["id"]).learned = (dt_util.utcnow() - timedelta(days=6)).isoformat()
     await entry.runtime_data.async_track_due()
     assert await parcels(hass) == []
 
@@ -631,8 +631,8 @@ async def test_an_order_in_several_parcels(hass, engine, inbox, new_entry) -> No
 async def test_a_parcel_past_its_day_leaves_the_list(hass, engine, inbox, new_entry) -> None:
     today = dt_util.now().date()
     found = [
-        shop_mail("171-0000000-0000001", today - timedelta(days=4), "a", 6),
-        shop_mail("171-0000000-0000002", today - timedelta(days=3), "b", 5),
+        shop_mail("171-0000000-0000001", today - timedelta(days=6), "a", 8),
+        shop_mail("171-0000000-0000002", today - timedelta(days=5), "b", 7),
     ]
     inbox.return_value = {"INBOX": Scan(found, {"validity": 1, "uid": 2})}
     events = async_capture_events(hass, "parcel_butler_event")
@@ -640,7 +640,7 @@ async def test_a_parcel_past_its_day_leaves_the_list(hass, engine, inbox, new_en
     (parcel,) = entry.runtime_data.parcels.values()
     assert parcel.order.endswith("2")
     assert len(events) == 1
-    parcel.expected = (today - timedelta(days=4)).isoformat()
+    parcel.expected = (today - timedelta(days=6)).isoformat()
     await act(hass, "refresh")
     assert not entry.runtime_data.parcels
 
@@ -665,7 +665,7 @@ async def test_a_hidden_parcel_past_its_day_is_dropped(hass, engine, inbox, new_
     inbox.return_value = {"INBOX": Scan([shop_mail(ORDER, today, "a", 1)], {"validity": 1, "uid": 1})}
     entry = await new_entry(MAILBOX, show_unnumbered=False, keep_unconfirmed=True)
     (parcel,) = entry.runtime_data.parcels.values()
-    parcel.expected = (today - timedelta(days=4)).isoformat()
+    parcel.expected = (today - timedelta(days=6)).isoformat()
     await act(hass, "refresh")
     assert not entry.runtime_data.parcels
 
