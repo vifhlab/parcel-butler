@@ -91,6 +91,7 @@ from .mail.parse import CANCELLED, LABEL, LINK, PATTERN, SCHEMA, Mail, Reading, 
 from .mail.providers import PROVIDERS, mail_url, usernames
 from .microsoft import Microsoft
 from .parcels import MAX_EVENTS, Parcel, article_mark, fingerprint, interval, references, same_article, same_order
+from .photos import Photos, async_download
 from .shops import AMAZON, DHL, INPOST, NAMES, POSTNL, VINTED_GO, ShopAuthError, ShopCaptchaError, ShopError, ShopParcel
 from .shops.amazon import Amazon, shipment_in
 from .shops.dhl_account import DhlAccount
@@ -110,6 +111,7 @@ ASIDE_DAYS = 90  # how long a parcel that the settings leave out can come back, 
 ORDER_DAYS = 30  # how long an order is waited for, after its day or else its last news
 RETRY = timedelta(minutes=30)
 SHOP_EVERY = 30 * 60  # seconds between two readings of an account at a shop: as few requests as is useful
+SHOP_NEAR = 10 * 60  # the same, only for the parcels whose driver is near
 SHOP_AT_ONCE = 5 * 60  # the same, when the user asks for it
 SHOP_CAPTCHA = 6 * 3600  # how long a shop that asks for a CAPTCHA is left alone
 SHOP_DONE_MAX = 300
@@ -228,6 +230,7 @@ class Manager:
         """Per account, the parcels with nothing more to expect from the shop."""
         self._settings = {**entry.data, **entry.options}
         self._store: Store[dict[str, Any]] = Store(hass, 1, f"{DOMAIN}.{entry.entry_id}")
+        self.photos = Photos(hass, entry.entry_id)
         self._cursors: dict[str, dict[str, dict[str, int]]] = {}
         self._seen: dict[str, None] = {}
         self._ignored: dict[str, None] = {}
@@ -320,6 +323,9 @@ class Manager:
         async_dispatcher_send(self.hass, self.signal)
 
     async def _async_track_tick(self, _: datetime) -> None:
+        await self.photos.async_tidy(p.id for p in self.parcels.values() if p.photo)
+        if not self._reading.locked():
+            await self._async_near()
         if not self._tracking.locked():
             await self.async_track_due()
 
@@ -378,6 +384,44 @@ class Manager:
                     _LOGGER.exception("Could not read %s", account.subentry.title)
                     account.error = "unknown"
                 async_dispatcher_send(self.hass, self.signal)
+
+    def _near(self, account: ShopAccount) -> dict[str, tuple[str, str]]:
+        """The parcels of an account whose driver counts the stops left."""
+        return {
+            p.shipment: (p.url, p.order) for p in self.parcels.values()
+            if p.account == account.subentry.subentry_id and p.stops is not None and p.stage == OUT_FOR_DELIVERY
+        }
+
+    async def _async_near(self) -> None:
+        """Follow the driver more closely, for the parcels that he is about to bring and no other."""
+        async with self._reading:
+            for account in self.accounts.values():
+                if not isinstance(account.client, Amazon) or account.error or not (near := self._near(account)):
+                    continue
+                if account.last_try is not None and time.monotonic() - account.last_try < SHOP_NEAR - 30:
+                    continue
+                try:
+                    await self._async_scan_shop(account, False, near)
+                except Exception:
+                    _LOGGER.exception("Could not read %s", account.subentry.title)
+                    account.error = "unknown"
+
+    @callback
+    def _forget_stops(self, account: str) -> None:
+        """Nobody tells them any more."""
+        for parcel in self.parcels.values():
+            if parcel.account == account:
+                parcel.stops = None
+
+    async def _async_photo(self, told: ShopParcel) -> None:
+        """Keep the photo of the delivery, before it is announced: its address does not live long."""
+        parcel = self._known(told.number) or self._shop_twin(told) if told.photo else None
+        if not parcel or parcel.photo:
+            return
+        async with shop_session(self.hass) as session:
+            if photo := await async_download(session, told.photo):
+                await self.photos.async_save(parcel.id, photo)
+                parcel.photo = True
 
     async def _async_access_token(self, box: Mailbox) -> str:
         data = box.subentry.data
@@ -941,12 +985,16 @@ class Manager:
             return 0 if account.last_try is None else account.last_try + SHOP_AT_ONCE - time.monotonic()
         return account.next_read - time.monotonic() if account.next_read else 0
 
-    async def _async_scan_shop(self, account: ShopAccount, asked: bool) -> None:
-        """Read an account, less often than the mails: a shop does not expect a program."""
+    async def _async_scan_shop(
+        self, account: ShopAccount, asked: bool, near: Mapping[str, tuple[str, str]] | None = None
+    ) -> None:
+        """Read an account, less often than the mails: a shop does not expect a program. Or only the parcels in `near`."""
         clock, key = time.monotonic(), account.subentry.subentry_id
-        if account.error == "auth" or self._shop_wait(account, asked) > 0:
+        if account.error == "auth" or (near is None and self._shop_wait(account, asked) > 0):
             return  # refused: not again before a new sign-in, which reloads the integration
-        account.last_try, account.next_read = clock, clock + SHOP_EVERY - 60  # the timer may be a little early
+        account.last_try = clock
+        if near is None:
+            account.next_read = clock + SHOP_EVERY - 60  # the timer may be a little early
         done = self._shop_done.setdefault(key, [])
         issues = {"auth": f"shop_auth_{key}", "captcha": f"shop_captcha_{key}"}
         now = dt_util.utcnow()
@@ -959,8 +1007,12 @@ class Manager:
             account.client.language = self.hass.config.language
         try:
             async with shop_session(self.hass) as session:
-                parcels = await account.client.async_read(session, set(done), now)
+                if near is None:
+                    parcels = await account.client.async_read(session, set(done), now)
+                else:
+                    parcels = await account.client.async_follow(session, near, now)
         except (ShopAuthError, ShopCaptchaError) as err:
+            self._forget_stops(key)
             account.error = "auth" if isinstance(err, ShopAuthError) else "captcha"
             if account.error == "captcha":
                 account.next_read = clock + SHOP_CAPTCHA
@@ -973,6 +1025,7 @@ class Manager:
                 self._leave_to_carrier(key)
             return
         except ShopError as err:
+            self._forget_stops(key)
             account.error = "unreachable"
             _LOGGER.info("%s could not be read: %s", account.subentry.title, err)
             return
@@ -982,6 +1035,7 @@ class Manager:
         try:
             # The oldest first, as with the mails.
             for told in reversed(parcels):
+                await self._async_photo(told)
                 await self._async_apply_shop(told, now, key)
                 if told.done and told.key:
                     done.append(told.key)
@@ -994,7 +1048,9 @@ class Manager:
             self._announce_held()
             self._changed()
         del done[:-SHOP_DONE_MAX]
-        account.error, account.last_scan, account.found = "", dt_util.utcnow(), len(parcels)
+        account.error, account.last_scan = "", dt_util.utcnow()
+        if near is None:
+            account.found = len(parcels)
 
     async def _async_shop_carrier(self, told: ShopParcel) -> str | None:
         """The carrier to ask about a number. None: only the shop can tell, or it is not certain."""
@@ -1151,6 +1207,7 @@ class Manager:
         if not told.by_carrier:
             parcel.contents, parcel.shipment = told.contents or parcel.contents, told.key or parcel.shipment
             parcel.carrier_text, parcel.account = told.carrier_text or parcel.carrier_text, account
+            parcel.stops = told.stops
         if told.url and shipment_in(parcel.url):
             parcel.url = told.url  # the page itself, not the link of a mail that leads to it
         parcel.url, parcel.order_url = parcel.url or told.url, parcel.order_url or told.order_url
@@ -1669,6 +1726,8 @@ class Manager:
             "returning": not parcel.final and bool(parcel.more.get("returning")),
             "signature": not parcel.final and bool(parcel.more.get("signature")),
             "note": parcel.more.get("note", ""),
+            "stops": parcel.stops if parcel.stage == OUT_FOR_DELIVERY else None,
+            "photo": parcel.photo,
             "needs": parcel.needs,
             "choices": [{"id": c, "name": self.carrier_name(c)} for c in parcel.choices],
             "error": parcel.error,
@@ -1716,6 +1775,10 @@ class Manager:
             carrier = data.get("carrier_name") or ""
             if _unnamed(carrier, names) != carrier or any(_unnamed(n, (carrier,)) != n for n in names):
                 data["carrier"], data["carrier_name"] = None, ""  # the shop delivers it itself
+            delivery = data.get("delivery_carrier_name") or ""
+            if _unnamed(delivery, names) != delivery:
+                data["delivery_carrier"], data["delivery_carrier_name"] = None, ""
+            data["photo"] = False  # its name is often on the box
             # The numbers of the orders of a shop are easy to recognize.
             data["shop"] = data["order"] = ""
         if unnamed:
@@ -1723,7 +1786,13 @@ class Manager:
         page = self._carrier_page(data.get("delivery_carrier"), data.get("delivery_number") or "") or self._carrier_page(
             data.get("carrier"), data.get("number") or ""
         )
+        if charges := data.get("charges"):
+            data["charges"] = {**charges, "url": ""}
         return {**data, "contents": "", "subject": "", "mail_url": "", "order_url": "", "url": page}
+
+    async def async_photo(self, parcel: Parcel) -> bytes | None:
+        """The photo of its delivery, unless the gift mode hides it."""
+        return await self.photos.async_read(parcel.id) if self.summary(parcel)["photo"] else None
 
     # --- User actions ---
 

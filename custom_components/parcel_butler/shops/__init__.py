@@ -62,6 +62,10 @@ class ShopParcel:
     pickup_until: str = ""
     """The last day to collect it."""
     events: list[dict[str, Any]] = field(default_factory=list)
+    stops: int | None = None
+    """How many stops its driver has left before this one."""
+    photo: str = ""
+    """The address of the photo taken at the delivery. It does not live long."""
     order_url: str = ""
     url: str = ""
     by_carrier: bool = False

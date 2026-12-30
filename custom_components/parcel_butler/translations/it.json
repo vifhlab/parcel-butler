@@ -410,11 +410,17 @@
               "status_changed": "Nuova tappa",
               "out_for_delivery": "In consegna",
               "ready_for_pickup": "Pronto per il ritiro",
+              "action_needed": "Azione richiesta",
               "delivered": "Consegnato",
               "problem": "Problema"
             }
           }
         }
+      }
+    },
+    "image": {
+      "delivery_photo": {
+        "name": "Foto dell'ultima consegna"
       }
     },
     "sensor": {

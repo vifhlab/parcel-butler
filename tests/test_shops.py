@@ -16,7 +16,8 @@ from pytest_homeassistant.common import async_capture_events
 
 from custom_components.parcel_butler.diagnostics import async_get_config_entry_diagnostics
 from custom_components.parcel_butler.engine import EngineError
-from custom_components.parcel_butler.manager import async_sign_out
+from custom_components.parcel_butler.manager import async_sign_out, shop_session
+from custom_components.parcel_butler.photos import async_download
 from custom_components.parcel_butler.shops import ShopAuthError, ShopCaptchaError, ShopError, ShopParcel
 from custom_components.parcel_butler.shops.amazon import Amazon, parse_orders, parse_tracking, shipment_in, site_for
 from custom_components.parcel_butler.shops.amazon_auth import AmazonAuth, SignIn
@@ -775,3 +776,83 @@ async def test_the_code_of_a_sign_in_gives_an_access(hass, aioclient_mock) -> No
             aioclient_mock.post(register, **answer)
             with pytest.raises(ShopAuthError):
                 await AmazonAuth(session).async_register(sign_in, "CODE")
+
+
+# --- The driver that is near, and the photo of the delivery ---
+
+PHOTO = b"\xff\xd8\xff" + b"photo"
+PHOTO_URL = "https://photos.example/1.jpg?a=1&b=2"
+
+
+def with_state(page: str, **state) -> str:
+    return page.replace('"customerId": "PRIVATE"', json.dumps(state)[1:-1])
+
+
+@pytest.mark.parametrize(("said", "stops"), [
+    ("3 stops away", 3), ("1 stop away", 1), ("You’re the next stop", 0), ("Noch weit", None), (None, None),
+    ("5 livraisons avant la vôtre.", 5), ("2 Stopps entfernt", 2), ("Du bist der nächste Halt", 0),
+])
+def test_stops_left(said, stops) -> None:
+    page = with_state(tracking_page(code="OUT_FOR_DELIVERY"), mapTracking={"calloutMessage": said, "address": "PRIVATE"})
+    assert parse_tracking(page, NOW)[0].stops == stops
+    page = with_state(tracking_page(code="IN_TRANSIT"), mapTracking={"calloutMessage": said})
+    assert parse_tracking(page, NOW)[0].stops is None
+
+
+def test_photo_of_the_delivery() -> None:
+    box = (
+        '<div class="a-popover-preload" id="a-popover-pt-delivery-card-pod-popup-content"><img src="data:image/gif;base64,R0" '
+        f'data-src="{PHOTO_URL.replace("&", "&amp;")}"/></div>'
+    )
+    parcel, _ = parse_tracking(tracking_page(code="DELIVERED", carrier="Livré par Amazon") + box, NOW)
+    assert (parcel.photo, parcel.done) == (PHOTO_URL, True)
+    assert parse_tracking(tracking_page(code="DELIVERED") + '<img src="https://photos.example/advert.jpg">', NOW)[0].photo == ""
+
+
+def test_the_photo_may_come_later() -> None:
+    page = tracking_page(code="DELIVERED", carrier="Livré par Amazon")
+    ended = datetime.fromisoformat(parse_tracking(page, NOW)[0].ended)
+    assert not parse_tracking(page, ended + timedelta(hours=1))[0].done
+    assert parse_tracking(page, ended + timedelta(hours=3))[0].done
+    assert parse_tracking(tracking_page(code="DELIVERED", carrier="Livré par UPS"), ended + timedelta(hours=1))[0].done
+
+
+async def test_stops_then_photo(hass, engine, told, aioclient_mock, new_shop) -> None:
+    aioclient_mock.get(PHOTO_URL, content=PHOTO)
+    fired = async_capture_events(hass, "parcel_butler_event")
+    told.return_value = [amazon_parcel(stage="out_for_delivery", stops=4, own_delivery=True, url=BASE + link(ORDER, "SHIP1"))]
+    entry = await new_shop()
+    manager = entry.runtime_data
+    (parcel,) = manager.parcels.values()
+    assert manager.summary(parcel)["stops"] == 4
+    (account,) = manager.accounts.values()
+    with patch.object(Amazon, "async_follow", AsyncMock(return_value=[
+        amazon_parcel(stage="out_for_delivery", stops=2, own_delivery=True, url=BASE + link(ORDER, "SHIP1")),
+    ])) as follow:
+        await manager._async_near()
+        follow.assert_not_called()  # just read
+        account.last_try -= 900
+        await manager._async_near()
+        assert manager.summary(parcel)["stops"] == 2 and list(follow.call_args[0][1]) == ["SHIP1"]
+    account.last_try = account.next_read = None
+    told.return_value = [amazon_parcel(stage="delivered", done=True, own_delivery=True, photo=PHOTO_URL)]
+    await manager.async_scan()
+    await hass.async_block_till_done()
+    assert fired[-1].data["type"] == "delivered" and fired[-1].data["photo"] and fired[-1].data["stops"] is None
+    assert await manager.async_photo(parcel) == PHOTO
+    state = hass.states.get("image.parcel_butler_photo_of_the_last_delivery")
+    assert state and state.state != "unknown"
+    await manager._async_track_tick(NOW)
+    assert await manager.async_photo(parcel) == PHOTO
+    manager._forget(parcel)
+    await manager._async_track_tick(NOW)
+    assert await manager.photos.async_read(parcel.id) is None
+
+
+async def test_photo_refused(hass, aioclient_mock) -> None:
+    async with shop_session(hass) as session:
+        aioclient_mock.get(PHOTO_URL, content=b"<html>")
+        assert await async_download(session, PHOTO_URL) is None
+        aioclient_mock.clear_requests()
+        aioclient_mock.get(PHOTO_URL, status=403)
+        assert await async_download(session, PHOTO_URL) is None

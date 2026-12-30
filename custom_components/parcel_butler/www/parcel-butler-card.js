@@ -9,6 +9,17 @@ const TEXT = {
     open: "Suivre sur le site", done: "Marquer livré", remove: "Enlever de la liste", sure: "Confirmer ?", refresh: "Actualiser",
     pickup: "Point de retrait", until: "Dernier jour",
     order: "Commande", tracking: "Numéro de suivi", mail: "Mail", noEvents: "Pas encore de détail du transporteur", collected: "Retiré",
+    by: "Livré par", charges: "Taxes et frais", toPay: "à payer", paid: "payé", pay: "Payer les taxes",
+    hours: "Horaires", closed: "fermé", note: "Précision",
+    signature: "Signature demandée à la livraison", returning: "Retour à l'expéditeur en cours",
+    stops: ["Tu es le prochain arrêt", "1 arrêt avant toi", "{n} arrêts avant toi"], photo: "Photo de la livraison",
+    action: {
+      duties: "Taxes ou frais à payer pour recevoir le colis",
+      tax_id: "Le transporteur demande ton numéro fiscal",
+      documents: "Le transporteur demande des documents",
+      address: "Le transporteur signale un problème d'adresse",
+      appointment: "Rendez-vous de livraison à prendre",
+    },
     needs: {
       number: "Expédié, mais le mail ne donne pas de numéro", carrier: "Quel transporteur ?",
       postcode: "Le transporteur demande ton code postal", phoneDigits: "Le transporteur demande la fin de ton téléphone",
@@ -38,6 +49,17 @@ const TEXT = {
     open: "Track on website", done: "Mark delivered", remove: "Remove", sure: "Confirm?", refresh: "Refresh",
     pickup: "Pickup point", until: "Last day",
     order: "Order", tracking: "Tracking number", mail: "Mail", noEvents: "No details from the carrier yet", collected: "Collected",
+    by: "Delivered by", charges: "Duties and fees", toPay: "to pay", paid: "paid", pay: "Pay the duties",
+    hours: "Opening hours", closed: "closed", note: "Details",
+    signature: "Signature required on delivery", returning: "On its way back to the sender",
+    stops: ["You are the next stop", "1 stop before you", "{n} stops before you"], photo: "Photo of the delivery",
+    action: {
+      duties: "Duties or fees to pay to get the parcel",
+      tax_id: "The carrier asks for your tax number",
+      documents: "The carrier asks for documents",
+      address: "The carrier reports a problem with the address",
+      appointment: "Delivery appointment to book",
+    },
     needs: {
       number: "Shipped, but the mail has no tracking number", carrier: "Which carrier?",
       postcode: "The carrier asks for your postcode", phoneDigits: "The carrier asks for the end of your phone number",
@@ -67,6 +89,17 @@ const TEXT = {
     open: "Auf der Website verfolgen", done: "Als zugestellt markieren", remove: "Entfernen", sure: "Bestätigen?", refresh: "Aktualisieren",
     pickup: "Abholort", until: "Letzter Tag",
     order: "Bestellung", tracking: "Sendungsnummer", mail: "E-Mail", noEvents: "Noch keine Angaben vom Paketdienst", collected: "Abgeholt",
+    by: "Zugestellt durch", charges: "Zoll und Gebühren", toPay: "zu zahlen", paid: "bezahlt", pay: "Zoll bezahlen",
+    hours: "Öffnungszeiten", closed: "geschlossen", note: "Hinweis",
+    signature: "Unterschrift bei Zustellung nötig", returning: "Auf dem Rückweg zum Absender",
+    stops: ["Du bist der nächste Stopp", "Noch 1 Stopp vor dir", "Noch {n} Stopps vor dir"], photo: "Foto der Zustellung",
+    action: {
+      duties: "Zoll oder Gebühren zu zahlen, um das Paket zu erhalten",
+      tax_id: "Der Paketdienst fragt nach deiner Steuernummer",
+      documents: "Der Paketdienst fragt nach Unterlagen",
+      address: "Der Paketdienst meldet ein Problem mit der Adresse",
+      appointment: "Zustelltermin zu vereinbaren",
+    },
     needs: {
       number: "Versandt, aber die E-Mail enthält keine Sendungsnummer", carrier: "Welcher Paketdienst?",
       postcode: "Der Paketdienst fragt nach deiner Postleitzahl", phoneDigits: "Der Paketdienst fragt nach dem Ende deiner Telefonnummer",
@@ -96,6 +129,17 @@ const TEXT = {
     open: "Seguir en la web", done: "Marcar como entregado", remove: "Quitar", sure: "¿Confirmar?", refresh: "Actualizar",
     pickup: "Punto de recogida", until: "Último día",
     order: "Pedido", tracking: "Número de seguimiento", mail: "Correo", noEvents: "El transportista aún no da detalles", collected: "Recogido",
+    by: "Entregado por", charges: "Impuestos y gastos", toPay: "por pagar", paid: "pagado", pay: "Pagar los impuestos",
+    hours: "Horario", closed: "cerrado", note: "Detalle",
+    signature: "Se pide una firma en la entrega", returning: "En camino de vuelta al remitente",
+    stops: ["Eres la próxima parada", "1 parada antes de la tuya", "{n} paradas antes de la tuya"], photo: "Foto de la entrega",
+    action: {
+      duties: "Impuestos o gastos por pagar para recibir el paquete",
+      tax_id: "El transportista pide tu número fiscal",
+      documents: "El transportista pide documentos",
+      address: "El transportista indica un problema con la dirección",
+      appointment: "Hay que concertar la entrega",
+    },
     needs: {
       number: "Enviado, pero el correo no indica ningún número", carrier: "¿Qué transportista?",
       postcode: "El transportista pide tu código postal", phoneDigits: "El transportista pide el final de tu teléfono",
@@ -125,6 +169,17 @@ const TEXT = {
     open: "Traccia sul sito", done: "Segna come consegnato", remove: "Rimuovi", sure: "Confermi?", refresh: "Aggiorna",
     pickup: "Punto di ritiro", until: "Ultimo giorno",
     order: "Ordine", tracking: "Numero di tracciamento", mail: "Email", noEvents: "Ancora nessun dettaglio dal corriere", collected: "Ritirato",
+    by: "Consegnato da", charges: "Dazi e spese", toPay: "da pagare", paid: "pagato", pay: "Paga i dazi",
+    hours: "Orari", closed: "chiuso", note: "Dettaglio",
+    signature: "Firma richiesta alla consegna", returning: "In viaggio di ritorno al mittente",
+    stops: ["Sei la prossima fermata", "1 fermata prima di te", "{n} fermate prima di te"], photo: "Foto della consegna",
+    action: {
+      duties: "Dazi o spese da pagare per ricevere il pacco",
+      tax_id: "Il corriere chiede il tuo codice fiscale",
+      documents: "Il corriere chiede dei documenti",
+      address: "Il corriere segnala un problema con l'indirizzo",
+      appointment: "Consegna da concordare",
+    },
     needs: {
       number: "Spedito, ma l'email non indica il numero", carrier: "Quale corriere?",
       postcode: "Il corriere chiede il tuo codice postale", phoneDigits: "Il corriere chiede le ultime cifre del tuo telefono",
@@ -197,6 +252,9 @@ const CSS = `
   .open .name, .open .what { -webkit-line-clamp: none; }
   .sub { color: var(--secondary-text-color); font-size: 13px; overflow-wrap: anywhere; }
   .sub.what { color: inherit; }
+  .sub.near { color: inherit; font-weight: 600; }
+  .photo { display: block; max-width: 100%; max-height: 320px; margin: 0 0 12px; border-radius: 8px; }
+  .sub.asked { color: var(--error-color); font-weight: 500; }
   .stage { --tone: var(--secondary-text-color); box-sizing: border-box; max-width: 140px; padding: 3px 10px; border-radius: 13px;
            background: color-mix(in srgb, var(--tone) 28%, transparent); font-weight: 600; font-size: 13px; line-height: 20px; text-align: center; }
   .stage.moving { --tone: var(--primary-color); }
@@ -220,7 +278,7 @@ const CSS = `
   .more { padding: 12px; border-top: 1px solid var(--divider-color); }
   dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; margin: 0 0 12px; font-size: 13px; }
   dt { color: var(--secondary-text-color); }
-  dd { margin: 0; overflow-wrap: anywhere; }
+  dd { margin: 0; overflow-wrap: anywhere; white-space: pre-line; }
   ol { list-style: none; margin: 0 0 12px; padding: 0; }
   li { position: relative; padding: 0 0 10px 20px; font-size: 13px; }
   li::before { content: ""; position: absolute; left: 3px; top: 5px; width: 8px; height: 8px; border-radius: 50%; background: var(--divider-color); }
@@ -430,6 +488,18 @@ class ParcelButlerCard extends HTMLElement {
     if (from.length === 10 || until.length === 10) return last;
     return `${last}, ${hour(from)} - ${hour(until)}`;
   }
+
+  _charges(charges) {
+    if (!charges) return "";
+    let amount = `${charges.amount} ${charges.currency}`;
+    try {
+      amount = charges.amount.toLocaleString(this._hass.locale?.language, { style: "currency", currency: charges.currency });
+    } catch {
+      // Not a currency that the browser knows.
+    }
+    return [amount, charges.paid === true ? this._t.paid : charges.paid === false && this._t.toPay].filter(Boolean).join(", ");
+  }
+
   _time(value) {
     const date = new Date(value);
     if (!value || Number.isNaN(date.getTime())) return value || "";
@@ -449,9 +519,11 @@ class ParcelButlerCard extends HTMLElement {
     const what = p.contents !== name && p.contents;
     const mail = !p.contents && (needs === "number" || p.stage === "ordered") && p.subject !== name && p.subject;
     const number = !named && !p.contents && p.number; // nothing else tells two parcels of a shop apart
-    const sub = mail || [...new Set([p.shop, p.carrier_name, number])].filter((text) => text && text !== name).join(", ");
+    const sub = mail || [...new Set([p.shop, p.carrier_name, p.delivery_carrier_name, number])].filter((text) => text && text !== name).join(", ");
     const ask = [p.error === "invalid_number" && t.errors.invalid_number, t.needs[needs] || needs].filter(Boolean).join(". ");
     const latest = needs ? ask : (!final && !(p.error === "not_found" && p.status) && t.errors[p.error]) || p.status;
+    const asked = !final && [t.action[p.action], p.returning && t.returning].filter(Boolean).join(". ");
+    const near = !final && p.stops != null && t.stops[Math.min(p.stops, 2)].replace("{n}", p.stops);
     const day = last || when;
     const date = day && (final
       ? el("div", { class: "sub", text: day })
@@ -465,6 +537,7 @@ class ParcelButlerCard extends HTMLElement {
       box.classList.toggle("open", open);
       row.setAttribute("aria-expanded", String(open));
       this._open[open ? "add" : "delete"](p.id);
+      if (open && p.photo) this._photo(p.id, more.querySelector(".photo"));
     };
     const row = el(
       "button",
@@ -478,6 +551,8 @@ class ParcelButlerCard extends HTMLElement {
         what && el("div", { class: "sub what", text: what }),
         sub && !beside && el("div", { class: "sub", text: sub }),
         !final && el("div", { class: "bar", "aria-hidden": "true" }, ...[1, 2, 3, 4].map((i) => el("i", { class: i <= (STEP[p.stage] || 0) ? "on" : "" }))),
+        asked && el("div", { class: "sub asked", text: asked }),
+        near && el("div", { class: "sub near", text: near }),
         (latest || day) && el("div", { class: "news" }, el("div", { class: "sub", text: latest || beside }), date),
         p.stage === "ready_for_pickup" && p.pickup_point && el("div", { class: "sub", text: p.pickup_point }),
       ),
@@ -486,6 +561,20 @@ class ParcelButlerCard extends HTMLElement {
     box.append(row, ...(needs ? [this._ask(p)] : []), more);
     toggle(this._open.has(p.id));
     return box;
+  }
+
+  /** The photo of the delivery, only asked for when the parcel is open: Home Assistant wants to know who asks. */
+  async _photo(id, image) {
+    this._photos ||= new Map();
+    if (!image || image.src) return;
+    if (!this._photos.has(id)) {
+      this._photos.set(id, this._hass.fetchWithAuth(`/api/parcel_butler/photo/${encodeURIComponent(id)}`)
+        .then(async (answer) => (answer.ok ? URL.createObjectURL(await answer.blob()) : "")).catch(() => ""));
+    }
+    const url = await this._photos.get(id);
+    if (url) image.src = url;
+    else this._photos.delete(id);
+    image.hidden = !url;
   }
 
   /** What is missing to track this parcel. */
@@ -522,7 +611,12 @@ class ParcelButlerCard extends HTMLElement {
     const events = p.events || [];
     const facts = [
       [t.tracking, p.number],
+      [t.by, p.delivery_number && [p.delivery_carrier_name, p.delivery_number].filter(Boolean).join(", ")],
+      [t.charges, this._charges(p.charges)],
       [t.pickup, p.stage !== "ready_for_pickup" && p.pickup_point],
+      [t.hours, (p.pickup_hours || []).map((d) => `${this._day(d.day)}: ${d.hours.join(", ") || t.closed}`).join("\n")],
+      [t.note, p.note !== p.status && p.note],
+      ["", p.signature && t.signature],
       [t.order, p.order],
       [t.mail, p.subject],
     ].filter(([, value]) => value);
@@ -547,12 +641,15 @@ class ParcelButlerCard extends HTMLElement {
     };
     return [
       facts.length && el("dl", {}, ...facts.flatMap(([label, value]) => [el("dt", { text: label }), el("dd", { text: value })])),
+      p.photo && el("img", { class: "photo", alt: t.photo, hidden: true }),
       events.length
         ? el("ol", {}, ...events.map((e) =>
             el("li", { text: e.text }, el("span", { text: [this._time(e.time), e.place].filter(Boolean).join(", ") }))))
         : p.number && !final && el("div", { class: "sub", text: t.noEvents }),
       el(
         "div", { class: "actions" },
+        !final && p.charges?.url?.startsWith("https://")
+          && el("a", { class: "btn main-btn", href: p.charges.url, target: "_blank", rel: "noopener noreferrer", text: t.pay }),
         p.url?.startsWith("https://") && el("a", { class: "btn", href: p.url, target: "_blank", rel: "noopener noreferrer", text: t.open }),
         mailLink(p) && el("a", { class: "btn", href: mailLink(p), target: "_blank", rel: "noopener noreferrer", text: t.openMail }),
         p.order_url?.startsWith("https://") && p.order_url !== p.url

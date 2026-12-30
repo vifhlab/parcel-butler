@@ -18,12 +18,13 @@ from homeassistant.loader import async_get_integration
 
 from .const import ACCOUNTS, CONF_BROWSER, CONF_ENGINE_APP, CONF_ENGINE_WATCHDOG, CONF_POSTAL_UNION, CONF_TOKEN, DOMAIN, PANEL_URL
 from .manager import Manager, ParcelButlerEntry, async_sign_out
+from .photos import Photos, PhotoView
 from .services import async_setup_services
 
 _LOGGER = logging.getLogger(__name__)
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
-PLATFORMS = [Platform.BUTTON, Platform.CALENDAR, Platform.EVENT, Platform.SENSOR]
+PLATFORMS = [Platform.BUTTON, Platform.CALENDAR, Platform.EVENT, Platform.IMAGE, Platform.SENSOR]
 CARD = "parcel-butler-card.js"
 # The name of the page in the sidebar. Home Assistant has no translations for it.
 PANEL_TITLES = {
@@ -41,6 +42,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     folder = Path(__file__).parent
     version = (await async_get_integration(hass, DOMAIN)).version
     await hass.http.async_register_static_paths([StaticPathConfig(f"/{DOMAIN}/{CARD}", str(folder / "www" / CARD), True)])
+    hass.http.register_view(PhotoView(hass))
     add_extra_js_url(hass, _card_url(version))
     return True
 
@@ -128,6 +130,7 @@ async def async_remove_entry(hass: HomeAssistant, entry: ParcelButlerEntry) -> N
         from .engine_app import async_remove  # noqa: PLC0415
 
         await async_remove(hass)
+    await Photos(hass, entry.entry_id).async_remove()
     await Store(hass, 1, f"{DOMAIN}.{entry.entry_id}").async_remove()
     for domain, issue in list(ir.async_get(hass).issues):
         if domain == DOMAIN:

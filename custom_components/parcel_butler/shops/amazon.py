@@ -1,7 +1,9 @@
 """Amazon: the parcels of an account, read from the pages that its site shows to the customer.
 
 Amazon has no interface for its customers' orders. The parsers and the reading of the pages are adapted from
-ha-amazon-orders (https://github.com/LordHenry76/ha-amazon-orders), Copyright 2026 LordHenry76, MIT License. See NOTICE.md.
+ha-amazon-orders (https://github.com/LordHenry76/ha-amazon-orders), Copyright 2026 LordHenry76, MIT License.
+The stops left and the photo of the delivery come from ha-amazon (https://github.com/ha-parcel-integrations/ha-amazon),
+Copyright 2026 ha-amazon contributors, MIT License. See NOTICE.md.
 """
 
 from __future__ import annotations
@@ -44,6 +46,7 @@ ORDERS_PATH = "/your-orders/orders?timeFilter=last30"
 TRACKING_PATH = "/progress-tracker/"
 SIGN_IN_PATH = "/ap/signin"
 MAX_LISTS = 5  # pages of the list of orders, of 10 orders each
+MAX_NEAR = 3  # pages read more often, when a driver is near
 MAX_PAGES = 20  # tracking pages per reading: the first one meets a month of finished parcels
 PAUSE = 1.0  # seconds between two pages
 MAX_REDIRECTS = 5
@@ -68,6 +71,13 @@ _CARRIER_CUE = re.compile(
     r"shipped with|delivered by|delivery by|carrier ?:|versand (?:mit|durch)|zustellung durch|geliefert von|"
     r"enviado (?:con|por)|entrega (?:de|por)|entregado por|spedito con|consegna (?:da|di|con)|consegnato da)\s+", re.I
 )
+# What the map says while the driver is near. Only wordings seen on its sites: anything else is left out.
+_STOPS = re.compile(
+    r"(\d+) (?:stops? away|stopps? entfernt|livraisons? avant la vôtre)[.!]?|"
+    r"(?:you(?:'re| are) the next stop|(?:du bist|sie sind) der nächste halt)[.!]?", re.I
+)
+_PHOTO = re.compile(r"(?:^|\s)(?:a-popover-)?pt-delivery-card-pod-popup")
+PHOTO_WAIT = timedelta(hours=2)  # its photo may come after the news of the delivery
 _TIME = re.compile(r"\b(\d{1,2})[:h](\d{2})\s*([ap]m)?\b", re.I)
 
 
@@ -154,6 +164,27 @@ def _events(page: Tag, zone: str, now: datetime) -> list[dict[str, Any]]:
     return [e for e in events if e["text"]]
 
 
+def _stops(state: dict[str, Any]) -> int | None:
+    """How many stops the driver has left. Nothing else is read from the map, which also holds the address."""
+    shown = state.get("mapTracking")
+    said = shown.get("calloutMessage") if isinstance(shown, dict) else None
+    match = _STOPS.fullmatch(" ".join(said.split()).replace("’", "'")) if isinstance(said, str) else None
+    return int(match[1] or 0) if match else None
+
+
+def _photo(html: str) -> str:
+    """The photo of the delivery, that only Amazon's own drivers take."""
+    if "pod-popup" not in html and "photoOnDelivery" not in html:
+        return ""
+    page = BeautifulSoup(html, "html.parser")
+    boxes = [*page.find_all(class_=_PHOTO), *page.find_all(id=_PHOTO), *page.select('[data-oui-component="photoOnDelivery"]')]
+    for image in (image for box in boxes for image in box.find_all("img")):
+        for key in ("data-src", "src"):  # the first one is only filled in when the page shows it
+            if (url := str(image.get(key) or "").strip()).startswith("https://"):
+                return url
+    return ""
+
+
 def parse_tracking(html: str, now: datetime) -> tuple[ShopParcel, str]:
     """A "Track package" page, and Amazon's code for its state."""
     match = _PAGE_STATE.search(html)
@@ -176,12 +207,15 @@ def parse_tracking(html: str, now: datetime) -> tuple[ShopParcel, str]:
     header = _text(page.select_one(".tracking-event-carrier-header"))
     events = _events(page, told(state.get("timezone")) or "UTC", now)
     day = None if stage in (DELIVERED, None) else expected_in(f"arrive {message}", now.date())
+    # The latest event: the page does not say which one is the delivery.
+    ended = max((e["time"] for e in events if e["time"]), key=datetime.fromisoformat, default="") if stage == DELIVERED else ""
+    own, photo = "amazon" in header.lower(), _photo(html) if stage == DELIVERED else ""
+    recent = bool(ended) and now - datetime.fromisoformat(ended) < PHOTO_WAIT
     return ShopParcel(
         key=told(state.get("shipmentId")), shop=NAMES[AMAZON], number=number, order=told(state.get("orderId")),
-        carrier_text=_CARRIER_CUE.sub("", header)[:60], own_delivery="amazon" in header.lower(), stage=stage,
-        done=stage == DELIVERED,
-        # The latest event: the page does not say which one is the delivery.
-        ended=max((e["time"] for e in events if e["time"]), key=datetime.fromisoformat, default="") if stage == DELIVERED else "",
+        carrier_text=_CARRIER_CUE.sub("", header)[:60], own_delivery=own, stage=stage,
+        done=stage == DELIVERED and bool(photo or not own or not recent), ended=ended,
+        stops=_stops(state) if stage == OUT_FOR_DELIVERY else None, photo=photo,
         status=(events[0]["text"] if events else message)[:300],
         expected=day.isoformat() if day else None, events=events,
     ), code
@@ -242,6 +276,20 @@ class Amazon:
                 raise
             except ShopError:
                 continue  # too old for Amazon too
+            if parcel.key in ("", shipment):
+                found.append(replace(parcel, key=shipment, order=order, url=url))
+        return found
+
+    async def async_follow(
+        self, session: aiohttp.ClientSession, near: Mapping[str, tuple[str, str]], now: datetime
+    ) -> list[ShopParcel]:
+        """Only the pages of the parcels whose driver is near, by shipment: their address and their order."""
+        found = []
+        for shipment, (url, order) in list(near.items())[:MAX_NEAR]:
+            if not url.startswith(self._base + TRACKING_PATH):
+                continue
+            await asyncio.sleep(PAUSE)
+            parcel, _ = await asyncio.to_thread(parse_tracking, await self._async_page(session, url), now)
             if parcel.key in ("", shipment):
                 found.append(replace(parcel, key=shipment, order=order, url=url))
         return found

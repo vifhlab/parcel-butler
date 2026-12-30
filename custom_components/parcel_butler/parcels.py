@@ -77,6 +77,10 @@ class Parcel:
     """What else the carrier asks for, given by the user (postcode, phoneDigits...)."""
     more: dict[str, Any] = field(default_factory=dict)
     """What else its carrier said last: duties, what it asks for, the carrier that finishes the way (see answers.py)."""
+    stops: int | None = None
+    """How many stops the driver has left before this one, when the account at the shop says it."""
+    photo: bool = False
+    """The photo of the delivery was kept (see photos.py)."""
     needs: str = ""
     """What is missing: number, carrier, or a field the carrier asks for."""
     mail_date: str | None = None

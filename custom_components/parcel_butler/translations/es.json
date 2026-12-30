@@ -410,11 +410,17 @@
               "status_changed": "Nueva etapa",
               "out_for_delivery": "En reparto",
               "ready_for_pickup": "Listo para recoger",
+              "action_needed": "Acción necesaria",
               "delivered": "Entregado",
               "problem": "Problema"
             }
           }
         }
+      }
+    },
+    "image": {
+      "delivery_photo": {
+        "name": "Foto de la última entrega"
       }
     },
     "sensor": {

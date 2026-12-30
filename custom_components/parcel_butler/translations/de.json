@@ -410,11 +410,17 @@
               "status_changed": "Neuer Schritt",
               "out_for_delivery": "In Zustellung",
               "ready_for_pickup": "Abholbereit",
+              "action_needed": "Aktion erforderlich",
               "delivered": "Zugestellt",
               "problem": "Problem"
             }
           }
         }
+      }
+    },
+    "image": {
+      "delivery_photo": {
+        "name": "Foto der letzten Zustellung"
       }
     },
     "sensor": {

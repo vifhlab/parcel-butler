@@ -410,11 +410,17 @@
               "status_changed": "New step",
               "out_for_delivery": "Out for delivery",
               "ready_for_pickup": "Ready for pickup",
+              "action_needed": "Action needed",
               "delivered": "Delivered",
               "problem": "Problem"
             }
           }
         }
+      }
+    },
+    "image": {
+      "delivery_photo": {
+        "name": "Photo of the last delivery"
       }
     },
     "sensor": {
