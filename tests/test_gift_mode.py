@@ -123,3 +123,27 @@ async def test_the_shop_only_hides_with_the_gift_mode(hass, engine, inbox, new_e
     await mails(hass, entry, inbox, shipped())
     (parcel,) = await parcels(hass)
     assert (parcel["shop"], parcel["contents"]) == ("Amazon", SECRET)
+
+
+async def test_it_does_not_matter_when_it_was_turned_on(hass, engine, inbox, new_entry) -> None:
+    """A parcel that arrived with the gift mode on shows whole once it is off, the last event included, and back."""
+    entry = await new_entry(MAILBOX, gift_mode=True, gift_hide_shop=True)
+    await mails(hass, entry, inbox, shipped())
+    assert SECRET not in everything(hass) and "Amazon" not in everything(hass)
+    for options in ({}, {"gift_mode": True}, {"gift_mode": True, "gift_hide_shop": True}, {}):
+        hass.config_entries.async_update_entry(entry, options=options)
+        await hass.async_block_till_done(wait_background_tasks=True)
+        event = hass.states.get("event.parcel_butler_parcel").attributes
+        assert (event["contents"], event["shop"]) == (
+            "" if options else SECRET, "" if "gift_hide_shop" in options else "Amazon")
+        assert "sender" not in event and "sender" not in (await parcels(hass))[0]
+        assert (SECRET in everything(hass)) is not options.get("gift_mode", False)
+
+
+async def test_the_history_never_keeps_it(hass, engine, inbox, new_entry) -> None:
+    entry = await new_entry(MAILBOX)
+    await mails(hass, entry, inbox, shipped())
+    for state in hass.states.async_all():
+        left_out = (state.state_info or {}).get("unrecorded_attributes", frozenset())
+        kept = str({k: v for k, v in state.attributes.items() if k not in left_out})
+        assert SECRET not in kept and "Amazon" not in kept and ORDER not in kept, state.entity_id

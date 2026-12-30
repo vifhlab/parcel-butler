@@ -21,6 +21,9 @@ async def async_setup_entry(
 
 
 class DeliveryCalendar(ParcelEntity, CalendarEntity):
+    # Never in the history, where turning on the gift mode could not hide it.
+    _unrecorded_attributes = frozenset({"message", "description"})
+
     def _events(self) -> list[CalendarEvent]:
         events = []
         for parcel in self.manager.shown:

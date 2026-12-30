@@ -44,6 +44,7 @@ from .const import (
     CONF_LOOKBACK_DAYS,
     CONF_SHOW_ORDERED,
     CONF_SHOW_UNNUMBERED,
+    CONF_POSTAL_UNION,
     CONF_POSTCODE,
     CONF_PROVIDER,
     CONF_SCAN_MINUTES,
@@ -101,6 +102,7 @@ SEEN_MAX = 3000
 IGNORED_MAX = 1000
 NOT_FOUND_DAYS = 45
 PICKUP_DAYS = 15  # how long a pickup point may keep a parcel
+ASIDE_DAYS = 90  # how long a parcel that the settings leave out can come back, by changing them
 ORDER_DAYS = 30  # how long an order is waited for, after its day or else its last news
 RETRY = timedelta(minutes=30)
 SHOP_EVERY = 30 * 60  # seconds between two readings of an account at a shop: as few requests as is useful
@@ -235,6 +237,7 @@ class Manager:
         self._unsubs: list[CALLBACK_TYPE] = []
         self._tracking = asyncio.Lock()
         self._reading = asyncio.Lock()
+        self._ask_again = False
         self.browser_url = ""
         """The browser app, once it runs."""
         self.engine = self._engine()
@@ -256,6 +259,8 @@ class Manager:
         for parcel in self.parcels.values():
             if parcel.followed and parcel.followed not in self.accounts and parcel.followed not in NAMES.values():
                 parcel.followed, parcel.next_check = "", None  # by the account of a carrier, removed since
+        # Turned on since, they may find what no carrier knew.
+        self._ask_again = any(self._last_resorts[k] and not v for k, v in data.get("last_resorts", {}).items() if k in self._last_resorts)
         self._addresses = data.get("addresses", {})
         self._shop_done = {k: v for k, v in data.get("shop_done", {}).items() if k in self.accounts}
         if data.get("postcode") != (postcode := self._settings.get(CONF_POSTCODE, "")) and postcode:
@@ -270,6 +275,11 @@ class Manager:
                 or (issue.startswith("shop_") and about not in self.accounts)
             ):
                 ir.async_delete_issue(self.hass, DOMAIN, issue)  # about a mailbox or an account that was removed
+
+    @property
+    def _last_resorts(self) -> dict[str, bool]:
+        settings = self._settings
+        return {CONF_BROWSER: bool(settings.get(CONF_BROWSER, False)), CONF_POSTAL_UNION: bool(settings.get(CONF_POSTAL_UNION, True))}
 
     @callback
     def async_start(self) -> None:
@@ -321,6 +331,7 @@ class Manager:
             "addresses": self._addresses,
             "shop_done": self._shop_done,
             "postcode": self._settings.get(CONF_POSTCODE, ""),
+            "last_resorts": self._last_resorts,
         }
 
     @callback
@@ -649,13 +660,13 @@ class Manager:
                     self._ignored[found.number] = None
                     continue
                 if twin:
-                    parcel, ordered = twin, twin.stage == ORDERED
+                    parcel, ordered, shown = twin, twin.stage == ORDERED, self._is_shown(twin)
                     if ordered:
                         parcel.contents = reading.contents or parcel.contents  # it may be only a part of the order
                     parcel.identify(found.number)
                     parcel.carrier, parcel.choices = found.carrier, list(found.choices)
                     parcel.needs, parcel.next_check = "", None
-                    if ordered or not self._show_unnumbered:
+                    if ordered or not shown:
                         self._tell(parcel, new=True)  # nobody has heard of it until now
                 else:
                     parcel = self._new(mail, reading, mailbox, when)
@@ -988,6 +999,7 @@ class Manager:
         if parcel and twin:
             self._combine(parcel, twin, now)
         elif parcel is None:
+            shown = bool(twin) and self._is_shown(twin)
             parcel = twin or Parcel(added=now.isoformat(), mail_date=now.isoformat(), needs="number")
             if told.number:
                 parcel.identify(told.number)
@@ -996,7 +1008,7 @@ class Manager:
                 if told.stage != DELIVERED:
                     parcel.mail_date = now.isoformat()  # on its way for sure, however old its mail
             self.parcels[parcel.id] = parcel
-            if not twin or (told.number and (ordered or not self._show_unnumbered)):
+            if not twin or (told.number and (ordered or not shown)):
                 self._tell(parcel, new=True)
         if told.number and not parcel.carrier:
             # No carrier to ask: the shop says where it is.
@@ -1312,13 +1324,19 @@ class Manager:
             keep, day = max(keep, timedelta(days=PICKUP_DAYS)), day_of(parcel.updated or parcel.mail_date)
         return bool(day) and not parcel.number and not parcel.final and dt_util.as_local(now).date() - day > keep
 
-    def _kept_by_choice(self, parcel: Parcel) -> bool:
-        """Nothing says that it was delivered, and the user wants to remove such a parcel themselves.
+    def _silent(self, parcel: Parcel, now: datetime, days: int) -> bool:
+        """Since the last news, or since the user added a parcel that had none for long."""
+        last = max(filter(None, map(_parse, (parcel.updated, parcel.mail_date, parcel.added))), default=None)
+        return bool(last) and now - last > timedelta(days=days)
 
-        Only those that show: nobody could remove the others. An order may be for something that is never sent.
-        """
-        unconfirmed = not parcel.number and not parcel.final and parcel.stage != ORDERED
-        return unconfirmed and self._show_unnumbered and bool(self._settings.get(CONF_KEEP_UNCONFIRMED, DEFAULT_KEEP_UNCONFIRMED))
+    @staticmethod
+    def _unconfirmed(parcel: Parcel) -> bool:
+        """Only a mail can say that it was delivered. An order is not concerned: it may be for something never sent."""
+        return not parcel.number and not parcel.final and parcel.stage != ORDERED
+
+    @property
+    def _keeps_unconfirmed(self) -> bool:
+        return bool(self._settings.get(CONF_KEEP_UNCONFIRMED, DEFAULT_KEEP_UNCONFIRMED))
 
     def _shop_finished(self, url: str) -> bool:
         """The account at the shop already said that the shipment of this link was delivered, and will not say it again."""
@@ -1350,21 +1368,22 @@ class Manager:
         """Drop parcels finished long enough ago, those past their day, and those nothing was ever heard about."""
         now = dt_util.utcnow()
         for parcel in list(self.parcels.values()):
-            # Since the last news, or since the user added a parcel that had none for long.
-            silent = max(filter(None, map(_parse, (parcel.updated, parcel.mail_date, parcel.added))), default=None)
             if not parcel.number and not parcel.final and self._shop_finished(parcel.url):
                 # Brought back by its mail, read again. The order is not forgotten: it may have other parcels.
                 del self.parcels[parcel.id]
                 self._changed()
                 continue
-            if self._kept_by_choice(parcel):
-                continue
-            if self._overdue(parcel, now):
+            if self._unconfirmed(parcel):
+                # The settings only say whether it shows: they can change. Nobody could remove it while it does not.
+                if not self._is_shown(parcel) and self._silent(parcel, now, ASIDE_DAYS):
+                    del self.parcels[parcel.id]
+                    self._changed()
+            elif self._overdue(parcel, now):
                 # Not forgotten: if it is only late, the next mail of the shop brings it back.
                 del self.parcels[parcel.id]
                 self._changed()
             elif (parcel.final and self._expired(parcel, now)) or (
-                parcel.stage != ORDERED and silent and now - silent > timedelta(days=NOT_FOUND_DAYS)
+                parcel.stage != ORDERED and self._silent(parcel, now, NOT_FOUND_DAYS)
             ):
                 self._forget(parcel)
                 self._changed()
@@ -1391,7 +1410,12 @@ class Manager:
     def _is_shown(self, parcel: Parcel) -> bool:
         if parcel.stage == ORDERED:
             return bool(self._settings.get(CONF_SHOW_ORDERED, DEFAULT_SHOW_ORDERED))
-        return bool(parcel.number) or self._show_unnumbered
+        if parcel.number:
+            return True
+        if self._show_unnumbered and self._unconfirmed(parcel) and not self._keeps_unconfirmed:
+            now = dt_util.utcnow()
+            return not self._overdue(parcel, now) and not self._silent(parcel, now, NOT_FOUND_DAYS)
+        return self._show_unnumbered
 
     @property
     def shown(self) -> list[Parcel]:
@@ -1424,8 +1448,8 @@ class Manager:
     def _event(self, kind: str, parcel: Parcel) -> None:
         if parcel.quiet or not self._is_shown(parcel):
             return
-        data = {"type": kind, **self.summary(parcel)}
-        self.hass.bus.async_fire(EVENT_PARCEL, data)
+        data = self._summary(parcel)
+        self.hass.bus.async_fire(EVENT_PARCEL, {"type": kind, **self.veiled(data)})
         async_dispatcher_send(self.hass, f"{self.signal}_event", kind, data)
 
     def carrier_name(self, carrier: str | None) -> str:
@@ -1488,13 +1512,17 @@ class Manager:
 
     def summary(self, parcel: Parcel) -> dict[str, Any]:
         """A parcel as cards and automations see it."""
+        return self.veiled(self._summary(parcel))
+
+    def _summary(self, parcel: Parcel) -> dict[str, Any]:
+        """All that is known, whatever the gift mode: only for `veiled`."""
         events, status = self.history(parcel)
         expected, day = parcel.expected, self.expected_day(parcel)
         if day and day != day_of(expected):
             expected = day.isoformat()
         # Out for delivery on another day, or no longer to be delivered: its window means nothing.
         window = expected == parcel.expected and not parcel.final and parcel.stage != READY
-        return self.veiled({
+        return {
             "id": parcel.id,
             "title": parcel.title,
             "number": parcel.number,
@@ -1523,7 +1551,8 @@ class Manager:
             "mail_trashed": parcel.mail_trashed,
             "url": self.tracking_url(parcel),
             "order_url": parcel.order_url,
-        }, parcel.sender)
+            "sender": parcel.sender,
+        }
 
     @property
     def _gift_mode(self) -> bool:
@@ -1541,15 +1570,16 @@ class Manager:
         names = (parcel.shop, parcel.sender)
         return [{**e, "text": _unnamed(e["text"], names), "place": _unnamed(e["place"], names)} for e in events]
 
-    def veiled(self, data: dict[str, Any], sender: str = "") -> dict[str, Any]:
+    def veiled(self, data: dict[str, Any]) -> dict[str, Any]:
         """A summary, without what tells the contents of the parcel when the gift mode is on, nor its shop if asked.
 
         All of it stays known here, as it links the mails to the parcels. The name that the user gave stays too. The
         mail, the order and the page of a shop show what was bought: of the links, only the carrier's own page is left.
         """
+        sender, data = data.get("sender") or "", {k: v for k, v in data.items() if k != "sender"}
         if not self._gift_mode:
             return data
-        data, shop, title = dict(data), data.get("shop") or "", data.get("title")
+        shop, title = data.get("shop") or "", data.get("title")
         unnamed = not title or title == data.get("subject")
         if self._shop_hidden:
             names = (shop, sender)
@@ -1719,8 +1749,9 @@ class Manager:
     async def async_retry(self) -> None:
         """Ask again now about the parcels whose carrier could not be reached."""
         for parcel in self.parcels.values():
-            if parcel.error in UNAVAILABLE:
+            if parcel.error in UNAVAILABLE or (self._ask_again and parcel.error == "not_found"):
                 parcel.failures, parcel.next_check = 0, None
+        self._ask_again = False
         await self.async_track_due()
 
     @callback

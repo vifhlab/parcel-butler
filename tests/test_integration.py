@@ -642,7 +642,7 @@ async def test_a_parcel_past_its_day_leaves_the_list(hass, engine, inbox, new_en
     assert len(events) == 1
     parcel.expected = (today - timedelta(days=6)).isoformat()
     await act(hass, "refresh")
-    assert not entry.runtime_data.parcels
+    assert not await parcels(hass)
 
 
 async def test_a_parcel_past_its_day_stays_if_wanted(hass, engine, inbox, new_entry) -> None:
@@ -660,14 +660,17 @@ async def test_a_parcel_past_its_day_stays_if_wanted(hass, engine, inbox, new_en
     assert not entry.runtime_data.parcels
 
 
-async def test_a_hidden_parcel_past_its_day_is_dropped(hass, engine, inbox, new_entry) -> None:
+async def test_a_hidden_parcel_is_dropped_in_the_end(hass, engine, inbox, new_entry) -> None:
     today = dt_util.now().date()
     inbox.return_value = {"INBOX": Scan([shop_mail(ORDER, today, "a", 1)], {"validity": 1, "uid": 1})}
     entry = await new_entry(MAILBOX, show_unnumbered=False, keep_unconfirmed=True)
     (parcel,) = entry.runtime_data.parcels.values()
-    parcel.expected = (today - timedelta(days=6)).isoformat()
-    await act(hass, "refresh")
-    assert not entry.runtime_data.parcels
+    parcel.expected = (today - timedelta(days=60)).isoformat()
+    for days, known in ((60, 1), (91, 0)):
+        parcel.updated = parcel.mail_date = parcel.added = (dt_util.utcnow() - timedelta(days=days)).isoformat()
+        await act(hass, "refresh")
+        assert not await parcels(hass)
+        assert len(entry.runtime_data.parcels) == known
 
 
 @pytest.mark.parametrize(("country", "candidates", "carrier", "shown"), [
