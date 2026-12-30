@@ -48,5 +48,5 @@ class DeliveryCalendar(ParcelEntity, CalendarEntity):
     async def async_get_events(
         self, hass: HomeAssistant, start_date: datetime, end_date: datetime
     ) -> list[CalendarEvent]:
-        first, last = dt_util.as_local(start_date).date(), dt_util.as_local(end_date).date()
-        return [e for e in self._events() if e.end > first and e.start <= last]
+        first, last = dt_util.as_local(start_date).date(), dt_util.as_local(end_date - timedelta(microseconds=1)).date()
+        return [e for e in self._events() if e.end > first and e.start <= last]  # the end is not part of the period

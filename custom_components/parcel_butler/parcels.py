@@ -79,6 +79,8 @@ class Parcel:
     """What else its carrier said last: duties, what it asks for, the carrier that finishes the way (see answers.py)."""
     told_more: dict[str, Any] = field(default_factory=dict)
     """The same, as the account at its carrier says it."""
+    told_by: str = ""
+    """This account, by its identifier here."""
     stops: int | None = None
     """How many stops the driver has left before this one, when the account at the shop says it."""
     photo: bool = False
@@ -173,6 +175,7 @@ class Parcel:
             self.pickup, self.pickup_sure = other.pickup, other.pickup_sure
         self.pickup_until = self.pickup_until or other.pickup_until
         self.told_more, self.more = {**other.told_more, **self.told_more}, {**other.more, **self.more}
+        self.told_by = self.told_by or other.told_by
         self.url = self.url or other.url
         if not self.shop_link:
             self.shop_link, self.shop_session, self.shop_tries = other.shop_link, other.shop_session, other.shop_tries
@@ -215,7 +218,7 @@ class Parcel:
 
 
 def interval(parcel: Parcel, now: datetime) -> timedelta:
-    """When to ask the carrier again. The closer the parcel, the more often."""
+    """When to ask the carrier again. The closer the parcel, the more often. `now`: in the time zone of the user."""
     if parcel.stage == OUT_FOR_DELIVERY:
         return timedelta(minutes=15)
     if parcel.expected and parcel.expected[:10] == now.date().isoformat():
@@ -260,15 +263,28 @@ def same_article(parcels: Iterable[Parcel], title: str, moving: bool) -> list[Pa
     ]
 
 
-def same_order(parcels: Iterable[Parcel], order: str, words: set[str]) -> list[Parcel]:
+def order_mark(shop: str, order: str) -> str:
+    """What stands for an order once its parcel has left the list. A short number says nothing without its shop."""
+    return fingerprint(order if len(order) >= MIN_REFERENCE else f"{shop}|{order}")
+
+
+def _another_shop(one: str, other: str) -> bool:
+    """Certainly not the same one. A shop does not always write its name in the same way."""
+    first, second = ("".join(c for c in name.casefold() if c.isalnum()) for name in (one, other))
+    return bool(first and second) and first not in second and second not in first
+
+
+def same_order(parcels: Iterable[Parcel], order: str, words: set[str], shop: str = "") -> list[Parcel]:
     """The parcels of the order a mail is about.
 
     Only the order number tells, in the mail of a shop as in the one of any carrier, whichever came first. The name of
     the shop does not, even with a single parcel on its way: the mail may be about another one, that we never saw.
-    `words`: the references in the mail, when a carrier wrote it.
+    `words`: the references in the mail, when a carrier wrote it. `shop`: many shops count their orders from 1000, so a
+    short number is that of one shop only.
     """
     mark = fingerprint(order) if len(order) >= MIN_REFERENCE else ""
     return [
         p for p in parcels
-        if (p.order and (p.order == order or p.order.upper() in words)) or (mark and mark in p.references)
+        if (p.order and p.order == order and (len(order) >= MIN_REFERENCE or not _another_shop(p.shop, shop)))
+        or (p.order and p.order.upper() in words) or (mark and mark in p.references)
     ]

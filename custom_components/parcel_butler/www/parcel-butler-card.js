@@ -359,7 +359,7 @@ class ParcelButlerCard extends HTMLElement {
     const lists = ["in_progress", "delivered", "problems"].map((key) => this._sensor(key)?.attributes.parcels);
     const now = JSON.stringify([lists, this._hass.locale?.language, new Date().toDateString()]);
     if (now === this._shown) return;
-    if (!this._list) this._build();
+    if (this._built !== this._t) this._build(); // the first time, or in another language
     // Never wipe what is being typed: the list updates afterwards.
     const active = this.shadowRoot.activeElement;
     if (this._shown && active?.tagName === "INPUT" && this._list.contains(active) && active.value) {
@@ -371,8 +371,9 @@ class ParcelButlerCard extends HTMLElement {
   }
 
   _build() {
-    const t = this._t;
-    this.attachShadow({ mode: "open" });
+    const t = this._built = this._t;
+    if (this.shadowRoot) this.shadowRoot.replaceChildren();
+    else this.attachShadow({ mode: "open" });
     this._list = el("div");
     this._error = el("div", { class: "error", role: "alert", hidden: true });
     const number = el("input", { placeholder: t.number, "aria-label": t.number, autocomplete: "off", required: true });

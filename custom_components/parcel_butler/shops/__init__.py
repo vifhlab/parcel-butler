@@ -62,6 +62,8 @@ class ShopParcel:
     """Nothing more to expect from the shop."""
     ended: str = ""
     """When it finished, if the shop says it."""
+    moved: str = ""
+    """When it came to this stage, for an account at a carrier that gives no steps."""
     status: str = ""
     expected: str | None = None
     expected_from: str = ""

@@ -14,6 +14,7 @@ from custom_components.parcel_butler.mail.imap import MailAuthError, MailError, 
 from custom_components.parcel_butler.mail.parse import open_mail
 from homeassistant.components.frontend import DATA_PANELS
 from homeassistant.exceptions import ServiceValidationError
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr, issue_registry as ir
 from homeassistant.util import dt as dt_util
 
@@ -328,7 +329,8 @@ async def test_reading_again_waits_for_the_engine(hass, engine, inbox, new_entry
     inbox.return_value = mails("cdiscount ups")
     entry.runtime_data._seen["<cdiscount-ups@test>"] = None
     engine.down = EngineUnreachable("refused")
-    await press_reread(hass)
+    with pytest.raises(HomeAssistantError):
+        await press_reread(hass)
     assert await parcels(hass) == []
     engine.down = None
     await act(hass, "refresh")

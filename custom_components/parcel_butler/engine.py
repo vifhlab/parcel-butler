@@ -36,6 +36,16 @@ class InvalidNumber(EngineError):
     """This number does not have the shape the carrier expects."""
 
 
+def field_named(asked: str) -> str:
+    """The field to fill in. Some carriers only describe it, such as "the delivery postcode". Empty: nothing we can send."""
+    words = asked.lower()
+    if "postcode" in words or "zip" in words:
+        return "postcode"
+    if "url" in words:
+        return "trackingUrl"
+    return asked if asked in ("phoneDigits", "houseNumber") else ""
+
+
 class InputRequired(EngineError):
     """The carrier asks for something more: postcode, phone..."""
 
@@ -97,7 +107,9 @@ class Engine:
         hint = data.get("hint") or {}
         needed = data.get("field") or hint.get("field")
         if needed and needed not in ("number", "carrier"):
-            raise InputRequired(needed, data.get("carrier") or hint.get("carrier"))
+            if not (known := field_named(str(needed))):
+                raise EngineError("recipient-verification")  # to be done on the site of the carrier
+            raise InputRequired(known, data.get("carrier") or hint.get("carrier"))
         if response.status == 400:
             raise InvalidNumber(str(data.get("error", "invalid")))
         wait = float(retry) if retry.isdigit() else None
