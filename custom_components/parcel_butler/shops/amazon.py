@@ -43,6 +43,7 @@ COUNTRIES = {
 ORDERS_PATH = "/your-orders/orders?timeFilter=last30"
 TRACKING_PATH = "/progress-tracker/"
 SIGN_IN_PATH = "/ap/signin"
+MAX_LISTS = 5  # pages of the list of orders, of 10 orders each
 MAX_PAGES = 20  # tracking pages per reading: the first one meets a month of finished parcels
 PAUSE = 1.0  # seconds between two pages
 MAX_REDIRECTS = 5
@@ -58,6 +59,7 @@ STAGES = {
 _ORDER_ID = re.compile(r"\b\d{3}-\d{7}-\d{7}\b")
 # While parsing, a filter sees the class attribute as one string: a plain string would have to equal all of it.
 _ORDER_CARD = re.compile(r"(?:^|\s)js-order-card(?:\s|$)")
+_PAGES = re.compile(r"(?:^|\s)a-pagination(?:\s|$)")
 _PAGE_STATE = re.compile(r'<script\b[^>]*\bdata-a-state="[^"]*page-state[^"]*"[^>]*>(.*?)</script>', re.S)
 _CAPTCHA = ("/errors/validateCaptcha", "auth-captcha-image")
 _SHIPMENT = re.compile(r"shipmentId(?:=|%3D)([A-Za-z0-9]+)")
@@ -101,6 +103,13 @@ def parse_orders(html: str, base_url: str) -> list[tuple[str, list[tuple[str, st
             parcels.append((urljoin(base_url, str(link["href"])) if link else "", ", ".join(filter(None, items))[:160]))
         orders.append((order[0], parcels))
     return orders
+
+
+def next_page(html: str, base_url: str) -> str:
+    """The next page of the list of orders, if there is one."""
+    soup = BeautifulSoup(html, "html.parser", parse_only=SoupStrainer(class_=_PAGES))
+    link = soup.select_one("li.a-last a[href]")
+    return urljoin(base_url, str(link["href"])) if link else ""
 
 
 def _day(text: str, today: date) -> date | None:
@@ -188,10 +197,13 @@ class Amazon:
         self._cookies: dict[str, str] = {}
         self.unknown: set[str] = set()
         """Codes that are not in STAGES yet, for the diagnostics."""
+        self.known: dict[str, tuple[str, str]] = {}
+        """The parcels of this account still on their way: the page and the order of each shipment.
+        Bought more than 30 days ago, they are no longer in the list."""
 
     async def async_read(self, session: aiohttp.ClientSession, done: set[str], now: datetime) -> list[ShopParcel]:
         """The parcels of the last 30 days, without those in `done`. `session` must not keep cookies."""
-        orders = await asyncio.to_thread(parse_orders, await self._async_page(session, self._base + ORDERS_PATH), self._base)
+        orders = await self._async_orders(session)
         found: list[ShopParcel] = []
         pages, failure = 0, None
         for order, parcels in orders:
@@ -216,7 +228,43 @@ class Amazon:
                 ))
         if failure and not found:
             raise failure
+        listed = {shipment_in(url) for _, parcels in orders for url, _ in parcels}
+        for shipment, (url, order) in self.known.items():
+            if shipment in listed or shipment in done or not url.startswith(self._base + TRACKING_PATH):
+                continue
+            if pages >= MAX_PAGES:
+                break
+            pages += 1
+            await asyncio.sleep(PAUSE)
+            try:
+                parcel, _ = await asyncio.to_thread(parse_tracking, await self._async_page(session, url), now)
+            except (ShopAuthError, ShopCaptchaError):
+                raise
+            except ShopError:
+                continue  # too old for Amazon too
+            if parcel.key in ("", shipment):
+                found.append(replace(parcel, key=shipment, order=order, url=url))
         return found
+
+    async def _async_orders(self, session: aiohttp.ClientSession) -> list[tuple[str, list[tuple[str, str]]]]:
+        """The orders of the last 30 days, on every page of the list."""
+        orders: dict[str, list[tuple[str, str]]] = {}
+        url, read = self._base + ORDERS_PATH, set[str]()
+        while url and url not in read and len(read) < MAX_LISTS:
+            if read:
+                await asyncio.sleep(PAUSE)
+            read.add(url)
+            try:
+                html = await self._async_page(session, url)
+                orders |= await asyncio.to_thread(parse_orders, html, self._base)
+            except (ShopAuthError, ShopCaptchaError):
+                raise
+            except ShopError:
+                if not orders:
+                    raise
+                break  # the first pages still count
+            url = await asyncio.to_thread(next_page, html, self._base)
+        return list(orders.items())
 
     async def _async_page(self, session: aiohttp.ClientSession, url: str) -> str:
         """A page for signed-in customers. The session is renewed once if Amazon asks to sign in."""

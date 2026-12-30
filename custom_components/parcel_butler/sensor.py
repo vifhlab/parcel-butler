@@ -74,7 +74,7 @@ class CountSensor(ParcelEntity, SensorEntity):
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
         parcels = sorted(self._parcels(), key=lambda p: _order(self.manager, p))
-        return {"parcels": [{**self.manager.summary(p), "events": p.events[:SHOWN_EVENTS]} for p in parcels]}
+        return {"parcels": [{**self.manager.summary(p), "events": self.manager.history(p)[0][:SHOWN_EVENTS]} for p in parcels]}
 
 
 class NextDeliverySensor(ParcelEntity, SensorEntity):

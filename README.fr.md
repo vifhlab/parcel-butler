@@ -78,6 +78,12 @@ Chaque boîte mail a un bouton **Relire les mails**. Il remonte sur la durée du
 
 Ce que plusieurs mails disent du même colis est combiné, quel que soit leur ordre d'arrivée et la boîte où ils se trouvent : la boutique, la commande, le numéro, le jour de livraison. Cela n'est fait que s'ils donnent le même numéro de suivi ou le même numéro de commande, pour toutes les boutiques et tous les transporteurs. Dans le doute, par exemple quand une commande arrive en plusieurs colis, rien n'est modifié : une boutique qui ne donne jamais de numéro de commande peut alors avoir plusieurs lignes pour le même colis.
 
+Chaque source complète les autres :
+
+- **Étapes** : celles du transporteur, plus celles que ton compte marchand donne avant ou après. Si le transporteur ne répond pas ou ne connaît pas le colis, celles du compte s'affichent à la place.
+- **Jour prévu** : celui du transporteur. S'il n'en donne pas, ou s'il est injoignable, le dernier jour donné par un mail ou un compte.
+- **Livraison** : quand un mail ou un compte annonce la livraison en premier, le transporteur est encore interrogé, pendant un jour, pour ses dernières étapes et l'heure.
+
 La carte commence par les colis à compléter. Viennent ensuite les colis en cours : d'abord ceux à retirer, puis ceux en livraison, puis les autres par date prévue, commandes pas encore expédiées comprises, et enfin ceux sans date. Les colis livrés terminent la liste, du plus récent au plus ancien.
 
 Dans la carte, ouvre un colis pour voir son historique. **Ouvrir le mail** mène au dernier mail qui dit où il en est, avec Gmail, Outlook, Fastmail et iCloud. Pour Gmail, il s'ouvre dans le navigateur, sur un ordinateur ou un téléphone. Sur un téléphone, un mail que tu viens de mettre à la corbeille, ou d'en sortir, mène à la boîte de réception jusqu'à la relève suivante. Le bouton n'apparaît pas sur les tablettes, où il n'a pas été essayé. Pour Outlook, il s'ouvre aussi dans le navigateur. Si la boîte a été ajoutée avant la version 0.1.0-beta.9, reconfigure-la pour te reconnecter et autoriser les liens. Pour iCloud, il n'apparaît que sur iPhone, iPad ou Mac, et ouvre l'app Mail, où le compte doit être configuré. Pour les autres messageries, aucun lien vers un mail précis n'est connu. **Voir la commande** mène à la commande sur le site de la boutique, quand son mail en donne le lien. Pour Amazon, dont les mails ne le donnent pas, l'adresse est composée à partir du numéro de commande. La boutique peut te demander de te connecter.
@@ -245,7 +251,7 @@ Pour l'ajouter :
 2. Connecte-toi comme d'habitude. Si Amazon veut vérifier que tu n'es pas un robot, c'est à toi de répondre : un programme ne peut pas s'y connecter, et Parcel Butler n'essaie pas.
 3. Amazon finit sur **une page introuvable**. C'est normal : copie son adresse entière, qui contient `maplanding`, et colle-la dans Parcel Butler dans les minutes qui suivent. Ne partage pas cette adresse.
 
-Parcel Butler est alors enregistré comme un appareil, à la façon de l'intégration Alexa Devices de Home Assistant. Il apparaît sous le nom « Parcel Butler » dans les appareils de ton compte. Il ouvre la liste de tes commandes des 30 derniers jours et la page de suivi de celles qui ne sont pas encore livrées.
+Parcel Butler est alors enregistré comme un appareil, à la façon de l'intégration Alexa Devices de Home Assistant. Il apparaît sous le nom « Parcel Butler » dans les appareils de ton compte. Il ouvre la liste de tes commandes des 30 derniers jours (50 au plus) et la page de suivi de celles qui ne sont pas encore livrées. Il continue de suivre une commande plus ancienne encore en route, une fois qu'il l'a vue.
 
 Beaucoup de colis sont livrés par Amazon lui-même. Aucun transporteur ne connaît leur numéro : leurs étapes viennent alors de la page de suivi d'Amazon.
 

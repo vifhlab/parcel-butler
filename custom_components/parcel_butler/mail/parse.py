@@ -506,6 +506,8 @@ class Reading:
     order_url: str = ""
     article: str = ""
     """What was bought, at a shop whose mails give no order number: Vinted."""
+    contents: str = ""
+    """What is in the parcel, in the words of the shop. It never links two mails."""
 
 
 class _Html(HTMLParser):
@@ -670,6 +672,16 @@ def _article(mail: Mail) -> str:
     else:
         found = _ARTICLE_RECEIPT.match(mail.subject) or _ARTICLE_FOR.match(mail.subject)
     return found[1].strip() if found else ""
+
+
+# 'Shipped: "USB cable..." and 2 more items', in every language of Amazon.
+_QUOTED = re.compile(r"[:：] ?(?:\d+ (?:x )?)?[\"«“„] ?([^\"«»“”„]{2,150}?) ?[\"»“”]", re.I)
+
+
+def _contents(mail: Mail) -> str:
+    """What the subject says of the contents."""
+    found = _QUOTED.search(mail.subject) if known_shop(mail.sender) == "Amazon" else None
+    return found[1] if found else ""
 
 
 def _without(text: str, article: str) -> str:
@@ -891,7 +903,7 @@ def read_mail(mail: Mail, country: str = "") -> Reading | None:
     orders = _orders(whole, brand_of(mail.sender)) or ([] if sender_carrier else _orders_in_links(mail))
     if not sender_carrier:
         stage = _order_stage(mail, stage, orders)
-        if stage is None:
+        if stage is None and not orders:
             return None
 
     numbers = _CALL.sub(" ", whole)
@@ -945,6 +957,9 @@ def read_mail(mail: Mail, country: str = "") -> Reading | None:
     else:
         shop = shop_name(mail.sender, _VIA.sub("", mail.display))
     sent = mail.when.date() if mail.when else date.today()
+    expected = expected_in(whole[:6000], sent, theirs or country, bool(theirs))
+    if stage is None and not sender_carrier and not expected:
+        return None  # otherwise, a new day for an order that we may know
     return Reading(
         stage=stage,
         carrier=carrier,
@@ -953,11 +968,12 @@ def read_mail(mail: Mail, country: str = "") -> Reading | None:
         from_carrier=bool(sender_carrier),
         shop=shop,
         order=orders[0] if orders else "",
-        expected=expected_in(whole[:6000], sent, theirs or country, bool(theirs)),
-        candidates=[] if stage in (ORDERED, CANCELLED) else list(dict.fromkeys(candidates))[:24],
+        expected=expected,
+        candidates=[] if stage in (ORDERED, CANCELLED) or (stage is None and not sender_carrier) else list(dict.fromkeys(candidates))[:24],
         track_url=track_url,
         order_url="" if sender_carrier else _order_url(mail, orders[0] if orders else ""),
         article=_article(mail),
+        contents=_contents(mail),
     )
 
 

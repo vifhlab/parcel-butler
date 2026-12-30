@@ -391,7 +391,7 @@ class ParcelButlerCard extends HTMLElement {
     const needs = final ? "" : p.needs;
     const sub = needs === "number" || (p.stage === "ordered" && p.subject) ? p.subject : [p.title !== p.shop && p.shop, p.carrier_name, p.title !== p.number && p.number].filter(Boolean).join(", ");
     const ask = [p.error === "invalid_number" && t.errors.invalid_number, t.needs[needs] || needs].filter(Boolean).join(". ");
-    const latest = needs ? ask : (!final && t.errors[p.error]) || p.status;
+    const latest = needs ? ask : (!final && !(p.error === "not_found" && p.status) && t.errors[p.error]) || p.status;
     const more = el("div", { class: "more", id: `d-${p.id}`, hidden: !this._open.has(p.id) });
     const row = el(
       "button",

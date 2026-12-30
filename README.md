@@ -80,6 +80,12 @@ Each mailbox has a **Read mails again** button. It goes back as far as the last 
 
 What several mails say about the same parcel is combined, whichever comes first and whichever mailbox it is in: the shop, the order, the number, the delivery day. This is only done when they give the same tracking number or the same order number, for every shop and carrier. When in doubt, for example when an order comes in several parcels, nothing is changed: a shop that never gives an order number can then have several lines for the same parcel.
 
+Every source completes the others:
+
+- **Steps**: those of the carrier, plus those that your shop account gives before or after them. If the carrier does not answer or does not know the parcel, those of the account show instead.
+- **Expected day**: the carrier's. When it gives none, or cannot be reached, the latest day given by a mail or an account.
+- **Delivery**: when a mail or an account says first that a parcel was delivered, the carrier is still asked, for a day, for its last steps and the time.
+
 The card starts with the parcels to complete. Then come those in progress: to collect first, then out for delivery, then the others by expected day, orders that have not shipped yet included, and those without a day last. Delivered parcels end the list, the latest first.
 
 In the card, open a parcel to see its history. **Open the mail** leads to the latest mail that says where it is, with Gmail, Outlook, Fastmail and iCloud. For Gmail, it opens in the browser, on a computer or a phone. On a phone, a mail you have just moved to the trash, or back, leads to the inbox until the next reading of the mailbox. The button does not show on tablets, where it has not been tried. For Outlook, it opens in the browser too. If the mailbox was added before version 0.1.0-beta.9, reconfigure it to sign in again and allow the links. For iCloud, it only shows on an iPhone, iPad or Mac, and opens the Mail app, where the account must be set up. No link to a given mail is known for the other providers. **View the order** leads to the order at the shop, when its mail links to it. For Amazon, whose mails do not, the address is made from the order number. The shop may ask you to sign in.
@@ -247,7 +253,7 @@ To add it:
 2. Sign in as usual. If Amazon wants to check that you are not a robot, the answer is yours: a program cannot sign in there, and Parcel Butler does not try to.
 3. Amazon ends on **a page that does not exist**. This is expected: copy its whole address, which contains `maplanding`, and paste it in Parcel Butler within a few minutes. Do not share this address.
 
-Parcel Butler is then registered as a device, as the Alexa Devices integration of Home Assistant does. It shows as "Parcel Butler" among the devices of your account. It opens the list of your orders of the last 30 days and the tracking page of those that are not delivered yet.
+Parcel Butler is then registered as a device, as the Alexa Devices integration of Home Assistant does. It shows as "Parcel Butler" among the devices of your account. It opens the list of your orders of the last 30 days (50 at most) and the tracking page of those that are not delivered yet. It keeps following an older order that is still on its way, once it has seen it.
 
 Many parcels are delivered by Amazon itself. No carrier knows their number: their steps then come from the tracking page of Amazon.
 
