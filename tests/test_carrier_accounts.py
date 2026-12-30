@@ -115,6 +115,7 @@ async def test_adding_dhl(hass, engine, new_entry, aioclient_mock) -> None:
     url = result["description_placeholders"]["url"]
     result = await configure(result["flow_id"], {"link": "https://www.dhl.de/"})
     assert (result["errors"], result["description_placeholders"]["url"]) == ({"link": "dhl_link"}, url)
+    assert result["description_placeholders"]["end"] == "dhllogin://de.deutschepost.dhl/login"
     aioclient_mock.post(dhl.SERVICE.token, status=400, json={"error": "invalid_grant"})
     result = await configure(result["flow_id"], {"link": ended(result)})
     assert result["errors"] == {"base": "carrier_auth"} and "invalid_grant" in result["description_placeholders"]["said"]

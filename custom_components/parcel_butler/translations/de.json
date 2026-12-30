@@ -303,7 +303,7 @@
         },
         "inpost_link": {
           "title": "Anmeldung auf der Website von InPost",
-          "description": "1. [Öffne die Anmeldeseite von InPost]({url}), am besten an einem Computer, und melde dich mit deiner Telefonnummer an. InPost kann den Nachweis verlangen, dass du kein Roboter bist.\n2. Am Ende zeigt die Adressleiste eine Adresse, die mit `https://account.inpost-group.com/callback` beginnt, egal was auf der Seite selbst steht.\n3. Kopiere diese vollständige Adresse und füge sie innerhalb weniger Minuten hier ein. Gib sie nicht weiter.\n\nFalls sich stattdessen die InPost-App öffnet, verwende einen Computer.",
+          "description": "1. [Öffne die Anmeldeseite von InPost]({url}), am besten an einem Computer, und melde dich mit deiner Telefonnummer an. InPost kann den Nachweis verlangen, dass du kein Roboter bist.\n2. Am Ende zeigt die Adressleiste eine Adresse, die mit `{end}` beginnt, egal was auf der Seite selbst steht.\n3. Kopiere diese vollständige Adresse und füge sie innerhalb weniger Minuten hier ein. Gib sie nicht weiter.\n\nFalls sich stattdessen die InPost-App öffnet, verwende einen Computer.",
           "data": {
             "link": "Letzte Adresse"
           },
@@ -316,7 +316,7 @@
         "carrier_auth": "Der Paketdienst hat diese Anmeldung abgelehnt: {said}. Beginne erneut mit dem neuen Link oben.",
         "carrier_unreachable": "Der Paketdienst antwortet nicht wie erwartet: {said}. Beginne erneut mit dem neuen Link oben, jetzt oder später.",
         "dhl_link": "Das ist nicht die letzte Adresse dieser Anmeldung: Sie muss mit „dhllogin://“ beginnen und „code=“ enthalten. Kopiere sie vollständig, nachdem du dich über den Link oben angemeldet hast.",
-        "inpost_link": "Das ist nicht die letzte Adresse dieser Anmeldung: Sie muss mit „https://account.inpost-group.com/callback“ beginnen und „code=“ enthalten. Kopiere sie vollständig, nachdem du dich über den Link oben angemeldet hast."
+        "inpost_link": "Das ist nicht die letzte Adresse dieser Anmeldung: Sie muss mit „{end}“ beginnen und „code=“ enthalten. Kopiere sie vollständig, nachdem du dich über den Link oben angemeldet hast."
       },
       "abort": {
         "already_configured": "Dieses Konto wird bereits gelesen.",

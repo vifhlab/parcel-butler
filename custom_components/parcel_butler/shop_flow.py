@@ -191,7 +191,7 @@ class CarrierFlow(ConfigSubentryFlow):
                 self._sign_in = start()  # a code is only good once, and may have been used
         return self.async_show_form(
             step_id=f"{step}_link", errors=errors, data_schema=vol.Schema({vol.Required("link"): str}),
-            description_placeholders={"said": said, "url": self._sign_in.url},
+            description_placeholders={"said": said, "url": self._sign_in.url, "end": self._sign_in.service.ends_at},
         )
 
     async def async_step_dhl(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:

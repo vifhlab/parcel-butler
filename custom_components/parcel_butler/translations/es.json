@@ -303,7 +303,7 @@
         },
         "inpost_link": {
           "title": "Inicio de sesión en el sitio de InPost",
-          "description": "1. [Abre la página de inicio de sesión de InPost]({url}), mejor en un ordenador, e inicia sesión con tu número de teléfono. InPost puede pedirte que demuestres que no eres un robot.\n2. Al final, la barra de direcciones muestra una dirección que empieza por `https://account.inpost-group.com/callback`, diga lo que diga la página.\n3. Copia esa dirección completa y pégala aquí en unos minutos. No la compartas.\n\nSi se abre la aplicación de InPost, usa un ordenador.",
+          "description": "1. [Abre la página de inicio de sesión de InPost]({url}), mejor en un ordenador, e inicia sesión con tu número de teléfono. InPost puede pedirte que demuestres que no eres un robot.\n2. Al final, la barra de direcciones muestra una dirección que empieza por `{end}`, diga lo que diga la página.\n3. Copia esa dirección completa y pégala aquí en unos minutos. No la compartas.\n\nSi se abre la aplicación de InPost, usa un ordenador.",
           "data": {
             "link": "Última dirección"
           },
@@ -316,7 +316,7 @@
         "carrier_auth": "El transportista ha rechazado este inicio de sesión: {said}. Vuelve a empezar con el nuevo enlace de arriba.",
         "carrier_unreachable": "El transportista no responde como se esperaba: {said}. Vuelve a empezar con el nuevo enlace de arriba, ahora o más tarde.",
         "dhl_link": "Esta no es la última dirección de este inicio de sesión: debe empezar por «dhllogin://» y contener «code=». Cópiala entera, después de iniciar sesión con el enlace de arriba.",
-        "inpost_link": "Esta no es la última dirección de este inicio de sesión: debe empezar por «https://account.inpost-group.com/callback» y contener «code=». Cópiala entera, después de iniciar sesión con el enlace de arriba."
+        "inpost_link": "Esta no es la última dirección de este inicio de sesión: debe empezar por «{end}» y contener «code=». Cópiala entera, después de iniciar sesión con el enlace de arriba."
       },
       "abort": {
         "already_configured": "Esta cuenta ya se lee.",

@@ -303,7 +303,7 @@
         },
         "inpost_link": {
           "title": "Connexion sur le site de InPost",
-          "description": "1. [Ouvre la page de connexion d'InPost]({url}), de préférence sur un ordinateur, et connecte-toi avec ton numéro de téléphone. InPost peut te demander de prouver que tu n'es pas un robot.\n2. À la fin, la barre d'adresse montre une adresse qui commence par `https://account.inpost-group.com/callback`, quoi que dise la page elle-même.\n3. Copie cette adresse entière et colle-la ici dans les minutes qui suivent. Ne la partage pas.\n\nSi l'application InPost s'ouvre à la place, utilise un ordinateur.",
+          "description": "1. [Ouvre la page de connexion d'InPost]({url}), de préférence sur un ordinateur, et connecte-toi avec ton numéro de téléphone. InPost peut te demander de prouver que tu n'es pas un robot.\n2. À la fin, la barre d'adresse montre une adresse qui commence par `{end}`, quoi que dise la page elle-même.\n3. Copie cette adresse entière et colle-la ici dans les minutes qui suivent. Ne la partage pas.\n\nSi l'application InPost s'ouvre à la place, utilise un ordinateur.",
           "data": {
             "link": "Dernière adresse"
           },
@@ -316,7 +316,7 @@
         "carrier_auth": "Le transporteur a refusé cette connexion : {said}. Recommence avec le nouveau lien ci-dessus.",
         "carrier_unreachable": "Le transporteur ne répond pas comme prévu : {said}. Recommence avec le nouveau lien ci-dessus, maintenant ou plus tard.",
         "dhl_link": "Ce n'est pas la dernière adresse de cette connexion : elle doit commencer par « dhllogin:// » et contenir « code= ». Copie-la en entier, après t'être connecté avec le lien ci-dessus.",
-        "inpost_link": "Ce n'est pas la dernière adresse de cette connexion : elle doit commencer par « https://account.inpost-group.com/callback » et contenir « code= ». Copie-la en entier, après t'être connecté avec le lien ci-dessus."
+        "inpost_link": "Ce n'est pas la dernière adresse de cette connexion : elle doit commencer par « {end} » et contenir « code= ». Copie-la en entier, après t'être connecté avec le lien ci-dessus."
       },
       "abort": {
         "already_configured": "Ce compte est déjà suivi.",

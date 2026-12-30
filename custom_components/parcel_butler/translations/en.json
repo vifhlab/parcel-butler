@@ -303,7 +303,7 @@
         },
         "inpost_link": {
           "title": "Sign in on the site of InPost",
-          "description": "1. [Open InPost's sign-in page]({url}), preferably on a computer, and sign in with your phone number. InPost may ask you to prove that you are not a robot.\n2. At the end, the address bar shows an address that starts with `https://account.inpost-group.com/callback`, whatever the page itself says.\n3. Copy this whole address and paste it here within a few minutes. Do not share it.\n\nIf the InPost app opens instead, use a computer.",
+          "description": "1. [Open InPost's sign-in page]({url}), preferably on a computer, and sign in with your phone number. InPost may ask you to prove that you are not a robot.\n2. At the end, the address bar shows an address that starts with `{end}`, whatever the page itself says.\n3. Copy this whole address and paste it here within a few minutes. Do not share it.\n\nIf the InPost app opens instead, use a computer.",
           "data": {
             "link": "Last address"
           },
@@ -316,7 +316,7 @@
         "carrier_auth": "The carrier refused this sign-in: {said}. Start again with the new link above.",
         "carrier_unreachable": "The carrier does not answer as expected: {said}. Start again with the new link above, now or later.",
         "dhl_link": "This is not the last address of this sign-in: it must start with \"dhllogin://\" and contain \"code=\". Copy it whole, after signing in with the link above.",
-        "inpost_link": "This is not the last address of this sign-in: it must start with \"https://account.inpost-group.com/callback\" and contain \"code=\". Copy it whole, after signing in with the link above."
+        "inpost_link": "This is not the last address of this sign-in: it must start with \"{end}\" and contain \"code=\". Copy it whole, after signing in with the link above."
       },
       "abort": {
         "already_configured": "This account is already read.",
