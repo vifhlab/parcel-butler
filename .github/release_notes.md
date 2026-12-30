@@ -3,6 +3,7 @@
 
 - After the installation, the window to **add your first mailbox** opens by itself, on the versions of Home Assistant that allow it. Without a mailbox, the empty page says what to do.
 - On the card, **Mark delivered** asks for a confirmation, an error shows beside the button you pressed, and the refresh button turns while it works.
+- **An open parcel is lighter**: the links come first, and what changes the list is apart. The address of the pickup point stands out.
 - The **calendar** names parcels as the card does, by what was bought when it is known. If an automation reads the title of its events, check it. Its state no longer says "Delivery today" once the parcel is there.
 
 **New in 0.4 beta 5**: Home Assistant tells you when a source stops working.

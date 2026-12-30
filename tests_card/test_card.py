@@ -178,7 +178,7 @@ def test_the_same_list_again(card) -> None:
 
 def test_progress_and_problem(card) -> None:
     card.show(parcel(stage="customs"), parcel("b", stage="failed_attempt"), parcel("c", stage="new_stage"))
-    assert card.page.locator(".bar").evaluate_all("bars => bars.map(b => b.querySelectorAll('.on').length)") == [2, 3, 0]
+    assert card.page.locator(".bar").evaluate_all("bars => bars.map(b => b.querySelectorAll('.on').length)") == [2, 3]  # none for a parcel that has not started
     expect(card.page.locator(".parcel.bad")).to_have_count(1)
     expect(card.page.locator(".stage").last).to_have_text("new_stage")
 
@@ -212,6 +212,13 @@ def test_details(card) -> None:
         ("Payer les taxes", "https://pay.example/1"), ("Suivre sur le site", "https://ups.example/1"),
         ("Ouvrir le mail", "https://outlook.example/1"), ("Voir la commande", "https://shop.example/1"),
     )]
+
+
+def test_what_changes_the_list_is_apart(card) -> None:
+    box = card.show(parcel(url="https://ups.example/1")).open("Une lampe")
+    expect(box.locator(".actions")).to_have_text(["Suivre sur le site", "ModifierMarquer livréEnlever de la liste"])
+    card.show(parcel())
+    expect(card.page.locator(".actions")).to_have_count(1)  # no empty line without any link
 
 
 def test_unfold_and_fold(card) -> None:
@@ -412,7 +419,7 @@ def test_an_error_shows_beside_what_was_pressed(card) -> None:
     card.page.evaluate("refuse = {message: 'Refusé'}")
     card.button("Marquer livré").click()
     card.button("Confirmer ?").click()
-    expect(card.page.locator(".actions").get_by_role("alert")).to_have_text("Refusé")
+    expect(card.page.locator(".manage").get_by_role("alert")).to_have_text("Refusé")
     card.page.get_by_label("Code postal").fill("75001")
     card.button("Valider").click()
     expect(card.page.locator(".ask form").get_by_role("alert")).to_have_text("Refusé")
