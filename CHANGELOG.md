@@ -9,6 +9,24 @@ Notable changes of each version. The format follows [Keep a Changelog](https://k
 - The card is clearer. Each parcel has its own frame, and an open one stands out: colored frame and header, details set apart, history as a timeline.
 - What you ordered shows without opening the parcel, when it is known (Amazon and Vinted). It replaces the shop as the name, unless you named the parcel yourself. The tracking number of these parcels, and of those you named, is now in the details.
 
+## [0.3.0-beta.7] - 2026-12-30
+
+Everything that each carrier account gives was compared with what reached the parcel.
+
+### Added
+
+- PostNL (Netherlands and Belgium) as a carrier account. It gives the steps, the expected time, the pickup point and the last day to collect. It has not been tried with a real account yet.
+- The hours of the expected delivery show on the card when a carrier gives a window, or its days when it covers several. Automations find them in `expected_from` and `expected_until`.
+- DHL account: the pickup point, once the parcel is there.
+- InPost account: the steps, the locker, the day the parcel was collected and, in Poland, the last day to collect it.
+
+### Fixed
+
+- DHL account: a delivery day that you chose replaces the first one, and the live window of the delivery day replaces the planned one.
+- DHL account: the time of the delivery is the one that DHL gives, instead of that of the last step.
+- A parcel whose carrier account says that its delivery was put off, or that it is on its way back, no longer stays "out for delivery".
+- An account that no longer gives the steps of a parcel does not erase those already known.
+
 ## [0.3.0-beta.6] - 2026-12-30
 
 ### Fixed

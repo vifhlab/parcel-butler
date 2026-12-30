@@ -31,7 +31,7 @@ class Service:
     token: str
     revoke: str
     client_id: str
-    """The public identifier of the carrier's app. There is no secret."""
+    """The public identifier of the carrier's app or site. There is no secret."""
     ends_at: str
     """The address of the last page."""
     scope: str
@@ -61,7 +61,7 @@ class SignIn:
             values = parse_qs(at.query)
         except ValueError:
             return None
-        if (at.scheme, at.netloc, at.path) != (end.scheme, end.netloc, end.path) or values.get("state") != [self._state]:
+        if (at.scheme, at.netloc, at.path.rstrip("/")) != (end.scheme, end.netloc, end.path) or values.get("state") != [self._state]:
             return None
         return (values.get("code") or [None])[0]
 
@@ -97,7 +97,7 @@ async def async_tokens(session: aiohttp.ClientSession, service: Service, body: d
     if status == 200 and isinstance(answer, dict) and answer.get("access_token"):
         return answer
     said = str(answer.get("error") or "")[:40] if isinstance(answer, dict) else ""
-    if status in (400, 401) and said:
+    if said and (status in (400, 401) or (status == 403 and said == "invalid_grant")):
         raise ShopAuthError(f"{service.name} refuses the sign-in ({said})")
     raise ShopError(f"{service.name} answered HTTP {status} to the sign-in")
 

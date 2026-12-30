@@ -11,7 +11,7 @@ Tous tes colis dans Home Assistant, suivis depuis chez toi, sans compte à crée
 
 - **Tes boîtes mail** sont lues par ton Home Assistant, en lecture seule. Les numéros de suivi sont trouvés et ajoutés pour toi.
 - **Tes comptes Amazon et Vinted Go**, si tu les ajoutes, donnent les numéros qui manquent dans les mails. Voir [Comptes marchands](#comptes-marchands).
-- **Tes comptes DHL (Allemagne) et InPost (Pologne, Italie)**, si tu les ajoutes, listent les colis qui te sont envoyés. Voir [Comptes de transporteurs](#comptes-de-transporteurs).
+- **Tes comptes DHL (Allemagne), InPost (Pologne, Italie) et PostNL (Pays-Bas, Belgique)**, si tu les ajoutes, listent les colis qui te sont envoyés. Voir [Comptes de transporteurs](#comptes-de-transporteurs).
 - **Un colis expédié sans numéro dans le mail** apparaît dans « À compléter », où tu colles le numéro ou le lien. Si tu préfères ne le voir qu'une fois son numéro donné par un autre mail, désactive « Afficher les colis sans numéro de suivi » dans les réglages.
 - **Une commande pas encore expédiée** apparaît comme « Commandé » dès qu'un mail la confirme, et devient un colis à son expédition. Voir [Commandes](#commandes-pas-encore-expédiées).
 - **Les transporteurs** sont interrogés directement depuis chez toi, par un moteur que l'intégration installe pour toi.
@@ -273,11 +273,11 @@ Pour retirer l'accès, supprime le compte sur la page de l'intégration : Parcel
 
 ## Comptes de transporteurs
 
-Facultatif, et nouveau : **aucun des deux n'a encore été essayé avec un vrai compte**. Ton propre compte chez un transporteur liste les colis qui te sont envoyés : ils arrivent dans Parcel Butler avec leur numéro, même quand aucun mail ne le donne. Il s'ajoute à tes boîtes mail et à tes comptes marchands : un même numéro de suivi fait un seul colis. Sur la page de l'intégration, utilise **Ajouter un compte de transporteur**. Il est lu aussi souvent qu'un compte marchand, et a le même bouton **Relire le compte**.
+Facultatif, et nouveau : **aucun n'a encore été essayé avec un vrai compte**. Ton propre compte chez un transporteur liste les colis qui te sont envoyés : ils arrivent dans Parcel Butler avec leur numéro, même quand aucun mail ne le donne. Il s'ajoute à tes boîtes mail et à tes comptes marchands : un même numéro de suivi fait un seul colis. Sur la page de l'intégration, utilise **Ajouter un compte de transporteur**. Il est lu aussi souvent qu'un compte marchand, et a le même bouton **Relire le compte**.
 
 Tu te connectes sur la page du transporteur, dans ton navigateur, et tu réponds toi-même à ses vérifications. Le mot de passe n'arrive jamais dans Parcel Butler. Tu copies ensuite l'adresse de la dernière page et tu la colles. Ne partage pas cette adresse.
 
-Aucun des deux transporteurs ne propose d'accès officiel pour cela. Parcel Butler se connecte au service de leur application, avec l'identifiant public de celle-ci, et dit pour le reste qu'il est Home Assistant. Le transporteur peut l'arrêter à tout moment.
+Aucun de ces transporteurs ne propose d'accès officiel pour cela. Parcel Butler se connecte au service de leur application ou de leur site, avec son identifiant public, et dit pour le reste qu'il est Home Assistant. Le transporteur peut l'arrêter à tout moment.
 
 ### DHL (Allemagne)
 
@@ -290,7 +290,7 @@ L'adresse de la dernière page commence par `dhllogin://` et aucun navigateur ne
 3. Trouve la ligne qui commence par `dhllogin:` et copie son **URL de requête**, en entier. Firefox n'affiche pas cette ligne : sélectionne la dernière, et copie l'en-tête de réponse **Location**.
 4. Colle-la dans Parcel Butler dans les minutes qui suivent.
 
-Le compte donne toutes les étapes, en allemand, et l'heure prévue. Ces colis n'ont plus besoin de l'[App navigateur](#les-transporteurs-qui-exigent-un-navigateur). Les lettres, les colis archivés et ceux que tu as envoyés sont laissés de côté.
+Le compte donne toutes les étapes, en allemand, l'heure prévue, et le point de retrait une fois le colis sur place. Ces colis n'ont plus besoin de l'[App navigateur](#les-transporteurs-qui-exigent-un-navigateur). Les lettres, les colis archivés et ceux que tu as envoyés sont laissés de côté.
 
 ### InPost (Pologne et Italie)
 
@@ -298,13 +298,20 @@ Choisis le pays du compte, ouvre la page de connexion et connecte-toi avec ton n
 
 L'auteur du programme repris ici n'avait pas encore vu de colis italien : l'Italie est donc la moins sûre des deux.
 
+Le compte donne la consigne et, en Pologne, le dernier jour pour retirer le colis. Ses étapes sont en anglais, comme InPost les nomme. Parcel Butler ne lit jamais le code qui ouvre la consigne.
+
+### PostNL (Pays-Bas et Belgique)
+
+Pour les comptes de postnl.nl et postnl.be. Ouvre la page de connexion et connecte-toi comme d'habitude. La dernière page reste vide, c'est normal : copie son adresse entière, qui commence par `https://www.postnl.nl/silent-renew`, et colle-la.
+
+Le compte donne toutes les étapes, l'heure prévue, le point de retrait et le dernier jour pour retirer le colis. PostNL écrit en néerlandais si Home Assistant est en néerlandais, et en anglais sinon. Les colis que tu as envoyés sont laissés de côté.
+
 ### Autres transporteurs
 
 Beaucoup ont été étudiés. Leurs colis sont toujours trouvés dans tes mails, ou avec le numéro que tu ajoutes.
 
 - **UPS My Choice, FedEx Delivery Manager, La Poste et Chronopost** : aucun accès utilisable à la liste d'un compte n'a été trouvé.
 - **Mondial Relay, DPD, Hermes, bpost, PostNord, Posti et USPS** : il faudrait des clés tirées de leur application, se faire passer pour elle, ou contourner un contrôle contre les programmes. Parcel Butler ne le fait pas.
-- **PostNL** : possible, mais sa connexion n'a pas encore été vérifiée.
 
 ## Boutiques et transporteurs
 
@@ -383,7 +390,7 @@ Code sous [licence MIT](LICENSE), © 2026 vifhlab.
 
 Le moteur, [universal-parcel-scraper](https://github.com/plhery/universal-parcel-scraper), est un projet séparé sous PolyForm Noncommercial 1.0.0 : usage personnel autorisé, usage commercial interdit. Le navigateur facultatif, [TRAWL](https://github.com/germondai/trawl), en est un autre, sous AGPL-3.0.
 
-Les comptes marchands et de transporteurs reprennent du code de [ha-amazon-orders](https://github.com/LordHenry76/ha-amazon-orders) (MIT), [aioamazondevices](https://github.com/chemelli74/aioamazondevices) (Apache-2.0), [ha-vinted-go](https://github.com/ha-parcel-integrations/ha-vinted-go), [ha-dhl](https://github.com/ha-parcel-integrations/ha-dhl) et [ha-inpost](https://github.com/ha-parcel-integrations/ha-inpost) (MIT). Leurs mentions sont dans [NOTICE.md](custom_components/parcel_butler/shops/NOTICE.md).
+Les comptes marchands et de transporteurs reprennent du code de [ha-amazon-orders](https://github.com/LordHenry76/ha-amazon-orders) (MIT), [aioamazondevices](https://github.com/chemelli74/aioamazondevices) (Apache-2.0), [ha-vinted-go](https://github.com/ha-parcel-integrations/ha-vinted-go), [ha-dhl](https://github.com/ha-parcel-integrations/ha-dhl), [ha-inpost](https://github.com/ha-parcel-integrations/ha-inpost) (MIT) et [ha-postnl](https://github.com/ha-parcel-integrations/ha-postnl) (MIT et Apache-2.0). Leurs mentions sont dans [NOTICE.md](custom_components/parcel_butler/shops/NOTICE.md).
 
 Ce projet n'est affilié ni à Home Assistant, ni à Nabu Casa, ni à Peek, ni à aucune boutique ou transporteur.
 

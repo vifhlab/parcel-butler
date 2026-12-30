@@ -1,6 +1,6 @@
 """Accounts at carriers: signing in in the browser, reading the parcels, and combining them with those of the mails.
 
-The parcels are invented, on the model of what ha-inpost and ha-dhl describe. No request leaves the tests.
+The parcels are invented, on the model of what ha-inpost, ha-dhl and ha-postnl describe. No request leaves the tests.
 """
 
 import base64
@@ -21,13 +21,13 @@ from custom_components.parcel_butler.mail.imap import Scan
 from custom_components.parcel_butler.mail.parse import open_mail
 from custom_components.parcel_butler.shops import ShopAuthError, ShopError
 from custom_components.parcel_butler.shops.amazon import Amazon
-from custom_components.parcel_butler.shops import dhl_account as dhl, inpost
+from custom_components.parcel_butler.shops import dhl_account as dhl, inpost, postnl
 from homeassistant.config_entries import ConfigSubentry
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import issue_registry as ir
 
 from .conftest import MAILBOX
-from .samples import raw
+from .samples import UPS, raw
 from .test_integration import act, parcels
 from .test_shops import AMAZON, again, amazon_parcel, bring
 
@@ -325,7 +325,7 @@ async def test_the_pages_of_an_italian_account(hass) -> None:
     assert asked == [None, "P2"]
 
 
-@pytest.mark.parametrize(("kind", "data"), [(dhl, DHL), (inpost, INPOST)])
+@pytest.mark.parametrize(("kind", "data"), [(dhl, DHL), (inpost, INPOST), (postnl, {"shop": "postnl", "token": "P1"})])
 async def test_signing_out(hass, aioclient_mock, kind, data) -> None:
     from custom_components.parcel_butler.manager import async_sign_out, shop_client
 
@@ -434,6 +434,295 @@ async def test_inpost_is_also_asked_to_its_site(hass, engine, inbox, new_entry, 
     text = json.dumps(await async_get_config_entry_diagnostics(hass, entry))
     for private in (LOCKER, "Sklep", "+48", "I1"):
         assert private not in text
+
+
+# --- PostNL's parcels ---
+
+BARCODE = "3STEST000000001"
+POSTNL = {"shop": "postnl", "account": "test@example.org", "token": "P1", "signed_in": 1}
+
+
+def listed(number: str = BARCODE, **changes) -> dict:
+    return {
+        "key": f"{number}-1234AB", "barcode": number, "title": "Lampenwinkel", "delivered": False, "deliveredTimeStamp": None,
+        "detailsUrl": f"https://jouw.postnl.nl/track-and-trace/{number}-NL-1234AB", **changes,
+    }
+
+
+def colli(*codes: str, **changes) -> dict:
+    """The page of a parcel, with one step every hour."""
+    steps = [
+        {"observationDate": f"2026-12-30T{8 + i:02}:00:00+01:00", "observationCode": code, "description": f"Step {code}"}
+        for i, code in enumerate(codes)
+    ]
+    return {"statusPhase": {"index": 3, "message": "On its way"}, "analyticsInfo": {"allObservations": steps[::-1]}, **changes}
+
+
+def at_point(**changes) -> dict:
+    return {
+        "retailDeliveryLocation": {
+            "locationName": "De Winkel",
+            "address": {"street": "Dorpsstraat", "houseNumber": 1, "houseNumberSuffix": "A", "postalCode": "1234 AB", "town": "Dorp"},
+        },
+        "expectedReturnDate": "2027-01-06T00:00:00+01:00", **changes,
+    }
+
+
+def window(start: str, end: str) -> dict:
+    return {"startDateTime": f"2026-12-30T{start}:00+01:00", "endDateTime": f"2026-12-30T{end}:00+01:00"}
+
+
+async def test_adding_postnl(hass, engine, new_entry, aioclient_mock) -> None:
+    entry = await new_entry()
+    configure = hass.config_entries.subentries.async_configure
+    result = await begin(hass, entry, "postnl", {})
+    assert result["description_placeholders"]["end"] == "https://www.postnl.nl/silent-renew"
+    asked = parse_qs(urlsplit(result["description_placeholders"]["url"]).query)
+    assert asked["audience"] == ["poa-profiles-api"] and "offline_access" in asked["scope"][0]
+    result = await configure(result["flow_id"], {"link": "https://www.postnl.nl/"})
+    assert result["errors"] == {"link": "postnl_link"}
+    aioclient_mock.post(postnl.SERVICE.token, status=403, json={"error": "invalid_grant"})
+    result = await configure(result["flow_id"], {"link": ended(result)})
+    assert result["errors"] == {"base": "carrier_auth"}
+    aioclient_mock.clear_requests()
+    aioclient_mock.post(postnl.SERVICE.token, json={
+        "access_token": "A", "refresh_token": "P1", "id_token": token(email="Test@Example.org"), "expires_in": 3600,
+    })
+    aioclient_mock.post(postnl.SERVICE.revoke)
+    aioclient_mock.post(postnl.LIST, json={"data": {"trackedShipments": {"receiverShipments": []}}})
+    # The site adds a slash to the address.
+    result = await configure(result["flow_id"], {"link": ended(result).replace("renew?", "renew/?")})
+    assert (result["type"], result["title"]) == (FlowResultType.CREATE_ENTRY, "PostNL (test@example.org)")
+    await hass.async_block_till_done(wait_background_tasks=True)
+    (sub,) = entry.subentries.values()
+    result = await entry.start_subentry_reconfigure_flow(hass, sub.subentry_id)
+    result = await configure(result["flow_id"], {})
+    result = await configure(result["flow_id"], {"link": ended(result)})
+    assert result["reason"] == "reconfigure_successful"
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+
+def test_everything_that_postnl_says() -> None:
+    page = colli("A01", "B01", "A98", "J05", routeInformation={"plannedDeliveryTimeWindow": window("13:00", "15:00")})
+    told = postnl.parcel_from(listed(), page, set())
+    assert (told.number, told.shop, told.carrier, told.stage) == (BARCODE, "Lampenwinkel", "spring-gds", "out_for_delivery")
+    assert (told.status, told.url, told.tells_all) == ("On its way", listed()["detailsUrl"], True)
+    assert (told.expected[11:16], told.expected_from[11:16], told.expected_until[11:16]) == ("13:00", "13:00", "15:00")
+    assert [(e["text"], e["stage"]) for e in told.events] == [
+        ("Step J05", "out_for_delivery"), ("Step B01", "in_transit"), ("Step A01", "registered"),
+    ]
+    told = postnl.parcel_from(listed(), colli("B01", "J12", **at_point()), set())
+    assert (told.stage, told.pickup, told.pickup_until) == ("ready_for_pickup", "De Winkel, Dorpsstraat 1-A, 1234 AB Dorp", "2027-01-06")
+    assert told.expected is None
+    told = postnl.parcel_from(listed(delivered=True, deliveredTimeStamp="2026-12-30T14:02:00+01:00"), colli("J05"), set())
+    assert (told.stage, told.done, told.ended, told.expected) == ("delivered", True, "2026-12-30T14:02:00+01:00", None)
+
+
+@pytest.mark.parametrize(("title", "sender", "shop"), [
+    ("Lampenwinkel", {}, "Lampenwinkel"), ("0", {"companyName": "Winkel BV"}, "Winkel BV"),
+    (BARCODE, {"personName": "J. Doe"}, "J. Doe"), (None, None, ""),
+])
+def test_who_sends_with_postnl(title, sender, shop) -> None:
+    assert postnl.parcel_from(listed(title=title), colli("B01", sender={"names": sender}), set()).shop == shop
+
+
+@pytest.mark.parametrize(("page", "stage"), [
+    (colli("A01"), "registered"),
+    (colli("J05", "G01"), "in_transit"),
+    (colli("J05", "K70"), "failed_attempt"),
+    (colli("J05", "K70", "J05"), "out_for_delivery"),
+    (colli("J05", "H04"), "exception"),
+    (colli("H04", "B01"), "exception"),
+    (colli("H04", "B01", "I01"), "returned"),
+    (colli("I01", "K50"), "delivered"),
+    (colli("B01", isDelivered=True), "delivered"),
+    (colli("ZZZ"), "in_transit"),
+    (colli(statusPhase={"index": 4}, **at_point()), "ready_for_pickup"),
+    (colli(statusPhase={"index": 0}), "registered"),
+    ({}, "registered"),
+])
+def test_the_stages_of_postnl(page, stage) -> None:
+    unknown: set[str] = set()
+    assert postnl.parcel_from(listed(), page, unknown).stage == stage
+    assert unknown == ({"code ZZZ"} if "ZZZ" in str(page) else set())
+
+
+def on(day: int, hour: str = "00:00") -> str:
+    return f"2026-12-{day}T{hour}:00+01:00"
+
+
+@pytest.mark.parametrize(("raw_parcel", "page", "expected"), [
+    # The parcel is on the van: the hour that follows it, within its window, early or late.
+    ({}, {"routeInformation": {"plannedDeliveryTimeWindow": window("13:00", "15:00"), "expectedDeliveryTime": on(30, "13:40")}},
+     (on(30, "13:40"), on(30, "13:40"), on(30, "15:00"))),
+    ({}, {"routeInformation": {"plannedDeliveryTimeWindow": window("13:00", "15:00"), "expectedDeliveryTime": on(30, "15:20")}},
+     (on(30, "15:20"), on(30, "15:20"), "")),
+    ({}, {"routeInformation": {"plannedDeliveryTimeWindow": window("13:00", "15:00"), "expectedDeliveryTime": on(29, "15:20")}},
+     (on(30, "13:00"), on(30, "13:00"), on(30, "15:00"))),
+    ({}, {"routeInformation": {"expectedDeliveryTimeWindow": window("13:30", "14:00"), "expectedDeliveryTime": on(30, "13:40")}},
+     (on(30, "13:40"), on(30, "13:30"), on(30, "14:00"))),
+    ({}, {"eta": {"type": "Specific", "start": on(30, "09:00"), "end": on(30, "11:00")}}, (on(30, "09:00"), on(30, "09:00"), on(30, "11:00"))),
+    ({}, {"eta": {"type": "WholeDay", "start": on(30), "end": on(30, "23:59")}}, ("2026-12-30", "", "")),
+    ({}, {"eta": {"type": "OnlyFromTime", "start": on(30, "17:00"), "end": None}}, (on(30, "17:00"), on(30, "17:00"), "")),
+    ({}, {"eta": {"type": "MultipleDaySpan", "start": on(30), "end": on(31)}}, ("2026-12-31", "2026-12-30", "2026-12-31")),
+    ({"deliveryWindowFrom": on(30, "09:00"), "deliveryWindowTo": on(30, "11:00")}, {"eta": {"type": "Unknown"}},
+     (on(30, "09:00"), on(30, "09:00"), on(30, "11:00"))),
+    ({}, {}, (None, "", "")),
+])
+def test_when_postnl_comes(raw_parcel, page, expected) -> None:
+    told = postnl.parcel_from(listed(**raw_parcel), colli("B01", **page), set())
+    assert (told.expected, told.expected_from, told.expected_until) == expected
+
+
+async def test_reading_postnl(hass, aioclient_mock) -> None:
+    kept: list[str] = []
+    account = postnl.PostNL(POSTNL, kept.append)
+    account.language = "nl-BE"
+
+    def answers(shipments, page=None, status=200) -> None:
+        aioclient_mock.clear_requests()
+        aioclient_mock.post(postnl.SERVICE.token, json={"access_token": "A", "refresh_token": "P2", "expires_in": 3600})
+        aioclient_mock.post(postnl.LIST, json=shipments)
+        aioclient_mock.get(f"{postnl.DETAILS}{BARCODE}-1234AB", json=page or {"colli": {}}, status=status)
+
+    def shipments(*raws) -> dict:
+        return {"data": {"trackedShipments": {"receiverShipments": list(raws)}}}
+
+    old = listed("OLD", delivered=True, deliveredTimeStamp="2026-11-01T10:00:00+01:00")
+    answers(shipments(old, listed("DONE"), listed()), {"colli": {BARCODE: colli("B01")}})
+    async with shop_session(hass) as session:
+        assert [(p.number, p.stage) for p in await account.async_read(session, {"DONE"}, NOW)] == [
+            (BARCODE, "in_transit"), ("OLD", "delivered"),
+        ]
+        assert kept == ["P2"]
+        method, url, _, headers = aioclient_mock.mock_calls[-1]
+        assert (method, url.query["language"], headers["Authorization"]) == ("GET", "nl", "Bearer A")
+        assert sum(c[0] == "GET" for c in aioclient_mock.mock_calls) == 1  # neither the old one nor the one that is done
+
+        # PostNL has no page for it: its site is asked. When it does not answer, nothing changes.
+        answers(shipments(listed()))
+        assert [p.tells_all for p in await account.async_read(session, set(), NOW)] == [False]
+        answers(shipments(listed()), status=503)
+        (told,) = await account.async_read(session, set(), NOW)
+        assert told.tells_all and not told.events
+
+        # A refused access comes with HTTP 200.
+        answers({"errors": [{"message": "Access denied for field 'trackedShipments'"}], "data": None})
+        with pytest.raises(ShopAuthError):
+            await account.async_read(session, set(), NOW)
+        assert sum(c[1].path == "/oauth/token" for c in aioclient_mock.mock_calls) == 1  # renewed once, not forever
+        answers({"data": {}})
+        with pytest.raises(ShopError) as err:
+            await account.async_read(session, set(), NOW)
+        assert not isinstance(err.value, ShopAuthError)
+
+
+@pytest.fixture
+def at_postnl():
+    """What the account at PostNL gives: the list, then the page of the parcel."""
+    given: dict = {"raw": listed(), "page": colli("B01")}
+
+    async def ask(self, session, method, url, **more):
+        if method == "POST":
+            return {"data": {"trackedShipments": {"receiverShipments": [given["raw"]]}}}
+        if given["page"] is None:
+            raise ShopError("no")
+        return {"colli": {BARCODE: given["page"]}}
+
+    with patch.object(postnl.PostNL, "_async_ask", ask):
+        yield given
+
+
+async def test_a_parcel_of_postnl_until_it_is_there(hass, engine, inbox, new_entry, at_postnl, freezer) -> None:
+    freezer.move_to("2026-12-30T17:00:00+01:00")
+    at_postnl["page"] = colli("B01", "J05", routeInformation={"plannedDeliveryTimeWindow": window("18:00", "20:00")})
+    entry = await add(hass, inbox, new_entry, POSTNL)
+    (parcel,) = await parcels(hass)
+    assert (parcel["number"], parcel["carrier"], parcel["shop"]) == (BARCODE, "spring-gds", "Lampenwinkel")
+    assert (parcel["stage"], parcel["expected_from"], parcel["expected_until"]) == ("out_for_delivery", on(30, "18:00"), on(30, "20:00"))
+    assert engine.asked == []
+
+    # The page does not answer: nothing is lost.
+    at_postnl["page"] = None
+    await again(hass, entry)
+    (parcel,) = await parcels(hass)
+    assert (parcel["stage"], parcel["status"], len(parcel["events"])) == ("out_for_delivery", "On its way", 2)
+
+    # Put off: it is no longer out for delivery.
+    at_postnl["page"] = {**colli("B01", "J05", "G01"), "eta": {"type": "WholeDay", "start": on(31), "end": on(31, "23:59")}}
+    await again(hass, entry)
+    (parcel,) = await parcels(hass)
+    assert (parcel["stage"], parcel["expected"], parcel["expected_from"]) == ("in_transit", "2026-12-31", None)
+
+    at_postnl["page"] = colli("B01", "J05", "G01", "J12", **at_point())
+    await again(hass, entry)
+    (parcel,) = await parcels(hass)
+    assert (parcel["stage"], parcel["pickup_point"], parcel["pickup_until"]) == (
+        "ready_for_pickup", "De Winkel, Dorpsstraat 1-A, 1234 AB Dorp", "2027-01-06",
+    )
+    text = json.dumps(await async_get_config_entry_diagnostics(hass, entry))
+    for private in (BARCODE, "Lampenwinkel", "De Winkel", "test@example.org", "P1"):
+        assert private not in text
+
+    at_postnl["raw"] = listed(delivered=True, deliveredTimeStamp=on(30, "16:30"))
+    await again(hass, entry)
+    (parcel,) = await parcels(hass)
+    assert parcel["stage"] == "delivered" and datetime.fromisoformat(parcel["delivered"]) == datetime(2026, 12, 30, 15, 30, tzinfo=UTC)
+
+
+# --- What each carrier gives reaches the parcel ---
+
+
+def test_everything_that_dhl_says() -> None:
+    def read(**details):
+        return dhl.parcel_from(sent(step=4, details=details), set())
+
+    day = {"zustellzeitfensterVon": on(30, "13:00"), "zustellzeitfensterBis": on(30, "15:00")}
+    told = read(zustellung=day)
+    assert (told.expected, told.expected_from, told.expected_until) == (on(30, "13:00"), on(30, "13:00"), on(30, "15:00"))
+    told = read(zustellung=day, liveTracking={"timeframe": {"from": on(30, "13:30"), "to": on(30, "14:00")}})
+    assert (told.expected_from, told.expected_until) == (on(30, "13:30"), on(30, "14:00"))
+    assert read(zustellung=day, liveTracking={"timeframe": {"from": "13:30", "to": "14:00"}}).expected_from == on(30, "13:00")
+    told = read(zustellung=day, services={"wunschtag": on(31)})
+    assert (told.expected, told.expected_from) == ("2026-12-31", "")
+    place = {"datum": on(30, "10:00"), "status": 'Liegt in der <a href="https://x.example">Packstation 101,<br>Musterstr. 1, 53113 Musterstadt</a> zur Abholung bereit.'}
+    told = dhl.parcel_from(sent(step=4, course={"status": "Zur Abholung bereit", "events": [place]}), set())
+    assert (told.stage, told.pickup) == ("ready_for_pickup", "Packstation 101, Musterstr. 1, 53113 Musterstadt")
+    told = dhl.parcel_from(sent(step=5, course={"datumAktuellerStatus": on(30, "11:11")}), set())
+    assert told.ended == on(30, "11:11")
+
+
+def test_everything_that_inpost_says() -> None:
+    raw_parcel = {
+        "shipmentNumber": LOCKER, "status": "ready_to_pickup", "expiryDate": "2027-01-02T23:30:00Z", "openCode": "123456",
+        "pickUpPoint": {
+            "name": "ABC01M", "locationDescription": "Obok sklepu",
+            "addressDetails": {"street": "Prosta", "buildingNumber": "1", "postCode": "00-001", "city": "Warszawa"},
+        },
+        "eventLog": [{"name": "CONFIRMED", "date": on(28)}, {"name": "READY_TO_PICKUP", "date": on(30)}],
+    }
+    told = inpost.parcel_from(raw_parcel, set())
+    assert (told.pickup, told.pickup_until) == ("ABC01M, Obok sklepu, Prosta 1, 00-001 Warszawa", "2027-01-03")
+    assert (told.status, told.events[0]["stage"], len(told.events)) == ("Ready to pickup", "ready_for_pickup", 2)
+    assert "123456" not in str(told)  # the code that opens the locker is never kept
+    told = inpost.parcel_from({**raw_parcel, "status": "delivered", "pickUpDate": on(31, "08:00")}, set())
+    assert (told.done, told.ended) == (True, on(31, "08:00"))
+    told = inpost.parcel_from_italy({
+        "primaryParcelNumber": "IT1", "events": [{"status": "AWAITING_COLLECTION", "eventTime": on(30)}],
+        "pickUp": {"location": {"point": {"name": "Locker Uno"}}},
+    }, set())
+    assert (told.stage, told.pickup, told.status) == ("ready_for_pickup", "Locker Uno", "Awaiting collection")
+
+
+async def test_the_window_of_the_carriers_site(hass, engine, inbox, new_entry) -> None:
+    engine.answer = {"carrier": "ups", "result": {
+        "current_stage": "in_transit", "expected_delivery_from": "2030-01-02T09:00:00+00:00", "expected_delivery": "2030-01-02T12:00:00+00:00",
+    }}
+    entry = await new_entry(MAILBOX)
+    await act(hass, "add_parcel", number=UPS)
+    await entry.runtime_data.async_track_due()
+    (parcel,) = await parcels(hass)
+    assert (parcel["expected_from"][11:13], parcel["expected_until"][11:13]) == ("09", "12")
 
 
 # --- Every source, in every order ---

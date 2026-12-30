@@ -110,4 +110,35 @@ From [ha-inpost](https://github.com/ha-parcel-integrations/ha-inpost):
     OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
     SOFTWARE.
 
-The sign-in of both, in browser.py, is rewritten from these two projects.
+## postnl.py
+
+The addresses, the sign-in and the queries come from files of
+[ha-postnl](https://github.com/ha-parcel-integrations/ha-postnl) derived from
+[arjenbos/ha-postnl](https://github.com/arjenbos/ha-postnl), Copyright (c) 2023 Arjen Bos, licensed under the Apache
+License, Version 2.0 (see `LICENSE-APACHE-2.0.txt`). They were rewritten for Parcel Butler.
+
+The meaning of the codes comes from its own part:
+
+    MIT License
+
+    Copyright (c) 2024-2026 ha-postnl contributors
+
+    Permission is hereby granted, free of charge, to any person obtaining a copy
+    of this software and associated documentation files (the "Software"), to deal
+    in the Software without restriction, including without limitation the rights
+    to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+    copies of the Software, and to permit persons to whom the Software is
+    furnished to do so, subject to the following conditions:
+
+    The above copyright notice and this permission notice shall be included in all
+    copies or substantial portions of the Software.
+
+    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+    IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+    FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+    AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+    LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+    OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+    SOFTWARE.
+
+The sign-in of DHL and InPost, in browser.py, is rewritten from ha-dhl and ha-inpost.

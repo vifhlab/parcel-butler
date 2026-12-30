@@ -1,4 +1,14 @@
-<!-- 0.3.0-beta.6 -->
+<!-- 0.3.0-beta.7 -->
+**New in beta 7**: your **PostNL** account, for the Netherlands and Belgium. On the integration page, use **Add a carrier account**. The last page of the sign-in stays empty, which is expected: paste its address.
+
+**It has not been tried with a real account yet.** If you have one, please [tell whether it works](https://github.com/vifhlab/parcel-butler/issues), with the diagnostics and without personal data.
+
+Everything that the carrier accounts give was also compared with what reached the parcel:
+
+- The hours of the delivery show on the card when a carrier gives them, not only the day.
+- The DHL and InPost accounts now give the pickup point, and InPost its steps and the last day to collect.
+- A delivery put off by the carrier no longer stays "out for delivery".
+
 **Fixed in beta 6**, after trying beta 5 at home:
 
 - The mail of Mondial Relay that says that a parcel is available was not understood. Its state and pickup point are now read, and "Open the mail" leads to it. Use "Read mails again" on the mailbox for the parcels already listed.
@@ -36,11 +46,12 @@ An Amazon parcel that your account says was delivered long ago now leaves the li
 
 - **DHL (Germany)**, only if your Home Assistant is connected to the Internet from Germany. Its parcels no longer need the browser app.
 - **InPost**, in Poland and Italy.
+- **PostNL**, in the Netherlands and Belgium.
 - On the integration page, use **Add a carrier account**. You sign in on the carrier's page, in your browser, then paste the address of the last page.
 
-**Neither has been tried with a real account yet**: they were only tried in simulations. If you have one, please [tell whether it works](https://github.com/vifhlab/parcel-butler/issues), with the diagnostics and without personal data. [Read more, and why other carriers are not there](https://github.com/vifhlab/parcel-butler#carrier-accounts).
+**None has been tried with a real account yet**: they were only tried in simulations. If you have one, please [tell whether it works](https://github.com/vifhlab/parcel-butler/issues), with the diagnostics and without personal data. [Read more, and why other carriers are not there](https://github.com/vifhlab/parcel-butler#carrier-accounts).
 
-If you have neither account, nothing changes for you.
+If you have none of these accounts, nothing changes for you.
 
 **From 0.2 beta 9**: delivered parcels are kept for 5 days by default, instead of 3. If you have already saved the settings, your own value stays: change "Keep delivered parcels for" there.
 

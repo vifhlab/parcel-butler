@@ -402,6 +402,18 @@ class ParcelButlerCard extends HTMLElement {
     return date.toLocaleDateString(this._hass.locale?.language, { weekday: "short", day: "numeric", month: "short" });
   }
 
+  /** The expected day, with the hours or the days of its window when they are known. */
+  _expected(p) {
+    const from = p.expected_from, until = p.expected_until;
+    const hour = (value) => new Date(value).toLocaleTimeString(this._hass.locale?.language, { hour: "2-digit", minute: "2-digit" });
+    if (!from) return this._day(p.expected);
+    // Midnight is a day without an hour.
+    if (!until) return from.length === 10 || from.slice(11, 16) === "00:00" ? this._day(p.expected) : `${this._day(from)}, ${hour(from)}`;
+    const first = this._day(from), last = this._day(until);
+    if (first !== last) return `${first} - ${last}`;
+    if (from.length === 10 || until.length === 10) return last;
+    return `${last}, ${hour(from)} - ${hour(until)}`;
+  }
   _time(value) {
     const date = new Date(value);
     if (!value || Number.isNaN(date.getTime())) return value || "";
@@ -412,7 +424,7 @@ class ParcelButlerCard extends HTMLElement {
   _parcel(p) {
     const t = this._t;
     const final = p.stage === "delivered" || p.stage === "returned";
-    const when = final ? this._day(p.delivered || p.updated) : p.stage === "ready_for_pickup" ? "" : this._day(p.expected);
+    const when = final ? this._day(p.delivered || p.updated) : p.stage === "ready_for_pickup" ? "" : this._expected(p);
     const until = p.stage === "ready_for_pickup" && p.pickup_until ? `${t.until} ${this._day(p.pickup_until)}` : "";
     const needs = final ? "" : p.needs;
     // What was bought says more than the shop, but not more than the name given by the user.
