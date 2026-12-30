@@ -44,7 +44,7 @@ async def parcels(hass) -> list[dict]:
 
 
 def count(hass, key: str) -> int:
-    (state,) = (s for s in hass.states.async_all("sensor") if s.entity_id.endswith(key))
+    (state,) = (s for s in hass.states.async_all("sensor") if s.entity_id.endswith(key) and "days_left" not in s.entity_id)
     return int(state.state)
 
 

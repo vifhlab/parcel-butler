@@ -95,6 +95,7 @@ from .engine import (
 )
 from .health import ONLINE, Health
 from .mail.imap import Account, MailAuthError, MailError, MailFolderError, Scan, scan, trashed
+from .mail.items import shorten
 from .mail.parse import CANCELLED, LABEL, LINK, PATTERN, SCHEMA, Mail, Reading, carrier_named, is_shared_page, read_mail
 from .mail.providers import PROVIDERS, mail_url, usernames
 from .microsoft import Microsoft
@@ -151,6 +152,7 @@ RECENT = timedelta(days=10)  # a parcel with news since then should still be kno
 CHANGED = frozenset({"schema", "challenge"})
 OUT_OF_REACH = frozenset({"transport", "maintenance", "budget"})
 UNAVAILABLE = frozenset({"carrier_unavailable", "browser_needed"})
+MAX_NAME = 160  # a list of articles can be long
 # Chronopost gives its hours after the day: 2027-01-06 08:00–13:00.
 _HOURS = re.compile(r"(\d{4}-\d\d-\d\d)[ T](\d\d:\d\d)\s*[-–]\s*(\d\d:\d\d)")
 
@@ -1980,6 +1982,7 @@ class Manager:
             "collected": self._collected(parcel, events),
             "status": status,
             "expected": expected,
+            "expected_day": day.isoformat() if day else None,
             "expected_from": parcel.expected_from if window else None,
             "expected_until": parcel.expected_until if window else None,
             "updated": parcel.updated,
@@ -2027,6 +2030,12 @@ class Manager:
         return [{**e, "text": _unnamed(e["text"], names), "place": _unnamed(e["place"], names)} for e in events]
 
     def veiled(self, data: dict[str, Any]) -> dict[str, Any]:
+        """What may be told of a summary, with one name for the parcel: the user's, or what was bought, or else its shop."""
+        data = self._without_secrets(data)
+        name = data.get("name") or shorten(data.get("contents") or "", MAX_NAME) or data.get("title") or ""
+        return {**data, "display_name": name}
+
+    def _without_secrets(self, data: dict[str, Any]) -> dict[str, Any]:
         """A summary, without what tells the contents of the parcel when the gift mode is on, nor its shop if asked.
 
         All of it stays known here, as it links the mails to the parcels. The name that the user gave stays too. The

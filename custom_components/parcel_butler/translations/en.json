@@ -436,6 +436,20 @@
     }
   },
   "entity": {
+    "binary_sensor": {
+      "parcel_out_for_delivery": {
+        "name": "Parcel out for delivery"
+      },
+      "parcel_to_collect": {
+        "name": "Parcel to collect"
+      },
+      "parcel_action_needed": {
+        "name": "Action needed"
+      },
+      "parcel_problem": {
+        "name": "Problem with a parcel"
+      }
+    },
     "button": {
       "refresh": {
         "name": "Refresh"
@@ -502,6 +516,15 @@
       },
       "next_delivery": {
         "name": "Next delivery"
+      },
+      "next_window": {
+        "name": "Start of the next delivery window"
+      },
+      "days_to_collect": {
+        "name": "Days left to collect"
+      },
+      "stops": {
+        "name": "Stops before delivery"
       },
       "mailbox": {
         "name": "Last read"

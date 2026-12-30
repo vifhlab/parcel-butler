@@ -436,6 +436,20 @@
     }
   },
   "entity": {
+    "binary_sensor": {
+      "parcel_out_for_delivery": {
+        "name": "Paket in Zustellung"
+      },
+      "parcel_to_collect": {
+        "name": "Paket abzuholen"
+      },
+      "parcel_action_needed": {
+        "name": "Aktion erforderlich"
+      },
+      "parcel_problem": {
+        "name": "Problem mit einem Paket"
+      }
+    },
     "button": {
       "refresh": {
         "name": "Aktualisieren"
@@ -502,6 +516,15 @@
       },
       "next_delivery": {
         "name": "Nächste Lieferung"
+      },
+      "next_window": {
+        "name": "Beginn des nächsten Lieferzeitfensters"
+      },
+      "days_to_collect": {
+        "name": "Verbleibende Tage zur Abholung"
+      },
+      "stops": {
+        "name": "Stopps bis zur Zustellung"
       },
       "mailbox": {
         "name": "Zuletzt gelesen"

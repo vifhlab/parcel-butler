@@ -2,6 +2,16 @@
 
 Notable changes of each version. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). While the version starts with 0, behavior can change in a minor version; it is then stated at the top of that version.
 
+## [Unreleased]
+
+### Added
+
+- For your own automations, four binary sensors: "Parcel out for delivery", "Parcel to collect", "Action needed" and "Problem with a parcel". Until now, duties to pay had an event but no entity.
+- Three sensors: "Start of the next delivery window", to act some time before the driver comes, "Days left to collect", and, with an Amazon account, "Stops before delivery".
+- Each parcel, in the events, sensors and actions, has a `display_name`, the name the card shows, and an `expected_day` that is always a date: `expected` is sometimes a date and sometimes a time.
+- The sensors have a `names` attribute, the list of the parcels they are about.
+- The README says which entity to use for what, with examples.
+
 ## [0.4.0-beta.7] - 2026-12-30
 
 ### Fixed
