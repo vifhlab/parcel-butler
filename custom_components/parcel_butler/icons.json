@@ -12,7 +12,8 @@
       "problems": {"default": "mdi:package-variant-closed-remove"},
       "delivered": {"default": "mdi:package-variant-closed-check"},
       "next_delivery": {"default": "mdi:calendar-clock"},
-      "mailbox": {"default": "mdi:email-search"}
+      "mailbox": {"default": "mdi:email-search"},
+      "shop": {"default": "mdi:account-search"}
     }
   },
   "services": {

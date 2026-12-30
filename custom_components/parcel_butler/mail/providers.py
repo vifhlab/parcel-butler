@@ -89,13 +89,13 @@ PROVIDERS: dict[str, Provider] = {
     "uol": Provider("UOL", "imap.uol.com.br", ("BR",), local_part=True),
     "virgilio": Provider("Virgilio", "in.virgilio.it", ("IT",)),
     "virginmedia": Provider("Virgin Media", "imap.virginmedia.com", ("GB",)),
-    "vodafone_de": Provider("Vodafone, Arcor (Germany)", "imap.vodafonemail.de", ("DE",)),
+    "vodafone_de": Provider("Vodafone, Arcor (vodafone.de, arcor.de)", "imap.vodafonemail.de", ("DE",)),
     "webde": Provider("WEB.DE", "imap.web.de", ("DE",), local_part=True),
     "wp": Provider("Wirtualna Polska (wp.pl)", "imap.wp.pl", ("PL",), local_part=True),
     "xtra": Provider("Xtra (Spark)", "imap.xtra.co.nz", ("NZ",)),
     "yandex": Provider("Yandex", "imap.yandex.com", ("RU",)),
     "ziggo": Provider("Ziggo", "imap.ziggo.nl", ("NL",)),
-    "custom": Provider("Other (IMAP)", ""),
+    "custom": Provider("IMAP", ""),
 }
 _FIRST = ("gmail", "outlook", "icloud", "yahoo")
 

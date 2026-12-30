@@ -3,8 +3,8 @@
 const TEXT = {
   fr: {
     title: "Mes colis", add: "Ajouter un colis", number: "Numéro ou lien de suivi", name: "Nom (facultatif)",
-    ok: "Ajouter", edit: "Modifier", cancel: "Annuler", givenName: "Nom", carrier: "Transporteur", save: "Valider", none: "Aucun colis en cours", missing: "Intégration Parcel Butler introuvable",
-    complete: "À compléter", active: "En cours", delivered: "Livrés récemment", today: "aujourd'hui", tomorrow: "demain", expected: "Prévu",
+    ok: "Ajouter", edit: "Modifier", cancel: "Annuler", givenName: "Nom", carrier: "Transporteur", save: "Valider", none: "Aucun colis en cours", start: "Ajoute une boîte mail : tes colis arriveront ici tout seuls. Tu peux aussi en ajouter un à la main avec le bouton +.", addMailbox: "Ajouter une boîte mail", missing: "Intégration Parcel Butler introuvable",
+    complete: "À compléter", active: "En cours", delivered: "Livrés récemment", today: "aujourd'hui", yesterday: "hier", tomorrow: "demain", expected: "Prévu",
     openMail: "Ouvrir le mail", openOrder: "Voir la commande",
     open: "Suivre sur le site", done: "Marquer livré", remove: "Enlever de la liste", sure: "Confirmer ?", refresh: "Actualiser",
     pickup: "Point de retrait", until: "Dernier jour",
@@ -43,8 +43,8 @@ const TEXT = {
   },
   en: {
     title: "My parcels", add: "Add a parcel", number: "Tracking number or link", name: "Name (optional)",
-    ok: "Add", edit: "Edit", cancel: "Cancel", givenName: "Name", carrier: "Carrier", save: "Save", none: "No parcel on its way", missing: "Parcel Butler integration not found",
-    complete: "To complete", active: "In progress", delivered: "Recently delivered", today: "today", tomorrow: "tomorrow", expected: "Expected",
+    ok: "Add", edit: "Edit", cancel: "Cancel", givenName: "Name", carrier: "Carrier", save: "Save", none: "No parcel on its way", start: "Add a mailbox, and your parcels will show here by themselves. You can also add one by hand with the + button.", addMailbox: "Add a mailbox", missing: "Parcel Butler integration not found",
+    complete: "To complete", active: "In progress", delivered: "Recently delivered", today: "today", yesterday: "yesterday", tomorrow: "tomorrow", expected: "Expected",
     openMail: "Open the mail", openOrder: "View the order",
     open: "Track on website", done: "Mark delivered", remove: "Remove", sure: "Confirm?", refresh: "Refresh",
     pickup: "Pickup point", until: "Last day",
@@ -83,8 +83,8 @@ const TEXT = {
   },
   de: {
     title: "Meine Pakete", add: "Paket hinzufügen", number: "Sendungsnummer oder Link", name: "Name (optional)",
-    ok: "Hinzufügen", edit: "Bearbeiten", cancel: "Abbrechen", givenName: "Name", carrier: "Paketdienst", save: "Speichern", none: "Kein Paket unterwegs", missing: "Integration Parcel Butler nicht gefunden",
-    complete: "Zu ergänzen", active: "Unterwegs", delivered: "Kürzlich zugestellt", today: "heute", tomorrow: "morgen", expected: "Erwartet",
+    ok: "Hinzufügen", edit: "Bearbeiten", cancel: "Abbrechen", givenName: "Name", carrier: "Paketdienst", save: "Speichern", none: "Kein Paket unterwegs", start: "Füge ein Postfach hinzu, dann erscheinen deine Pakete hier von selbst. Mit der Schaltfläche + kannst du auch eines von Hand hinzufügen.", addMailbox: "Postfach hinzufügen", missing: "Integration Parcel Butler nicht gefunden",
+    complete: "Zu ergänzen", active: "Unterwegs", delivered: "Kürzlich zugestellt", today: "heute", yesterday: "gestern", tomorrow: "morgen", expected: "Erwartet",
     openMail: "E-Mail öffnen", openOrder: "Bestellung ansehen",
     open: "Auf der Website verfolgen", done: "Als zugestellt markieren", remove: "Entfernen", sure: "Bestätigen?", refresh: "Aktualisieren",
     pickup: "Abholort", until: "Letzter Tag",
@@ -123,8 +123,8 @@ const TEXT = {
   },
   es: {
     title: "Mis paquetes", add: "Añadir un paquete", number: "Número o enlace de seguimiento", name: "Nombre (opcional)",
-    ok: "Añadir", edit: "Modificar", cancel: "Cancelar", givenName: "Nombre", carrier: "Transportista", save: "Guardar", none: "Ningún paquete en camino", missing: "No se encuentra la integración Parcel Butler",
-    complete: "Por completar", active: "En curso", delivered: "Entregados recientemente", today: "hoy", tomorrow: "mañana", expected: "Previsto",
+    ok: "Añadir", edit: "Modificar", cancel: "Cancelar", givenName: "Nombre", carrier: "Transportista", save: "Guardar", none: "Ningún paquete en camino", start: "Añade un buzón y tus paquetes aparecerán aquí solos. También puedes añadir uno a mano con el botón +.", addMailbox: "Añadir un buzón", missing: "No se encuentra la integración Parcel Butler",
+    complete: "Por completar", active: "En curso", delivered: "Entregados recientemente", today: "hoy", yesterday: "ayer", tomorrow: "mañana", expected: "Previsto",
     openMail: "Abrir el correo", openOrder: "Ver el pedido",
     open: "Seguir en la web", done: "Marcar como entregado", remove: "Quitar", sure: "¿Confirmar?", refresh: "Actualizar",
     pickup: "Punto de recogida", until: "Último día",
@@ -163,8 +163,8 @@ const TEXT = {
   },
   it: {
     title: "I miei pacchi", add: "Aggiungi un pacco", number: "Numero o link di tracciamento", name: "Nome (facoltativo)",
-    ok: "Aggiungi", edit: "Modifica", cancel: "Annulla", givenName: "Nome", carrier: "Corriere", save: "Salva", none: "Nessun pacco in arrivo", missing: "Integrazione Parcel Butler non trovata",
-    complete: "Da completare", active: "In corso", delivered: "Consegnati di recente", today: "oggi", tomorrow: "domani", expected: "Previsto",
+    ok: "Aggiungi", edit: "Modifica", cancel: "Annulla", givenName: "Nome", carrier: "Corriere", save: "Salva", none: "Nessun pacco in arrivo", start: "Aggiungi una casella e i tuoi pacchi compariranno qui da soli. Puoi anche aggiungerne uno a mano con il pulsante +.", addMailbox: "Aggiungi una casella", missing: "Integrazione Parcel Butler non trovata",
+    complete: "Da completare", active: "In corso", delivered: "Consegnati di recente", today: "oggi", yesterday: "ieri", tomorrow: "domani", expected: "Previsto",
     openMail: "Apri l'email", openOrder: "Vedi l'ordine",
     open: "Traccia sul sito", done: "Segna come consegnato", remove: "Rimuovi", sure: "Confermi?", refresh: "Aggiorna",
     pickup: "Punto di ritiro", until: "Ultimo giorno",
@@ -232,7 +232,10 @@ const CSS = `
   button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
   button:focus-visible, input:focus-visible, a:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 1px; }
   .icon { width: 44px; height: 44px; border-radius: 50%; color: var(--secondary-text-color); }
-  .body { padding: 0 16px 16px; }
+  .icon:disabled ha-icon { animation: turn 1s linear infinite; }
+  @keyframes turn { to { transform: rotate(360deg); } }
+  /* A little of the color of the text, to be readable on a dark card and on a light one. */
+  .body { --wrong: color-mix(in srgb, var(--error-color) 80%, var(--primary-text-color)); padding: 0 16px 16px; }
   h3 { margin: 16px 0 4px; font-size: 14px; font-weight: 500; color: var(--secondary-text-color); }
   .parcel { --accent: var(--primary-color); margin-top: 8px; border: 1px solid var(--divider-color); border-radius: 12px; overflow: hidden; }
   .parcel.bad { --accent: var(--error-color); }
@@ -246,7 +249,7 @@ const CSS = `
   .row .chevron { --mdc-icon-size: 20px; color: var(--secondary-text-color); transition: transform .15s; }
   .bad .row .chevron { color: var(--secondary-text-color); }
   .open .chevron { transform: rotate(180deg); }
-  @media (prefers-reduced-motion: reduce) { .row .chevron { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { .row .chevron { transition: none; } .icon:disabled ha-icon { animation: none; opacity: .5; } }
   .name { font-weight: 500; }
   .name, .what { overflow: hidden; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
   .open .name, .open .what { -webkit-line-clamp: none; }
@@ -254,7 +257,7 @@ const CSS = `
   .sub.what { color: inherit; }
   .sub.near { color: inherit; font-weight: 600; }
   .photo { display: block; max-width: 100%; max-height: 320px; margin: 0 0 12px; border-radius: 8px; }
-  .sub.asked { color: var(--error-color); font-weight: 500; }
+  .sub.asked { color: var(--wrong); font-weight: 500; }
   .stage { --tone: var(--secondary-text-color); box-sizing: border-box; max-width: 140px; padding: 3px 10px; border-radius: 13px;
            background: color-mix(in srgb, var(--tone) 28%, transparent); font-weight: 600; font-size: 13px; line-height: 20px; text-align: center; }
   .stage.moving { --tone: var(--primary-color); }
@@ -289,16 +292,18 @@ const CSS = `
   .edit { padding: 12px; margin: 12px 0 0; border: 1px solid var(--divider-color); border-radius: 8px; }
   .edit label { flex: 1 1 100%; display: grid; gap: 4px; font-size: 13px; color: var(--secondary-text-color); }
   .actions, form, .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; align-items: center; }
-  .btn { min-height: 40px; padding: 0 14px; border-radius: 20px; color: var(--primary-color);
+  .add input:first-child { flex-basis: 260px; }
+  .btn { min-height: 40px; box-sizing: border-box; padding: 0 14px; border-radius: 20px; color: var(--primary-color);
          border: 1px solid var(--divider-color); display: inline-flex; align-items: center; text-decoration: none; font-size: 14px; }
   .btn.main-btn { background: var(--primary-color); color: var(--text-primary-color); border-color: transparent; }
-  .btn.warn { color: var(--error-color); }
+  .btn.warn { color: var(--wrong); }
   .btn:disabled { opacity: .5; }
   input { font: inherit; font-size: 16px; min-height: 40px; box-sizing: border-box; flex: 1 1 160px; min-width: 0; padding: 0 12px;
           border-radius: 8px; border: 1px solid var(--divider-color); color: var(--primary-text-color);
           background: var(--input-fill-color, var(--secondary-background-color)); }
-  .error { color: var(--error-color); font-size: 13px; margin-top: 8px; }
+  .error { flex: 1 1 100%; color: var(--wrong); font-size: 13px; }
   .empty { padding: 16px 0 8px; color: var(--secondary-text-color); }
+  .start { margin: 0 0 12px; }
   [hidden] { display: none !important; }
 `;
 
@@ -357,9 +362,15 @@ class ParcelButlerCard extends HTMLElement {
     return id && states[id];
   }
 
+  /** Is there a mailbox or an account to find the parcels? */
+  _sources() {
+    return Object.values(this._hass.entities).some((e) => e.platform === "parcel_butler"
+      && ["mailbox", "reread", "shop", "read_account"].includes(e.translation_key));
+  }
+
   _update() {
     const lists = ["in_progress", "delivered", "problems"].map((key) => this._sensor(key)?.attributes.parcels);
-    const now = JSON.stringify([lists, this._hass.locale?.language, new Date().toDateString()]);
+    const now = JSON.stringify([lists, this._sources(), this._hass.locale?.language, new Date().toDateString()]);
     if (now === this._shown) return;
     if (this._built !== this._t) this._build(); // the first time, or in another language
     // Never wipe what is being typed: the list updates afterwards.
@@ -385,13 +396,14 @@ class ParcelButlerCard extends HTMLElement {
     const form = el(
       "form",
       {
-        hidden: true,
+        class: "add", hidden: true,
         onsubmit: async (event) => {
           event.preventDefault();
           const data = { number: number.value, ...(name.value.trim() && { name: name.value }) };
           if (await this._call("add_parcel", data, form)) {
             form.reset();
             form.hidden = true;
+            this._add.setAttribute("aria-expanded", "false");
           }
         },
       },
@@ -404,8 +416,10 @@ class ParcelButlerCard extends HTMLElement {
       el("button", { class: "icon", type: "button", title: label, "aria-label": label, onclick: action }, el("ha-icon", { icon }));
     this._add = button("mdi:plus", t.add, () => {
       form.hidden = !form.hidden;
+      this._add.setAttribute("aria-expanded", String(!form.hidden));
       if (!form.hidden) number.focus();
     });
+    this._add.setAttribute("aria-expanded", "false");
     const refresh = button("mdi:refresh", t.refresh, () => this._call("refresh", {}, refresh));
     this.shadowRoot.append(
       el("style", { text: CSS }),
@@ -421,6 +435,10 @@ class ParcelButlerCard extends HTMLElement {
     const buttons = busy.matches("button") ? [busy] : [...busy.querySelectorAll("button")];
     buttons.forEach((b) => (b.disabled = true));
     this._error.hidden = true;
+    // Beside what was pressed: at the top of a long list, nobody would see it.
+    const place = busy.closest("form, .chips, .actions");
+    if (place) place.append(this._error);
+    else this._list.before(this._error);
     try {
       await this._hass.callService("parcel_butler", service, data, undefined, false);
       return true;
@@ -465,9 +483,20 @@ class ParcelButlerCard extends HTMLElement {
         ...section(t.complete, todo),
         ...section(todo.length ? t.active : "", rest),
         !todo.length && !rest.length && el("div", { class: "empty", text: t.none }),
+        ...(!todo.length && !rest.length && !this._sources() ? this._start() : []),
         ...section(t.delivered, done),
       ].filter(Boolean),
     );
+  }
+
+  /** Just installed: nothing comes by itself yet. Only an administrator can add a mailbox. */
+  _start() {
+    const t = this._t;
+    if (!this._hass.user?.is_admin) return [];
+    return [
+      el("p", { class: "start", text: t.start }),
+      el("a", { class: "btn main-btn", href: "/config/integrations/integration/parcel_butler", text: t.addMailbox }),
+    ];
   }
 
   _day(value) {
@@ -478,6 +507,7 @@ class ParcelButlerCard extends HTMLElement {
     const days = Math.round((new Date(date).setHours(12, 0, 0, 0) - new Date().setHours(12, 0, 0, 0)) / 864e5);
     if (days === 0) return this._t.today;
     if (days === 1) return this._t.tomorrow;
+    if (days === -1) return this._t.yesterday;
     return date.toLocaleDateString(this._hass.locale?.language, { weekday: "short", day: "numeric", month: "short" });
   }
 
@@ -604,7 +634,7 @@ class ParcelButlerCard extends HTMLElement {
       const input = el("input", { autocomplete: "off", value, ...more });
       return [input, el("label", { text: label }, input)];
     };
-    const [name, nameRow] = field(t.givenName, p.name || "", { placeholder: p.title || "" });
+    const [name, nameRow] = field(t.givenName, p.name || "", { placeholder: p.contents || (p.name ? p.shop || p.number : p.title) || "" });
     const [carrier, carrierRow] = field(t.carrier, p.carrier_name || "", this._suggest(true));
     const [number, numberRow] = field(t.tracking, p.number || "");
     const close = () => {
@@ -629,7 +659,7 @@ class ParcelButlerCard extends HTMLElement {
       el("button", { class: "btn main-btn", type: "submit", text: t.save }),
       el("button", { class: "btn", type: "button", text: t.cancel, onclick: close }),
     );
-    this._edit = { id: p.id, form };
+    this._edit = { id: p.id, form, close };
     return [form, name];
   }
 
@@ -671,18 +701,19 @@ class ParcelButlerCard extends HTMLElement {
       [t.by, p.delivery_number && [p.delivery_carrier_name, p.delivery_number].filter(Boolean).join(", ")],
       [t.charges, this._charges(p.charges)],
       [t.pickup, p.stage !== "ready_for_pickup" && p.pickup_point],
-      [t.hours, (p.pickup_hours || []).map((d) => `${this._day(d.day)}: ${d.hours.join(", ") || t.closed}`).join("\n")],
+      [t.hours, (p.pickup_hours || []).map((d) => `${this._day(d.day)}${t === TEXT.fr ? "\u00a0" : ""}: ${d.hours.join(", ") || t.closed}`).join("\n")],
       [t.note, p.note !== p.status && p.note],
       ["", p.signature && t.signature],
       [t.order, p.order],
       [t.mail, p.subject],
     ].filter(([, value]) => value);
+    // Neither can be undone: both are confirmed.
     const act = (label, service, extra = "") => {
       let armed = false;
       const button = el("button", {
         class: `btn ${extra}`, type: "button", text: label,
         onclick: () => {
-          if (extra && !armed) {
+          if (!armed) {
             armed = true;
             button.textContent = t.sure;
             setTimeout(() => {
@@ -715,7 +746,10 @@ class ParcelButlerCard extends HTMLElement {
         el("button", {
           class: "btn", type: "button", text: t.edit,
           onclick: (event) => {
-            if (this._edit?.id === p.id && this._edit.form.isConnected) return;
+            if (this._edit?.id === p.id && this._edit.form.isConnected) {
+              this._edit.close();
+              return;
+            }
             this._edit?.form.remove(); // one at a time
             const [form, first] = this._editor(p);
             event.target.parentNode.before(form);

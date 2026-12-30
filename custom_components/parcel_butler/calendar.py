@@ -24,9 +24,12 @@ class DeliveryCalendar(ParcelEntity, CalendarEntity):
     # Never in the history, where turning on the gift mode could not hide it.
     _unrecorded_attributes = frozenset({"message", "description"})
 
-    def _events(self) -> list[CalendarEvent]:
+    def _events(self, over: bool = True) -> list[CalendarEvent]:
+        """`over`: with the parcels that have arrived, on their day."""
         events = []
         for parcel in self.manager.shown:
+            if parcel.final and not over:
+                continue
             day = day_of(parcel.delivered) if parcel.final else self.manager.expected_day(parcel)
             if not day or parcel.stage == READY:
                 continue
@@ -34,7 +37,8 @@ class DeliveryCalendar(ParcelEntity, CalendarEntity):
             carrier = shown["carrier_name"] if parcel.carrier else ""
             events.append(
                 CalendarEvent(
-                    start=day, end=day + timedelta(days=1), summary=shown["title"],
+                    # Named as on the card: the name given by the user, then what was bought, then the shop.
+                    start=day, end=day + timedelta(days=1), summary=shown["name"] or shown["contents"] or shown["title"],
                     description=" ".join(filter(None, (carrier, parcel.number, shown["status"]))), uid=parcel.id,
                 )
             )
@@ -42,8 +46,9 @@ class DeliveryCalendar(ParcelEntity, CalendarEntity):
 
     @property
     def event(self) -> CalendarEvent | None:
+        """What is still to come: a parcel already there is no delivery to expect today."""
         today = dt_util.now().date()
-        return next((e for e in self._events() if e.end > today), None)
+        return next((e for e in self._events(over=False) if e.end > today), None)
 
     async def async_get_events(
         self, hass: HomeAssistant, start_date: datetime, end_date: datetime

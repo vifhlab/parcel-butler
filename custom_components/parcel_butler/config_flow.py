@@ -10,6 +10,7 @@ import voluptuous as vol
 
 from homeassistant.config_entries import (
     SOURCE_RECONFIGURE,
+    SOURCE_USER,
     ConfigEntry,
     ConfigFlow,
     ConfigFlowResult,
@@ -175,7 +176,6 @@ class ParcelButlerConfigFlow(ConfigFlow, domain=DOMAIN):
         self._options: dict[str, Any] = {}
         self._installing: asyncio.Task[str] | None = None
         self._failure = ""
-        self._mailbox_flow = ""
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """With the Supervisor, the engine is installed for the user. Without it, they run it themselves."""
@@ -213,6 +213,20 @@ class ParcelButlerConfigFlow(ConfigFlow, domain=DOMAIN):
             self._installing = None
             return self.async_show_progress_done(next_step_id="engine_failed")
         return self.async_show_progress_done(next_step_id="engine_ready")
+
+    async def async_on_create_entry(self, result: ConfigFlowResult) -> ConfigFlowResult:
+        """Go on with the first mailbox: without one, nothing arrives by itself. It can be closed.
+
+        Home Assistant only calls this since a version later than the oldest one we support. Before, the page of the
+        parcels tells what to do.
+        """
+        from homeassistant.config_entries import FlowType  # noqa: PLC0415
+
+        flow = await self.hass.config_entries.subentries.async_init(
+            (result["result"].entry_id, SUBENTRY_MAILBOX), context={"source": SOURCE_USER}
+        )
+        result["next_flow"] = (FlowType.CONFIG_SUBENTRIES_FLOW, flow["flow_id"])
+        return result
 
     async def async_step_engine_failed(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Say why, and offer to try again."""
@@ -291,7 +305,7 @@ class MailboxFlow(ConfigSubentryFlow):
             step_id="user",
             data_schema=vol.Schema({
                 vol.Required(CONF_PROVIDER): SelectSelector(
-                    SelectSelectorConfig(options=options, mode=SelectSelectorMode.DROPDOWN)
+                    SelectSelectorConfig(options=options, mode=SelectSelectorMode.DROPDOWN, translation_key="provider")
                 )
             }),
         )

@@ -31,6 +31,25 @@ def test_nothing_to_show(card) -> None:
     expect(card.page.locator(".empty")).to_have_text("Intégration Parcel Butler introuvable")
 
 
+def test_just_installed(card) -> None:
+    """Without a mailbox or an account, nothing comes by itself: the card tells what to do, to who can do it."""
+    card.page.evaluate("sources = []")
+    card.show()
+    expect(card.page.locator(".start")).to_contain_text("Ajoute une boîte mail")
+    link = card.page.get_by_role("link", name="Ajouter une boîte mail")
+    expect(link).to_have_attribute("href", "/config/integrations/integration/parcel_butler")
+    card.show(parcel())
+    expect(link).to_have_count(0)
+    card.page.evaluate("user = {is_admin: false}")
+    card.show()
+    expect(card.page.locator(".empty")).to_be_visible()
+    expect(link).to_have_count(0)
+    card.page.evaluate("user = {is_admin: true}; sources = ['read_account']")
+    card.show(language="en")
+    expect(card.page.locator(".empty")).to_have_text("No parcel on its way")
+    expect(card.page.get_by_role("link")).to_have_count(0)
+
+
 def test_settings_of_the_card(card) -> None:
     done = [parcel(stage="delivered")]
     card.show(delivered=done, config={"title": "Colis", "show_delivered": False, "show_add": False})
@@ -168,6 +187,8 @@ def test_collected(card) -> None:
     card.show(delivered=[parcel(stage="delivered", collected=True, delivered="2026-12-30T09:00:00+01:00")])
     expect(card.page.locator(".stage")).to_have_text("Retiré")
     expect(card.page.locator(".news")).to_contain_text("aujourd'hui")
+    card.show(delivered=[parcel(stage="delivered", delivered="2026-12-29T09:00:00+01:00")])
+    expect(card.page.locator(".news")).to_contain_text("hier")
 
 
 def test_details(card) -> None:
@@ -182,7 +203,7 @@ def test_details(card) -> None:
         ["Numéro de suivi", "Livré par", "Taxes et frais", "Horaires", "Précision", "", "Commande", "Mail"])
     facts = [text.replace("\u202f", " ").replace("\xa0", " ") for text in box.locator("dd").all_text_contents()]
     assert facts == [
-        "1Z999AA10123456784", "Colissimo, 6A123", "12,50 €, à payer", "aujourd'hui: 09:00-12:00, 14:00-18:00\ndemain: fermé",
+        "1Z999AA10123456784", "Colissimo, 6A123", "12,50 €, à payer", "aujourd'hui : 09:00-12:00, 14:00-18:00\ndemain : fermé",
         "Casier 4", "Signature demandée à la livraison", "A-1", "Ton colis est parti",
     ]
     expect(box.locator("li")).to_have_text(["Arrivémar. 29 déc., 16:07, Lyon", "Partilun. 28 déc."])
@@ -272,6 +293,8 @@ def test_refresh(card) -> None:
 def test_mark_delivered(card) -> None:
     card.show(parcel()).open("Une lampe")
     card.button("Marquer livré").click()
+    assert card.calls == []  # it cannot be undone
+    card.button("Confirmer ?").click()
     assert card.calls == [["parcel_butler.mark_delivered", {"parcel": "p1"}]]
 
 
@@ -368,9 +391,34 @@ def test_edit_nothing_or_give_up(card) -> None:
     card.button("Modifier").click()
     card.open("Un livre")
     card.button("Modifier").last.click()
-    card.button("Modifier").last.click()  # already there
     expect(form).to_have_count(1)
     expect(form.get_by_label("Nom")).to_have_attribute("placeholder", "Un livre")
+    card.button("Modifier").last.click()  # pressed again, it closes
+    expect(form).to_have_count(0)
+
+
+@pytest.mark.parametrize(("known", "shown"), [
+    ({"title": "Boutique", "contents": "Une lampe"}, "Une lampe"), ({"title": "Cadeau", "name": "Cadeau"}, "Boutique"),
+    ({"title": "Cadeau", "name": "Cadeau", "shop": ""}, "1Z999AA10123456784"),
+])
+def test_the_name_without_the_one_given(card, known, shown) -> None:
+    card.show(parcel(**known)).open(known.get("name") or shown)
+    card.button("Modifier").click()
+    expect(card.page.get_by_label("Nom", exact=True)).to_have_attribute("placeholder", shown)
+
+
+def test_an_error_shows_beside_what_was_pressed(card) -> None:
+    card.show(parcel(), parcel("b", title="Un livre", needs="postcode")).open("Une lampe")
+    card.page.evaluate("refuse = {message: 'Refusé'}")
+    card.button("Marquer livré").click()
+    card.button("Confirmer ?").click()
+    expect(card.page.locator(".actions").get_by_role("alert")).to_have_text("Refusé")
+    card.page.get_by_label("Code postal").fill("75001")
+    card.button("Valider").click()
+    expect(card.page.locator(".ask form").get_by_role("alert")).to_have_text("Refusé")
+    card.button("Actualiser").click()
+    expect(card.page.locator(".body > [role=alert]")).to_have_text("Refusé")
+    expect(card.page.get_by_role("alert")).to_have_count(1)
 
 
 def test_what_is_typed_is_never_wiped(card) -> None:

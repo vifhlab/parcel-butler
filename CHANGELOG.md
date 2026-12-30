@@ -2,6 +2,28 @@
 
 Notable changes of each version. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). While the version starts with 0, behavior can change in a minor version; it is then stated at the top of that version.
 
+## [0.4.0-beta.6] - 2026-12-30
+
+### Added
+
+- After the installation, the window to add the first mailbox opens by itself, on the versions of Home Assistant that allow it. Without any mailbox or account, the empty page of the parcels says what to do, with a button.
+
+### Changed
+
+- "Mark delivered" on the card asks for a confirmation, like "Remove": it cannot be undone.
+- The calendar names a parcel as the card does: by the name you gave, then by what was bought, then by the shop. An automation that reads the title of these events gets the new one.
+- The calendar entity is on only while a parcel is still to come that day. It stayed on after the delivery, beside "Arriving today: 0". The delivered parcel stays in the calendar.
+- On the card, a delivery of the day before shows "yesterday".
+
+### Fixed
+
+- An error on the card shows beside what was pressed, and no longer at the top of the list, out of sight on a phone.
+- The refresh button of the card turns while it works. "Edit" closes the form when pressed again.
+- On a phone, the field for a tracking number has its own line: its label was cut. The buttons of a parcel all have the same height, and the texts in red are easier to read on a dark theme.
+- Emptying the name of a parcel shows the name that it will take.
+- "Other (IMAP)", in the list of mail providers, is translated. The last reading of an account has its own icon.
+- French: "Retirer un colis" could mean to collect it. The action is now "Enlever un colis de la liste", like the button.
+
 ## [0.4.0-beta.5] - 2026-12-30
 
 ### Added
