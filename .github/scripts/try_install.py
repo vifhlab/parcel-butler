@@ -19,7 +19,7 @@ from playwright.async_api import Page, async_playwright
 
 TEMP = Path(sys.argv[1])
 OUT = TEMP / "out"
-URL = "http://127.0.0.1:8123"
+URL = "http://127.0.0.1"  # a new Home Assistant OS answers on port 80, where port 8123 sends too
 CLIENT = f"{URL}/"
 SSH = ["ssh", "-i", str(TEMP / "key"), "-p", "22222", "-o", "StrictHostKeyChecking=no", "-o", "ConnectTimeout=10", "root@127.0.0.1"]
 START = time.monotonic()
@@ -94,9 +94,9 @@ class HA:
     async def apps(self) -> dict[str, dict[str, Any]]:
         return {a["slug"].split("_", 1)[1]: a for a in (await self.supervisor("/addons"))["addons"] if "parcel" in a["slug"]}
 
-    async def act(self, name: str, answer: bool = False, **data: Any) -> Any:
+    async def act(self, action: str, answer: bool = False, /, **data: Any) -> Any:
         result = await self.ws(
-            "call_service", domain="parcel_butler", service=name, service_data=data, **({"return_response": True} if answer else {})
+            "call_service", domain="parcel_butler", service=action, service_data=data, **({"return_response": True} if answer else {})
         )
         return result.get("response")
 
