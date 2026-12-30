@@ -1,4 +1,8 @@
-<!-- 0.3.0-beta.9 -->
+<!-- 0.3.0-beta.10 -->
+**New in beta 10**: the expected day and the last day to collect stand out on the card, with the hours that Chronopost gives. A parcel from a pickup point or a locker ends as "Collected", no longer as "Delivered" (automations on `delivered` still work).
+
+The day given by a shop, such as Amazon, is no longer lost when the carrier takes back its own. One already lost comes back at the next reading of the account.
+
 **New in beta 9**: the stage of each parcel stands out on the card, as a coloured label. It is filled when the parcel arrives today, waits for you or has a problem.
 
 A parcel that Amazon has already moved no longer shows "being prepared by the sender" as its latest news, only because the carrier does not have it yet.

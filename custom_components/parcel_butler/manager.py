@@ -110,6 +110,8 @@ SHOP_DONE_MAX = 300
 FINISH_EVERY = 6 * 3600  # seconds between two questions about the end of a delivered parcel, for a day
 DELIVERY_DAY_TIMEOUT = 30  # seconds: accounts and mails wait for this answer
 UNAVAILABLE = frozenset({"carrier_unavailable", "browser_needed"})
+# Chronopost gives its hours after the day: 2027-01-06 08:00–13:00.
+_HOURS = re.compile(r"(\d{4}-\d\d-\d\d)[ T](\d\d:\d\d)\s*[-–]\s*(\d\d:\d\d)")
 
 
 class Outdated(Exception):
@@ -1060,7 +1062,7 @@ class Manager:
         if told.pickup and (told.by_carrier or not parcel.pickup_sure):
             parcel.pickup, parcel.pickup_sure = told.pickup, told.by_carrier
         parcel.pickup_until = told.pickup_until or parcel.pickup_until
-        if told.expected and (follows or told.expected != parcel.told_expected):
+        if told.expected and (follows or not parcel.expected or told.expected != parcel.told_expected):
             parcel.expect(told.expected, now, follows, told.expected_from, told.expected_until)
             parcel.told_expected = told.expected
 
@@ -1257,8 +1259,10 @@ class Manager:
         parcel.updated = said or (now.isoformat() if stage != before else parcel.updated)
         if result.get("expected_delivery"):
             day, start = str(result["expected_delivery"]), str(result.get("expected_delivery_from") or "")
+            if hours := _HOURS.fullmatch(day):
+                start, day = f"{hours[1]}T{hours[2]}", f"{hours[1]}T{hours[3]}"
             parcel.expect(day, now, True, start, day)
-        elif result.get("expected_delivery_withdrawn"):
+        elif result.get("expected_delivery_withdrawn") and parcel.expected_sure:  # its own day, not that of a shop
             parcel.expected, parcel.expected_said, parcel.expected_sure = None, now.isoformat(), False
             parcel.expected_from = parcel.expected_until = None
         # A mail newer than the last scan ("out for delivery today") beats a mere "announced".
@@ -1473,6 +1477,15 @@ class Manager:
             status = next((e["text"] for e in told if e["text"]), "") or status
         return [*after, *own, *before][:MAX_EVENTS], status
 
+    @staticmethod
+    def _collected(parcel: Parcel, events: list[dict[str, Any]]) -> bool:
+        """Delivered because someone went to get it: it waited there last, or its pickup point is known."""
+        if parcel.stage != DELIVERED:
+            return False
+        steps = [e["stage"] for e in events if e["stage"] in (READY, OUT_FOR_DELIVERY)]
+        # Missing from the steps of some carriers. Out for delivery after that: brought home in the end.
+        return steps[0] == READY if READY in steps else bool(parcel.pickup or parcel.pickup_until)
+
     def summary(self, parcel: Parcel) -> dict[str, Any]:
         """A parcel as cards and automations see it."""
         events, status = self.history(parcel)
@@ -1491,6 +1504,7 @@ class Manager:
             "order": parcel.order,
             "contents": parcel.contents,
             "stage": parcel.stage,
+            "collected": self._collected(parcel, events),
             "status": status,
             "expected": expected,
             "expected_from": parcel.expected_from if window else None,
