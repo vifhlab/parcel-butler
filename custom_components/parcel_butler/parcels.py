@@ -174,7 +174,7 @@ class Parcel:
         self.shop, self.order = other.shop or self.shop, other.order or self.order
         self.sender = self.sender or other.sender
         self.carrier = self.carrier or other.carrier
-        self.contents, self.shipment = self.contents or other.contents, self.shipment or other.shipment
+        self.contents, self.shipment = whole(self.contents, other.contents), self.shipment or other.shipment
         self.carrier_text, self.account = self.carrier_text or other.carrier_text, self.account or other.account
         if other.expected and (
             not self.expected or (other.expected_sure, other.expected_said) > (self.expected_sure, self.expected_said)
@@ -255,6 +255,11 @@ def references(text: str) -> set[str]:
 def fingerprint(reference: str) -> str:
     """Enough to recognize a reference later, without keeping it."""
     return hashlib.sha256(reference.upper().encode()).hexdigest()[:16]
+
+
+def whole(contents: str, told: str) -> str:
+    """The contents already known, unless `told` has the rest: until 0.4.0-beta.6 they were cut at 160 characters."""
+    return told if not contents or (158 <= len(contents) <= 160 and told.startswith(contents)) else contents
 
 
 def article_mark(title: str) -> str:

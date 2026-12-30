@@ -3,11 +3,15 @@
 import pytest
 
 from custom_components.parcel_butler.mail.parse import open_mail, read_mail
-from custom_components.parcel_butler.mail.items import items_in
+from custom_components.parcel_butler.mail.items import MAX_LENGTH, items_in, join, shorten
+from custom_components.parcel_butler.parcels import whole
+from custom_components.parcel_butler.shops.amazon import parse_orders
 
 from .conftest import MAILBOX
 from .samples import GOOD, UPS, raw
 from .test_all_sources import mails, parcels
+from .test_integration import act
+from .test_shops import BASE, ORDER, orders_page
 
 SHIPPED = "Your order 1234567890 has shipped."
 
@@ -103,3 +107,64 @@ async def test_the_card_gets_it(hass, engine, inbox, new_entry) -> None:
     await mails(hass, entry, inbox, raw(
         "A shop <hello@shop.example>", "Your order has shipped", f"Order #2212345678\nTracking number: {UPS}"))
     assert [(p["number"], p["contents"]) for p in await parcels(hass)] == [(UPS, "A lamp")]
+
+
+SOCKS = [f"Funny knee-high socks, model {n} with a rather long name" for n in range(1, 6)]
+SOCKS_MAIL = raw(
+    "A shop <hello@shop.example>", "Your order has shipped",
+    f"Order #2212345678\nTracking number: {UPS}\n" + "\n".join(f"{name} × 1" for name in SOCKS))
+
+
+def test_a_long_list_is_whole() -> None:
+    reading = read_mail(open_mail(SOCKS_MAIL))
+    assert reading and reading.contents == ", ".join(SOCKS)
+
+
+def test_too_many_articles() -> None:
+    """The last ones are left out, never cut in the middle."""
+    names = [f"Article, number {n}" for n in range(200)]
+    text = join(names)
+    assert MAX_LENGTH - 30 < len(text) <= MAX_LENGTH + 3 and text.endswith(", …")
+    count = text.count("Article")
+    assert text == ", ".join(names[:count]) + ", …"
+
+
+@pytest.mark.parametrize(("text", "length", "expected"), [
+    ("A blue lamp", 11, "A blue lamp"),
+    ("A blue lamp", 10, "A blue…"),
+    ("A blue lamp", 7, "A blue…"),
+    ("A blue, tall lamp", 9, "A blue…"),
+    ("Abcdefghijkl", 6, "Abcde…"),  # no space to cut at
+])
+def test_shorten(text: str, length: int, expected: str) -> None:
+    assert shorten(text, length) == expected
+
+
+def test_a_long_list_of_an_account() -> None:
+    names = [f"{n}{'x' * 60}" for n in range(5)]
+    ((_, ((_, listed),)),) = parse_orders(orders_page((ORDER, ["A"])).replace(
+        '<div class="yohtmlc-product-title"><a>Lamp A</a></div>',
+        "".join(f'<div class="yohtmlc-product-title"><a>{name}</a></div>' for name in names)), BASE)
+    assert listed == ", ".join(names)
+
+
+def test_only_a_cut_text_is_replaced() -> None:
+    long = ", ".join(SOCKS)
+    assert whole("", "A lamp") == "A lamp"
+    assert whole(long[:160], long) == long
+    assert whole(long[:160], "Another article") == long[:160]
+    assert whole("A lamp", "A lamp, A bulb") == "A lamp"  # a part of the order
+
+
+async def test_a_list_cut_before_is_completed(hass, engine, inbox, new_entry) -> None:
+    """Cut at 160 characters until 0.4.0-beta.6. The calendar keeps a short title."""
+    entry = await new_entry(MAILBOX)
+    await mails(hass, entry, inbox, SOCKS_MAIL)
+    parcel = entry.runtime_data.get(UPS)
+    parcel.contents = ", ".join(SOCKS)[:160]
+    (box,) = entry.runtime_data.mailboxes.values()
+    await entry.runtime_data.async_reread(box)
+    assert [p["contents"] for p in await parcels(hass)] == [", ".join(SOCKS)]
+    await act(hass, "mark_delivered", parcel=UPS)
+    (event,) = hass.data["calendar"].get_entity(hass.states.async_entity_ids("calendar")[0])._events()
+    assert len(event.summary) <= 160 and event.summary.endswith("…") and ", ".join(SOCKS).startswith(event.summary[:-1])
