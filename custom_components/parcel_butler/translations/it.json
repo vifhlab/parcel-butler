@@ -506,7 +506,7 @@
       "message": "Questo pacco è già tracciato."
     },
     "account_too_soon": {
-      "message": "{account} è stato interrogato meno di 5 minuti fa. Per evitare un blocco, riprova tra {minutes} min."
+      "message": "{account} è stato interrogato meno di 5 minuti fa. Riprova tra {minutes} min."
     },
     "account_captcha": {
       "message": "{account} ha chiesto una verifica contro i robot. Viene lasciato in pace per altri {minutes} min."

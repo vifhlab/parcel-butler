@@ -506,7 +506,7 @@
       "message": "This parcel is already tracked."
     },
     "account_too_soon": {
-      "message": "{account} was asked less than 5 minutes ago. To avoid being blocked, try again in {minutes} min."
+      "message": "{account} was asked less than 5 minutes ago. Try again in {minutes} min."
     },
     "account_captcha": {
       "message": "{account} asked for a check against robots. It is left alone for another {minutes} min."

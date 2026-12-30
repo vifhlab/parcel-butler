@@ -506,7 +506,7 @@
       "message": "Ce colis est déjà suivi."
     },
     "account_too_soon": {
-      "message": "{account} a été interrogé il y a moins de 5 minutes. Pour éviter un blocage, réessaie dans {minutes} min."
+      "message": "{account} a été interrogé il y a moins de 5 minutes. Réessaie dans {minutes} min."
     },
     "account_captcha": {
       "message": "{account} a demandé une vérification anti-robots. Il est laissé tranquille encore {minutes} min."
