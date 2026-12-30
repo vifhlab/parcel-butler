@@ -214,10 +214,35 @@ _ORDER_TO_SEND = re.compile(
     r"^\W*(?:(?:vous avez|tu as) (?:re[çc]u )?une nouvelle commande|nouvelle commande|new order|neue bestellung|nuevo pedido|nuovo ordine|"
     r"nieuwe bestelling|nova encomenda|novo pedido|nowe zam[óo]wienie)|you(?:'ve| have)? (?:received|got) an? (?:new )?order", _F
 )
-# Meals come within the hour, without any parcel.
+# Meals and groceries, without any parcel.
 _MEALS = re.compile(
     r"[@.](?:uber|ubereats|deliveroo|just-?eat|lieferando|takeaway|thuisbezorgd|doordash|grubhub|glovoapp|glovo|foodora|foodpanda|wolt|pyszne|"
-    r"dominos|pizzahut)\.", _F
+    r"dominos|pizzahut|picnic|flink|getir|gopuff|instacart|ocado|coursesu|[\w-]*drive)\.", _F
+)
+# Groceries that the customer collects by car: "Drive" in French. Shops that offer it also send real parcels.
+# Not the hard drive that someone ordered.
+_DRIVE_SUBJECT = re.compile(r"\b(?:commande|courses|retrait|panier|pedido|encomenda|zam[óo]wieni\w*)\b[^.!?:«\"\n]{0,30}\bdrive\b", _F)
+_DRIVE = re.compile(
+    r"(?<!hard )(?<!flash )(?<!usb )(?<!pen )(?<!thumb )(?<!state )(?<!ssd )(?<!disk )(?<!disc )(?<!google )\bdrive\b(?! (?:up|to|in)\b)", _F
+)
+_DRIVE_SLOT = re.compile(
+    r"retrait (?:pr[ée]vu|de (?:votre|ta) commande)|(?:cr[ée]neau|heure|date|jour) de retrait|(?:retirer|r[ée]cup[ée]rer|chercher) (?:votre|ta) commande|"
+    r"(?:recogida|recoger|levantamento|recolha)\b[^.!?\n]{0,40}(?:pedido|encomenda|tienda|loja|hora|franja)|(?:ritiro|ritirare)\b[^.!?\n]{0,40}(?:ordine|spesa|orari)|"
+    r"(?:odbi[óo]r|odebra[ćc])\b[^.!?\n]{0,40}(?:zam[óo]wieni|zakup)", _F
+)
+_GROCERIES = re.compile(
+    r"\b(?:groceries|grocery|weekly shop|supermarkte?t?|abholservice|wocheneinkauf|lebensmittel|courses|supermercado|spesa|boodschappen|spo[żz]ywcz\w+)\b", _F
+)
+_COLLECTED = re.compile(
+    r"\bclick ?(?:&|and|\+|et|e|y|n) ?(?:collect|car)\b|\b(?:collection|pick-?up) (?:slot|time|window)|curbside|kerbside|grocery pick-?up|"
+    r"abholservice|abhol(?:zeit)?fenster|abholzeit|franja (?:horaria )?de recogida|hora de recogida|clicca (?:e|&) ritira|fascia (?:oraria )?di ritiro|"
+    r"ritiro della spesa|(?:afhaal|ophaal)(?:moment|tijd|service)|clique e retire|hor[áa]rio de (?:recolha|levantamento)|kliknij i odbierz|"
+    r"odbi[óo]r zakup[óo]w|godzina odbioru", _F
+)
+# These words are only in the mail when something is sent, even if the rest of the order is collected.
+_SENT_TOO = re.compile(
+    r"\bcolis\b|point relais|num[ée]ro de suivi|\bparcels?\b|tracking|\bpaket\b|sendungs|\bpaquete|seguimiento|\bpacco\b|tracciamento|\bpakket|"
+    r"track ?(?:&|and|en) ?trace|encomenda (?:enviada|expedida)|rastre|\bpaczk|przesy[łl]k", _F
 )
 _DOWNLOAD = re.compile(r"\bD\d{2}-\d{7}-\d{7}\b")  # an order of Amazon with nothing to send
 _TO_DELIVER = re.compile(
@@ -688,19 +713,30 @@ def _stage(mail: Mail) -> str | None:
     return None
 
 
+def _collected(mail: Mail) -> bool:
+    """Groceries that wait at the shop: nothing is sent."""
+    text = f"{mail.subject}\n{mail.text}"
+    if _SENT_TOO.search(text):
+        return False
+    drive = _DRIVE_SUBJECT.search(mail.subject) or (_DRIVE.search(mail.text) and _DRIVE_SLOT.search(text))
+    return bool(drive or (_COLLECTED.search(text) and _GROCERIES.search(text)))
+
+
 def _order_stage(mail: Mail, stage: str | None, orders: list[str]) -> str | None:
     """The stage in the mail of a shop, which can also be about an order that has not left: confirmed, or cancelled.
 
     Such an order counts only with what the next mails can be linked to, or it would stay beside its own parcel.
     """
     article = _article(mail)
+    if not article and (_MEALS.search(mail.sender) or _collected(mail)):
+        return None
     linked = bool(orders or article)
     subject, text = _without(mail.subject, article), _without(mail.text[:600], article)
     if _CANCELLED_SUBJECT.search(subject) or (stage is None and _CANCELLED_TEXT.search(text)):
         return CANCELLED if linked else None
     if stage:
         return stage
-    if not linked or _ORDER_TO_SEND.search(subject) or _MEALS.search(mail.sender) or _DOWNLOAD.search(f"{subject} {mail.text}"):
+    if not linked or _ORDER_TO_SEND.search(subject) or _DOWNLOAD.search(f"{subject} {mail.text}"):
         return None
     # "Order: 123" starts the subject of a confirmation, but the text of any mail.
     if not _ORDERED.search(subject) and not _ORDERED.search(f"x {text}"):
