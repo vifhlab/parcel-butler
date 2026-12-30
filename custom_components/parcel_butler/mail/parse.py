@@ -66,6 +66,15 @@ _NOT_YET = re.compile(
     _F,
 )
 
+# "This mail was sent by the shop": the mail, not the parcel.
+_THIS_MAIL = re.compile(
+    r"\b(?:cet?|this|diese[rs]?|est[ea]|quest[oa]|dit|deze|ten|ta|detta|det h[äa]r|dette|denne) "
+    r"(?:(?:automatic|automated|automatische) )?"
+    r"(?:e-?mails?|mail|courriel|message|nachricht|correo|mensaje|messaggio|bericht|mensagem|wiadomo[śs][ćc]|meddelande|mejl|besked|melding)\b"
+    r"[^.!?\n]{0,80}",
+    _F,
+)
+
 _STAGES: tuple[tuple[str, re.Pattern[str]], ...] = (
     (DELIVERED, re.compile(
         r"(?:a|ai|avez|ont) (?:bien )?[ée]t[ée] (?:livr[ée]|remis(?:e)? (?:[àa]|en main|dans)|distribu[ée]|retir[ée]|r[ée]cup[ée]r[ée])|"
@@ -148,6 +157,7 @@ _ORDERED = re.compile(
     r"ontvangen|bevestigd|recebid[oa]|potwierdzone|przyj[ęe]te)\b|"
     r"confirmation (?:de |d')(?:votre |ta |la )?commande|merci (?:pour|de) (?:votre|ta) commande|order confirmation|"
     r"thank(?:s| you) for your order|bestellbest[äa]tigung|confirmaci[óo]n de(?:l| tu| su) pedido|conferma (?:dell')?ordine|"
+    r"\bre[çc]u (?:pour|de) (?:votre |ta |la )?commande|\breceipt for (?:your |the )?(?:order|purchase)|"
     r"dank f[üu]r (?:ihre|deine|die) bestellung|gracias por (?:tu|su) (?:pedido|compra)|grazie per (?:il (?:tuo|suo) |l')ordine|"
     r"bedankt voor (?:je|uw) bestelling|obrigad[oa] pel[ao] (?:tua|sua|seu) (?:encomenda|compra|pedido)",
     _F,
@@ -526,7 +536,7 @@ def _stage(mail: Mail) -> str | None:
     """The subject first, as it says the essential. Then the start of the text."""
     ordered = _ORDERED.search(mail.subject) and not _MOVES.search(mail.subject)
     for text in (mail.subject,) if ordered else (mail.subject, mail.text[:1500]):
-        text = _NOT_YET.sub(" ", _STEPS.sub(" ", text))
+        text = _NOT_YET.sub(" ", _THIS_MAIL.sub(" ", _STEPS.sub(" ", text)))
         for stage, pattern in _STAGES:
             if pattern.search(text):
                 return stage

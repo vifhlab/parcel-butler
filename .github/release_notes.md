@@ -1,5 +1,7 @@
-<!-- 0.2.0-beta.4 -->
-**New in beta 4**: you sign in to Amazon on its own pages, in your browser, then paste the address of the last page, which does not exist. Amazon wants to check that a person is there, so the former form could not work. Parcel Butler no longer sees your password.
+<!-- 0.2.0-beta.5 -->
+**New in beta 5**: a receipt is no longer taken for a parcel on its way because it ends with "this mail was sent by the shop". Remove by hand those already listed.
+
+**Since beta 4**: you sign in to Amazon on its own pages, in your browser, then paste the address of the last page, which does not exist. Amazon wants to check that a person is there, so the former form could not work. Parcel Butler no longer sees your password.
 
 **Since beta 3**: made for everyone, not only for people in France.
 
@@ -19,7 +21,7 @@ Connect your **Amazon** and **Vinted Go** accounts, to get the tracking numbers 
 
 **Before you add Amazon**: it forbids programs on its site and could block your account, and the access that Home Assistant keeps covers the whole account. [Read more](https://github.com/vifhlab/parcel-butler#shop-accounts).
 
-**No sign-in to a real Amazon account has succeeded yet, its pages are simulated in the tests**: expect problems, and please report them without personal data.
+The two accounts were tried with one real account each, on Amazon.fr and Vinted Go in France. The other countries of Amazon were only tried in simulations: please report problems, without personal data.
 
 **This is a test version.** It has run on one real Home Assistant OS, with one Gmail and one Outlook mailbox. Other mail providers were only tried in simulations, so expect some mails to be missed or misread. With real carriers, La Poste (Colissimo), Chronopost, Yanwen, Mondial Relay and DHL (Germany) answered, the last two through the browser app. Please [report it](https://github.com/vifhlab/parcel-butler/issues) when something is wrong, without personal data.
 
