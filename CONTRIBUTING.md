@@ -50,6 +50,7 @@ A few rules:
 - Only carriers and the Universal Postal Union get a tracking number. No commercial tracking service.
 - `mail/parse.py`, `mail/senders.py` and `parcels.py` do not depend on Home Assistant and must stay that way.
 - The engine's version is written in `parcel_engine/Dockerfile`, `parcel_engine/config.yaml`, `const.py`, `README.md` and `README.fr.md`. A test compares them. When only the app changes, add a fourth number to its version, except in the Dockerfile and the READMEs. The browser's version is in `parcel_browser/` and `const.py`, and in both READMEs too. Never copy the engine's code here: its license does not allow commercial use.
+- Before a release that changes the installation or the apps, run "Try the installation from scratch" on the branch: it adds Parcel Butler to a brand new Home Assistant OS, in a virtual machine, and keeps the screenshots for a week.
 - To release a version, write the notes in `.github/release_notes.md`, then run "Draft a release": it creates a draft with `parcel_butler.zip`, which the Marketplace and HACS install. Nobody could install a release published without that file.
 
 Contributions are published under the project's license (MIT).

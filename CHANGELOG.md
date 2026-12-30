@@ -2,6 +2,15 @@
 
 Notable changes of each version. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). While the version starts with 0, behavior can change in a minor version; it is then stated at the top of that version.
 
+## [0.4.0-beta.4] - 2026-12-30
+
+### Fixed
+
+- A parcel carried by Cainiao shows "Cainiao", no longer "AliExpress / Cainiao": this carrier also brings the parcels of many other shops. The longer name stays in the list to choose from.
+- "Open the mail" no longer leads to the mail about the insurance of a parcel when there is one about its shipping. For a parcel already in the list, use "Read mails again" on the mailbox.
+- The entity "Photo of the last delivery" shows its icon as long as there is no photo.
+- A mail server that sends a malformed list of folders no longer makes the reading of the mailbox freeze.
+
 ## [0.4.0-beta.3] - 2026-12-30
 
 ### Added

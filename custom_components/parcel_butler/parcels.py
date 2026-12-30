@@ -17,6 +17,16 @@ MAX_REFERENCES = 100
 MIN_REFERENCE = 8  # shorter, it could be anything
 
 
+# A mail that comes with the shipping one and names the parcel too, but is about its insurance. Not what is quoted: an article.
+_BESIDE = re.compile(r"insurance|assurance|versicherung|\bseguro d(?:el?|[ao])\b|assicurazione|verzekering|ubezpieczeni|f[öo]rs[äa]kring|forsikring", re.IGNORECASE)
+_QUOTED = re.compile(r"[\"“”«„].*")
+
+
+def beside(subject: str) -> bool:
+    """Is this mail about something else than where the parcel is?"""
+    return bool(_BESIDE.search(_QUOTED.sub("", subject)))
+
+
 @dataclass
 class Parcel:
     """A parcel. Without `number`, it is only known from a mail and waits to be completed."""
@@ -134,6 +144,11 @@ class Parcel:
         return self.name or self.shop or self.sender or self.number or self.subject
 
     @property
+    def told_on(self) -> str:
+        """When the mail that "Open the mail" opens said where the parcel is. Empty: any mail that says it is better."""
+        return "" if beside(self.subject) else self.shown_date
+
+    @property
     def facts(self) -> dict[str, Any]:
         """What else is known beside its stage, from its carrier and from the account."""
         return {**self.told_more, **self.more}
@@ -184,7 +199,7 @@ class Parcel:
         self.references = list(dict.fromkeys([*self.references, *other.references]))[-MAX_REFERENCES:]
         self.added = min(self.added, other.added)
         self.mail_date = max(self.mail_date or "", other.mail_date or "") or None
-        if not self.message_id or other.shown_date > self.shown_date:
+        if not self.message_id or other.told_on > self.told_on:
             self.shown_id, self.shown_date = other.shown_id or other.message_id, other.shown_date
             self.mailbox, self.subject = other.mailbox, other.subject
             self.mail_thread, self.mail_trashed = other.mail_thread, other.mail_trashed

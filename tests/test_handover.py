@@ -155,3 +155,28 @@ async def test_kept_after_a_restart(hass, engine, new_entry, inbox) -> None:
     assert await hass.config_entries.async_reload(entry.entry_id)
     await hass.async_block_till_done(wait_background_tasks=True)
     assert (await parcels(hass))[0]["delivery_number"] == LOCAL
+
+
+async def test_cainiao_is_not_a_shop(hass, engine, new_entry, inbox) -> None:
+    """The engine calls it "AliExpress / Cainiao": misleading on the parcel of another shop."""
+    long = "AliExpress / Cainiao"
+    known = {**await engine.carriers(), "aliexpress": {"name": long, "color": "", "url": ""}}
+
+    async def carriers() -> dict[str, Any]:
+        return known
+
+    engine.carriers = carriers
+    engine.answer = answer(FIRST, THERE, carrier="aliexpress", number="DOFR9001234567890HD")
+    entry = await new_entry()
+    manager = entry.runtime_data
+    await act(hass, "add_parcel", number=NUMBER, carrier="la-poste")
+    (parcel,) = await parcels(hass)
+    assert (parcel["delivery_carrier"], parcel["delivery_carrier_name"]) == ("aliexpress", "Cainiao")
+    # Still found by both names, and hidden with the shop in gift mode.
+    assert manager._check_carrier("Cainiao") == manager._check_carrier(long) == "aliexpress"
+    hass.config_entries.async_update_entry(entry, options={"gift_mode": True, "gift_hide_shop": True})
+    await hass.async_block_till_done(wait_background_tasks=True)
+    manager = entry.runtime_data
+    kept = next(iter(manager.parcels.values()))
+    kept.shop = "AliExpress"
+    assert manager.summary(kept)["delivery_carrier_name"] == ""

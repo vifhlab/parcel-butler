@@ -1,0 +1,80 @@
+name: Try the installation from scratch
+
+# A real Home Assistant OS in a virtual machine, brand new, where Parcel Butler is added from its own screens.
+# Started by hand, before a release that changes the installation or the apps.
+on:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: Published version to try (empty for the code of the branch)
+
+permissions: {}
+
+jobs:
+  install:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    permissions:
+      contents: read
+    env:
+      HAOS: "18.4"
+      RELEASE: ${{ inputs.release }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Free some disk, install the tools
+        run: |
+          df -h /
+          sudo rm -rf /usr/local/lib/android /opt/ghc /usr/share/dotnet /opt/hostedtoolcache/CodeQL &
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq qemu-system-x86 qemu-utils ovmf dosfstools mtools xz-utils > /dev/null
+          pip install -q aiohttp playwright
+          playwright install --with-deps chromium > /dev/null
+          wait
+          df -h /
+          sudo chmod 666 /dev/kvm
+          sudo sysctl -q net.ipv4.ip_unprivileged_port_start=80
+      - name: Prepare Parcel Butler
+        run: |
+          mkdir -p "$RUNNER_TEMP/pb/parcel_butler" "$RUNNER_TEMP/out"
+          if [ -n "$RELEASE" ]; then
+            curl -fsSL -o "$RUNNER_TEMP/pb.zip" "https://github.com/vifhlab/parcel-butler/releases/download/$RELEASE/parcel_butler.zip"
+            unzip -q "$RUNNER_TEMP/pb.zip" -d "$RUNNER_TEMP/pb/parcel_butler"
+          else
+            cp -r custom_components/parcel_butler/. "$RUNNER_TEMP/pb/parcel_butler/"
+          fi
+          cat "$RUNNER_TEMP/pb/parcel_butler/manifest.json"
+      - name: Start Home Assistant OS
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -fsSL "https://github.com/home-assistant/operating-system/releases/download/$HAOS/haos_ova-$HAOS.qcow2.xz" | xz -d > haos.qcow2
+          qemu-img resize haos.qcow2 40G
+          ssh-keygen -q -t ed25519 -N "" -f key
+          truncate -s 64M config.img && mkfs.vfat -n CONFIG config.img > /dev/null && mcopy -i config.img key.pub ::authorized_keys
+          cp /usr/share/OVMF/OVMF_VARS_4M.fd vars.fd
+          qemu-system-x86_64 -machine q35,accel=kvm -cpu host -smp 4 -m 8G -display none -daemonize \
+            -serial file:out/console.log \
+            -drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd -drive if=pflash,format=raw,file=vars.fd \
+            -device virtio-scsi-pci -drive file=haos.qcow2,if=none,id=d,cache=unsafe -device scsi-hd,drive=d \
+            -drive file=config.img,if=virtio,format=raw \
+            -netdev user,id=n,hostfwd=tcp:127.0.0.1:80-:80,hostfwd=tcp:127.0.0.1:22222-:22222 -device virtio-net-pci,netdev=n
+      - name: Install and try
+        run: python -u .github/scripts/try_install.py "$RUNNER_TEMP"
+      - name: Keep the logs
+        if: always()
+        run: |
+          cd "$RUNNER_TEMP"
+          s() { ssh -i key -p 22222 -o StrictHostKeyChecking=no -o ConnectTimeout=10 root@127.0.0.1 "$@"; }
+          s "docker ps -a; docker images; df -h /mnt/data" > out/docker.txt 2>&1 || true
+          s "ip a; ss -ltnp || netstat -ltnp; curl -sv -m 5 http://127.0.0.1:8123/api/onboarding; curl -sv -m 5 http://10.0.2.15:8123/api/onboarding" > out/network.txt 2>&1 || true
+          curl -sv -m 5 http://127.0.0.1/api/onboarding > out/outside.txt 2>&1 || true
+          s "docker logs homeassistant" > out/homeassistant.log 2>&1 || true
+          s "docker logs hassio_supervisor" > out/supervisor.log 2>&1 || true
+          s "dmesg | grep -i denied" > out/apparmor.txt 2>&1 || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: try-install
+          path: ${{ runner.temp }}/out
+          retention-days: 7

@@ -1,4 +1,10 @@
-<!-- 0.4.0-beta.3 -->
+<!-- 0.4.0-beta.4 -->
+**New in 0.4 beta 4**: three details on the display.
+
+- A parcel carried by **Cainiao** no longer mentions AliExpress when it comes from another shop.
+- **Open the mail** leads to the shipping mail rather than the one about the insurance. For a parcel already in the list, use "Read mails again" on the mailbox.
+- **Photo of the last delivery** shows its icon as long as there is no photo.
+
 **New in 0.4 beta 3**: an **Edit** button on each parcel of the card, to change its name, its carrier or its number, and many corrections after a review of how all the features work together.
 
 - **Carriers that ask for your postcode**, such as Mondial Relay: the card now takes your answer. If a parcel was waiting for it, type your postcode again.

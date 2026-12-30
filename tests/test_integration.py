@@ -12,6 +12,7 @@ from custom_components.parcel_butler.diagnostics import async_get_config_entry_d
 from custom_components.parcel_butler.engine import Detection, EngineError, EngineUnreachable, InputRequired, NotFound
 from custom_components.parcel_butler.mail.imap import MailAuthError, MailError, Scan
 from custom_components.parcel_butler.mail.parse import open_mail
+from custom_components.parcel_butler.parcels import beside
 from homeassistant.components.frontend import DATA_PANELS
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.exceptions import HomeAssistantError
@@ -389,6 +390,44 @@ async def test_the_latest_mail_is_the_one_to_open(hass, engine, inbox, new_entry
     inbox.return_value = read(ready, shipped)
     await press_reread(hass)
     assert (await parcels(hass))[0]["mail_url"].endswith("thread-f:202")
+
+
+SHIPPED, INSURED = "Tracking information for your order #7000012345", "Your order #7000012345 shipping insurance is now active"
+
+
+async def test_the_mail_of_the_insurance_is_not_the_one_to_open(hass, engine, inbox, new_entry) -> None:
+    """It names the parcel and says that it left, after the mail that matters."""
+    shipped, insured = about(SHIPPED, 3, "201"), about(INSURED, 2, "202")
+    inbox.return_value = read(shipped, insured)
+    entry = await new_entry(MAILBOX)
+    (parcel,) = await parcels(hass)
+    assert (parcel["subject"], parcel["mail_url"][-3:]) == (SHIPPED, "201")
+
+    # Kept by an earlier version: reading them again is enough.
+    kept = next(iter(entry.runtime_data.parcels.values()))
+    kept.shown_id, kept.subject, kept.mail_thread = "<202@test>", INSURED, "202"
+    kept.shown_date = (dt_util.utcnow() - timedelta(days=2)).isoformat()
+    await press_reread(hass)
+    (parcel,) = await parcels(hass)
+    assert (parcel["subject"], parcel["mail_url"][-3:]) == (SHIPPED, "201")
+
+
+async def test_the_mail_of_the_insurance_is_better_than_none(hass, engine, inbox, new_entry) -> None:
+    inbox.return_value = read(about(INSURED, 2, "202"))
+    await new_entry(MAILBOX)
+    assert (await parcels(hass))[0]["mail_url"].endswith("202")
+    inbox.return_value = read(about(SHIPPED, 3, "201"))
+    await act(hass, "refresh")
+    assert (await parcels(hass))[0]["mail_url"].endswith("201")
+
+
+@pytest.mark.parametrize(("subject", "expected"), [
+    (INSURED, True), ("L'assurance de votre colis est active", True), ("Ihre Transportversicherung ist aktiv", True),
+    ("El seguro de tu envío está activo", True), ("Your parcel is insured and on its way", False),
+    ('Shipped: "Insurance folder A4"', False), ("La tua assicurata è stata consegnata", False), ("Pago seguro confirmado", False),
+])
+def test_what_is_beside_the_point(subject, expected) -> None:
+    assert beside(subject) is expected
 
 
 @pytest.mark.parametrize(("second", "expected"), [("orange", "thread-f:201"), ("fastmail", "%3C202%40test%3E")])
