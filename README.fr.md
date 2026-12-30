@@ -14,7 +14,7 @@ Tous tes colis dans Home Assistant, suivis depuis chez toi, sans compte à crée
 - **Un colis expédié sans numéro dans le mail** est gardé de côté jusqu'à ce qu'un autre mail le donne. Si tu préfères le voir, active « Afficher les colis sans numéro de suivi » dans les réglages : il apparaît dans « À compléter », où tu colles le numéro ou le lien.
 - **Les transporteurs** sont interrogés directement depuis chez toi, par un moteur que l'intégration installe pour toi.
 
-> Version de test. Les mails sont compris en français, anglais, allemand, espagnol et italien, et les plus courants en néerlandais, portugais, polonais, suédois, danois et norvégien. Cela a été construit sur des exemples écrits à la main. Si un mail est ignoré ou mal lu, ouvre un ticket, sans aucune donnée personnelle.
+> Version de test. Les mails sont compris en français, anglais, allemand, espagnol et italien, et les plus courants en néerlandais, portugais, polonais, suédois, danois et norvégien. Cela a été vérifié sur de vrais mails publiés par d'autres projets, surtout allemands, et sur des exemples écrits à la main pour le reste. Si un mail est ignoré ou mal lu, ouvre un ticket, sans aucune donnée personnelle.
 
 ## Installer
 

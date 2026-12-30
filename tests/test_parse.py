@@ -23,6 +23,20 @@ def test_bad(case):
     assert read_mail(open_mail(raw(*case[1:]))) is None
 
 
+@pytest.mark.parametrize("name", ["ebay de handed over", "ebay de delivered", "ebay delivered", "ebay update"])
+def test_the_number_of_an_article_is_not_that_of_a_parcel(name):
+    case = next(c for c in GOOD if c[0] == name)
+    assert not any("123456789012" in c.text for c in read_mail(open_mail(raw(*case[1:5]))).candidates)
+
+
+@pytest.mark.parametrize(("ids", "order"), [(["8012345678901234"] * 2, "8012345678901234"), (["8012345678901234", "8012345678901235"], "")])
+def test_the_order_in_the_links_to_the_tracking(ids, order):
+    """A parcel that holds several orders is not tied to one of them."""
+    links = "".join(f'<a href="https://www.aliexpress.com/p/tracking/index.html?tradeOrderId={i}">Track</a>' for i in ids)
+    reading = read_mail(open_mail(raw("AliExpress <a@notice.aliexpress.com>", "Package LP00123456789012: customs clearance started", "", links)))
+    assert reading.order == order
+
+
 def test_amazon_order_and_date():
     from .samples import NOW
     from datetime import timedelta

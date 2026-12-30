@@ -14,7 +14,7 @@ All your parcels in Home Assistant, tracked from your own home, with no account 
 - **A parcel shipped without a number in the mail** is kept aside until another mail gives it. If you prefer to see it, turn on "Show parcels without a tracking number" in the settings: it shows up under "To complete", where you paste the number or link.
 - **Carriers** are queried directly from your home by an engine that the integration installs for you.
 
-> Early version. Mails are understood in English, French, German, Spanish and Italian, and the usual ones in Dutch, Portuguese, Polish, Swedish, Danish and Norwegian. This was built on hand-written samples. If a mail is missed or misread, please open an issue, without any personal data.
+> Early version. Mails are understood in English, French, German, Spanish and Italian, and the usual ones in Dutch, Portuguese, Polish, Swedish, Danish and Norwegian. This was checked on real mails that other projects published, mostly German, and on hand-written samples for the rest. If a mail is missed or misread, please open an issue, without any personal data.
 
 <!-- ha-marketplace:exclude-start -->
 ## Install

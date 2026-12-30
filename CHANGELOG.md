@@ -2,6 +2,25 @@
 
 Notable changes of each version. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). While the version starts with 0, behavior can change in a minor version; it is then stated at the top of that version.
 
+## [0.2.0-beta.6] - 2026-12-30
+
+The mails of the most used shops, checked for the first time against about 170 real mails, made anonymous and published by other projects. Most are in German, the others in English, Italian and Polish. To find the parcels missed so far, press "Read mails again" on each mailbox.
+
+### Added
+
+- The diagnostics tell, for each parcel, the shop and whether its tracking number and order number were found. Only the well-known shops are named, any other one is "other". The "Mail missed or misread" form asks for them.
+- The number of the parcel is read in the subject of a shop, as AliExpress writes it: "Package 123: customs clearance started".
+- AliExpress parcels move with the mails about customs, sorting center, departure and arrival in your country.
+- Shops that write to an address made by "Hide My Email" of Apple are recognized.
+
+### Fixed
+
+- Amazon: "Versendet" and "In Zustellung" mails in Germany and Austria were not read at all, nor "En reparto" in Spain, "Onderweg" in the Netherlands and "Wysłano" in Poland.
+- AliExpress and eBay: some parcels on their way were taken for delivered, because of the list of steps or the words "Delivered to:" before the address.
+- eBay: "ORDER DELIVERED" and "ORDER UPDATE" mails were missed. The number of an article is no longer tried as a tracking number.
+- Temu: the tracking number is found when the name of the carrier comes just before it.
+- DHL, DPD, Hermes and Evri: more ways to say that a parcel is about to come, waits in a shop or was left at the chosen place.
+
 ## [0.2.0-beta.5] - 2026-12-30
 
 ### Fixed

@@ -21,6 +21,14 @@ body:
     id: result
     attributes: {label: What Parcel Butler did, and what you expected}
     validations: {required: true}
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics
+      description: >-
+        Optional. Settings, Devices & services, Parcel Butler, "Download diagnostics", then drop the file here. For each parcel,
+        it tells the shop, if it is a well-known one, and whether a tracking number was found. It holds no number, address or mail
+        subject, but Home Assistant adds your time zone and the list of your custom integrations.
   - type: input
     id: version
     attributes: {label: Parcel Butler version}
