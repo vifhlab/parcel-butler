@@ -201,6 +201,42 @@ NOT_ORDERED = [
     ("own sale", "Etsy <transaction@etsy.com>", "You received an order! Order #2212345678", "Your order has been received. Ship it by Friday."),
 ]
 
+# Groceries to collect at the shop, whatever their mail says.
+COLLECTED = [
+    ("drive", "Auchan <noreply@serviceclients.auchan.net>", "Commande n°370000000 validée",
+     "Votre commande Auchan n°370000000 a bien été prise en compte, votre paiement est validé.\nVous venez de faire vos courses avec Auchan.\n"
+     "Votre commande est conservée 24h après votre créneau de livraison.\nDrive\nAuchan Drive Centre\nRetrait prévu le :\nlundi 28 décembre entre 14:00 et 14:30"),
+    ("drive paid", "Auchan <noreply@auchan.net>", "Votre commande Auchan a bien été payée",
+     "Votre commande Auchan n°370000000 a bien été payée\nVotre commande est bien validée.\nLes produits non livrés ne vous ont pas été facturés.\n"
+     "Drive\nRetrait prévu le :\nlundi 28 décembre entre 14:00 et 14:30"),
+    ("drive ready", "Carrefour <info@carrefour.fr>", "Votre commande Drive vous attend", "Commande n° 370000000. Elle est prête."),
+    ("shop of drives", "E.Leclerc <noreply@leclercdrive.fr>", "Votre commande est confirmée", "Commande n° 370000000. Livraison au coffre."),
+    ("english", "Tesco <orders@tesco.example>", "Your order is confirmed",
+     "Order number 370000000. Click & Collect grocery order. Your collection slot: 2pm. Delivered to your car."),
+    ("ready in english", "Shop <orders@shop.example>", "Your groceries are ready for pickup", "Order number 370000000. Curbside: stay in your car."),
+    ("german", "Markt <info@markt.example>", "Bestellbestätigung", "Bestellnummer 370000000. Ihr Einkauf im Abholservice. Abholzeit: 14 Uhr. Lieferung ins Auto."),
+    ("italian", "Super <info@super.example>", "Conferma ordine", "Ordine n. 370000000. Clicca e ritira: la tua spesa. Consegna in auto."),
+    ("spanish", "Super <info@super.example>", "Confirmación de tu pedido", "Pedido 370000000. Supermercado. Franja de recogida: 14:00. Entrega en el coche."),
+]
+
+# The same shops send parcels, and others can be collected at a shop.
+NOT_COLLECTED = [
+    ("order of the same shop", "Auchan <noreply@serviceclients.auchan.net>", "Commande n°370000000 validée",
+     "Votre commande Auchan n°370000000 a bien été prise en compte.\nDrive | Magasins | Promotions\nLivraison à domicile prévue lundi.", "ordered"),
+    ("both in one order", "Auchan <noreply@serviceclients.auchan.net>", "Commande n°370000000 validée",
+     "Votre commande Auchan n°370000000 a bien été prise en compte.\nDrive\nRetrait prévu le : lundi\nLivraison : 1 colis à domicile", "ordered"),
+    ("shipped by the same shop", "Auchan <noreply@auchan.net>", "Votre commande a été expédiée",
+     "Commande n°370000000. Votre colis est en route.\nDrive | Magasins", "shipped"),
+    ("hard drive", "Shop <info@shop.example>", "Your order has shipped", "Order number 370000000. 1 x Hard drive 2 TB", "shipped"),
+    ("flash drive", "Amazon.com <shipment-tracking@amazon.com>", "Shipped: Flash Drive 64 GB", "Your order 171-1234567-1234567 is on its way.", "shipped"),
+    ("usb drive at a shop", "Fnac <no-reply@fnac.com>", "Votre commande : USB Drive 64 Go", "Commande n° 370000000 confirmée. Retrait prévu lundi. "
+     "Livraison gratuite en magasin.", "ordered"),
+    ("click and collect", "Mode <info@mode.example>", "Order confirmation", "Order number 370000000. Click & Collect. Collection time: we will tell you "
+     "when it is delivered to our shop. Thank you for shopping with us.", "ordered"),
+    ("parcel at a shop", "Fnac <no-reply@fnac.com>", "Votre commande vous attend", "Commande n° 370000000. Venez retirer votre commande en magasin.",
+     "ready_for_pickup"),
+]
+
 CANCELLED = [
     ("french", "Temu <x@temu.com>", "Votre commande a été annulée", "Commande n° 2212345678. Le colis expédié..."),
     ("english", "Shop <x@shop.example>", "Your order #2212345678 has been cancelled", "You will be refunded."),
