@@ -266,7 +266,8 @@ async def tour(ha: HA, page: Page, context: Any) -> None:
     await press(page, "Valider", "Soumettre", "Envoyer")
 
     async def entry() -> Any:
-        return await ha.ws("config_entries/get", domain="parcel_butler")
+        found = await ha.ws("config_entries/get", domain="parcel_butler")
+        return found if found and found[0]["state"] != "setup_in_progress" else None
     entries = await until("the integration is added", 120, entry)
     await shot(page, "05-added")
     entry_id = entries[0]["entry_id"]
@@ -292,7 +293,8 @@ async def tour(ha: HA, page: Page, context: Any) -> None:
         await until(f"{issue} is fixed ({step['type']})", 300, over)
 
     check(not await repairs(), f"no repair: {await repairs()}")
-    await ha.act("add_parcel", number="12345678", name="Point relais", carrier="mondial-relay", postcode="75001")
+    # An invented number whose check digit is right: the engine refuses any other before it asks the carrier.
+    await ha.act("add_parcel", number="24563781", name="Point relais", carrier="mondial-relay", postcode="75001")
 
     async def told() -> bool:
         return "browser_missing" in await repairs()
