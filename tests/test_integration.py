@@ -1,5 +1,6 @@
 """The integration inside Home Assistant: from mails and carrier answers to entities, events and actions."""
 
+import asyncio
 from datetime import timedelta
 import json
 from unittest.mock import AsyncMock, Mock, patch
@@ -370,6 +371,38 @@ async def test_a_parcel_completed_by_hand_does_not_come_back(hass, engine, inbox
     await act(hass, "remove_parcel", parcel=UPS)
     await press_reread(hass)
     assert await parcels(hass) == []
+
+
+@pytest.mark.parametrize("fails", [False, True])
+async def test_reading_mails_again_shows(hass, engine, inbox, new_entry, fails) -> None:
+    """From the button to the end, even when it has to wait for its turn. Pressing twice does not read twice."""
+    entry = await new_entry(MAILBOX)
+    manager = entry.runtime_data
+    (box,) = manager.mailboxes.values()
+
+    def shown() -> tuple[str, bool]:
+        return (
+            hass.states.get("binary_sensor.test_example_org_reading_mails_again").state,
+            hass.states.get("sensor.parcel_butler_in_progress").attributes["rereading"],
+        )
+
+    assert shown() == ("off", False)
+    inbox.reset_mock()
+    inbox.side_effect = MailError("no") if fails else None
+    async with manager._reading:
+        first = hass.async_create_task(manager.async_reread(box))
+        await asyncio.sleep(0)
+        assert shown() == ("on", True)
+        await manager.async_reread(box)
+        assert shown() == ("on", True)
+    if fails:
+        with pytest.raises(HomeAssistantError):
+            await first
+    else:
+        await first
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert shown() == ("off", False)
+    assert inbox.call_count == 1
 
 
 async def test_reading_again_corrects_a_wrong_stage(hass, engine, inbox, new_entry) -> None:

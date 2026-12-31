@@ -479,16 +479,23 @@ class Manager(MailReading, MailFiling, AccountReading, Tracking, Watching, Displ
 
     async def async_reread(self, box: Mailbox) -> None:
         """Read the mails of a mailbox again, as far back as when it was added. Known parcels are only completed."""
-        async with self._reading:
-            box.again = True
-            self._cursors.pop(box.subentry.subentry_id, None)
-            await self._async_scan_box(box)
-            async_dispatcher_send(self.hass, self.signal)
+        if box.rereading:
+            return  # pressed twice
+        box.rereading = True
+        async_dispatcher_send(self.hass, self.signal)
+        try:
+            async with self._reading:
+                box.again = True
+                self._cursors.pop(box.subentry.subentry_id, None)
+                await self._async_scan_box(box)
             if box.error:
                 raise HomeAssistantError(
                     translation_domain=DOMAIN, translation_placeholders={"account": box.subentry.title},
                     translation_key={"auth": "account_auth", "engine": "engine_unreachable"}.get(box.error, "account_unreachable"),
                 )
+        finally:
+            box.rereading = False
+            async_dispatcher_send(self.hass, self.signal)
         await self.async_track_due()
 
     async def async_read_account(self, account: ShopAccount) -> None:

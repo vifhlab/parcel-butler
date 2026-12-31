@@ -31,6 +31,7 @@ window.linksAsked = 0;
 window.linksFail = false;
 window.links = {};
 window.missing = undefined;
+window.rereading = false;
 window.give = (parcels, language) => {
   const states = {}, entities = {};
   for (const [key, list] of Object.entries(parcels)) {
@@ -40,7 +41,7 @@ window.give = (parcels, language) => {
       return rest;
     });
     const apps = key === "in_progress" && missing ? {missing_apps: missing} : {};
-    states[`sensor.${key}`] = {state: String(list.length), attributes: {parcels: told, ...apps}};
+    states[`sensor.${key}`] = {state: String(list.length), attributes: {parcels: told, ...apps, ...(key === "in_progress" ? {rereading} : {})}};
     entities[`sensor.${key}`] = {platform: "parcel_butler", translation_key: key};
   }
   for (const key of sources) entities[`sensor.${key}`] = {platform: "parcel_butler", translation_key: key};

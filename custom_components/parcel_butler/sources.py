@@ -59,6 +59,8 @@ class Mailbox:
     found: int = 0
     again: bool = False
     """Read the mails again, even those already read."""
+    rereading: bool = False
+    """The user asked for it, and it is not over: this takes minutes, and has to show."""
     link_token: dict[str, Any] | None = None
     """To ask Microsoft for the address of a mail. Empty if the user has not allowed it, None before it is asked."""
     lock: asyncio.Lock = field(default_factory=asyncio.Lock)

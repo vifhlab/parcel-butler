@@ -3,7 +3,7 @@
 const TEXT = {
   fr: {
     title: "Mes colis", add: "Ajouter un colis", number: "Numéro ou lien de suivi", name: "Nom (facultatif)",
-    ok: "Ajouter", edit: "Modifier", cancel: "Annuler", givenName: "Nom", carrier: "Transporteur", save: "Valider", none: "Aucun colis en cours", start: "Ajouter une boîte mail pour que les colis arrivent ici tout seuls. Le bouton + permet aussi d'en ajouter un à la main.", addMailbox: "Ajouter une boîte mail", missing: "Intégration Parcel Butler introuvable",
+    ok: "Ajouter", edit: "Modifier", cancel: "Annuler", givenName: "Nom", carrier: "Transporteur", save: "Valider", none: "Aucun colis en cours", start: "Ajouter une boîte mail pour que les colis arrivent ici tout seuls. Le bouton + permet aussi d'en ajouter un à la main.", rereading: "Relecture des mails en cours. Elle peut prendre quelques minutes.", addMailbox: "Ajouter une boîte mail", missing: "Intégration Parcel Butler introuvable",
     complete: "À compléter", active: "En cours", delivered: "Livrés récemment", today: "aujourd'hui", yesterday: "hier", tomorrow: "demain", expected: "Prévu",
     openMail: "Ouvrir le mail", openOrder: "Voir la commande",
     open: "Suivre sur le site", done: "Marquer livré", remove: "Enlever de la liste", sure: "Confirmer ?", refresh: "Actualiser",
@@ -48,7 +48,7 @@ const TEXT = {
   },
   en: {
     title: "My parcels", add: "Add a parcel", number: "Tracking number or link", name: "Name (optional)",
-    ok: "Add", edit: "Edit", cancel: "Cancel", givenName: "Name", carrier: "Carrier", save: "Save", none: "No parcel on its way", start: "Add a mailbox, and your parcels will show here by themselves. You can also add one by hand with the + button.", addMailbox: "Add a mailbox", missing: "Parcel Butler integration not found",
+    ok: "Add", edit: "Edit", cancel: "Cancel", givenName: "Name", carrier: "Carrier", save: "Save", none: "No parcel on its way", start: "Add a mailbox, and your parcels will show here by themselves. You can also add one by hand with the + button.", rereading: "Reading mails again. This can take a few minutes.", addMailbox: "Add a mailbox", missing: "Parcel Butler integration not found",
     complete: "To complete", active: "In progress", delivered: "Recently delivered", today: "today", yesterday: "yesterday", tomorrow: "tomorrow", expected: "Expected",
     openMail: "Open the mail", openOrder: "View the order",
     open: "Track on website", done: "Mark delivered", remove: "Remove", sure: "Confirm?", refresh: "Refresh",
@@ -93,7 +93,7 @@ const TEXT = {
   },
   de: {
     title: "Meine Pakete", add: "Paket hinzufügen", number: "Sendungsnummer oder Link", name: "Name (optional)",
-    ok: "Hinzufügen", edit: "Bearbeiten", cancel: "Abbrechen", givenName: "Name", carrier: "Paketdienst", save: "Speichern", none: "Kein Paket unterwegs", start: "Ein Postfach hinzufügen, dann erscheinen die Pakete hier von selbst. Mit der Schaltfläche + lässt sich auch eines von Hand hinzufügen.", addMailbox: "Postfach hinzufügen", missing: "Integration Parcel Butler nicht gefunden",
+    ok: "Hinzufügen", edit: "Bearbeiten", cancel: "Abbrechen", givenName: "Name", carrier: "Paketdienst", save: "Speichern", none: "Kein Paket unterwegs", start: "Ein Postfach hinzufügen, dann erscheinen die Pakete hier von selbst. Mit der Schaltfläche + lässt sich auch eines von Hand hinzufügen.", rereading: "Die E-Mails werden erneut gelesen. Das kann einige Minuten dauern.", addMailbox: "Postfach hinzufügen", missing: "Integration Parcel Butler nicht gefunden",
     complete: "Zu ergänzen", active: "Unterwegs", delivered: "Kürzlich zugestellt", today: "heute", yesterday: "gestern", tomorrow: "morgen", expected: "Erwartet",
     openMail: "E-Mail öffnen", openOrder: "Bestellung ansehen",
     open: "Auf der Website verfolgen", done: "Als zugestellt markieren", remove: "Entfernen", sure: "Bestätigen?", refresh: "Aktualisieren",
@@ -138,7 +138,7 @@ const TEXT = {
   },
   es: {
     title: "Mis paquetes", add: "Añadir un paquete", number: "Número o enlace de seguimiento", name: "Nombre (opcional)",
-    ok: "Añadir", edit: "Modificar", cancel: "Cancelar", givenName: "Nombre", carrier: "Transportista", save: "Guardar", none: "Ningún paquete en camino", start: "Añadir un buzón para que los paquetes aparezcan aquí solos. El botón + permite también añadir uno a mano.", addMailbox: "Añadir un buzón", missing: "No se encuentra la integración Parcel Butler",
+    ok: "Añadir", edit: "Modificar", cancel: "Cancelar", givenName: "Nombre", carrier: "Transportista", save: "Guardar", none: "Ningún paquete en camino", start: "Añadir un buzón para que los paquetes aparezcan aquí solos. El botón + permite también añadir uno a mano.", rereading: "Relectura de los correos en curso. Puede tardar unos minutos.", addMailbox: "Añadir un buzón", missing: "No se encuentra la integración Parcel Butler",
     complete: "Por completar", active: "En curso", delivered: "Entregados recientemente", today: "hoy", yesterday: "ayer", tomorrow: "mañana", expected: "Previsto",
     openMail: "Abrir el correo", openOrder: "Ver el pedido",
     open: "Seguir en la web", done: "Marcar como entregado", remove: "Quitar", sure: "¿Confirmar?", refresh: "Actualizar",
@@ -183,7 +183,7 @@ const TEXT = {
   },
   it: {
     title: "I miei pacchi", add: "Aggiungi un pacco", number: "Numero o link di tracciamento", name: "Nome (facoltativo)",
-    ok: "Aggiungi", edit: "Modifica", cancel: "Annulla", givenName: "Nome", carrier: "Corriere", save: "Salva", none: "Nessun pacco in arrivo", start: "Aggiungere una casella per far comparire qui i pacchi da soli. Il pulsante + permette anche di aggiungerne uno a mano.", addMailbox: "Aggiungi una casella", missing: "Integrazione Parcel Butler non trovata",
+    ok: "Aggiungi", edit: "Modifica", cancel: "Annulla", givenName: "Nome", carrier: "Corriere", save: "Salva", none: "Nessun pacco in arrivo", start: "Aggiungere una casella per far comparire qui i pacchi da soli. Il pulsante + permette anche di aggiungerne uno a mano.", rereading: "Rilettura delle email in corso. Può richiedere qualche minuto.", addMailbox: "Aggiungi una casella", missing: "Integrazione Parcel Butler non trovata",
     complete: "Da completare", active: "In corso", delivered: "Consegnati di recente", today: "oggi", yesterday: "ieri", tomorrow: "domani", expected: "Previsto",
     openMail: "Apri l'email", openOrder: "Vedi l'ordine",
     open: "Traccia sul sito", done: "Segna come consegnato", remove: "Rimuovi", sure: "Confermi?", refresh: "Aggiorna",
@@ -339,6 +339,10 @@ const CSS = `
   .error { flex: 1 1 100%; color: var(--wrong); font-size: 13px; }
   .empty { padding: 16px 0 8px; color: var(--secondary-text-color); }
   .start { margin: 0 0 12px; }
+  .reading { display: flex; align-items: center; gap: 12px; margin: 8px 0; color: var(--secondary-text-color); }
+  .reading ha-icon { flex: none; animation: turn 2s linear infinite; }
+  @keyframes turn { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .reading ha-icon { animation: none; } }
   .missing { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 8px 0; padding: 12px; border: 1px solid var(--error-color); border-radius: 12px; }
   .missing ha-icon { flex: none; color: var(--error-color); }
   .missing span { flex: 1 1 200px; }
@@ -427,10 +431,11 @@ class ParcelButlerCard extends HTMLElement {
     const told = SENSORS.map((key) => this._sensor(key)?.attributes.parcels);
     this._askLinks(JSON.stringify(told));
     const lists = told.map((list) => list?.map((p) => ({ ...p, ...this._links?.[p.id] })));
-    const missing = this._sensor("in_progress")?.attributes.missing_apps || [];
+    const { missing_apps: missing = [], rereading } = this._sensor("in_progress")?.attributes || {};
     const now = JSON.stringify([lists, missing, this._hass.user?.is_admin, this._sources(), this._hass.locale?.language, new Date().toDateString()]);
-    if (now === this._shown) return;
     if (this._built !== this._t) this._build(); // the first time, or in another language
+    this._reading.hidden = !rereading;
+    if (now === this._shown) return;
     // Never wipe what is being typed: the list updates afterwards.
     const active = this.shadowRoot.activeElement;
     if (this._shown && active?.tagName === "INPUT" && this._list.contains(active) && (active.value || this._edit?.form.contains(active))) {
@@ -461,6 +466,7 @@ class ParcelButlerCard extends HTMLElement {
     else this.attachShadow({ mode: "open" });
     this._list = el("div");
     this._missing = el("div");
+    this._reading = el("div", { class: "reading", role: "status", hidden: true }, el("ha-icon", { icon: "mdi:sync" }), el("span", { text: t.rereading }));
     this._edit = null;
     this._carriers = el("datalist", { id: "carriers" });
     this._error = el("div", { class: "error", role: "alert", hidden: true });
@@ -499,7 +505,7 @@ class ParcelButlerCard extends HTMLElement {
       el(
         "ha-card", {},
         el("div", { class: "head" }, this._title, this._add, refresh),
-        el("div", { class: "body" }, this._missing, form, this._error, this._list, this._carriers),
+        el("div", { class: "body" }, this._missing, this._reading, form, this._error, this._list, this._carriers),
       ),
     );
   }

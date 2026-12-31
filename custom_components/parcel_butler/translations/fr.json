@@ -475,6 +475,9 @@
   },
   "entity": {
     "binary_sensor": {
+      "rereading": {
+        "name": "Relecture des mails"
+      },
       "parcel_out_for_delivery": {
         "name": "Colis en livraison",
         "state": {

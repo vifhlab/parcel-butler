@@ -76,7 +76,7 @@ async def async_setup_entry(
 class CountSensor(ParcelEntity, SensorEntity):
     """A number of parcels. The lists are in attributes, which history does not record."""
 
-    _unrecorded_attributes = frozenset({"missing_apps", "names", "parcels"})
+    _unrecorded_attributes = frozenset({"missing_apps", "names", "parcels", "rereading"})
     _attr_state_class = SensorStateClass.MEASUREMENT
 
     def __init__(self, manager: Manager, key: str) -> None:
@@ -93,8 +93,11 @@ class CountSensor(ParcelEntity, SensorEntity):
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
         parcels = sorted(self._parcels(), key=lambda p: _order(self.manager, p))
-        missing = {"missing_apps": [{"app": key, "url": APP_PAGES[key]} for key in self.manager.missing_apps]} if self._key == "in_progress" else {}
-        return {**missing, "names": self._names(parcels), "parcels": [{**self.manager.summary(p), "events": self.manager.steps(p)[:SHOWN_EVENTS]} for p in parcels]}
+        more = {
+            "missing_apps": [{"app": key, "url": APP_PAGES[key]} for key in self.manager.missing_apps],
+            "rereading": any(box.rereading for box in self.manager.mailboxes.values()),
+        } if self._key == "in_progress" else {}
+        return {**more, "names": self._names(parcels), "parcels": [{**self.manager.summary(p), "events": self.manager.steps(p)[:SHOWN_EVENTS]} for p in parcels]}
 
 
 class NextDeliverySensor(ParcelEntity, SensorEntity):
