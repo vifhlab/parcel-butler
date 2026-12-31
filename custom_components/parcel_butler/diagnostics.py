@@ -17,6 +17,7 @@ from .const import (
     CONF_GIFT_MODE,
     CONF_KEEP_DAYS,
     CONF_KEEP_UNCONFIRMED,
+    CONF_LOG_IGNORED,
     CONF_LOOKBACK_DAYS,
     CONF_PHONES_ONLY,
     CONF_POSTAL_UNION,
@@ -38,8 +39,10 @@ from .const import (
     DEFAULT_SHOW_ORDERED,
     DEFAULT_SHOW_UNNUMBERED,
     DOMAIN,
+    UNSET_LOG_IGNORED,
 )
 from .health import Health
+from .ignored import ignored_mails
 from .mail.senders import listed_name, public_name
 from .manager import UNAVAILABLE, ParcelButlerEntry
 
@@ -65,6 +68,8 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: ParcelB
         "keep_unconfirmed": options.get(CONF_KEEP_UNCONFIRMED, DEFAULT_KEEP_UNCONFIRMED),
         "gift_mode": options.get(CONF_GIFT_MODE, DEFAULT_GIFT_MODE),
         "gift_hide_shop": options.get(CONF_GIFT_HIDE_SHOP, DEFAULT_GIFT_HIDE_SHOP),
+        "log_ignored": options.get(CONF_LOG_IGNORED, UNSET_LOG_IGNORED),
+        "ignored_mails_count": len(await ignored_mails(hass).async_list()),  # their list is another file, as it is personal
     }
     if entry.state is not ConfigEntryState.LOADED:
         return about  # turned off, or could not start: nothing else is known

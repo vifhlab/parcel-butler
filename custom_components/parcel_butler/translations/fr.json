@@ -18,7 +18,8 @@
           "gift_hide_shop": "Mode cadeau : masquer aussi le nom de la boutique",
           "scan_minutes": "Relever les boîtes mail toutes les",
           "keep_days": "Garder les colis livrés pendant",
-          "lookback_days": "À l'ajout ou à la relecture d'une boîte, remonter sur"
+          "lookback_days": "À l'ajout ou à la relecture d'une boîte, remonter sur",
+          "log_ignored": "Garder une liste des mails ignorés"
         },
         "data_description": {
           "postcode": "Certains transporteurs, comme GLS, PostNL ou Mondial Relay, le demandent pour montrer un suivi. Il n'est envoyé qu'au transporteur.",
@@ -26,7 +27,8 @@
           "show_unnumbered": "Une boutique ne donne pas toujours le numéro dans son mail. Si ce réglage est désactivé, le colis est gardé de côté, sans notification, et apparaît dès qu'un mail avec le même numéro de commande le donne.",
           "keep_unconfirmed": "Pour les colis sans numéro de suivi, quand ils sont affichés. Certaines boutiques, comme Amazon, ne disent pas toujours qu'un colis est livré. Si ce réglage est désactivé, il quitte la liste quelques jours après son jour de livraison. Il est gardé de côté 90 jours : réactiver ce réglage pour le revoir. S'il est activé, il reste jusqu'à ce qu'un mail confirme la livraison ou qu'il soit enlevé de la liste.",
           "gift_mode": "Pour ne pas gâcher une surprise. Le contenu des commandes et l'objet des mails n'apparaissent nulle part : page, carte, capteurs, calendrier et événements. Les boutons qui mènent au mail, à la commande ou à la page de la boutique sont masqués aussi. La boutique, le transporteur, le suivi et les noms donnés à la main restent visibles. Désactiver ce réglage pour tout revoir.",
-          "gift_hide_shop": "Ne compte que si le mode cadeau est activé. Le colis porte alors son numéro de suivi ou le nom de son transporteur, et son numéro de commande est masqué aussi, car il trahit souvent la boutique."
+          "gift_hide_shop": "Ne compte que si le mode cadeau est activé. Le colis porte alors son numéro de suivi ou le nom de son transporteur, et son numéro de commande est masqué aussi, car il trahit souvent la boutique.",
+          "log_ignored": "Note dans Home Assistant les mails qui n'ont donné aucun colis, parmi ceux qui semblent en annoncer un ou qui viennent d'une boutique ou d'un transporteur connu : date, expéditeur, objet et raison, jamais leur texte (500 au plus, numéros masqués). La liste n'est jamais envoyée, mais fait partie des sauvegardes. Une fois le réglage activé, « Relire les mails » ajoute ceux des derniers jours. Pour lire ou effacer la liste : l'action parcel_butler.ignored_mails."
         }
       },
       "manual": {
@@ -43,7 +45,8 @@
           "gift_hide_shop": "Mode cadeau : masquer aussi le nom de la boutique",
           "scan_minutes": "Relever les boîtes mail toutes les",
           "keep_days": "Garder les colis livrés pendant",
-          "lookback_days": "À l'ajout ou à la relecture d'une boîte, remonter sur"
+          "lookback_days": "À l'ajout ou à la relecture d'une boîte, remonter sur",
+          "log_ignored": "Garder une liste des mails ignorés"
         },
         "data_description": {
           "engine_token": "Seulement si le moteur est protégé par un jeton.",
@@ -52,7 +55,8 @@
           "show_unnumbered": "Une boutique ne donne pas toujours le numéro dans son mail. Si ce réglage est désactivé, le colis est gardé de côté, sans notification, et apparaît dès qu'un mail avec le même numéro de commande le donne.",
           "keep_unconfirmed": "Pour les colis sans numéro de suivi, quand ils sont affichés. Certaines boutiques, comme Amazon, ne disent pas toujours qu'un colis est livré. Si ce réglage est désactivé, il quitte la liste quelques jours après son jour de livraison. Il est gardé de côté 90 jours : réactiver ce réglage pour le revoir. S'il est activé, il reste jusqu'à ce qu'un mail confirme la livraison ou qu'il soit enlevé de la liste.",
           "gift_mode": "Pour ne pas gâcher une surprise. Le contenu des commandes et l'objet des mails n'apparaissent nulle part : page, carte, capteurs, calendrier et événements. Les boutons qui mènent au mail, à la commande ou à la page de la boutique sont masqués aussi. La boutique, le transporteur, le suivi et les noms donnés à la main restent visibles. Désactiver ce réglage pour tout revoir.",
-          "gift_hide_shop": "Ne compte que si le mode cadeau est activé. Le colis porte alors son numéro de suivi ou le nom de son transporteur, et son numéro de commande est masqué aussi, car il trahit souvent la boutique."
+          "gift_hide_shop": "Ne compte que si le mode cadeau est activé. Le colis porte alors son numéro de suivi ou le nom de son transporteur, et son numéro de commande est masqué aussi, car il trahit souvent la boutique.",
+          "log_ignored": "Note dans Home Assistant les mails qui n'ont donné aucun colis, parmi ceux qui semblent en annoncer un ou qui viennent d'une boutique ou d'un transporteur connu : date, expéditeur, objet et raison, jamais leur texte (500 au plus, numéros masqués). La liste n'est jamais envoyée, mais fait partie des sauvegardes. Une fois le réglage activé, « Relire les mails » ajoute ceux des derniers jours. Pour lire ou effacer la liste : l'action parcel_butler.ignored_mails."
         }
       },
       "reconfigure": {
@@ -81,6 +85,7 @@
     "step": {
       "init": {
         "title": "Réglages",
+        "description": "{link}Télécharger la liste des mails ignorés ({count}){end_link}\n\nLe lien est valable dix minutes. Le fichier contient des objets de mails : le relire avant de le partager.",
         "data": {
           "postcode": "Code postal",
           "postal_union": "Interroger l'Union postale universelle en dernier recours",
@@ -91,7 +96,8 @@
           "gift_hide_shop": "Mode cadeau : masquer aussi le nom de la boutique",
           "scan_minutes": "Relever les boîtes mail toutes les",
           "keep_days": "Garder les colis livrés pendant",
-          "lookback_days": "À l'ajout ou à la relecture d'une boîte, remonter sur"
+          "lookback_days": "À l'ajout ou à la relecture d'une boîte, remonter sur",
+          "log_ignored": "Garder une liste des mails ignorés"
         },
         "data_description": {
           "postcode": "Certains transporteurs, comme GLS, PostNL ou Mondial Relay, le demandent pour montrer un suivi. Il n'est envoyé qu'au transporteur.",
@@ -100,7 +106,8 @@
           "show_unnumbered": "Une boutique ne donne pas toujours le numéro dans son mail. Si ce réglage est désactivé, le colis est gardé de côté, sans notification, et apparaît dès qu'un mail avec le même numéro de commande le donne.",
           "keep_unconfirmed": "Pour les colis sans numéro de suivi, quand ils sont affichés. Certaines boutiques, comme Amazon, ne disent pas toujours qu'un colis est livré. Si ce réglage est désactivé, il quitte la liste quelques jours après son jour de livraison. Il est gardé de côté 90 jours : réactiver ce réglage pour le revoir. S'il est activé, il reste jusqu'à ce qu'un mail confirme la livraison ou qu'il soit enlevé de la liste.",
           "gift_mode": "Pour ne pas gâcher une surprise. Le contenu des commandes et l'objet des mails n'apparaissent nulle part : page, carte, capteurs, calendrier et événements. Les boutons qui mènent au mail, à la commande ou à la page de la boutique sont masqués aussi. La boutique, le transporteur, le suivi et les noms donnés à la main restent visibles. Désactiver ce réglage pour tout revoir.",
-          "gift_hide_shop": "Ne compte que si le mode cadeau est activé. Le colis porte alors son numéro de suivi ou le nom de son transporteur, et son numéro de commande est masqué aussi, car il trahit souvent la boutique."
+          "gift_hide_shop": "Ne compte que si le mode cadeau est activé. Le colis porte alors son numéro de suivi ou le nom de son transporteur, et son numéro de commande est masqué aussi, car il trahit souvent la boutique.",
+          "log_ignored": "Note dans Home Assistant les mails qui n'ont donné aucun colis, parmi ceux qui semblent en annoncer un ou qui viennent d'une boutique ou d'un transporteur connu : date, expéditeur, objet et raison, jamais leur texte (500 au plus, numéros masqués). La liste n'est jamais envoyée, mais fait partie des sauvegardes. Une fois le réglage activé, « Relire les mails » ajoute ceux des derniers jours. Pour lire ou effacer la liste : l'action parcel_butler.ignored_mails."
         }
       },
       "engine": {
@@ -672,6 +679,16 @@
     "get_parcels": {
       "name": "Lister les colis",
       "description": "Renvoie tous les colis et leur historique."
+    },
+    "ignored_mails": {
+      "name": "Lister les mails ignorés",
+      "description": "Renvoie la liste des mails qui n'ont donné aucun colis, si elle est activée dans les réglages. Réservé aux administrateurs.",
+      "fields": {
+        "clear": {
+          "name": "Effacer",
+          "description": "Effacer la liste après l'avoir renvoyée."
+        }
+      }
     }
   },
   "exceptions": {

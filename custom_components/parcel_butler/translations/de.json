@@ -18,7 +18,8 @@
           "gift_hide_shop": "Geschenkmodus: auch den Namen des Shops verbergen",
           "scan_minutes": "Postfächer lesen alle",
           "keep_days": "Zugestellte Pakete behalten für",
-          "lookback_days": "Beim Hinzufügen oder erneuten Lesen eines Postfachs zurückblicken"
+          "lookback_days": "Beim Hinzufügen oder erneuten Lesen eines Postfachs zurückblicken",
+          "log_ignored": "Liste der ignorierten E-Mails führen"
         },
         "data_description": {
           "postcode": "Einige Paketdienste wie GLS, PostNL oder Mondial Relay brauchen sie, um ein Paket anzuzeigen. Sie wird nur an den Paketdienst gesendet.",
@@ -26,7 +27,8 @@
           "show_unnumbered": "Ein Shop nennt die Nummer nicht immer in seiner E-Mail. Ist diese Einstellung aus, wird ein solches Paket ohne Benachrichtigung zurückgestellt und erscheint, sobald eine E-Mail mit derselben Bestellnummer sie nennt.",
           "keep_unconfirmed": "Für Pakete ohne Sendungsnummer, wenn sie angezeigt werden. Manche Shops, etwa Amazon, melden die Zustellung nicht immer. Ist diese Einstellung aus, verschwindet ein solches Paket einige Tage nach seinem Liefertag aus der Liste. Es wird 90 Tage zurückgestellt: Die Einstellung wieder einschalten, um es zu sehen. Ist sie an, bleibt es, bis eine E-Mail die Zustellung bestätigt oder es entfernt wird.",
           "gift_mode": "Um keine Überraschung zu verderben. Der Inhalt der Bestellungen und der Betreff der E-Mails erscheinen nirgends: Seite, Karte, Sensoren, Kalender und Ereignisse. Auch die Schaltflächen, die zur E-Mail, zur Bestellung oder zur Seite des Shops führen, werden ausgeblendet. Der Shop, der Paketdienst, die Sendungsverfolgung und die von Hand vergebenen Namen bleiben sichtbar. Diese Einstellung ausschalten, um alles wieder zu sehen.",
-          "gift_hide_shop": "Gilt nur, wenn der Geschenkmodus an ist. Das Paket trägt dann seine Sendungsnummer oder den Namen des Paketdienstes. Auch die Bestellnummer wird ausgeblendet, da sie oft den Shop verrät."
+          "gift_hide_shop": "Gilt nur, wenn der Geschenkmodus an ist. Das Paket trägt dann seine Sendungsnummer oder den Namen des Paketdienstes. Auch die Bestellnummer wird ausgeblendet, da sie oft den Shop verrät.",
+          "log_ignored": "Notiert in Home Assistant die E-Mails, aus denen kein Paket hervorging, sofern sie eines anzukündigen scheinen oder von einem bekannten Shop oder Paketdienst stammen: Datum, Absender, Betreff und Grund, nie ihren Text (höchstens 500, Nummern unkenntlich). Die Liste wird nie gesendet, ist aber Teil der Backups. Nach dem Einschalten ergänzt „E-Mails erneut lesen“ die der letzten Tage. Zum Lesen oder Löschen der Liste: die Aktion parcel_butler.ignored_mails."
         }
       },
       "manual": {
@@ -43,7 +45,8 @@
           "gift_hide_shop": "Geschenkmodus: auch den Namen des Shops verbergen",
           "scan_minutes": "Postfächer lesen alle",
           "keep_days": "Zugestellte Pakete behalten für",
-          "lookback_days": "Beim Hinzufügen oder erneuten Lesen eines Postfachs zurückblicken"
+          "lookback_days": "Beim Hinzufügen oder erneuten Lesen eines Postfachs zurückblicken",
+          "log_ignored": "Liste der ignorierten E-Mails führen"
         },
         "data_description": {
           "engine_token": "Nur wenn die Engine mit einem Token geschützt ist.",
@@ -52,7 +55,8 @@
           "show_unnumbered": "Ein Shop nennt die Nummer nicht immer in seiner E-Mail. Ist diese Einstellung aus, wird ein solches Paket ohne Benachrichtigung zurückgestellt und erscheint, sobald eine E-Mail mit derselben Bestellnummer sie nennt.",
           "keep_unconfirmed": "Für Pakete ohne Sendungsnummer, wenn sie angezeigt werden. Manche Shops, etwa Amazon, melden die Zustellung nicht immer. Ist diese Einstellung aus, verschwindet ein solches Paket einige Tage nach seinem Liefertag aus der Liste. Es wird 90 Tage zurückgestellt: Die Einstellung wieder einschalten, um es zu sehen. Ist sie an, bleibt es, bis eine E-Mail die Zustellung bestätigt oder es entfernt wird.",
           "gift_mode": "Um keine Überraschung zu verderben. Der Inhalt der Bestellungen und der Betreff der E-Mails erscheinen nirgends: Seite, Karte, Sensoren, Kalender und Ereignisse. Auch die Schaltflächen, die zur E-Mail, zur Bestellung oder zur Seite des Shops führen, werden ausgeblendet. Der Shop, der Paketdienst, die Sendungsverfolgung und die von Hand vergebenen Namen bleiben sichtbar. Diese Einstellung ausschalten, um alles wieder zu sehen.",
-          "gift_hide_shop": "Gilt nur, wenn der Geschenkmodus an ist. Das Paket trägt dann seine Sendungsnummer oder den Namen des Paketdienstes. Auch die Bestellnummer wird ausgeblendet, da sie oft den Shop verrät."
+          "gift_hide_shop": "Gilt nur, wenn der Geschenkmodus an ist. Das Paket trägt dann seine Sendungsnummer oder den Namen des Paketdienstes. Auch die Bestellnummer wird ausgeblendet, da sie oft den Shop verrät.",
+          "log_ignored": "Notiert in Home Assistant die E-Mails, aus denen kein Paket hervorging, sofern sie eines anzukündigen scheinen oder von einem bekannten Shop oder Paketdienst stammen: Datum, Absender, Betreff und Grund, nie ihren Text (höchstens 500, Nummern unkenntlich). Die Liste wird nie gesendet, ist aber Teil der Backups. Nach dem Einschalten ergänzt „E-Mails erneut lesen“ die der letzten Tage. Zum Lesen oder Löschen der Liste: die Aktion parcel_butler.ignored_mails."
         }
       },
       "reconfigure": {
@@ -81,6 +85,7 @@
     "step": {
       "init": {
         "title": "Einstellungen",
+        "description": "{link}Liste der ignorierten E-Mails herunterladen ({count}){end_link}\n\nDer Link gilt zehn Minuten. Die Datei enthält Betreffzeilen von E-Mails: vor dem Teilen durchlesen.",
         "data": {
           "postcode": "Postleitzahl",
           "postal_union": "Den Weltpostverein als letzte Möglichkeit fragen",
@@ -91,7 +96,8 @@
           "gift_hide_shop": "Geschenkmodus: auch den Namen des Shops verbergen",
           "scan_minutes": "Postfächer lesen alle",
           "keep_days": "Zugestellte Pakete behalten für",
-          "lookback_days": "Beim Hinzufügen oder erneuten Lesen eines Postfachs zurückblicken"
+          "lookback_days": "Beim Hinzufügen oder erneuten Lesen eines Postfachs zurückblicken",
+          "log_ignored": "Liste der ignorierten E-Mails führen"
         },
         "data_description": {
           "postcode": "Einige Paketdienste wie GLS, PostNL oder Mondial Relay brauchen sie, um ein Paket anzuzeigen. Sie wird nur an den Paketdienst gesendet.",
@@ -100,7 +106,8 @@
           "show_unnumbered": "Ein Shop nennt die Nummer nicht immer in seiner E-Mail. Ist diese Einstellung aus, wird ein solches Paket ohne Benachrichtigung zurückgestellt und erscheint, sobald eine E-Mail mit derselben Bestellnummer sie nennt.",
           "keep_unconfirmed": "Für Pakete ohne Sendungsnummer, wenn sie angezeigt werden. Manche Shops, etwa Amazon, melden die Zustellung nicht immer. Ist diese Einstellung aus, verschwindet ein solches Paket einige Tage nach seinem Liefertag aus der Liste. Es wird 90 Tage zurückgestellt: Die Einstellung wieder einschalten, um es zu sehen. Ist sie an, bleibt es, bis eine E-Mail die Zustellung bestätigt oder es entfernt wird.",
           "gift_mode": "Um keine Überraschung zu verderben. Der Inhalt der Bestellungen und der Betreff der E-Mails erscheinen nirgends: Seite, Karte, Sensoren, Kalender und Ereignisse. Auch die Schaltflächen, die zur E-Mail, zur Bestellung oder zur Seite des Shops führen, werden ausgeblendet. Der Shop, der Paketdienst, die Sendungsverfolgung und die von Hand vergebenen Namen bleiben sichtbar. Diese Einstellung ausschalten, um alles wieder zu sehen.",
-          "gift_hide_shop": "Gilt nur, wenn der Geschenkmodus an ist. Das Paket trägt dann seine Sendungsnummer oder den Namen des Paketdienstes. Auch die Bestellnummer wird ausgeblendet, da sie oft den Shop verrät."
+          "gift_hide_shop": "Gilt nur, wenn der Geschenkmodus an ist. Das Paket trägt dann seine Sendungsnummer oder den Namen des Paketdienstes. Auch die Bestellnummer wird ausgeblendet, da sie oft den Shop verrät.",
+          "log_ignored": "Notiert in Home Assistant die E-Mails, aus denen kein Paket hervorging, sofern sie eines anzukündigen scheinen oder von einem bekannten Shop oder Paketdienst stammen: Datum, Absender, Betreff und Grund, nie ihren Text (höchstens 500, Nummern unkenntlich). Die Liste wird nie gesendet, ist aber Teil der Backups. Nach dem Einschalten ergänzt „E-Mails erneut lesen“ die der letzten Tage. Zum Lesen oder Löschen der Liste: die Aktion parcel_butler.ignored_mails."
         }
       },
       "engine": {
@@ -672,6 +679,16 @@
     "get_parcels": {
       "name": "Pakete auflisten",
       "description": "Gibt alle Pakete und ihren Verlauf zurück."
+    },
+    "ignored_mails": {
+      "name": "Ignorierte E-Mails auflisten",
+      "description": "Gibt die Liste der E-Mails zurück, aus denen kein Paket hervorging, sofern sie in den Einstellungen eingeschaltet ist. Nur für Administratoren.",
+      "fields": {
+        "clear": {
+          "name": "Löschen",
+          "description": "Die Liste nach der Rückgabe löschen."
+        }
+      }
     }
   },
   "exceptions": {

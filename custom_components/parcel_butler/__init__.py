@@ -18,6 +18,7 @@ from homeassistant.helpers.typing import ConfigType
 from homeassistant.loader import async_get_integration
 
 from .const import ACCOUNTS, CONF_ENGINE_APP, CONF_TOKEN, DOMAIN, PANEL_URL
+from .ignored import IgnoredMailsView, ignored_mails
 from .manager import Manager, ParcelButlerEntry, async_sign_out
 from .photos import Photos, PhotoView
 from .services import async_setup_services
@@ -42,6 +43,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     version = (await async_get_integration(hass, DOMAIN)).version
     await hass.http.async_register_static_paths([StaticPathConfig(f"/{DOMAIN}/{CARD}", str(folder / "www" / CARD), True)])
     hass.http.register_view(PhotoView(hass))
+    hass.http.register_view(IgnoredMailsView())
     add_extra_js_url(hass, _card_url(version))
     return True
 
@@ -103,7 +105,8 @@ async def async_unload_entry(hass: HomeAssistant, entry: ParcelButlerEntry) -> b
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: ParcelButlerEntry) -> None:
-    """Delete the parcel list and the repair issues. The apps are the user's: they stay."""
+    """Delete the parcel list, that of the ignored mails and the repair issues. The apps are the user's: they stay."""
+    await ignored_mails(hass).async_clear()  # first: it must not stay if something fails
     for sub in entry.subentries.values():
         if sub.subentry_type in ACCOUNTS:
             await async_sign_out(hass, sub.data)

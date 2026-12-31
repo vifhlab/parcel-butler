@@ -29,6 +29,14 @@ body:
         Optional. Settings, Devices & services, Parcel Butler, "Download diagnostics", then drop the file here. For each parcel,
         it tells the shop, if it is a well-known one, and whether a tracking number was found. It holds no number, address or mail
         subject, but Home Assistant adds your time zone and the list of your custom integrations.
+  - type: textarea
+    id: ignored
+    attributes:
+      label: Line of the list of the ignored mails
+      description: >-
+        Optional, from 0.5.0-beta.8. If "Keep a list of the ignored mails" is on, the link at the top of the settings of
+        Parcel Butler downloads it. Paste only the lines about this mail, not the whole file: it holds the subjects of other mails.
+      render: json
   - type: input
     id: version
     attributes: {label: Parcel Butler version}

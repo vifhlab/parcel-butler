@@ -30,6 +30,7 @@
     "remove_parcel": {"service": "mdi:delete"},
     "mark_delivered": {"service": "mdi:check"},
     "refresh": {"service": "mdi:refresh"},
-    "get_parcels": {"service": "mdi:format-list-bulleted"}
+    "get_parcels": {"service": "mdi:format-list-bulleted"},
+    "ignored_mails": {"service": "mdi:email-off-outline"}
   }
 }

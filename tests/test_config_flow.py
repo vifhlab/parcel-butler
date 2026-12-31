@@ -51,7 +51,7 @@ async def test_the_engine_that_the_user_installed(hass, engine, supervisor) -> N
     assert result["data"] == {"engine_url": URL, "engine_app": True}
     assert result["options"] == {
         "postcode": "75001", "show_ordered": True, "show_unnumbered": True, "keep_unconfirmed": True, "gift_mode": True,
-        "gift_hide_shop": False, "scan_minutes": 10, "keep_days": 7, "lookback_days": 14,
+        "gift_hide_shop": False, "scan_minutes": 10, "keep_days": 7, "lookback_days": 14, "log_ignored": True,
     }
     supervisor.fix.assert_not_called()
 
@@ -95,7 +95,8 @@ async def test_the_same_settings_when_adding_and_later(hass, engine, supervisor,
     later = (await hass.config_entries.options.async_init(entry.entry_id))["data_schema"]
     # The engine has to restart for the last one: it comes later, and is confirmed.
     assert [key for key in later.schema if key != "postal_union"] == list(adding.schema)
-    assert later({}) == {**adding({}), "postal_union": True}
+    # Someone who was never asked about the list of the ignored mails has it off.
+    assert later({}) == {**adding({}), "postal_union": True, "log_ignored": False}
 
 
 async def test_without_apps(hass, engine) -> None:

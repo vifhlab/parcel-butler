@@ -22,3 +22,6 @@ mark_delivered:
     parcel: {required: true, selector: {text: }}
 refresh:
 get_parcels:
+ignored_mails:
+  fields:
+    clear: {default: false, selector: {boolean: }}

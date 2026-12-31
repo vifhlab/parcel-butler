@@ -78,6 +78,7 @@ They show when you add the integration, and can be changed later on its page:
 | Read mailboxes every | 10 min | |
 | Keep delivered parcels for | 5 days | Counted from the day Parcel Butler learns it, when the carrier only answers later. Also how long a parcel without a number stays after its delivery day, when "Keep parcels whose delivery is not confirmed" is off. One that is ready for pickup stays 15 days |
 | When a mailbox is added or read again, look back | 14 days | |
+| Keep a list of the ignored mails | on | See [Ignored mails](#ignored-mails). Off on an installation from before 0.5.0-beta.8, until it is turned on |
 
 The settings to turn on or off can change at any time, and apply at once to the parcels already known. Only the notifications already sent, or not sent, stay as they were.
 
@@ -443,6 +444,30 @@ To report a problem, attach the diagnostics: **Settings**, **Devices & services*
 - **What they leave out**: tracking and order numbers, addresses, the postcode (only whether it is set), names of folders and phones, contents of the parcels and mail subjects. Only well-known shops are named, even with the [gift mode](#gift-mode).
 - **What Home Assistant adds**: the time zone, the version and type of installation, the list of the custom integrations and the current repairs of Parcel Butler.
 
+## Ignored mails
+
+To find out why a parcel was missed, Parcel Butler can keep a list of the mails that gave none, with the setting **Keep a list of the ignored mails**. It holds those that seem to be about a parcel, or that come from a known shop or carrier. Any other mail leaves no trace in it, so a shop that is not known, with a subject that says nothing of a shipment, does not show there.
+
+- **For each mail**: its date, the mail provider, the sender, the subject and the reason, never its text. The digits of long numbers are replaced with zeros, recognized codes and addresses with "…". A sender that is not a known shop or carrier is reduced to its domain. The last 500 mails are kept.
+- **Download it**: open the settings of the integration, the link is at the top. It is for administrators and works for ten minutes.
+- **Mails already received**: once the setting is on, **Read mails again** on the mailbox adds those of the last days. A mail that is understood when it is read again leaves the list.
+- **Clear it**: with the action `parcel_butler.ignored_mails` and its option `clear`, also for administrators. Turning the setting off keeps the mails already noted.
+
+This file is apart from the diagnostics on purpose, as subjects of mails are personal, and it ignores the [gift mode](#gift-mode). Read it again before sharing it, and do not attach it as it is to a GitHub issue, which is public: copy only the lines that matter.
+
+| Reason | Meaning |
+| --- | --- |
+| `subject_unknown` | Known shop or carrier, but nothing in the subject speaks of an order or a parcel. The mail was not opened |
+| `subject_excluded` | The subject is about something else: invoice, review, return, promotion. The mail was not opened |
+| `no_shipment` | The mail was read, but nothing in it says that a parcel is on its way |
+| `groceries_or_meal` | Meal delivered, or groceries to collect |
+| `no_parcel_for_it` | News of an order or a parcel that is not in the list |
+| `already_delivered` | Delivery of a parcel that was not in the list |
+| `removed_or_finished` | Parcel removed from the list, or delivered earlier |
+| `several_parcels` | The order has several parcels, and nothing tells which one the mail is about |
+| `cancelled` | Cancellation of an order that is not waiting in the list |
+| `too_old` | The delivery day passed too long ago |
+
 ## Notifications
 
 On the integration page, use **Add a notification**. No automation to write: choose who is told, and of what. Add one per person if they do not want the same.
@@ -554,7 +579,7 @@ actions:
       message: Shipped, but the tracking number is missing
 ```
 
-Actions: `parcel_butler.add_parcel`, `update_parcel`, `remove_parcel`, `mark_delivered`, `refresh`, `get_parcels`.
+Actions: `parcel_butler.add_parcel`, `update_parcel`, `remove_parcel`, `mark_delivered`, `refresh`, `get_parcels`, `ignored_mails`.
 
 ## Your data
 
@@ -563,6 +588,8 @@ If you add a [shop account](#shop-accounts), Home Assistant keeps its address an
 Home Assistant stores passwords and tokens in its configuration, as for any integration: protect your backups. For mails that announce a parcel, only the subject, date, mail identifier, shop, order number, pickup point and tracking details are kept, with fingerprints of the references in the mails of carriers, to recognize an order number later. The tracking number, and the postcode if you give it, are only sent to the tracking sites the engine queries. When a carrier has no answer, the number alone is also sent to the Universal Postal Union, the organization of the world's postal services, unless you turn that setting off. No commercial tracking service is used, except to open the [tracking page of a shop](#links-in-the-mails-of-shops) that is hosted by one. When it starts, the optional browser asks a public service, such as ipify.org, for your public IP address, to set its time zone.
 
 Every user of your Home Assistant can see the parcels on the page and the card, with the subject and the links of their mails. In a subject, "…" replaces the code to collect a parcel when it is recognized, which is not always the case. The logs name your mail provider, and not your address.
+
+The [list of the ignored mails](#ignored-mails), when it is on, stays in the `.storage` folder of Home Assistant, and so is part of its backups. It is never sent, and is deleted with the integration.
 
 The integration itself is downloaded from GitHub, which publicly shows how many times each version was downloaded, without saying by whom.
 

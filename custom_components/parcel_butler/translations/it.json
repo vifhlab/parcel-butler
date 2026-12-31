@@ -18,7 +18,8 @@
           "gift_hide_shop": "Modalità regalo: nascondere anche il nome del negozio",
           "scan_minutes": "Leggere le caselle ogni",
           "keep_days": "Conservare i pacchi consegnati per",
-          "lookback_days": "Quando si aggiunge o si rilegge una casella, guardare indietro di"
+          "lookback_days": "Quando si aggiunge o si rilegge una casella, guardare indietro di",
+          "log_ignored": "Tenere un elenco delle email ignorate"
         },
         "data_description": {
           "postcode": "Alcuni corrieri, come GLS, PostNL o Mondial Relay, ne hanno bisogno per mostrare un pacco. Viene inviato solo al corriere.",
@@ -26,7 +27,8 @@
           "show_unnumbered": "Un negozio non indica sempre il numero nella sua e-mail. Se questa impostazione è disattivata, il pacco viene tenuto da parte, senza notifica, e appare non appena un'e-mail con lo stesso numero d'ordine lo indica.",
           "keep_unconfirmed": "Per i pacchi senza numero di tracciamento, quando vengono mostrati. Alcuni negozi, come Amazon, non sempre comunicano la consegna. Se questa impostazione è disattivata, il pacco esce dall'elenco alcuni giorni dopo il giorno di consegna. Viene tenuto da parte per 90 giorni: riattivare questa impostazione per rivederlo. Se è attivata, resta finché un'e-mail conferma la consegna o viene rimosso.",
           "gift_mode": "Per non rovinare una sorpresa. Il contenuto degli ordini e l'oggetto delle e-mail non appaiono da nessuna parte: pagina, scheda, sensori, calendario ed eventi. Sono nascosti anche i pulsanti che portano all'e-mail, all'ordine o alla pagina del negozio. Il negozio, il corriere, il tracciamento e i nomi dati a mano restano visibili. Disattivare questa impostazione per rivedere tutto.",
-          "gift_hide_shop": "Vale solo se la modalità regalo è attiva. Il pacco prende allora il suo numero di tracciamento o il nome del corriere, e viene nascosto anche il numero d'ordine, che spesso rivela il negozio."
+          "gift_hide_shop": "Vale solo se la modalità regalo è attiva. Il pacco prende allora il suo numero di tracciamento o il nome del corriere, e viene nascosto anche il numero d'ordine, che spesso rivela il negozio.",
+          "log_ignored": "Annota in Home Assistant le email che non hanno dato alcun pacco, tra quelle che sembrano annunciarne uno o che provengono da un negozio o corriere noto: data, mittente, oggetto e motivo, mai il testo (500 al massimo, numeri mascherati). L'elenco non viene mai inviato, ma fa parte dei backup. Una volta attivata l'opzione, «Rileggere le email» aggiunge quelle degli ultimi giorni. Per leggere o cancellare l'elenco: l'azione parcel_butler.ignored_mails."
         }
       },
       "manual": {
@@ -43,7 +45,8 @@
           "gift_hide_shop": "Modalità regalo: nascondere anche il nome del negozio",
           "scan_minutes": "Leggere le caselle ogni",
           "keep_days": "Conservare i pacchi consegnati per",
-          "lookback_days": "Quando si aggiunge o si rilegge una casella, guardare indietro di"
+          "lookback_days": "Quando si aggiunge o si rilegge una casella, guardare indietro di",
+          "log_ignored": "Tenere un elenco delle email ignorate"
         },
         "data_description": {
           "engine_token": "Solo se il motore è protetto con un token.",
@@ -52,7 +55,8 @@
           "show_unnumbered": "Un negozio non indica sempre il numero nella sua e-mail. Se questa impostazione è disattivata, il pacco viene tenuto da parte, senza notifica, e appare non appena un'e-mail con lo stesso numero d'ordine lo indica.",
           "keep_unconfirmed": "Per i pacchi senza numero di tracciamento, quando vengono mostrati. Alcuni negozi, come Amazon, non sempre comunicano la consegna. Se questa impostazione è disattivata, il pacco esce dall'elenco alcuni giorni dopo il giorno di consegna. Viene tenuto da parte per 90 giorni: riattivare questa impostazione per rivederlo. Se è attivata, resta finché un'e-mail conferma la consegna o viene rimosso.",
           "gift_mode": "Per non rovinare una sorpresa. Il contenuto degli ordini e l'oggetto delle e-mail non appaiono da nessuna parte: pagina, scheda, sensori, calendario ed eventi. Sono nascosti anche i pulsanti che portano all'e-mail, all'ordine o alla pagina del negozio. Il negozio, il corriere, il tracciamento e i nomi dati a mano restano visibili. Disattivare questa impostazione per rivedere tutto.",
-          "gift_hide_shop": "Vale solo se la modalità regalo è attiva. Il pacco prende allora il suo numero di tracciamento o il nome del corriere, e viene nascosto anche il numero d'ordine, che spesso rivela il negozio."
+          "gift_hide_shop": "Vale solo se la modalità regalo è attiva. Il pacco prende allora il suo numero di tracciamento o il nome del corriere, e viene nascosto anche il numero d'ordine, che spesso rivela il negozio.",
+          "log_ignored": "Annota in Home Assistant le email che non hanno dato alcun pacco, tra quelle che sembrano annunciarne uno o che provengono da un negozio o corriere noto: data, mittente, oggetto e motivo, mai il testo (500 al massimo, numeri mascherati). L'elenco non viene mai inviato, ma fa parte dei backup. Una volta attivata l'opzione, «Rileggere le email» aggiunge quelle degli ultimi giorni. Per leggere o cancellare l'elenco: l'azione parcel_butler.ignored_mails."
         }
       },
       "reconfigure": {
@@ -81,6 +85,7 @@
     "step": {
       "init": {
         "title": "Impostazioni",
+        "description": "{link}Scaricare l'elenco delle email ignorate ({count}){end_link}\n\nIl link è valido dieci minuti. Il file contiene oggetti di email: rileggerlo prima di condividerlo.",
         "data": {
           "postcode": "Codice postale",
           "postal_union": "Chiedere all'Unione postale universale come ultima risorsa",
@@ -91,7 +96,8 @@
           "gift_hide_shop": "Modalità regalo: nascondere anche il nome del negozio",
           "scan_minutes": "Leggere le caselle ogni",
           "keep_days": "Conservare i pacchi consegnati per",
-          "lookback_days": "Quando si aggiunge o si rilegge una casella, guardare indietro di"
+          "lookback_days": "Quando si aggiunge o si rilegge una casella, guardare indietro di",
+          "log_ignored": "Tenere un elenco delle email ignorate"
         },
         "data_description": {
           "postcode": "Alcuni corrieri, come GLS, PostNL o Mondial Relay, ne hanno bisogno per mostrare un pacco. Viene inviato solo al corriere.",
@@ -100,7 +106,8 @@
           "show_unnumbered": "Un negozio non indica sempre il numero nella sua e-mail. Se questa impostazione è disattivata, il pacco viene tenuto da parte, senza notifica, e appare non appena un'e-mail con lo stesso numero d'ordine lo indica.",
           "keep_unconfirmed": "Per i pacchi senza numero di tracciamento, quando vengono mostrati. Alcuni negozi, come Amazon, non sempre comunicano la consegna. Se questa impostazione è disattivata, il pacco esce dall'elenco alcuni giorni dopo il giorno di consegna. Viene tenuto da parte per 90 giorni: riattivare questa impostazione per rivederlo. Se è attivata, resta finché un'e-mail conferma la consegna o viene rimosso.",
           "gift_mode": "Per non rovinare una sorpresa. Il contenuto degli ordini e l'oggetto delle e-mail non appaiono da nessuna parte: pagina, scheda, sensori, calendario ed eventi. Sono nascosti anche i pulsanti che portano all'e-mail, all'ordine o alla pagina del negozio. Il negozio, il corriere, il tracciamento e i nomi dati a mano restano visibili. Disattivare questa impostazione per rivedere tutto.",
-          "gift_hide_shop": "Vale solo se la modalità regalo è attiva. Il pacco prende allora il suo numero di tracciamento o il nome del corriere, e viene nascosto anche il numero d'ordine, che spesso rivela il negozio."
+          "gift_hide_shop": "Vale solo se la modalità regalo è attiva. Il pacco prende allora il suo numero di tracciamento o il nome del corriere, e viene nascosto anche il numero d'ordine, che spesso rivela il negozio.",
+          "log_ignored": "Annota in Home Assistant le email che non hanno dato alcun pacco, tra quelle che sembrano annunciarne uno o che provengono da un negozio o corriere noto: data, mittente, oggetto e motivo, mai il testo (500 al massimo, numeri mascherati). L'elenco non viene mai inviato, ma fa parte dei backup. Una volta attivata l'opzione, «Rileggere le email» aggiunge quelle degli ultimi giorni. Per leggere o cancellare l'elenco: l'azione parcel_butler.ignored_mails."
         }
       },
       "engine": {
@@ -672,6 +679,16 @@
     "get_parcels": {
       "name": "Elenca i pacchi",
       "description": "Restituisce tutti i pacchi e la loro cronologia."
+    },
+    "ignored_mails": {
+      "name": "Elencare le email ignorate",
+      "description": "Restituisce l'elenco delle email che non hanno dato alcun pacco, se attivato nelle impostazioni. Solo per amministratori.",
+      "fields": {
+        "clear": {
+          "name": "Cancellare",
+          "description": "Cancellare l'elenco dopo averlo restituito."
+        }
+      }
     }
   },
   "exceptions": {

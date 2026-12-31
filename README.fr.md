@@ -76,6 +76,7 @@ Ils s'affichent à l'ajout de l'intégration, et se changent ensuite sur sa page
 | Relever les boîtes mail toutes les | 10 min | |
 | Garder les colis livrés pendant | 5 jours | À partir du jour où Parcel Butler l'apprend, si le transporteur ne répond que plus tard. Aussi la durée pendant laquelle un colis sans numéro reste après son jour de livraison, quand « Garder les colis dont la livraison n'est pas confirmée » est désactivé. Un colis à retirer reste 15 jours |
 | À l'ajout ou à la relecture d'une boîte, remonter sur | 14 jours | |
+| Garder une liste des mails ignorés | activé | Voir [Mails ignorés](#mails-ignorés). Désactivé sur une installation d'avant la 0.5.0-beta.8, tant que le réglage n'est pas activé |
 
 Les réglages à cocher peuvent changer à tout moment, et s'appliquent aussitôt aux colis déjà connus. Seules les notifications déjà envoyées, ou non envoyées, restent telles quelles.
 
@@ -441,6 +442,30 @@ Pour signaler un problème, joindre les diagnostics : **Paramètres**, **Apparei
 - **Ce qui n'y figure pas** : les numéros de suivi et de commande, les adresses, le code postal (seulement s'il est renseigné ou non), les noms des dossiers et des téléphones, le contenu des colis et l'objet des mails. Seules les boutiques connues sont nommées, même avec le [mode cadeau](#mode-cadeau).
 - **Ajouts de Home Assistant** : le fuseau horaire, la version et le type d'installation, la liste des intégrations personnalisées et les réparations en cours de Parcel Butler.
 
+## Mails ignorés
+
+Pour comprendre pourquoi un colis a été manqué, Parcel Butler peut garder une liste des mails qui n'en ont donné aucun, avec le réglage **Garder une liste des mails ignorés**. Elle contient ceux qui semblent parler d'un colis, ou qui viennent d'une boutique ou d'un transporteur connu. Les autres mails n'y laissent aucune trace : une boutique inconnue, avec un objet qui ne parle pas d'expédition, n'y apparaît donc pas.
+
+- **Pour chaque mail** : sa date, la messagerie, l'expéditeur, l'objet et la raison, jamais son texte. Les chiffres des longs numéros sont remplacés par des zéros, les codes reconnus et les adresses par « … ». Un expéditeur qui n'est ni une boutique ni un transporteur connu est réduit à son domaine. Les 500 derniers mails sont gardés.
+- **Téléchargement** : ouvrir les réglages de l'intégration, le lien est en haut. Il est réservé aux administrateurs et valable dix minutes.
+- **Mails déjà reçus** : une fois le réglage activé, **Relire les mails** sur la boîte ajoute ceux des derniers jours. Un mail compris lors d'une relecture quitte la liste.
+- **Effacement** : avec l'action `parcel_butler.ignored_mails` et son option `clear`, réservée elle aussi aux administrateurs. Désactiver le réglage garde les mails déjà notés.
+
+Ce fichier est séparé des diagnostics exprès, car l'objet d'un mail est personnel, et il ne tient pas compte du [mode cadeau](#mode-cadeau). Le relire avant de le partager, et ne pas le joindre tel quel à un ticket GitHub, qui est public : copier seulement les lignes utiles.
+
+| Raison | Signification |
+| --- | --- |
+| `subject_unknown` | Boutique ou transporteur connu, mais rien dans l'objet ne parle d'une commande ou d'un colis. Le mail n'a pas été ouvert |
+| `subject_excluded` | L'objet parle d'autre chose : facture, avis, retour, promotion. Le mail n'a pas été ouvert |
+| `no_shipment` | Le mail a été lu, mais rien n'y dit qu'un colis est en route |
+| `groceries_or_meal` | Repas livré, ou courses à retirer |
+| `no_parcel_for_it` | Nouvelles d'une commande ou d'un colis absent de la liste |
+| `already_delivered` | Livraison d'un colis qui n'était pas dans la liste |
+| `removed_or_finished` | Colis enlevé de la liste, ou livré auparavant |
+| `several_parcels` | La commande a plusieurs colis, et rien ne dit duquel parle le mail |
+| `cancelled` | Annulation d'une commande qui n'attend pas dans la liste |
+| `too_old` | Le jour de livraison est passé depuis trop longtemps |
+
 ## Notifications
 
 Sur la page de l'intégration, utiliser **Ajouter une notification**. Aucune automatisation à écrire : il suffit de choisir qui est prévenu, et de quoi. En ajouter une par personne si les besoins diffèrent.
@@ -552,7 +577,7 @@ actions:
       message: Expédié, mais il manque le numéro de suivi
 ```
 
-Actions : `parcel_butler.add_parcel`, `update_parcel`, `remove_parcel`, `mark_delivered`, `refresh`, `get_parcels`.
+Actions : `parcel_butler.add_parcel`, `update_parcel`, `remove_parcel`, `mark_delivered`, `refresh`, `get_parcels`, `ignored_mails`.
 
 ## Données personnelles
 
@@ -561,6 +586,8 @@ Quand un [compte marchand](#comptes-marchands) est ajouté, Home Assistant garde
 Home Assistant garde les mots de passe et les jetons dans sa configuration, comme pour toute intégration : les sauvegardes sont donc à protéger. Pour les mails qui annoncent un colis, seuls l'objet, la date, l'identifiant du mail, la boutique, le numéro de commande, le point de retrait et les informations de suivi sont gardés, avec des empreintes des références citées dans les mails des transporteurs, pour reconnaître plus tard un numéro de commande. Le numéro de suivi, et le code postal s'il est renseigné, ne sont envoyés qu'aux sites de suivi que le moteur interroge. Quand un transporteur n'a pas de réponse, le numéro seul est aussi envoyé à l'Union postale universelle, l'organisme des services postaux du monde, sauf si ce réglage est désactivé. Aucun service de suivi commercial n'est utilisé, sauf pour ouvrir la [page de suivi d'une boutique](#liens-dans-les-mails-des-boutiques) hébergée par l'un d'eux. À son démarrage, le navigateur facultatif demande l'adresse IP publique à un service public, comme ipify.org, pour régler son fuseau horaire.
 
 Tous les utilisateurs de Home Assistant peuvent voir les colis sur la page et la carte, avec l'objet et les liens de leurs mails. Dans un objet, « … » remplace le code pour retirer un colis quand il est reconnu, ce qui n'est pas toujours le cas. Le journal nomme la messagerie, et non l'adresse.
+
+La [liste des mails ignorés](#mails-ignorés), quand elle est activée, reste dans le dossier `.storage` de Home Assistant, et fait donc partie de ses sauvegardes. Elle n'est jamais envoyée, et est effacée avec l'intégration.
 
 L'intégration elle-même est téléchargée depuis GitHub, qui montre publiquement combien de fois chaque version a été téléchargée, sans dire par qui.
 

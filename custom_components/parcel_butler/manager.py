@@ -44,6 +44,7 @@ from .const import (
     CONF_GIFT_HIDE_SHOP,
     CONF_GIFT_MODE,
     CONF_KEEP_UNCONFIRMED,
+    CONF_LOG_IGNORED,
     CONF_LOOKBACK_DAYS,
     CONF_SHOW_ORDERED,
     CONF_SHOW_UNNUMBERED,
@@ -79,6 +80,7 @@ from .const import (
     SHOP_LINKS_PORT,
     SUBENTRY_MAILBOX,
     SUBENTRY_NOTIFICATION,
+    UNSET_LOG_IGNORED,
 )
 from . import dhl
 from .answers import combine, details, opening
@@ -95,9 +97,10 @@ from .engine import (
     field_named,
 )
 from .health import ONLINE, Health
+from .ignored import ignored_mails
 from .mail.imap import Account, MailAuthError, MailError, MailFolderError, Scan, scan, trashed
 from .mail.items import shorten
-from .mail.parse import CANCELLED, LABEL, LINK, PATTERN, SCHEMA, Mail, Reading, carrier_named, is_shared_page, read_mail
+from .mail.parse import CANCELLED, LABEL, LINK, PATTERN, SCHEMA, Mail, Reading, carrier_named, is_shared_page, read_mail, why_ignored
 from .mail.codes import without_code
 from .mail.providers import PROVIDERS, mail_url, usernames
 from .microsoft import Microsoft
@@ -849,7 +852,7 @@ class Manager:
         if box.again:
             self._start_over({mail.message_id for mail in mails})
         try:
-            await self._async_read_mails(mails, box)
+            await self._async_read_mails(mails, box, [mail for result in scans.values() for mail in result.skipped])
         except EngineError:
             self._undo_start_over()
             raise
@@ -862,15 +865,33 @@ class Manager:
         finally:
             self._redone = {}
 
-    async def _async_read_mails(self, mails: list[Mail], box: Mailbox) -> None:
+    async def _async_read_mails(self, mails: list[Mail], box: Mailbox, skipped: list[Mail]) -> None:
+        """`skipped`: those that were not even opened."""
+        ignored, understood = [(mail, why_ignored(mail)) for mail in skipped], []
+        try:
+            await self._async_read_each(mails, box, ignored, understood)
+        finally:
+            # Also when the engine stops answering halfway: the mails already read are not read again.
+            if self._settings.get(CONF_LOG_IGNORED, UNSET_LOG_IGNORED):
+                await ignored_mails(self.hass).async_note(ignored, understood, box.name)
+
+    async def _async_read_each(
+        self, mails: list[Mail], box: Mailbox, ignored: list[tuple[Mail, str]], understood: list[Mail]
+    ) -> None:
         oldest = datetime.min.replace(tzinfo=dt_util.UTC)
         for mail in sorted(mails, key=lambda m: dt_util.as_utc(m.when) if m.when else oldest):
             if mail.message_id and mail.message_id in self._seen and not box.again:
                 continue
             reading = await self.hass.async_add_executor_job(read_mail, mail, self.hass.config.country or "")
             if reading:
-                await self.async_apply(mail, reading, box.subentry.title)
+                reason = await self.async_apply(mail, reading, box.subentry.title)
                 box.found += 1
+            else:
+                reason = why_ignored(mail)
+            if reason:
+                ignored.append((mail, reason))
+            else:
+                understood.append(mail)
             if mail.message_id:
                 self._seen[mail.message_id] = None
 
@@ -1010,14 +1031,13 @@ class Manager:
         if seen.url:
             parcel.extra["trackingUrl"] = seen.url
 
-    async def async_apply(self, mail: Mail, reading: Reading, mailbox: str) -> None:
-        """File what a mail says."""
+    async def async_apply(self, mail: Mail, reading: Reading, mailbox: str) -> str:
+        """File what a mail says. Returns why nothing was made of it, empty if something was."""
         now = dt_util.utcnow()
         when = dt_util.as_utc(mail.when) if mail.when and mail.when.tzinfo else now
         when = min(when, now)
         if reading.stage in (ORDERED, CANCELLED):
-            self._apply_order(mail, reading, mailbox, when, now)
-            return
+            return self._apply_order(mail, reading, mailbox, when, now)
         numbers = await self._async_numbers(reading)
         words = references(f"{mail.subject} {mail.text[:3000]}") if reading.from_carrier else set()
         related = same_order(self.parcels.values(), reading.order, words, reading.shop)
@@ -1044,12 +1064,14 @@ class Manager:
             # The parcel this mail brought when it gave no number, now that it is read again.
             incomplete = [p for p in self.parcels.values() if p.message_id == mail.message_id and not p.number and not p.final]
 
+        kept, why = False, ""
         for index, found in enumerate(numbers):
             twin = incomplete[0] if index == 0 and len(incomplete) == 1 else None
             if found.number in self._ignored:
                 if twin:
                     # It was this one all along: finished, or removed by the user.
                     self.parcels.pop(twin.id, None)
+                why = "removed_or_finished"
                 continue
             parcel = self._known(found.number)
             if parcel and twin:
@@ -1065,7 +1087,9 @@ class Manager:
                         twin.url = twin.url or found.url
                         self._mail_link(twin, mail, reading, mailbox, when)
                         self._mail_stage(twin, reading, when)
+                        kept = True
                     self._ignored[found.number] = None
+                    why = "already_delivered"
                     continue
                 if twin:
                     parcel, ordered, shown = twin, twin.stage == ORDERED, self._is_shown(twin)
@@ -1081,25 +1105,27 @@ class Manager:
                     parcel.number, parcel.carrier, parcel.choices = found.number, found.carrier, list(found.choices)
                     self.parcels[parcel.id] = parcel
                     self._tell(parcel, new=True)
+            kept = True
             self._complete(parcel, reading, words)
             parcel.url = parcel.url or found.url
             self._mail_link(parcel, mail, reading, mailbox, when)
             self._mail_stage(parcel, reading, when)
         if numbers:
-            return
+            return "" if kept else why
         if reading.stage is None:
             if len(related) == 1 and not related[0].final:
                 # Nothing new on where it is, but maybe on when it arrives.
                 self._complete(related[0], reading, words)
                 if reading.expected:
                     self._mail_day(related[0], reading.expected, reading, when)
-            return
+                return ""
+            return "no_parcel_for_it"
 
         # No number: either a parcel we know, or one to complete by hand.
         same_mail = [p for p in self.parcels.values() if p.message_id and p.message_id == mail.message_id]
         known = same_mail or related
         if len(known) > 1:
-            return  # an order in several parcels: nothing says which one this is about
+            return "several_parcels"  # nothing says which one of the order this is about
         if known:
             parcel = known[0]
             if not parcel.number and parcel.added == when.isoformat():
@@ -1115,12 +1141,14 @@ class Manager:
             self._ask_later(parcel, later)
             self._mail_link(parcel, mail, reading, mailbox, when)
             self._mail_stage(parcel, reading, when)
-            return
-        if reading.stage == DELIVERED or self._over(mail, reading, when):
-            return
+            return ""
+        if reading.stage == DELIVERED:
+            return "already_delivered"
+        if self._over(mail, reading, when):
+            return "removed_or_finished"
         parcel = self._new(mail, reading, mailbox, when)
         if self._overdue(replace(parcel, stage=reading.stage), now):
-            return
+            return "too_old"
         parcel.carrier, parcel.needs = reading.carrier, "number"
         parcel.url = reading.track_url
         self._complete(parcel, reading, words)
@@ -1128,10 +1156,14 @@ class Manager:
         self._mail_stage(parcel, reading, when)
         self.parcels[parcel.id] = parcel
         self._tell(parcel, new=True)
+        return ""
 
     @callback
-    def _apply_order(self, mail: Mail, reading: Reading, mailbox: str, when: datetime, now: datetime) -> None:
-        """An order that has not shipped, or that was cancelled. It never touches a parcel that has left."""
+    def _apply_order(self, mail: Mail, reading: Reading, mailbox: str, when: datetime, now: datetime) -> str:
+        """An order that has not shipped, or that was cancelled. It never touches a parcel that has left.
+
+        Returns why nothing was made of it, like `async_apply`.
+        """
         related = same_order(self.parcels.values(), reading.order, set(), reading.shop)
         if not related:
             # Delivered before this mail: an earlier purchase with the same title.
@@ -1144,9 +1176,10 @@ class Manager:
             if len(waiting) == 1:
                 # Not forgotten: if only a part was cancelled, the next mail of the shop brings it back.
                 del self.parcels[waiting[0].id]
-            return
+                return ""
+            return "cancelled"
         if len(related) > 1:
-            return
+            return "several_parcels"
         if related:
             parcel = related[0]
             self._complete(parcel, reading, set())
@@ -1155,16 +1188,19 @@ class Manager:
             if not parcel.number and parcel.stage in (PENDING, ORDERED):
                 self._mail_link(parcel, mail, reading, mailbox, when)
                 self._mail_stage(parcel, reading, when)
-            return
+            return ""
         if self._ignored_key(reading) in self._ignored or mail.message_id in self._ignored or self._order_finished(reading, when):
-            return
+            return "removed_or_finished"
         parcel = self._new(mail, reading, mailbox, when)
-        if self._article_finished(reading.article, when) or self._overdue(replace(parcel, stage=ORDERED), now):
-            return
+        if self._article_finished(reading.article, when):
+            return "removed_or_finished"
+        if self._overdue(replace(parcel, stage=ORDERED), now):
+            return "too_old"
         self._complete(parcel, reading, set())
         self._mail_stage(parcel, reading, when)
         self.parcels[parcel.id] = parcel
         self._tell(parcel, new=True)
+        return ""
 
     @staticmethod
     def _ask_later(parcel: Parcel, later: ShopLinks) -> None:
