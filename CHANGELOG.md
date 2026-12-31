@@ -2,6 +2,12 @@
 
 Notable changes of each version. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). While the version starts with 0, behavior can change in a minor version; it is then stated at the top of that version.
 
+## [0.5.0-beta.7] - 2026-12-31
+
+### Changed
+
+- The interface, the card and the notifications use a neutral wording in French, German, Spanish and Italian, and no longer speak to the reader directly. The French README too. Some settings lose a word: "Ton code postal" is now "Code postal". Nothing else changes.
+
 ## [0.5.0-beta.6] - 2026-12-31
 
 ### Changed

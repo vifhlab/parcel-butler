@@ -4,7 +4,7 @@
     "step": {
       "engine": {
         "title": "Install the tracking engine",
-        "description": "Parcel Butler queries carriers from your home, with the **Parcel Engine** app (about 2 GB). You install it yourself:\n\n1. [Open the page of Parcel Engine]({engine_url}) and accept to add the repository.\n2. Press **Install**. It can take several minutes.\n3. Press **Start**, then come back here and continue. If this window was closed, add Parcel Butler again.\n\nOptional, now or later: [Parcel Browser]({browser_url}) (about 3.5 GB), for carriers that require a real browser, such as Mondial Relay or DPD France.\n\nThe engine is a separate project, free for noncommercial use only."
+        "description": "Parcel Butler queries carriers locally, with the **Parcel Engine** app (about 2 GB). You install it yourself:\n\n1. [Open the page of Parcel Engine]({engine_url}) and accept to add the repository.\n2. Press **Install**. It can take several minutes.\n3. Press **Start**, then come back here and continue. If this window was closed, add Parcel Butler again.\n\nOptional, now or later: [Parcel Browser]({browser_url}) (about 3.5 GB), for carriers that require a real browser, such as Mondial Relay or DPD France.\n\nThe engine is a separate project, free for noncommercial use only."
       },
       "user": {
         "title": "Parcel Butler",
@@ -31,7 +31,7 @@
       },
       "manual": {
         "title": "Tracking engine",
-        "description": "The engine queries carriers from your home. Run it with Docker as described in the documentation, then enter its address.",
+        "description": "The engine queries carriers locally. Run it with Docker as described in the documentation, then enter its address.",
         "data": {
           "engine_url": "Engine address",
           "engine_token": "Engine token",

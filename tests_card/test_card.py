@@ -35,7 +35,7 @@ def test_just_installed(card) -> None:
     """Without a mailbox or an account, nothing comes by itself: the card tells what to do, to who can do it."""
     card.page.evaluate("sources = []")
     card.show()
-    expect(card.page.locator(".start")).to_contain_text("Ajoute une boîte mail")
+    expect(card.page.locator(".start")).to_contain_text("Ajouter une boîte mail")
     link = card.page.get_by_role("link", name="Ajouter une boîte mail")
     expect(link).to_have_attribute("href", "/config/integrations/integration/parcel_butler")
     card.show(parcel())
@@ -147,9 +147,9 @@ def test_no_day(card, expected) -> None:
 
 
 @pytest.mark.parametrize(("known", "text"), [
-    ({"stage": "out_for_delivery", "stops": 0}, "Tu es le prochain arrêt"),
-    ({"stage": "out_for_delivery", "stops": 1}, "1 arrêt avant toi"),
-    ({"stage": "out_for_delivery", "stops": 7}, "7 arrêts avant toi"),
+    ({"stage": "out_for_delivery", "stops": 0}, "Prochain arrêt du livreur"),
+    ({"stage": "out_for_delivery", "stops": 1}, "1 arrêt avant la livraison"),
+    ({"stage": "out_for_delivery", "stops": 7}, "7 arrêts avant la livraison"),
     ({"action": "duties", "returning": True}, "Taxes ou frais à payer pour recevoir le colis. Retour à l'expéditeur en cours"),
     ({"status": "Trié à Lyon"}, "Trié à Lyon"),
     ({"error": "not_found"}, "Pas encore connu du transporteur"),

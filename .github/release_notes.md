@@ -1,4 +1,6 @@
-<!-- 0.5.0-beta.6 -->
+<!-- 0.5.0-beta.7 -->
+**New in 0.5 beta 7**: a more neutral wording in French, German, Spanish and Italian, in the settings, the card, the notifications and the French documentation. Nothing else changes, and there is nothing to do.
+
 **New in 0.5 beta 6**: you now install and update the two apps yourself, with one press each. Parcel Butler no longer changes anything in your apps without asking.
 
 - **If you already have Parcel Butler, there is nothing to install again**: your apps and your parcels stay as they are.
