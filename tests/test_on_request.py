@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import re
 from unittest.mock import patch
 
 from homeassistant.helpers.json import json_dumps
@@ -88,7 +89,7 @@ async def test_the_logs_name_nobody(hass, engine, inbox, new_entry, caplog, erro
     await entry.runtime_data.async_scan()
     said = [r.getMessage() for r in caplog.records if r.name.startswith("custom_components.parcel_butler")]
     assert any(line.startswith("Gmail ") and line.endswith("LOGIN failed for …, …") for line in said)
-    assert not any("example.org" in line.lower() or "jane" in line.lower() for line in said)
+    assert not any(re.search(r"example\.org|jane", line, re.I) for line in said)
 
 
 async def test_nor_when_it_crashes(hass, engine, inbox, new_entry, caplog) -> None:
