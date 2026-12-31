@@ -7,6 +7,7 @@ Notable changes of each version. The format follows [Keep a Changelog](https://k
 ### Fixed
 
 - An order already finished no longer comes back as "Number missing" when the mail that gave its tracking number can no longer be read: deleted, or in a folder that is not read any more. Until now, only the number was remembered as finished, not the earlier mail of the shop that announced the parcel without it.
+- An article is found when its size stands below its name, on a line of its own ("7 kg", "12 x 85 g", "Pack of 3", "XL"). Until now it was left out of the contents, so a parcel of zooplus with two articles could show only one. When the line below only counts the article again ("1 feather duster"), the name is shown instead of that line. "Read old mails again" completes the parcels already listed.
 
 ## [0.6.1-beta.1] - 2026-12-31
 
