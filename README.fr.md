@@ -127,7 +127,7 @@ Pour ne pas gâcher une surprise, active **Mode cadeau** dans les réglages. Ce 
 
 ## Le moteur
 
-Parcel Butler a besoin de l'application **Parcel Engine**, qui interroge les transporteurs. C'est toi qui l'installes, et Parcel Butler ne change jamais tes applications tout seul : quand il manque quelque chose, Home Assistant te le dit dans Paramètres, à la rubrique Réparations, et tu confirmes.
+Parcel Butler a besoin de l'application **Parcel Engine**, qui interroge les transporteurs. C'est toi qui l'installes, et Parcel Butler ne change jamais tes applications tout seul : quand il manque quelque chose, Home Assistant te le dit dans Paramètres, à la rubrique Corrections, et tu confirmes.
 
 | Message | Que faire |
 | --- | --- |
@@ -140,7 +140,7 @@ Les colis sont toujours suivis avec un moteur plus ancien, jusqu'à sa mise à j
 
 ### Les transporteurs qui exigent un navigateur
 
-Certains sites refusent tout ce qui n'est pas un vrai navigateur. Pour eux, installe une seconde application, **Parcel Browser** : [ouvre sa page](https://my.home-assistant.io/redirect/supervisor_addon/?addon=7bb59d6c_parcel_browser&repository_url=https%3A%2F%2Fgithub.com%2Fvifhlab%2Fparcel-butler), appuie sur **Installer**, puis sur **Démarrer**, et confirme dans les réparations que le moteur peut s'en servir. Quand un colis attend cette application, Home Assistant et la page des colis te le disent. Désinstalle-la si tu n'en veux plus. Compte environ 3,5 Go de disque, 200 à 400 Mo de mémoire au repos et jusqu'à 1 Go pendant la lecture d'une page.
+Certains sites refusent tout ce qui n'est pas un vrai navigateur. Pour eux, installe une seconde application, **Parcel Browser** : [ouvre sa page](https://my.home-assistant.io/redirect/supervisor_addon/?addon=7bb59d6c_parcel_browser&repository_url=https%3A%2F%2Fgithub.com%2Fvifhlab%2Fparcel-butler), appuie sur **Installer**, puis sur **Démarrer**, et confirme dans les corrections que le moteur peut s'en servir. Quand un colis attend cette application, Home Assistant et la page des colis te le disent. Désinstalle-la si tu n'en veux plus. Compte environ 3,5 Go de disque, 200 à 400 Mo de mémoire au repos et jusqu'à 1 Go pendant la lecture d'une page.
 
 | | Transporteurs |
 | --- | --- |
@@ -316,7 +316,7 @@ Seuls les colis transportés par Vinted Go sont trouvés. Un achat Vinted envoy�
 
 ### Si un marchand refuse
 
-Quand un marchand veut vérifier que tu n'es pas un robot, Parcel Butler ne contourne pas ce contrôle : il ne demande plus rien pendant 6 heures et Home Assistant affiche une réparation. Quand l'accès n'est plus accepté, une réparation te demande de te reconnecter. Tes mails sont toujours lus.
+Quand un marchand veut vérifier que tu n'es pas un robot, Parcel Butler ne contourne pas ce contrôle : il ne demande plus rien pendant 6 heures et Home Assistant affiche un message dans Paramètres, à la rubrique Corrections. Quand l'accès n'est plus accepté, une réparation te demande de te reconnecter. Tes mails sont toujours lus.
 
 Pour retirer l'accès, supprime le compte sur la page de l'intégration : Parcel Butler demande aussi au marchand de l'oublier, quand c'est possible. Pour Amazon, vérifie dans les appareils de ton compte que « Parcel Butler » a disparu.
 
@@ -447,7 +447,7 @@ Sur la page de l'intégration, utilise **Ajouter une notification**. Aucune auto
 - Une livraison découverte avec plus de 2 jours de retard, et ce que tu fais toi-même dans Home Assistant, comme « Marquer livré », ne sont pas signalés.
 - Sur un téléphone, chaque colis a une seule notification, que la suivante remplace, et appuyer dessus ouvre la page de tes colis. Sur Android, leur son se règle dans le canal « Parcel Butler » de l'application. C'est pareil pour un groupe qui ne contient que des téléphones. Pour un groupe de ton fichier de configuration (YAML), indique-le avec **Les services choisis sont des groupes de téléphones**, car Home Assistant ne dit pas qui en fait partie. Les autres services, et un groupe qui les mélange avec des téléphones, ne reçoivent qu'un titre et un message : appuyer dessus ouvre alors la page d'accueil. C'est aussi le cas de deux téléphones qui ont le même nom : donne un nom différent à chacun dans l'application.
 - Le [mode cadeau](#mode-cadeau) s'applique.
-- **Envoyer un essai**, sur l'appareil de la notification, vérifie qu'elle arrive. Si un téléphone est supprimé de Home Assistant, une réparation te le dit.
+- **Envoyer un essai**, sur l'appareil de la notification, vérifie qu'elle arrive. Si un téléphone est supprimé de Home Assistant, un message te le dit dans les Corrections de Home Assistant.
 
 Pour tout le reste, comme un autre texte ou une lampe qui s'allume, écris une [automatisation](#automatisations).
 
