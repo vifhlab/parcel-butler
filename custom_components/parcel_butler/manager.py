@@ -110,8 +110,8 @@ class Manager(MailReading, MailFiling, AccountReading, Tracking, Watching, Displ
         """The parcels that a mail of this reading is about."""
         self._addresses: dict[str, str] = {}
         """The address each mailbox had when it was last read."""
-        self._held: dict[str, bool] | None = None
-        """While a mailbox is read: the parcels to announce at the end, and whether each one is new."""
+        self._held: dict[str, list[str]] | None = None
+        """While a mailbox or an account is read: its parcels to announce at the end."""
         self._unsubs: list[CALLBACK_TYPE] = []
         self._leaving = False
         """About to be replaced: nothing new is started."""
@@ -146,6 +146,10 @@ class Manager(MailReading, MailFiling, AccountReading, Tracking, Watching, Displ
         data = await self._store.async_load() or {}
         self.parcels = {p["id"]: Parcel.load(p) for p in data.get("parcels", [])}
         self._cursors = data.get("cursors", {})
+        for key, box in self.mailboxes.items():
+            box.again = key in data.get("again", [])
+        for key, source in (self.mailboxes | self.accounts).items():
+            source.held = dict(data.get("held", {}).get(key, {}))
         self.notices.load(data.get("notices", {}))
         self.links = Counter(data.get("links", {}))
         self._seen = dict.fromkeys(data.get("seen", []))
@@ -226,8 +230,6 @@ class Manager(MailReading, MailFiling, AccountReading, Tracking, Watching, Displ
     async def async_stop(self) -> None:
         await self.async_settle()
         self._undo_start_over()
-        if self._held:
-            self._announce_held()  # these mails are not read again
         self._stopped = True
         await self._store.async_save(self._data())
 
@@ -266,6 +268,8 @@ class Manager(MailReading, MailFiling, AccountReading, Tracking, Watching, Displ
             "parcels": [p.dump() for p in self.parcels.values()],
             "cursors": self._cursors,
             "links": dict(self.links),
+            "again": [key for key, box in self.mailboxes.items() if box.again],
+            "held": {key: source.held for key, source in (self.mailboxes | self.accounts).items() if source.held},
             "seen": list(self._seen)[-SEEN_MAX:],
             "ignored": list(self._ignored)[-IGNORED_MAX:],
             "carriers": self.carriers,

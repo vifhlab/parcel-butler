@@ -93,13 +93,16 @@ class MailReading:
             box.subentry = self.entry.subentries[box.subentry.subentry_id]
 
     async def _async_scan_box(self, box: Mailbox) -> None:
-        self._held = {}
+        """Old mails are only right together: the later ones tell what became of an order. So what they say waits for the last one."""
+        whole = box.again or bool(box.held) or box.subentry.subentry_id not in self._cursors
+        self._held, complete = box.held, False
         try:
-            await self._async_scan_folders(box)
+            complete = await self._async_scan_folders(box)
         finally:
-            self._announce_held()
+            self._end_reading(box, complete or not whole)
 
-    async def _async_scan_folders(self, box: Mailbox) -> None:
+    async def _async_scan_folders(self, box: Mailbox) -> bool:
+        """Returns whether it got to the end."""
         key = box.subentry.subentry_id
         issue, folder_issue = f"mailbox_auth_{key}", f"mailbox_folder_{key}"
         address = box.subentry.data[CONF_EMAIL]
@@ -126,7 +129,7 @@ class MailReading:
                         "mailbox": box.subentry.title, "url": PROVIDERS["gmail"].help_url,
                     },
                 )
-                return
+                return False
             except (MailError, SignInError) as err:
                 if isinstance(err, MailFolderError) and err.folder.upper() != "INBOX":
                     # Renamed or deleted since: it would stay unread without a word.
@@ -141,7 +144,7 @@ class MailReading:
                     self._failed(key, "the mail server cannot be read", False)
                 box.error = "unreachable"
                 _LOGGER.info("%s could not be read: %s", box.name, box.told(err))
-                return
+                return False
             ir.async_delete_issue(self.hass, DOMAIN, issue)
             ir.async_delete_issue(self.hass, DOMAIN, folder_issue)
             try:
@@ -150,7 +153,7 @@ class MailReading:
                 # The cursor stays put: these mails are read again once the engine answers.
                 self._engine_state(False, err)
                 box.error = "engine"
-                return
+                return False
             before, self._cursors[key] = cursors, {folder: result.cursor for folder, result in scans.items()}
             box.error, box.last_scan = "", dt_util.utcnow()
             if self._cursors[key] != before or any(result.mails for result in scans.values()):
@@ -160,7 +163,7 @@ class MailReading:
                 self._worked(key)
                 await self._async_find_trashed(box, account)
                 await self._async_find_links(box)
-                return
+                return True
 
     async def _async_find_trashed(self, box: Mailbox, account: Account) -> None:
         """Mails move to the trash, and back, after they were read. Only the link to the mail depends on it."""

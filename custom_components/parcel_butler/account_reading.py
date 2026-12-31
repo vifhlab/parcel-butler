@@ -108,7 +108,8 @@ class AccountReading:
         for error in ("auth", "captcha"):
             ir.async_delete_issue(self.hass, DOMAIN, f"shop_{error}_{key}")
         odd = self._odd_list(account, parcels, now) if near is None else ""
-        self._held = {}
+        whole, complete = bool(account.held) or (near is None and not done), False
+        self._held = account.held
         try:
             # The oldest first, as with the mails.
             for told in reversed(parcels):
@@ -117,12 +118,13 @@ class AccountReading:
                 if told.done and told.key:
                     done.append(told.key)
             self._leave_to_carrier(key, {told.number for told in parcels if told.tells_all})
+            complete = near is None
         except EngineError as err:
             self._engine_state(False, err)
             account.error, account.next_read = "engine", clock + SHOP_AT_ONCE
             return
         finally:
-            self._announce_held()
+            self._end_reading(account, complete or not whole)
             self._changed()
         del done[:-SHOP_DONE_MAX]
         account.error, account.last_scan = "", dt_util.utcnow()

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from dataclasses import dataclass
 import re
 from typing import Any
@@ -10,6 +11,8 @@ from aiohttp import ClientError, ClientSession, ClientTimeout
 from yarl import URL
 
 TRACK_SECONDS = 100
+BUSY_WAIT, BUSY_WAIT_MAX = 60, 120  # seconds, when the engine gets too many requests in a minute
+BUSY_TRIES = 4
 
 
 class EngineError(Exception):
@@ -28,6 +31,10 @@ class EngineError(Exception):
 
 class EngineUnreachable(EngineError):
     """The engine is stopped or its address is wrong."""
+
+
+class EngineBusy(EngineError):
+    """Too many requests: the engine itself asks to wait."""
 
 
 class EngineAuthError(EngineError):
@@ -97,6 +104,15 @@ class Engine:
         self._headers = {"Authorization": f"Bearer {token}"} if token else {}
 
     async def _request(self, method: str, path: str, body: dict[str, Any] | None = None, seconds: float = 20) -> Any:
+        """Ask the engine. It only takes so many requests in a minute, that many mails can use up: it is not down then."""
+        for _ in range(BUSY_TRIES - 1):
+            try:
+                return await self._ask(method, path, body, seconds)
+            except EngineBusy as err:
+                await asyncio.sleep(min(err.retry or BUSY_WAIT, BUSY_WAIT_MAX))
+        return await self._ask(method, path, body, seconds)
+
+    async def _ask(self, method: str, path: str, body: dict[str, Any] | None, seconds: float) -> Any:
         try:
             async with self._session.request(
                 method, f"{self._url}{path}", json=body, headers=self._headers, timeout=ClientTimeout(total=seconds)
@@ -123,6 +139,8 @@ class Engine:
             wait = hint["retryAfterMs"] / 1000
         if response.status == 404:
             raise NotFound("not_found", wait)
+        if response.status == 429 and not hint:
+            raise EngineBusy("engine_busy", wait)  # with a hint, it is the carrier that limits the engine
         raise EngineError(str(hint.get("kind") or data.get("error") or response.status), wait)
 
     async def check(self) -> None:

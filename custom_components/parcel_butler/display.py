@@ -39,6 +39,7 @@ from .mail.codes import without_code
 from .mail.items import shorten
 from .mail.providers import mail_url
 from .parcels import MAX_EVENTS, Parcel
+from .sources import NEW, Mailbox, ShopAccount
 from .times import day_of, parse
 from .tracking import NOT_FOUND_DAYS
 
@@ -94,6 +95,12 @@ class Display:
     def _event(self, kind: str, parcel: Parcel) -> None:
         if self._stopped or parcel.quiet or not self.is_shown(parcel):
             return
+        for source in (*self.mailboxes.values(), *self.accounts.values()):
+            if (held := source.held.get(parcel.id)) is not None:
+                # Its mailbox or account is not all read: told at the end, with where it is then.
+                if kind in ("action_needed", "problem") and kind not in held:
+                    held.append(kind)
+                return
         data = self._summary(parcel)
         self.hass.bus.async_fire(EVENT_PARCEL, {"type": kind, **self.veiled(data)})
         async_dispatcher_send(self.hass, f"{self.signal}_event", kind, data)
@@ -303,12 +310,20 @@ class Display:
         return await self.photos.async_read(parcel.id) if self.summary(parcel)["photo"] else None
 
     @callback
-    def _announce_held(self) -> None:
-        held, self._held = self._held or {}, None
-        for key, new in held.items():
+    def _end_reading(self, source: Mailbox | ShopAccount, tell: bool) -> None:
+        """Announce what a reading found, or keep it until one gets to the end."""
+        self._held = None
+        if not tell:
+            self.async_save_soon()
+            return
+        held, source.held = source.held, {}
+        for key, kinds in held.items():
             # Brought back by its mails, read again, although the account said that it was delivered: about to be dropped.
             if (parcel := self.parcels.get(key)) and (parcel.number or parcel.final or not self._shop_finished(parcel.url)):
-                self._announce(parcel, new)
+                self._announce(parcel, NEW in kinds)
+                for kind in kinds:
+                    if kind != NEW and not parcel.final and kind != self.kind(parcel):
+                        self._event(kind, parcel)
 
     @callback
     def _announce(self, parcel: Parcel, new: bool) -> None:
@@ -333,7 +348,9 @@ class Display:
         if self._held is None:
             self._announce(parcel, new)
         else:
-            self._held[parcel.id] = new or self._held.get(parcel.id, False)
+            kinds = self._held.setdefault(parcel.id, [])
+            if new and NEW not in kinds:
+                kinds.append(NEW)
 
 
 def _unnamed(text: str, names: Collection[str]) -> str:
