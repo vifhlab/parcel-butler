@@ -2,6 +2,12 @@
 
 Notable changes of each version. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). While the version starts with 0, behavior can change in a minor version; it is then stated at the top of that version.
 
+## [0.5.0-beta.6] - 2026-12-31
+
+### Fixed
+
+- The hours of the delivery given by a mail, such as "today between 12:05 and 14:05", are now read, and no longer the day only. Those in the mail of the carrier replace those of its site when they are more precise or more recent. Those of a shop fill in what the carrier does not give.
+
 ## [0.5.0-beta.5] - 2026-12-31
 
 ### Fixed
