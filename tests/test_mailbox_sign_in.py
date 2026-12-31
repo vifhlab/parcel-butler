@@ -20,6 +20,12 @@ TOKEN = {"access_token": "a", "refresh_token": "r", "expires_in": 3600}
 CODE = {"user_code": "ABC", "verification_uri": "https://microsoft.com/devicelogin", "device_code": "d", "interval": 0}
 
 
+def offered(result) -> list[str]:
+    """The folders in the list."""
+    (field,) = result["data_schema"].schema
+    return result["data_schema"].schema[field].config["options"]
+
+
 async def configure(hass, result, answer=None):
     return await hass.config_entries.subentries.async_configure(result["flow_id"], answer)
 
@@ -39,8 +45,9 @@ async def test_a_mailbox_signed_in_with_google_asks_for_an_app_password(hass, en
         (entry.entry_id, "mailbox"), context={"source": "reconfigure", "subentry_id": box.subentry_id}
     )
     assert result["step_id"] == "app_password"
-    with patch(f"{FLOW}.check"):
-        result = await configure(hass, result, {"email": MAILBOX["email"], "password": "x", "folders": ["INBOX"]})
+    with patch(f"{FLOW}.check", return_value=["INBOX"]):
+        result = await configure(hass, result, {"email": MAILBOX["email"], "password": "x"})
+        result = await configure(hass, result, {"folders": ["INBOX"]})
     assert result["reason"] == "reconfigure_successful"
     (box,) = entry.subentries.values()
     assert box.data["password"] == "x"
@@ -58,8 +65,10 @@ async def outlook(hass, engine, inbox, new_entry, aioclient_mock):
     entry = await new_entry()
     result = await add_mailbox(hass, entry, "outlook")
     assert result["step_id"] == "microsoft_shared"
-    with patch(f"{FLOW}.check") as check:
+    with patch(f"{FLOW}.check", return_value=["INBOX", "Parcels"]) as check:
         result = await code_entered(hass, await configure(hass, result, {"email": "test@example.org"}))
+        assert (result["step_id"], result["errors"], offered(result)) == ("folders", {}, ["INBOX", "Parcels"])
+        result = await configure(hass, result, {"folders": ["Parcels"]})
         assert result["step_id"] == "microsoft_links"
         yield entry, result, check
         await hass.async_block_till_done(wait_background_tasks=True)
@@ -78,7 +87,7 @@ async def test_microsoft_without_the_links(hass, outlook) -> None:
     assert result["type"] is FlowResultType.CREATE_ENTRY
     (box,) = entry.subentries.values()
     assert (box.data["client_id"], box.data["tenant"]) == (MICROSOFT_CLIENT_ID, "common")
-    assert box.data["token"]["refresh_token"] == "r"
+    assert (box.data["token"]["refresh_token"], box.data["folders"]) == ("r", ["Parcels"])
 
 
 async def test_microsoft_with_the_links(hass, outlook, aioclient_mock) -> None:
@@ -116,12 +125,13 @@ async def test_a_missing_folder_is_picked_without_signing_in_again(hass, engine,
     aioclient_mock.post(f"{MICROSOFT}/token", json=TOKEN)
     entry = await new_entry()
     result = await add_mailbox(hass, entry, "outlook")
+    with patch(f"{FLOW}.check", return_value=["INBOX"]):
+        result = await code_entered(hass, await configure(hass, result, {"email": "test@example.org"}))
     with patch(f"{FLOW}.check", side_effect=MailFolderError("x", ["INBOX", "Parcels"])):
-        result = await code_entered(hass, await configure(hass, result, {"email": "test@example.org", "folders": ["x"]}))
+        result = await configure(hass, result, {"folders": ["x"]})
     assert (result["step_id"], result["errors"]) == ("folders", {"folders": "mail_folder"})
-    (field,) = result["data_schema"].schema
-    assert result["data_schema"].schema[field].config["options"] == ["INBOX", "Parcels"]
-    with patch(f"{FLOW}.check"):
+    assert offered(result) == ["INBOX", "Parcels"]
+    with patch(f"{FLOW}.check", return_value=["INBOX"]):
         result = await configure(hass, result, {"folders": ["Parcels"]})
     result = await configure(hass, result, {"next_step_id": "microsoft_no_links"})
     assert result["type"] is FlowResultType.CREATE_ENTRY
@@ -153,15 +163,17 @@ async def test_own_app_registration(hass, engine, inbox, new_entry, aioclient_mo
     result = await hass.config_entries.subentries.async_init(
         (entry.entry_id, "mailbox"), context={"source": "reconfigure", "subentry_id": box.subentry_id}
     )
+    result = await configure(hass, result, {"next_step_id": "change_sign_in"})
     assert result["step_id"] == "microsoft"
     suggested = {str(key): key.description["suggested_value"] for key in result["data_schema"].schema}
-    assert suggested == {"email": "test@example.org", "client_id": "mine", "tenant": "old", "folders": ["INBOX"]}
-    typed = {"email": " Test@example.org ", "client_id": " mine ", "folders": ["INBOX"]}
+    assert suggested == {"email": "test@example.org", "client_id": "mine", "tenant": "old"}
+    typed = {"email": " Test@example.org ", "client_id": " mine "}
     result = await configure(hass, result, {**typed, "tenant": "evil.example/x?"})
     assert result["errors"] == {"tenant": "invalid_tenant"}
     assert not aioclient_mock.mock_calls
-    with patch(f"{FLOW}.check"):
+    with patch(f"{FLOW}.check", return_value=["INBOX"]):
         result = await code_entered(hass, await configure(hass, result, {**typed, "tenant": "my-tenant"}))
+        result = await configure(hass, result, {"folders": ["INBOX"]})
         if result["type"] is FlowResultType.MENU:
             result = await configure(hass, result, {"next_step_id": "microsoft_no_links"})
         assert result["reason"] == "reconfigure_successful"
@@ -178,3 +190,122 @@ async def test_microsoft_declined(hass, engine, inbox, new_entry, aioclient_mock
     result = await code_entered(hass, await configure(hass, await add_mailbox(hass, entry, "outlook"), {"email": "test@example.org"}))
     assert (result["type"], result["reason"]) == (FlowResultType.ABORT, "microsoft_declined")
     assert not entry.subentries
+
+
+async def edited(hass, entry, choice):
+    """The window that edits the only mailbox."""
+    (key,) = entry.subentries
+    result = await entry.start_subentry_reconfigure_flow(hass, key)
+    assert (result["type"], result["menu_options"]) == (FlowResultType.MENU, ["choose_folders", "change_sign_in"])
+    return await configure(hass, result, {"next_step_id": choice})
+
+
+async def test_other_folders_without_the_password(hass, engine, inbox, new_entry) -> None:
+    entry = await new_entry({**MAILBOX, "folders": ["INBOX", "Old"]})
+    with patch(f"{FLOW}.check", side_effect=MailFolderError("Old", ["INBOX", "Parcels"]), return_value=["INBOX"]) as check:
+        result = await edited(hass, entry, "choose_folders")
+        assert (result["step_id"], result["errors"], offered(result)) == ("folders", {"folders": "mail_folder"}, ["INBOX", "Parcels"])
+        (field,) = result["data_schema"].schema
+        assert field.description == {"suggested_value": ["INBOX"]}, "the one that is gone is not suggested"
+        check.side_effect = MailError()
+        result = await configure(hass, result, {"folders": ["Parcels"]})
+        assert result["errors"] == {"base": "mail_unreachable"}
+        assert offered(result) == ["INBOX", "Parcels"], "the list stays"
+        check.side_effect = None
+        result = await configure(hass, result, {"folders": ["inbox", "Parcels", "INBOX"]})
+    assert result["reason"] == "reconfigure_successful"
+    assert check.call_args.args[0].password == MAILBOX["password"]
+    (box,) = entry.subentries.values()
+    assert (box.data["folders"], box.data["password"]) == (["INBOX", "Parcels"], MAILBOX["password"])
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert inbox.call_args.args[0].folders == ["INBOX", "Parcels"]
+
+
+async def test_a_refused_password_is_asked_for(hass, engine, inbox, new_entry) -> None:
+    entry = await new_entry(MAILBOX)
+    with patch(f"{FLOW}.check", side_effect=MailAuthError()):
+        result = await edited(hass, entry, "choose_folders")
+    assert (result["step_id"], result["errors"]) == ("edit_app_password", {"base": "mail_auth"})
+
+
+async def test_no_folders_when_the_server_does_not_answer(hass, engine, inbox, new_entry) -> None:
+    entry = await new_entry(MAILBOX)
+    with patch(f"{FLOW}.check", side_effect=MailError()):
+        result = await edited(hass, entry, "choose_folders")
+    assert (result["type"], result["reason"]) == (FlowResultType.ABORT, "mail_unreachable")
+
+
+@pytest.mark.parametrize("typed", [{}, {"password": ""}])
+async def test_an_empty_password_stays(hass, engine, inbox, new_entry, typed) -> None:
+    """Even after a wrong one was tried."""
+    entry = await new_entry({
+        "provider": "custom", "server": "imap.example.org", "port": 993, "email": "test@example.org", "password": "kept",
+        "folders": ["Parcels"],
+    })
+    result = await edited(hass, entry, "change_sign_in")
+    assert result["step_id"] == "edit_custom"
+    form = {"email": "test@example.org", "server": "mail.example.org", "port": 993}
+    with patch(f"{FLOW}.check", side_effect=MailAuthError(), return_value=["INBOX"]) as check:
+        result = await configure(hass, result, {**form, "password": "wrong"})
+        assert (result["step_id"], result["errors"]) == ("edit_custom", {"base": "mail_auth"})
+        check.side_effect = None
+        result = await configure(hass, result, {**form, **typed})
+        assert result["step_id"] == "folders"
+        result = await configure(hass, result, {"folders": ["Parcels"]})
+    assert result["reason"] == "reconfigure_successful"
+    (box,) = entry.subentries.values()
+    assert (box.data["server"], box.data["password"], box.data["folders"]) == ("mail.example.org", "kept", ["Parcels"])
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+
+async def test_another_password(hass, engine, inbox, new_entry) -> None:
+    entry = await new_entry(MAILBOX)
+    result = await edited(hass, entry, "change_sign_in")
+    assert result["step_id"] == "edit_app_password"
+    with patch(f"{FLOW}.check", return_value=["INBOX"]):
+        result = await configure(hass, result, {"email": MAILBOX["email"], "password": "ab cd"})
+        result = await configure(hass, result, {})
+    (box,) = entry.subentries.values()
+    assert (box.data["password"], box.data["folders"]) == ("abcd", ["INBOX"])
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+
+def signed_in(expires_in: float) -> dict:
+    return {
+        "provider": "outlook", "server": "outlook.office365.com", "email": "test@example.org", "client_id": MICROSOFT_CLIENT_ID,
+        "tenant": "common", "folders": ["INBOX"], "signed_in": 1,
+        "token": {"access_token": "old", "refresh_token": "old", "expires_at": time.time() + expires_in},
+    }
+
+
+async def test_other_folders_at_microsoft_without_a_code(hass, engine, inbox, new_entry, aioclient_mock) -> None:
+    entry = await new_entry(signed_in(3600))
+    (box,) = entry.subentries.values()
+    hass.config_entries.async_update_subentry(entry, box, data=signed_in(0))
+    aioclient_mock.post(f"{MICROSOFT}/token", json=TOKEN)
+    with patch(f"{FLOW}.check", return_value=["INBOX", "Parcels"]) as check:
+        result = await edited(hass, entry, "choose_folders")
+        assert check.call_args.args[0].access_token == "a", "renewed"
+        # A reading renews it too, while the window is open.
+        (box,) = entry.subentries.values()
+        newer = {**box.data["token"], "refresh_token": "newer", "expires_at": time.time() + 3600}
+        hass.config_entries.async_update_subentry(entry, box, data={**box.data, "token": newer})
+        result = await configure(hass, result, {"folders": ["Parcels"]})
+    assert result["reason"] == "reconfigure_successful"
+    (box,) = entry.subentries.values()
+    assert box.data["folders"] == ["Parcels"]
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert aioclient_mock.mock_calls[-1][2]["refresh_token"] == "newer", "the reading that follows uses the latest one"
+
+
+@pytest.mark.parametrize(("status", "answer"), [(400, {"error": "invalid_grant"}), (500, {})])
+async def test_microsoft_no_longer_lets_in(hass, engine, inbox, new_entry, aioclient_mock, status, answer) -> None:
+    entry = await new_entry(signed_in(3600))
+    (box,) = entry.subentries.values()
+    hass.config_entries.async_update_subentry(entry, box, data=signed_in(0))
+    aioclient_mock.post(f"{MICROSOFT}/token", status=status, json=answer)
+    result = await edited(hass, entry, "choose_folders")
+    if status == 400:
+        assert (result["step_id"], result["errors"]) == ("microsoft_shared", {"base": "mail_auth"})
+    else:
+        assert result["reason"] == "microsoft_unreachable"

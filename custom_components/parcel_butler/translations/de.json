@@ -90,12 +90,12 @@
       },
       "folders": {
         "title": "Zu lesende Ordner",
-        "description": "Die Anmeldung hat geklappt, aber einer der Ordner wurde nicht gefunden. Die zu lesenden Ordner aus der Liste wählen. INBOX ist der Posteingang.",
+        "description": "Das Postfach kann gelesen werden. Die zu lesenden Ordner wählen: INBOX ist der Posteingang und reicht meistens aus.",
         "data": {
           "folders": "Zu lesende Ordner"
         },
         "data_description": {
-          "folders": "INBOX ist der Posteingang und reicht meistens aus. Wenn Versandmails woanders einsortiert werden, diesen Ordner mit seinem genauen Namen hinzufügen: [so wird er geschrieben]({folders_url})."
+          "folders": "Einen Ordner nur hinzufügen, wenn eine Regel oder ein Filter Versandmails dorthin verschiebt. Ein Ordner in einem anderen muss ebenfalls hinzugefügt werden. [Mehr dazu]({folders_url})"
         }
       },
       "microsoft_links": {
@@ -281,16 +281,31 @@
             "provider": "Anbieter"
           }
         },
+        "reconfigure": {
+          "title": "Postfach bearbeiten",
+          "description": "Das gespeicherte Passwort oder die gespeicherte Anmeldung wird weiterverwendet. Danach wird nur gefragt, um sie zu ändern.",
+          "menu_options": {
+            "choose_folders": "Zu lesende Ordner wählen",
+            "change_sign_in": "Adresse, Passwort oder Anmeldung ändern"
+          }
+        },
         "app_password": {
           "title": "{provider}",
           "description": "{provider} verlangt ein App-Passwort, nicht das übliche Passwort. Die Bestätigung in zwei Schritten muss aktiviert sein. [App-Passwort erstellen]({help_url})",
           "data": {
             "email": "E-Mail-Adresse",
-            "password": "App-Passwort",
-            "folders": "Zu lesende Ordner"
+            "password": "App-Passwort"
+          }
+        },
+        "edit_app_password": {
+          "title": "{provider}",
+          "description": "{provider} verlangt ein App-Passwort, nicht das übliche Passwort. Die Bestätigung in zwei Schritten muss aktiviert sein. [App-Passwort erstellen]({help_url})",
+          "data": {
+            "email": "E-Mail-Adresse",
+            "password": "App-Passwort"
           },
           "data_description": {
-            "folders": "INBOX ist der Posteingang und reicht meistens aus. Wenn Versandmails woanders einsortiert werden, diesen Ordner mit seinem genauen Namen hinzufügen: [so wird er geschrieben]({folders_url})."
+            "password": "Leer lassen, um das aktuelle Passwort zu behalten."
           }
         },
         "password": {
@@ -298,11 +313,18 @@
           "description": "Wenn das übliche Passwort abgelehnt wird, in den Einstellungen von {provider} nach dem IMAP-Zugriff oder einem App-Passwort suchen.",
           "data": {
             "email": "E-Mail-Adresse",
-            "password": "Passwort",
-            "folders": "Zu lesende Ordner"
+            "password": "Passwort"
+          }
+        },
+        "edit_password": {
+          "title": "{provider}",
+          "description": "Wenn das übliche Passwort abgelehnt wird, in den Einstellungen von {provider} nach dem IMAP-Zugriff oder einem App-Passwort suchen.",
+          "data": {
+            "email": "E-Mail-Adresse",
+            "password": "Passwort"
           },
           "data_description": {
-            "folders": "INBOX ist der Posteingang und reicht meistens aus. Wenn Versandmails woanders einsortiert werden, diesen Ordner mit seinem genauen Namen hinzufügen: [so wird er geschrieben]({folders_url})."
+            "password": "Leer lassen, um das aktuelle Passwort zu behalten."
           }
         },
         "custom": {
@@ -313,12 +335,25 @@
             "server": "IMAP-Server",
             "port": "Port",
             "username": "Benutzername",
-            "password": "Passwort",
-            "folders": "Zu lesende Ordner"
+            "password": "Passwort"
+          },
+          "data_description": {
+            "username": "Nur wenn er von der E-Mail-Adresse abweicht."
+          }
+        },
+        "edit_custom": {
+          "title": "Anderer Anbieter",
+          "description": "Ein IMAP-Server mit verschlüsselter Verbindung (SSL/TLS) ist erforderlich.",
+          "data": {
+            "email": "E-Mail-Adresse",
+            "server": "IMAP-Server",
+            "port": "Port",
+            "username": "Benutzername",
+            "password": "Passwort"
           },
           "data_description": {
             "username": "Nur wenn er von der E-Mail-Adresse abweicht.",
-            "folders": "INBOX ist der Posteingang und reicht meistens aus. Wenn Versandmails woanders einsortiert werden, diesen Ordner mit seinem genauen Namen hinzufügen: [so wird er geschrieben]({folders_url})."
+            "password": "Leer lassen, um das aktuelle Passwort zu behalten."
           }
         },
         "microsoft": {
@@ -327,33 +362,27 @@
           "data": {
             "email": "E-Mail-Adresse",
             "client_id": "Anwendungs-ID (Client)",
-            "tenant": "Verzeichnis",
-            "folders": "Zu lesende Ordner"
+            "tenant": "Verzeichnis"
           },
           "data_description": {
-            "tenant": "„common“ beibehalten, außer die Registrierung ist auf eine Organisation beschränkt.",
-            "folders": "INBOX ist der Posteingang und reicht meistens aus. Wenn Versandmails woanders einsortiert werden, diesen Ordner mit seinem genauen Namen hinzufügen: [so wird er geschrieben]({folders_url})."
+            "tenant": "„common“ beibehalten, außer die Registrierung ist auf eine Organisation beschränkt."
           }
         },
         "microsoft_shared": {
           "title": "Outlook, Hotmail, Live, Microsoft 365",
           "description": "Der nächste Schritt zeigt einen Code, der auf der Seite von Microsoft einzugeben ist. Ein Geschäfts- oder Schulkonto braucht eventuell die Zustimmung des Administrators.",
           "data": {
-            "email": "E-Mail-Adresse",
-            "folders": "Zu lesende Ordner"
-          },
-          "data_description": {
-            "folders": "INBOX ist der Posteingang und reicht meistens aus. Wenn Versandmails woanders einsortiert werden, diesen Ordner mit seinem genauen Namen hinzufügen: [so wird er geschrieben]({folders_url})."
+            "email": "E-Mail-Adresse"
           }
         },
         "folders": {
           "title": "Zu lesende Ordner",
-          "description": "Die Anmeldung hat geklappt, aber einer der Ordner wurde nicht gefunden. Die zu lesenden Ordner aus der Liste wählen. INBOX ist der Posteingang.",
+          "description": "Das Postfach kann gelesen werden. Die zu lesenden Ordner wählen: INBOX ist der Posteingang und reicht meistens aus.",
           "data": {
             "folders": "Zu lesende Ordner"
           },
           "data_description": {
-            "folders": "INBOX ist der Posteingang und reicht meistens aus. Wenn Versandmails woanders einsortiert werden, diesen Ordner mit seinem genauen Namen hinzufügen: [so wird er geschrieben]({folders_url})."
+            "folders": "Einen Ordner nur hinzufügen, wenn eine Regel oder ein Filter Versandmails dorthin verschiebt. Ein Ordner in einem anderen muss ebenfalls hinzugefügt werden. [Mehr dazu]({folders_url})"
           }
         },
         "microsoft_links": {
@@ -393,7 +422,8 @@
         "mail_unreachable": "Der Mailserver antwortet nicht.",
         "microsoft_declined": "Die Anmeldung wurde auf der Seite von Microsoft abgelehnt.",
         "microsoft_expired": "Der Code ist abgelaufen, bevor er eingegeben wurde. Bitte erneut versuchen.",
-        "microsoft_refused": "Microsoft hat die Anmeldung abgelehnt."
+        "microsoft_refused": "Microsoft hat die Anmeldung abgelehnt.",
+        "microsoft_unreachable": "Microsoft antwortet nicht."
       }
     },
     "shop": {

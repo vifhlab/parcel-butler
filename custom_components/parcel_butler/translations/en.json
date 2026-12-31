@@ -90,12 +90,12 @@
       },
       "folders": {
         "title": "Folders to read",
-        "description": "You are signed in, but one of the folders was not found. Pick the ones to read from the list. INBOX is the main folder.",
+        "description": "The mailbox can be read. Choose the folders to read: INBOX is the main one, and is enough for most people.",
         "data": {
           "folders": "Folders to read"
         },
         "data_description": {
-          "folders": "INBOX is the main folder, and is enough for most people. If delivery mails are sorted elsewhere, add that folder with its exact name: [how to write it]({folders_url})."
+          "folders": "Add a folder only if a rule or a filter moves delivery mails to it. A folder inside another one has to be added too. [Read more]({folders_url})"
         }
       },
       "microsoft_links": {
@@ -281,16 +281,31 @@
             "provider": "Provider"
           }
         },
+        "reconfigure": {
+          "title": "Edit the mailbox",
+          "description": "The password or the sign-in already saved is used again. It is only asked for to change it.",
+          "menu_options": {
+            "choose_folders": "Choose the folders to read",
+            "change_sign_in": "Change the address, the password or the sign-in"
+          }
+        },
         "app_password": {
           "title": "{provider}",
           "description": "{provider} needs an app password, not your usual one. Two-step verification must be on. [Create an app password]({help_url})",
           "data": {
             "email": "Email address",
-            "password": "App password",
-            "folders": "Folders to read"
+            "password": "App password"
+          }
+        },
+        "edit_app_password": {
+          "title": "{provider}",
+          "description": "{provider} needs an app password, not your usual one. Two-step verification must be on. [Create an app password]({help_url})",
+          "data": {
+            "email": "Email address",
+            "password": "App password"
           },
           "data_description": {
-            "folders": "INBOX is the main folder, and is enough for most people. If delivery mails are sorted elsewhere, add that folder with its exact name: [how to write it]({folders_url})."
+            "password": "Leave empty to keep the current password."
           }
         },
         "password": {
@@ -298,11 +313,18 @@
           "description": "If your usual password is refused, look in the {provider} settings for IMAP access or an app password.",
           "data": {
             "email": "Email address",
-            "password": "Password",
-            "folders": "Folders to read"
+            "password": "Password"
+          }
+        },
+        "edit_password": {
+          "title": "{provider}",
+          "description": "If your usual password is refused, look in the {provider} settings for IMAP access or an app password.",
+          "data": {
+            "email": "Email address",
+            "password": "Password"
           },
           "data_description": {
-            "folders": "INBOX is the main folder, and is enough for most people. If delivery mails are sorted elsewhere, add that folder with its exact name: [how to write it]({folders_url})."
+            "password": "Leave empty to keep the current password."
           }
         },
         "custom": {
@@ -313,12 +335,25 @@
             "server": "IMAP server",
             "port": "Port",
             "username": "Username",
-            "password": "Password",
-            "folders": "Folders to read"
+            "password": "Password"
+          },
+          "data_description": {
+            "username": "Only if it differs from the email address."
+          }
+        },
+        "edit_custom": {
+          "title": "Other provider",
+          "description": "An IMAP server with an encrypted connection (SSL/TLS) is required.",
+          "data": {
+            "email": "Email address",
+            "server": "IMAP server",
+            "port": "Port",
+            "username": "Username",
+            "password": "Password"
           },
           "data_description": {
             "username": "Only if it differs from the email address.",
-            "folders": "INBOX is the main folder, and is enough for most people. If delivery mails are sorted elsewhere, add that folder with its exact name: [how to write it]({folders_url})."
+            "password": "Leave empty to keep the current password."
           }
         },
         "microsoft": {
@@ -327,33 +362,27 @@
           "data": {
             "email": "Email address",
             "client_id": "Application (client) ID",
-            "tenant": "Directory",
-            "folders": "Folders to read"
+            "tenant": "Directory"
           },
           "data_description": {
-            "tenant": "Keep \"common\", unless your registration is limited to your organization.",
-            "folders": "INBOX is the main folder, and is enough for most people. If delivery mails are sorted elsewhere, add that folder with its exact name: [how to write it]({folders_url})."
+            "tenant": "Keep \"common\", unless your registration is limited to your organization."
           }
         },
         "microsoft_shared": {
           "title": "Outlook, Hotmail, Live, Microsoft 365",
           "description": "The next step gives you a code to enter on Microsoft's page. A work or school account may need its administrator's approval.",
           "data": {
-            "email": "Email address",
-            "folders": "Folders to read"
-          },
-          "data_description": {
-            "folders": "INBOX is the main folder, and is enough for most people. If delivery mails are sorted elsewhere, add that folder with its exact name: [how to write it]({folders_url})."
+            "email": "Email address"
           }
         },
         "folders": {
           "title": "Folders to read",
-          "description": "You are signed in, but one of the folders was not found. Pick the ones to read from the list. INBOX is the main folder.",
+          "description": "The mailbox can be read. Choose the folders to read: INBOX is the main one, and is enough for most people.",
           "data": {
             "folders": "Folders to read"
           },
           "data_description": {
-            "folders": "INBOX is the main folder, and is enough for most people. If delivery mails are sorted elsewhere, add that folder with its exact name: [how to write it]({folders_url})."
+            "folders": "Add a folder only if a rule or a filter moves delivery mails to it. A folder inside another one has to be added too. [Read more]({folders_url})"
           }
         },
         "microsoft_links": {
@@ -393,7 +422,8 @@
         "mail_unreachable": "The mail server does not answer.",
         "microsoft_declined": "You declined the sign-in at Microsoft.",
         "microsoft_expired": "The code expired before it was entered. Try again.",
-        "microsoft_refused": "Microsoft refused the sign-in."
+        "microsoft_refused": "Microsoft refused the sign-in.",
+        "microsoft_unreachable": "Microsoft does not answer."
       }
     },
     "shop": {

@@ -95,7 +95,7 @@ from .shops import AMAZON, CONF_MARKET, VINTED_GO, ShopError
 from .shops.amazon import SITES
 from .shops.amazon_auth import SignIn
 from .shops.vinted_go import VintedGo
-from .signin import SignInError
+from .signin import SignInAuthError, SignInError
 from .sources import Mailbox, ShopAccount, account_from, async_sign_out, shop_session
 
 _LOGGER = logging.getLogger(__name__)
@@ -103,22 +103,12 @@ ENGINE_SECONDS = 20  # that an app may take to answer once started, while the us
 
 _PASSWORD = TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD))
 _EMAIL = TextSelector(TextSelectorConfig(type=TextSelectorType.EMAIL, autocomplete="email"))
-_FOLDERS = TextSelector(TextSelectorConfig(multiple=True))
 # What a sign-in saves, and a password does not need.
 _SIGN_IN = (CONF_TOKEN, CONF_CLIENT_ID, CONF_CLIENT_SECRET, "signed_in")
 
 GUIDE = "https://github.com/vifhlab/parcel-butler/blob/main/"
-# The part of the guide on folder names, per provider: README.md, then README.fr.md.
-FOLDER_GUIDES = {
-    "gmail": ("folders-with-gmail", "dossiers-avec-gmail"),
-    "outlook": ("folders-with-outlook", "dossiers-avec-outlook"),
-    "icloud": ("folders-with-icloud", "dossiers-avec-icloud"),
-    "yahoo": ("folders-with-yahoo-and-aol", "dossiers-avec-yahoo-et-aol"),
-    "aol": ("folders-with-yahoo-and-aol", "dossiers-avec-yahoo-et-aol"),
-    "fastmail": ("folders-with-fastmail", "dossiers-avec-fastmail"),
-    "ovh": ("folders-with-ovhcloud", "dossiers-avec-ovhcloud"),
-}
-OTHER_FOLDERS = ("folders-with-another-provider", "dossiers-avec-une-autre-messagerie")
+# The part of the guide on the folders: README.md, then README.fr.md.
+FOLDER_GUIDE = ("folders-to-read", "dossiers-à-lire")
 
 
 def _count(least: int, most: int, unit: str) -> NumberSelector:
@@ -185,21 +175,15 @@ class MailboxSteps:
     _code: Code | None = None
     _folders: list[str] = []  # noqa: RUF012
     _missing = ""
+    _chooses_folders = False
+    """Whether the folders are asked for after the sign-in, and not only when one is gone."""
     _waiting: asyncio.Task[dict[str, Any]] | None = None
     _async_done: Callable[[], Any]
 
-    def _folder_guide(self) -> dict[str, str]:
-        return {"folders_url": _guide(self.hass, FOLDER_GUIDES.get(self._data[CONF_PROVIDER], OTHER_FOLDERS))}
-
-    def _folder_list(self) -> SelectSelector:
-        """The folders of the mailbox, to pick a real one instead of guessing its name."""
-        return SelectSelector(
-            SelectSelectorConfig(options=self._folders, multiple=True, custom_value=True, mode=SelectSelectorMode.DROPDOWN)
-        )
-
     async def _async_check(self, access_token: str = "") -> dict[str, str]:
+        self._missing = ""
         try:
-            await self.hass.async_add_executor_job(check, account_from(self._data, access_token))
+            self._folders = await self.hass.async_add_executor_job(check, account_from(self._data, access_token))
         except MailAuthError:
             return {"base": "mail_auth"}
         except MailFolderError as err:
@@ -209,12 +193,27 @@ class MailboxSteps:
             return {"base": "mail_unreachable"}
         return {}
 
+    async def _async_check_again(self) -> dict[str, str]:
+        """The same, with the sign-in that is already there."""
+        if CONF_TOKEN not in self._data:
+            return await self._async_check()
+        microsoft = Microsoft(
+            async_get_clientsession(self.hass), self._data[CONF_CLIENT_ID], self._data.get(CONF_TENANT, "common")
+        )
+        try:
+            self._data[CONF_TOKEN] = await microsoft.refresh(self._data[CONF_TOKEN])
+        except SignInAuthError:
+            return {"base": "mail_auth"}
+        except SignInError as err:
+            return {"base": str(err)}
+        return await self._async_check(self._data[CONF_TOKEN]["access_token"])
+
     async def _async_signed_in(self, token: dict[str, Any]) -> SubentryFlowResult:
         """Signed in at Microsoft: can the mailbox be read?"""
         # `signed_in` changes at every sign-in: that tells the integration to reload.
         self._data.update({CONF_TOKEN: token, "signed_in": token["expires_at"]})
         errors = await self._async_check(token["access_token"])
-        if CONF_FOLDERS in errors:
+        if CONF_FOLDERS in errors or (self._chooses_folders and not errors):
             return self._async_ask_folders(errors)
         if errors:
             return self.async_abort(reason=next(iter(errors.values())))
@@ -222,19 +221,29 @@ class MailboxSteps:
 
     @callback
     def _async_ask_folders(self, errors: dict[str, str]) -> SubentryFlowResult:
+        """Pick them in the list of the mailbox, instead of guessing how their names are written."""
+        folders = SelectSelector(
+            SelectSelectorConfig(options=self._folders, multiple=True, custom_value=True, mode=SelectSelectorMode.DROPDOWN)
+        )
         return self.async_show_form(
             step_id="folders", errors=errors,
             data_schema=self.add_suggested_values_to_schema(
-                vol.Schema({vol.Optional(CONF_FOLDERS): self._folder_list()}),
-                {CONF_FOLDERS: [f for f in self._data.get(CONF_FOLDERS, []) if f in self._folders]},
+                vol.Schema({vol.Optional(CONF_FOLDERS): folders}),
+                {CONF_FOLDERS: [f for f in self._data.get(CONF_FOLDERS) or ["INBOX"] if f != self._missing]},
             ),
-            description_placeholders={"folder": self._missing, **self._folder_guide()},
+            description_placeholders={"folder": self._missing, "folders_url": _guide(self.hass, FOLDER_GUIDE)},
         )
 
     async def async_step_folders(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
-        """A folder does not exist: pick another one, without signing in again."""
-        self._data[CONF_FOLDERS] = (user_input or {}).get(CONF_FOLDERS) or ["INBOX"]
-        return await self._async_signed_in(self._data[CONF_TOKEN])
+        """Signed in: which folders to read?"""
+        picked = (user_input or {}).get(CONF_FOLDERS) or ["INBOX"]
+        # Only INBOX is the same in any case. It is not to be read twice.
+        self._data[CONF_FOLDERS] = list(dict.fromkeys("INBOX" if name.upper() == "INBOX" else name for name in picked))
+        if errors := await self._async_check_again():
+            return self._async_ask_folders(errors)
+        if self._code:  # just signed in at Microsoft
+            return await self.async_step_microsoft_links()
+        return self._async_done()
 
     async def _async_microsoft(self, scope: str = SCOPE) -> dict[str, str]:
         """Ask Microsoft for a code, and wait until it is entered."""
@@ -560,10 +569,13 @@ class ParcelButlerOptionsFlow(OptionsFlow):
 
 
 class MailboxFlow(MailboxSteps, ConfigSubentryFlow):
-    """A mailbox."""
+    """A mailbox: the sign-in first, then the folders, picked in its own list."""
+
+    _chooses_folders = True
 
     def __init__(self) -> None:
         self._data: dict[str, Any] = {}
+        self._errors: dict[str, str] = {}
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
         """Which provider?"""
@@ -583,9 +595,29 @@ class MailboxFlow(MailboxSteps, ConfigSubentryFlow):
         )
 
     async def async_step_reconfigure(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
-        """New password, new sign-in or other folders."""
+        """Other folders, with the sign-in that is already there, or another sign-in."""
         self._data = dict(self._get_reconfigure_subentry().data)
+        # A Gmail mailbox signed in with Google, up to 0.1.0-beta.17, has nothing to keep.
+        if CONF_PASSWORD not in self._data and not (CONF_TOKEN in self._data and PROVIDERS[self._data[CONF_PROVIDER]].oauth):
+            return await self._async_ask()
+        return self.async_show_menu(step_id="reconfigure", menu_options=["choose_folders", "change_sign_in"])
+
+    async def async_step_choose_folders(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        errors = await self._async_check_again()
+        if not errors or CONF_FOLDERS in errors:
+            return self._async_ask_folders(errors)
+        if errors["base"] != "mail_auth":
+            return self.async_abort(reason=errors["base"])
+        self._errors = errors
         return await self._async_ask()
+
+    async def async_step_change_sign_in(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        return await self._async_ask()
+
+    @property
+    def _saved_password(self) -> str:
+        """That of a mailbox already there, which is not to be typed again."""
+        return self._get_reconfigure_subentry().data.get(CONF_PASSWORD, "") if self.source == SOURCE_RECONFIGURE else ""
 
     async def _async_ask(self) -> SubentryFlowResult:
         provider = self._data[CONF_PROVIDER]
@@ -609,6 +641,8 @@ class MailboxFlow(MailboxSteps, ConfigSubentryFlow):
         address = self._data[CONF_EMAIL]
         if self.source == SOURCE_RECONFIGURE:
             entry, current = self._get_entry(), self._get_reconfigure_subentry()
+            if CONF_TOKEN in self._data and not self._code:
+                self._data[CONF_TOKEN] = current.data[CONF_TOKEN]  # maybe renewed by a reading in the meantime
             if current.data == self._data:
                 # The same password, that the server takes again: nothing else would have the mailbox read.
                 self.hass.config_entries.async_schedule_reload(entry.entry_id)
@@ -618,49 +652,44 @@ class MailboxFlow(MailboxSteps, ConfigSubentryFlow):
     async def _async_form(
         self, step: str, schema: dict[Any, Any], user_input: dict[str, Any] | None
     ) -> SubentryFlowResult:
-        """Providers with a password: check before saving."""
-        errors: dict[str, str] = {}
+        """Providers with a password: check it before asking for the folders."""
+        errors = self._errors if user_input is None else {}
         if user_input is not None:
             user_input[CONF_EMAIL] = user_input[CONF_EMAIL].strip().lower()
             if CONF_PORT in user_input:
                 user_input[CONF_PORT] = int(user_input[CONF_PORT])
-            if self._data[CONF_PROVIDER] == "gmail":
-                # Google shows it in four groups; it is used without spaces.
-                user_input[CONF_PASSWORD] = user_input[CONF_PASSWORD].replace(" ", "")
+            password = user_input.get(CONF_PASSWORD, "")
+            # Google shows it in four groups; it is used without spaces.
+            password = password.replace(" ", "") if self._data[CONF_PROVIDER] == "gmail" else password
+            user_input[CONF_PASSWORD] = password or self._saved_password
             self._data.pop("username", None)
             self._data.update(user_input)
             if self._known(self._data[CONF_EMAIL]):
                 return self.async_abort(reason="already_configured")
             if "@" not in self._data[CONF_EMAIL]:
                 errors[CONF_EMAIL] = "invalid_email"
-            elif not (errors := await self._async_check()):
+            elif not (errors := await self._async_check()) or CONF_FOLDERS in errors:
                 for key in _SIGN_IN:  # a Gmail mailbox signed in with Google, up to 0.1.0-beta.17
                     self._data.pop(key, None)
-                return self._async_done()
+                return self._async_ask_folders(errors)
         shown = {k: v for k, v in self._data.items() if k != CONF_PASSWORD}
-        if self._folders:
-            schema = {**schema, vol.Optional(CONF_FOLDERS): self._folder_list()}
-            shown[CONF_FOLDERS] = [f for f in shown.get(CONF_FOLDERS, []) if f in self._folders]
+        saved = bool(self._saved_password)
+        schema = {**schema, (vol.Optional if saved else vol.Required)(CONF_PASSWORD): _PASSWORD}
         return self.async_show_form(
-            step_id=step, errors=errors,
-            data_schema=self.add_suggested_values_to_schema(vol.Schema(schema), {CONF_FOLDERS: ["INBOX"], **shown}),
+            step_id=f"edit_{step}" if saved else step, errors=errors,
+            data_schema=self.add_suggested_values_to_schema(vol.Schema(schema), shown),
             description_placeholders={
                 "provider": PROVIDERS[self._data[CONF_PROVIDER]].name,
                 "help_url": PROVIDERS[self._data[CONF_PROVIDER]].help_url,
-                "folder": self._missing,
-                **self._folder_guide(),
             },
         )
 
     async def async_step_password(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
         """Address and password, an app password when the provider requires one."""
-        schema = {
-            vol.Required(CONF_EMAIL): _EMAIL, vol.Required(CONF_PASSWORD): _PASSWORD, vol.Optional(CONF_FOLDERS): _FOLDERS,
-        }
         step = "app_password" if PROVIDERS[self._data[CONF_PROVIDER]].help_url else "password"
-        return await self._async_form(step, schema, user_input)
+        return await self._async_form(step, {vol.Required(CONF_EMAIL): _EMAIL}, user_input)
 
-    async_step_app_password = async_step_password
+    async_step_app_password = async_step_edit_password = async_step_edit_app_password = async_step_password
 
     async def async_step_custom(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
         schema = {
@@ -670,14 +699,14 @@ class MailboxFlow(MailboxSteps, ConfigSubentryFlow):
                 NumberSelectorConfig(min=1, max=65535, mode=NumberSelectorMode.BOX)
             ),
             vol.Optional("username"): str,
-            vol.Required(CONF_PASSWORD): _PASSWORD,
-            vol.Optional(CONF_FOLDERS): _FOLDERS,
         }
         return await self._async_form("custom", schema, user_input)
 
+    async_step_edit_custom = async_step_custom
+
     async def async_step_microsoft_shared(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
         """With Parcel Butler's own app registration: nothing to create."""
-        errors: dict[str, str] = {}
+        errors = self._errors if user_input is None else {}
         if user_input is not None:
             user_input[CONF_EMAIL] = user_input[CONF_EMAIL].strip().lower()
             self._data.update({**user_input, CONF_CLIENT_ID: MICROSOFT_CLIENT_ID, CONF_TENANT: "common"})
@@ -688,15 +717,13 @@ class MailboxFlow(MailboxSteps, ConfigSubentryFlow):
         return self.async_show_form(
             step_id="microsoft_shared", errors=errors,
             data_schema=self.add_suggested_values_to_schema(
-                vol.Schema({vol.Required(CONF_EMAIL): _EMAIL, vol.Optional(CONF_FOLDERS): _FOLDERS}),
-                {CONF_FOLDERS: ["INBOX"], **self._data},
+                vol.Schema({vol.Required(CONF_EMAIL): _EMAIL}), self._data,
             ),
-            description_placeholders=self._folder_guide(),
         )
 
     async def async_step_microsoft(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
         """The app registration, then the code to enter at Microsoft."""
-        errors: dict[str, str] = {}
+        errors = self._errors if user_input is None else {}
         if user_input is not None:
             user_input[CONF_EMAIL] = user_input[CONF_EMAIL].strip().lower()
             user_input[CONF_CLIENT_ID] = user_input[CONF_CLIENT_ID].strip()
@@ -714,12 +741,10 @@ class MailboxFlow(MailboxSteps, ConfigSubentryFlow):
             data_schema=self.add_suggested_values_to_schema(
                 vol.Schema({
                     vol.Required(CONF_EMAIL): _EMAIL, vol.Required(CONF_CLIENT_ID): str, vol.Optional(CONF_TENANT): str,
-                    vol.Optional(CONF_FOLDERS): _FOLDERS,
                 }),
-                {CONF_FOLDERS: ["INBOX"], CONF_TENANT: "common", **shown},
+                {CONF_TENANT: "common", **shown},
             ),
             description_placeholders={
                 "portal": "https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade",
-                **self._folder_guide(),
             },
         )

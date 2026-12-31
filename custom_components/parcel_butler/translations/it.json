@@ -90,12 +90,12 @@
       },
       "folders": {
         "title": "Cartelle da leggere",
-        "description": "L'accesso è riuscito, ma una delle cartelle non è stata trovata. Scegliere dall'elenco quelle da leggere. INBOX è la posta in arrivo.",
+        "description": "La casella può essere letta. Scegliere le cartelle da leggere: INBOX è la posta in arrivo e di solito basta.",
         "data": {
           "folders": "Cartelle da leggere"
         },
         "data_description": {
-          "folders": "INBOX è la posta in arrivo e di solito basta. Se le email di spedizione vengono smistate altrove, aggiungere quella cartella con il suo nome esatto: [come scriverlo]({folders_url})."
+          "folders": "Aggiungere una cartella solo se una regola o un filtro vi sposta le email di spedizione. Anche una cartella dentro un'altra va aggiunta. [Maggiori informazioni]({folders_url})"
         }
       },
       "microsoft_links": {
@@ -281,16 +281,31 @@
             "provider": "Provider"
           }
         },
+        "reconfigure": {
+          "title": "Modifica la casella",
+          "description": "La password o l'accesso già salvati vengono riutilizzati. Sono richiesti solo per cambiarli.",
+          "menu_options": {
+            "choose_folders": "Scegliere le cartelle da leggere",
+            "change_sign_in": "Cambiare l'indirizzo, la password o l'accesso"
+          }
+        },
         "app_password": {
           "title": "{provider}",
           "description": "{provider} richiede una password per le app, non quella abituale. La verifica in due passaggi deve essere attiva. [Crea una password per le app]({help_url})",
           "data": {
             "email": "Indirizzo email",
-            "password": "Password per le app",
-            "folders": "Cartelle da leggere"
+            "password": "Password per le app"
+          }
+        },
+        "edit_app_password": {
+          "title": "{provider}",
+          "description": "{provider} richiede una password per le app, non quella abituale. La verifica in due passaggi deve essere attiva. [Crea una password per le app]({help_url})",
+          "data": {
+            "email": "Indirizzo email",
+            "password": "Password per le app"
           },
           "data_description": {
-            "folders": "INBOX è la posta in arrivo e di solito basta. Se le email di spedizione vengono smistate altrove, aggiungere quella cartella con il suo nome esatto: [come scriverlo]({folders_url})."
+            "password": "Lasciare vuoto per mantenere la password attuale."
           }
         },
         "password": {
@@ -298,11 +313,18 @@
           "description": "Se la password abituale viene rifiutata, cercare nelle impostazioni di {provider} l'accesso IMAP o una password per le app.",
           "data": {
             "email": "Indirizzo email",
-            "password": "Password",
-            "folders": "Cartelle da leggere"
+            "password": "Password"
+          }
+        },
+        "edit_password": {
+          "title": "{provider}",
+          "description": "Se la password abituale viene rifiutata, cercare nelle impostazioni di {provider} l'accesso IMAP o una password per le app.",
+          "data": {
+            "email": "Indirizzo email",
+            "password": "Password"
           },
           "data_description": {
-            "folders": "INBOX è la posta in arrivo e di solito basta. Se le email di spedizione vengono smistate altrove, aggiungere quella cartella con il suo nome esatto: [come scriverlo]({folders_url})."
+            "password": "Lasciare vuoto per mantenere la password attuale."
           }
         },
         "custom": {
@@ -313,12 +335,25 @@
             "server": "Server IMAP",
             "port": "Porta",
             "username": "Nome utente",
-            "password": "Password",
-            "folders": "Cartelle da leggere"
+            "password": "Password"
+          },
+          "data_description": {
+            "username": "Solo se è diverso dall'indirizzo email."
+          }
+        },
+        "edit_custom": {
+          "title": "Altro provider",
+          "description": "Serve un server IMAP con connessione cifrata (SSL/TLS).",
+          "data": {
+            "email": "Indirizzo email",
+            "server": "Server IMAP",
+            "port": "Porta",
+            "username": "Nome utente",
+            "password": "Password"
           },
           "data_description": {
             "username": "Solo se è diverso dall'indirizzo email.",
-            "folders": "INBOX è la posta in arrivo e di solito basta. Se le email di spedizione vengono smistate altrove, aggiungere quella cartella con il suo nome esatto: [come scriverlo]({folders_url})."
+            "password": "Lasciare vuoto per mantenere la password attuale."
           }
         },
         "microsoft": {
@@ -327,33 +362,27 @@
           "data": {
             "email": "Indirizzo email",
             "client_id": "ID applicazione (client)",
-            "tenant": "Directory",
-            "folders": "Cartelle da leggere"
+            "tenant": "Directory"
           },
           "data_description": {
-            "tenant": "Lasciare \"common\", a meno che la registrazione sia limitata a un'organizzazione.",
-            "folders": "INBOX è la posta in arrivo e di solito basta. Se le email di spedizione vengono smistate altrove, aggiungere quella cartella con il suo nome esatto: [come scriverlo]({folders_url})."
+            "tenant": "Lasciare \"common\", a meno che la registrazione sia limitata a un'organizzazione."
           }
         },
         "microsoft_shared": {
           "title": "Outlook, Hotmail, Live, Microsoft 365",
           "description": "Il passaggio successivo dà un codice da inserire nella pagina di Microsoft. Un account aziendale o scolastico può richiedere l'approvazione dell'amministratore.",
           "data": {
-            "email": "Indirizzo email",
-            "folders": "Cartelle da leggere"
-          },
-          "data_description": {
-            "folders": "INBOX è la posta in arrivo e di solito basta. Se le email di spedizione vengono smistate altrove, aggiungere quella cartella con il suo nome esatto: [come scriverlo]({folders_url})."
+            "email": "Indirizzo email"
           }
         },
         "folders": {
           "title": "Cartelle da leggere",
-          "description": "L'accesso è riuscito, ma una delle cartelle non è stata trovata. Scegliere dall'elenco quelle da leggere. INBOX è la posta in arrivo.",
+          "description": "La casella può essere letta. Scegliere le cartelle da leggere: INBOX è la posta in arrivo e di solito basta.",
           "data": {
             "folders": "Cartelle da leggere"
           },
           "data_description": {
-            "folders": "INBOX è la posta in arrivo e di solito basta. Se le email di spedizione vengono smistate altrove, aggiungere quella cartella con il suo nome esatto: [come scriverlo]({folders_url})."
+            "folders": "Aggiungere una cartella solo se una regola o un filtro vi sposta le email di spedizione. Anche una cartella dentro un'altra va aggiunta. [Maggiori informazioni]({folders_url})"
           }
         },
         "microsoft_links": {
@@ -393,7 +422,8 @@
         "mail_unreachable": "Il server di posta non risponde.",
         "microsoft_declined": "L'accesso è stato rifiutato sulla pagina di Microsoft.",
         "microsoft_expired": "Il codice è scaduto prima di essere inserito. Riprovare.",
-        "microsoft_refused": "Microsoft ha rifiutato l'accesso."
+        "microsoft_refused": "Microsoft ha rifiutato l'accesso.",
+        "microsoft_unreachable": "Microsoft non risponde."
       }
     },
     "shop": {
