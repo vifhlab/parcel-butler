@@ -279,6 +279,8 @@ class Manager:
         self.parcels: dict[str, Parcel] = {}
         self.carriers: dict[str, dict[str, Any]] = {}
         self.engine_ok = True
+        self.engine_error = ""
+        """Why it does not answer, for the diagnostics."""
         self.mailboxes = {
             s.subentry_id: Mailbox(s) for s in entry.subentries.values() if s.subentry_type == SUBENTRY_MAILBOX
         }
@@ -488,6 +490,7 @@ class Manager:
 
     @callback
     def _engine_state(self, ok: bool, err: EngineError | None = None) -> None:
+        self.engine_error = err.code if err else ""
         if ok:
             ir.async_delete_issue(self.hass, DOMAIN, "engine_unreachable")
         elif not self._engine_down:

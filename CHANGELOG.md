@@ -2,6 +2,17 @@
 
 Notable changes of each version. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). While the version starts with 0, behavior can change in a minor version; it is then stated at the top of that version.
 
+## [0.5.0-beta.8] - 2026-12-31
+
+### Changed
+
+- The diagnostics are more complete: all the settings (the postcode only as set or not), why the engine does not answer, whether the browser is in use, how each mailbox signs in and how many folders it reads, when each account is read next, and whether each parcel is shown or kept aside by a setting. They still hold no number, address, folder name or mail subject.
+- The documentation tells how to download the diagnostics and what they hold.
+
+### Fixed
+
+- The diagnostics can be downloaded when the integration is turned off or did not start. They gave an error.
+
 ## [0.5.0-beta.7] - 2026-12-31
 
 ### Changed

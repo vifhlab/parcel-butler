@@ -1,4 +1,6 @@
-<!-- 0.5.0-beta.7 -->
+<!-- 0.5.0-beta.8 -->
+**New in 0.5 beta 8**: more complete diagnostics, to find the cause of a problem faster. They now hold every setting, why the engine does not answer, and whether each parcel is shown or kept aside. Still no tracking number, address nor mail subject. [What they hold](https://github.com/vifhlab/parcel-butler#diagnostics).
+
 **New in 0.5 beta 7**: a more neutral wording in French, German, Spanish and Italian, in the settings, the card, the notifications and the French documentation. Nothing else changes, and there is nothing to do.
 
 **New in 0.5 beta 6**: you now install and update the two apps yourself, with one press each. Parcel Butler no longer changes anything in your apps without asking.

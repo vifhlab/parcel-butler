@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+import re
 from typing import Any
 
 from aiohttp import ClientError, ClientSession, ClientTimeout
@@ -18,6 +19,11 @@ class EngineError(Exception):
         super().__init__(reason)
         self.reason = reason
         self.retry = retry
+
+    @property
+    def code(self) -> str:
+        """What went wrong, for the diagnostics: a code of the engine, or else the kind of error, whose words may hold an address."""
+        return self.reason if re.fullmatch(r"[a-z_-]+|\d{3}", self.reason) else type(self.__cause__ or self).__name__
 
 
 class EngineUnreachable(EngineError):
