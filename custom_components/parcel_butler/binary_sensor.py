@@ -6,14 +6,16 @@ from collections.abc import Callable
 from typing import Any
 
 from homeassistant.components.binary_sensor import BinarySensorDeviceClass, BinarySensorEntity
+from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.util import dt as dt_util
 
 from .const import OUT_FOR_DELIVERY, PROBLEMS, READY
-from .entity import ParcelEntity
+from .entity import MailboxEntity, ParcelEntity
 from .manager import Manager, ParcelButlerEntry
 from .parcels import Parcel
+from .sources import Mailbox
 
 
 def _out(manager: Manager, parcel: Parcel) -> bool:
@@ -33,7 +35,10 @@ KINDS: dict[str, Callable[[Manager, Parcel], bool]] = {
 async def async_setup_entry(
     hass: HomeAssistant, entry: ParcelButlerEntry, async_add_entities: AddConfigEntryEntitiesCallback
 ) -> None:
-    async_add_entities(ParcelBinarySensor(entry.runtime_data, key) for key in KINDS)
+    manager = entry.runtime_data
+    async_add_entities(ParcelBinarySensor(manager, key) for key in KINDS)
+    for key, box in manager.mailboxes.items():
+        async_add_entities([RereadingSensor(manager, box)], config_subentry_id=key)
 
 
 class ParcelBinarySensor(ParcelEntity, BinarySensorEntity):
@@ -59,3 +64,17 @@ class ParcelBinarySensor(ParcelEntity, BinarySensorEntity):
     def extra_state_attributes(self) -> dict[str, Any]:
         parcels = self._parcels()
         return {"count": len(parcels), "names": self._names(parcels)}
+
+
+class RereadingSensor(MailboxEntity, BinarySensorEntity):
+    """On from "Read mails again" until it is over, which takes minutes."""
+
+    _attr_device_class = BinarySensorDeviceClass.RUNNING
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+
+    def __init__(self, manager: Manager, box: Mailbox) -> None:
+        super().__init__(manager, box, "rereading")
+
+    @property
+    def is_on(self) -> bool:
+        return self._box.rereading

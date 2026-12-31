@@ -2,6 +2,16 @@
 
 Notable changes of each version. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). While the version starts with 0, behavior can change in a minor version; it is then stated at the top of that version.
 
+## [0.6.0-beta.3] - 2026-12-31
+
+### Added
+
+- While "Read mails again" is at work, which can take minutes, the card says so, and a new entity of the mailbox, "Reading mails again", is on.
+
+### Fixed
+
+- Pressing "Read mails again" twice no longer reads everything twice.
+
 ## [0.6.0-beta.2] - 2026-12-31
 
 ### Added

@@ -575,3 +575,19 @@ def test_the_apps_that_are_missing(card) -> None:
     page.evaluate("missing = []")
     card.show(parcel())
     assert not page.locator(".missing").count()
+
+
+def test_mails_being_read_again(card) -> None:
+    """It takes minutes: without a word, the button seems to do nothing. It also shows while something is typed."""
+    page = card.page
+    card.show(parcel(needs="number"))
+    told = page.locator(".reading")
+    expect(told).to_be_hidden()
+    page.locator("input").last.fill("6A")
+    page.evaluate("rereading = true")
+    card.show(parcel(needs="number"))
+    expect(told).to_have_text("Relecture des mails en cours. Elle peut prendre quelques minutes.")
+    expect(page.locator("input").last).to_have_value("6A")
+    page.evaluate("rereading = false")
+    card.show(parcel(needs="number"))
+    expect(told).to_be_hidden()

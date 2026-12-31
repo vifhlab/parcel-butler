@@ -1,4 +1,6 @@
-<!-- 0.6.0-beta.2 -->
+<!-- 0.6.0-beta.3 -->
+**New in 0.6 beta 3**: "Read mails again" shows that it is at work. It can take a few minutes, and nothing told it. The card now says so until it is over, and so does the new entity "Reading mails again" of the mailbox.
+
 **New in 0.6 beta 2**: the photo of the delivery, from your mails.
 
 - When the driver took a photo, it is now read in the "delivered" mails of **Colissimo, Evri, Amazon, UPS, FedEx and Walmart**, and shows when you open the parcel. No other picture of a mail is opened, and the photo is deleted with the parcel. [Read more](https://github.com/vifhlab/parcel-butler#photo-of-the-delivery).
