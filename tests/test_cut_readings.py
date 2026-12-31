@@ -130,3 +130,114 @@ async def test_what_the_carrier_says_meanwhile_is_not_lost(hass, engine, inbox, 
     inbox.return_value = box(OLD[2])
     await entry.runtime_data.async_scan()
     assert kinds(events) == ["added", "action_needed"]
+
+
+@pytest.fixture
+def moves(hass):
+    """Each value that the counts take, from now on."""
+    seen: list[tuple[str, str]] = []
+
+    def note(event) -> None:
+        old, new = event.data["old_state"], event.data["new_state"]
+        if new and old and old.state != new.state and new.entity_id.startswith("sensor.parcel_butler_"):
+            seen.append((new.entity_id.removeprefix("sensor.parcel_butler_"), new.state))
+
+    hass.bus.async_listen("state_changed", note)
+    return seen
+
+
+def refreshing(engine, manager):
+    """The entities are written at each number asked, as when a carrier answers during the reading."""
+    known = engine.detect
+
+    async def detect(text: str):
+        manager._changed()
+        return await known(text)
+
+    return patch.object(engine, "detect", detect)
+
+
+async def test_nothing_moves_while_mails_are_read_again(hass, engine, inbox, new_entry, moves) -> None:
+    unnumbered = mail("Votre commande a été expédiée", "Commande n° 2212345679. Votre colis est en route.", 5)
+    known = unnumbered, mail("Votre colis a été livré", "Commande n° 2212345679. Votre colis a été livré.", 1)
+    inbox.return_value = box(*known)
+    entry = await new_entry(MAILBOX)
+    manager = entry.runtime_data
+    (parcel,) = manager.parcels.values()
+    assert parcel.stage == "delivered"
+    moves.clear()
+    inbox.return_value = box(*known, *OLD)
+    during = []
+    with refreshing(engine, manager):
+        filing = manager.async_apply
+
+        async def apply(*args):
+            why = await filing(*args)
+            manager._changed()
+            during.append(([p.id for p in manager.shown], hass.states.get("sensor.parcel_butler_to_complete").state))
+            return why
+
+        with patch.object(manager, "async_apply", apply):
+            await press_reread(hass)
+    assert len(during) == 6 and all(seen == ([parcel.id], "0") for seen in during)
+    assert moves == [("in_progress", "1")]  # the one with a number, still on its way
+    assert not any(p.unsettled for p in manager.parcels.values())
+
+
+async def test_what_is_already_over_never_shows(hass, engine, inbox, new_entry, moves) -> None:
+    """The account said that it was delivered: its mail, read again, brings it back for a moment."""
+    inbox.return_value = box()
+    entry = await new_entry(MAILBOX)
+    manager = entry.runtime_data
+    inbox.return_value = box(OLD[1])
+    with patch.object(manager, "_shop_finished", side_effect=lambda url: not manager._reading.locked() or manager._held is None), \
+            patch.object(manager, "_over", return_value=False):
+        await press_reread(hass)
+    assert (manager.parcels, moves) == ({}, [])
+
+
+async def test_an_old_number_waits_for_its_carrier(hass, engine, inbox, new_entry, moves) -> None:
+    inbox.return_value = box()
+    entry = await new_entry(MAILBOX)
+    manager = entry.runtime_data
+    inbox.return_value = box(mail("Votre colis est en route", f"Numéro de suivi : {UPS}", 15))
+    with patch.object(manager, "async_track_due", AsyncMock()):
+        await press_reread(hass)
+    (parcel,) = manager.parcels.values()
+    assert parcel.quiet and parcel.unsettled and manager.shown == [] and not moves
+    await manager.async_track_due()
+    assert not parcel.unsettled and manager.shown == [parcel]
+
+
+async def test_a_parcel_whose_mailbox_is_gone_shows(hass, engine, inbox, new_entry, cut) -> None:
+    inbox.return_value = box()
+    entry = await new_entry(MAILBOX)
+    inbox.return_value = box(*OLD[1:3])
+    with cut(), pytest.raises(HomeAssistantError):
+        await press_reread(hass)
+    manager = entry.runtime_data
+    (parcel,) = manager.parcels.values()
+    assert parcel.unsettled and manager.shown == []
+    (source,) = manager.mailboxes.values()
+    source.held, source.again = {}, False
+    inbox.return_value = box()
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert [p.id for p in entry.runtime_data.shown] == [parcel.id]
+
+
+async def test_marked_as_delivered_while_its_mails_are_read_again(hass, engine, inbox, new_entry) -> None:
+    inbox.return_value = box(OLD[1])
+    entry = await new_entry(MAILBOX)
+    manager = entry.runtime_data
+    (parcel,) = manager.parcels.values()
+    known = manager.async_apply
+
+    async def apply(*args):
+        manager.async_mark_delivered(parcel.id)
+        assert [p.stage for p in manager.shown] == ["delivered"]
+        return await known(*args)
+
+    with patch.object(manager, "async_apply", apply):
+        await press_reread(hass)
+    assert parcel.stage == "delivered"

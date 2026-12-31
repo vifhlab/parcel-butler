@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Collection
+from dataclasses import replace
 from datetime import date, datetime
 import re
 from typing import Any
@@ -68,8 +69,17 @@ class Display:
 
     @property
     def shown(self) -> list[Parcel]:
-        """The parcels to show. Those that the settings leave out stay known: they show with their number, or once they ship."""
-        return [p for p in self.parcels.values() if self.is_shown(p)]
+        """The parcels to show. Those that the settings leave out stay known: they show with their number, or once they ship.
+
+        While mails are read again, each one stays where it was, and those that they bring wait for the end.
+        """
+        return [p for p in map(self._before_reading, self.parcels.values()) if not p.unsettled and self.is_shown(p)]
+
+    def _before_reading(self, parcel: Parcel) -> Parcel:
+        if parcel.id not in self._redone:
+            return parcel
+        stage, delivered = self._redone[parcel.id]
+        return replace(parcel, stage=stage, delivered=delivered)
 
     def expected_day(self, parcel: Parcel) -> date | None:
         """The day to expect it. Out for delivery means that very day, whatever was announced before."""
@@ -334,6 +344,11 @@ class Display:
             self.async_save_soon()
             return
         held, source.held = source.held, {}
+        brought = [p for key in held if (p := self.parcels.get(key)) and p.unsettled]
+        if brought:
+            self._clean()  # before they show: some are already over
+        for parcel in brought:
+            parcel.unsettled = False
         for key, kinds in held.items():
             # Brought back by its mails, read again, although the account said that it was delivered: about to be dropped.
             if (parcel := self.parcels.get(key)) and (parcel.number or parcel.final or not self._shop_finished(parcel.url)):
@@ -341,6 +356,8 @@ class Display:
                 for kind in kinds:
                     if kind != NEW and not parcel.final and kind != self.kind(parcel):
                         self._event(kind, parcel)
+        for parcel in brought:
+            parcel.unsettled = parcel.quiet  # until its carrier answers
 
     @callback
     def _announce(self, parcel: Parcel, new: bool) -> None:
