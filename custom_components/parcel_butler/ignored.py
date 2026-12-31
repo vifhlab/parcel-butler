@@ -59,8 +59,13 @@ class IgnoredMails:
     """The most recent ones, each once."""
 
     def __init__(self, hass: HomeAssistant) -> None:
-        self._store: Store[dict[str, dict[str, Any]]] = Store(hass, 1, f"{DOMAIN}.ignored_mails", private=True)
+        self._hass = hass
         self._lock = asyncio.Lock()
+
+    @property
+    def _store(self) -> Store[dict[str, dict[str, Any]]]:
+        """A new one each time: nothing written before can come back from its memory once the file is deleted."""
+        return Store(self._hass, 1, f"{DOMAIN}.ignored_mails", private=True)
 
     async def async_list(self) -> list[dict[str, Any]]:
         """From the first noted to the last."""
