@@ -4,8 +4,15 @@ Notable changes of each version. The format follows [Keep a Changelog](https://k
 
 ## [0.6.1-beta.3] - 2026-12-31
 
+### Changed
+
+- The page of the parcels uses the width of a computer or of a tablet held sideways: the parcels stand in two columns. So does the card, when it has that much room on a dashboard.
+- On the page, the bar at the top stays in place when the list scrolls, so the menu of Home Assistant remains at hand on a phone or a tablet. It also leaves room for the clock and the camera of the phone.
+- On touch screens, the buttons and the fields of the card are a little taller.
+
 ### Fixed
 
+- In a narrow card, such as half a column of a dashboard, the name of a parcel could vanish and the right side be cut off. The stage now goes under the name, which keeps the whole line, and the details fit. Small phones get the same layout.
 - "Read old mails again" also completes the articles of a parcel that was first known by the mail of its order. Until now it only completed those announced by the very mail that ships them. The articles that a shop account gives stay as they are.
 
 ## [0.6.1-beta.2] - 2026-12-31

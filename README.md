@@ -69,7 +69,7 @@ Up to 2026.2, the integration has no icon.
 
 Home Assistant does not let an integration show a card on its own page in the settings, hence this page in the sidebar. To remove it from your sidebar, open your profile and edit the sidebar.
 
-**To also see your parcels on a dashboard** (optional), add the card there: open the dashboard, select the pencil, then **Add card**, and search for **Parcel Butler**.
+**To also see your parcels on a dashboard** (optional), add the card there: open the dashboard, select the pencil, then **Add card**, and search for **Parcel Butler**. The card takes the shape of the room it gets: compact in half a column, two columns of parcels when it is wide.
 
 ### Settings
 

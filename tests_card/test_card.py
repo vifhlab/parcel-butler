@@ -569,6 +569,45 @@ def test_nothing_overflows(new_page, width) -> None:
     assert card.page.evaluate("document.documentElement.scrollWidth <= innerWidth")
 
 
+@pytest.mark.parametrize("width", [150, 250, 320, 374, 500, 900])
+def test_the_card_fits_the_room_it_has(card, width) -> None:
+    """Half a column of a dashboard, a phone, a whole page: whatever the size of the screen."""
+    card.page.add_style_tag(content=f"#it {{ display: block; width: {width}px; }} ha-card {{ display: block; }}")
+    card.show(
+        parcel(title="Boutique du Potager", stage="out_for_delivery", expected_from="2026-12-30T14:00:00+01:00", expected_until="2026-12-30T16:00:00+01:00"),
+        parcel("p2", title="Une veste", stage="ready_for_pickup", pickup_point="Tabac de la Gare, 69300 Caluire-et-Cuire", pickup_until="2027-01-04"),
+        problems=[parcel("p3", title="Atelier", stage="pending", needs="carrier", choices=[{"id": "ups", "name": "Mondial Relay"}])],
+    )
+    box = card.open("Potager")
+    outside = card.page.evaluate("""() => {
+        const root = document.querySelector("#it").shadowRoot;
+        return [...root.querySelectorAll(".parcel")].flatMap((parcel) => {
+            const right = parcel.getBoundingClientRect().right;
+            return [...parcel.querySelectorAll("*")].filter((e) => e.getBoundingClientRect().right > right + 1).map((e) => e.className || e.tagName);
+        });
+    }""")
+    assert outside == []
+    assert box.locator(".name").bounding_box()["width"] >= 50, "The name must stay readable"
+    # Side by side only with enough room for two.
+    first, second = (card.page.locator(".parcel", has_text=name).bounding_box() for name in ("Potager", "Une veste"))
+    assert (first["x"] != second["x"]) == (width >= 860)
+
+
+def test_the_menu_stays_at_hand(card) -> None:
+    card.page.evaluate("""() => {
+        const panel = document.createElement("parcel-butler-panel");
+        panel.id = "it";
+        panel.narrow = true;
+        document.body.style.margin = 0;
+        document.body.append(panel);
+    }""")
+    card.give({"in_progress": [parcel(f"p{i}", title=f"Colis {i}") for i in range(30)]})
+    card.page.evaluate("scrollTo(0, 900)")
+    assert card.page.evaluate("scrollY") > 0
+    assert card.page.locator("header").bounding_box()["y"] == 0
+    expect(card.page.get_by_title("ui.sidebar.sidebar_toggle")).to_be_in_viewport()
+
+
 def test_the_apps_that_are_missing(card) -> None:
     """Above the list, with the way to install them for an administrator."""
     page = card.page

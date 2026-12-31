@@ -67,7 +67,7 @@ Jusqu'à 2026.2, l'intégration n'a pas d'icône.
 
 Home Assistant ne permet pas à une intégration d'afficher une carte sur sa propre page dans les paramètres, d'où cette page dans la barre latérale. Pour l'enlever, ouvrir le profil utilisateur et modifier la barre latérale.
 
-**Pour afficher aussi les colis sur un tableau de bord** (facultatif), y ajouter la carte : ouvrir le tableau de bord, cliquer sur le crayon, puis sur **Ajouter une carte**, et chercher **Parcel Butler**.
+**Pour afficher aussi les colis sur un tableau de bord** (facultatif), y ajouter la carte : ouvrir le tableau de bord, cliquer sur le crayon, puis sur **Ajouter une carte**, et chercher **Parcel Butler**. La carte s'adapte à la place disponible : compacte dans une demi-colonne, sur deux colonnes de colis quand elle est large.
 
 ### Réglages
 
