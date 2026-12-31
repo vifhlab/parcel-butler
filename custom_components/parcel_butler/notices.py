@@ -14,6 +14,7 @@ from datetime import date, datetime, timedelta
 import logging
 import re
 from typing import TYPE_CHECKING, Any
+from urllib.parse import quote
 
 from homeassistant.components import persistent_notification
 from homeassistant.config_entries import ConfigSubentry
@@ -133,12 +134,18 @@ def _phones_of(hass: HomeAssistant, entity_id: str) -> list[str]:
     return found if all(target in phones for target in found) else []
 
 
-def _for_phones(tag: str) -> dict[str, str]:
-    """What opens the page, and replaces the former notification with the same tag."""
+def _for_phones(hass: HomeAssistant, tag: str) -> dict[str, str]:
+    """What opens the page, and replaces the former notification with the same tag.
+
+    Android gets a link to the app. With a mere path, the app opens apart from the recent apps, and seems to close as
+    soon as another one opens: https://github.com/home-assistant/android/issues/7997. The name of the home is for those
+    who have several in the app, which asks for one when it does not know the name.
+    """
     page = f"/{PANEL_URL}"
+    home = f"?server={quote(hass.config.location_name, safe='')}" if hass.config.location_name else ""
     return {
         "tag": tag, "group": DOMAIN,
-        "clickAction": page, "channel": "Parcel Butler",  # Android
+        "clickAction": f"deep-link://homeassistant://navigate{page}{home}", "channel": "Parcel Butler",  # Android
         "url": page,  # iOS
     }
 
@@ -179,7 +186,7 @@ async def _async_send(hass: HomeAssistant, target: str, title: str, message: str
             if isinstance(error, BaseException):
                 raise error
     elif kind == SERVICE:
-        more = {"data": _for_phones(tag)} if phones_only or key.startswith(f"{MOBILE_APP}_") else {}
+        more = {"data": _for_phones(hass, tag)} if phones_only or key.startswith(f"{MOBILE_APP}_") else {}
         await hass.services.async_call(NOTIFY, key, {"title": title, "message": message, **more}, blocking=True)
     else:
         phone = _phones(hass).get(target)
@@ -188,7 +195,7 @@ async def _async_send(hass: HomeAssistant, target: str, title: str, message: str
         if not phone[1]:
             await _async_send_to_entity(hass, _entity_of(hass, key), title, message)
             return
-        data = {"title": title, "message": message, "data": _for_phones(tag)}
+        data = {"title": title, "message": message, "data": _for_phones(hass, tag)}
         await hass.services.async_call(NOTIFY, phone[1], data, blocking=True)
 
 

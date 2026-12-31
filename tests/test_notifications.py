@@ -32,6 +32,7 @@ from .test_gift_mode import SECRET, shipped
 from .test_integration import act
 
 BELL = "service:bell"
+LINK = "deep-link://homeassistant://navigate/parcel-butler?server=test%20home"  # the name of the home in the tests
 
 
 def wants(*events: str, to: tuple[str, ...] = (BELL,), reminder: bool = False) -> dict[str, Any]:
@@ -356,7 +357,18 @@ async def test_a_phone(hass, engine, notified, pixel) -> None:
     await later(hass, entry)
     first, second = calls
     assert first.data["data"]["tag"] == second.data["data"]["tag"]  # the second takes the place of the first
-    assert first.data["data"]["clickAction"] == first.data["data"]["url"] == "/parcel-butler"
+    assert (first.data["data"]["clickAction"], first.data["data"]["url"]) == (LINK, "/parcel-butler")
+
+
+@pytest.mark.parametrize(("home", "end"), [("Chez Zoé & Léo #2", "?server=Chez%20Zo%C3%A9%20%26%20L%C3%A9o%20%232"), ("", "")])
+async def test_the_name_of_the_home_in_the_link(hass, engine, notified, pixel, home, end) -> None:
+    """It tells the app which home to open, when it has several."""
+    calls = async_mock_service(hass, "notify", "mobile_app_pixel")
+    hass.config.location_name = home
+    entry = await added(hass, notified, wants(to=(f"phone:{pixel.entry_id}",)))
+    move(entry, "out_for_delivery")
+    await later(hass, entry)
+    assert calls[0].data["data"]["clickAction"] == f"deep-link://homeassistant://navigate/parcel-butler{end}"
 
 
 async def test_a_phone_with_an_entity_only(hass, engine, notified, pixel) -> None:
@@ -396,7 +408,7 @@ async def test_two_phones_of_the_same_name(hass, engine, notified, pixel) -> Non
     move(entry, "out_for_delivery")
     await later(hass, entry)
     assert len(direct) == 1
-    assert calls[0].data["data"]["clickAction"] == "/parcel-butler"  # a phone for sure, whichever it is
+    assert calls[0].data["data"]["clickAction"] == LINK  # a phone for sure, whichever it is
     other.mock_state(hass, ConfigEntryState.NOT_LOADED)
 
 
@@ -410,7 +422,8 @@ async def test_a_group_of_phones_opens_the_page(hass, engine, bell, notified, ph
     move(entry, "out_for_delivery")
     await later(hass, entry)
     (call,) = bell
-    assert call.data.get("data", {}).get("clickAction") == call.data.get("data", {}).get("url") == ("/parcel-butler" if phones_only else None)
+    more = call.data.get("data", {})
+    assert (more.get("clickAction"), more.get("url")) == ((LINK, "/parcel-butler") if phones_only else (None, None))
 
 
 async def test_the_group_of_home_assistant_itself(hass, engine, notified, pixel) -> None:
@@ -425,7 +438,7 @@ async def test_the_group_of_home_assistant_itself(hass, engine, notified, pixel)
     move(entry, "out_for_delivery")
     await later(hass, entry)
     (call,) = calls
-    assert call.data["data"]["clickAction"] == call.data["data"]["url"] == "/parcel-butler"
+    assert (call.data["data"]["clickAction"], call.data["data"]["url"]) == (LINK, "/parcel-butler")
     assert call.data["data"]["ttl"] == 0
 
 
@@ -441,7 +454,7 @@ async def test_a_group_of_phone_entities(hass, engine, notified, pixel, fails) -
     entry = await added(hass, notified, wants(to=(f"entity:{group.id}",)))
     move(entry, "out_for_delivery")
     await later(hass, entry)
-    assert [c.data["data"]["clickAction"] for c in calls] == ["/parcel-butler"] * len(calls) and calls and not direct
+    assert [c.data["data"]["clickAction"] for c in calls] == [LINK] * len(calls) and calls and not direct
     # With something else in it, the group itself is told.
     calls.clear()
     hass.states.async_set(group.entity_id, "unknown", {"supported_features": 1, "entity_id": [phone.entity_id, other.entity_id]})
