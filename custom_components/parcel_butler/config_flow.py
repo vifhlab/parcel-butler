@@ -48,6 +48,7 @@ from .const import (
     CONF_GIFT_HIDE_SHOP,
     CONF_GIFT_MODE,
     CONF_KEEP_UNCONFIRMED,
+    CONF_LOG_IGNORED,
     CONF_LOOKBACK_DAYS,
     CONF_SHOW_ORDERED,
     CONF_SHOW_UNNUMBERED,
@@ -61,6 +62,7 @@ from .const import (
     DEFAULT_GIFT_HIDE_SHOP,
     DEFAULT_GIFT_MODE,
     DEFAULT_KEEP_UNCONFIRMED,
+    DEFAULT_LOG_IGNORED,
     DEFAULT_LOOKBACK_DAYS,
     DEFAULT_SCAN_MINUTES,
     DEFAULT_SHOW_ORDERED,
@@ -72,8 +74,10 @@ from .const import (
     SUBENTRY_MAILBOX,
     SUBENTRY_NOTIFICATION,
     SUBENTRY_SHOP,
+    UNSET_LOG_IGNORED,
 )
 from .engine import Engine, EngineAuthError, EngineError
+from .ignored import async_download_link, ignored_mails
 from .mail.imap import MailAuthError, MailError, MailFolderError, check
 from .mail.providers import PROVIDERS, listed_for
 from .manager import account_from
@@ -134,11 +138,11 @@ async def _engine_errors(hass: HomeAssistant, data: Mapping[str, Any]) -> dict[s
 _ENGINE_SCHEMA = {vol.Required(CONF_ENGINE_URL): str, vol.Optional(CONF_ENGINE_TOKEN): _PASSWORD}
 
 
-def _settings_schema(app: bool = False) -> dict[vol.Marker, Any]:
+def _settings_schema(app: bool = False, log_ignored: bool = DEFAULT_LOG_IGNORED) -> dict[vol.Marker, Any]:
     """The settings, the same when adding the integration and later.
 
     `app` adds that of the engine app, which has to restart: only later, and confirmed. One run with Docker has its own
-    environment for it.
+    environment for it. `log_ignored`: whether this setting is on unless told otherwise.
     """
     return {
         vol.Optional(CONF_POSTCODE): str,
@@ -151,6 +155,7 @@ def _settings_schema(app: bool = False) -> dict[vol.Marker, Any]:
         vol.Required(CONF_SCAN_MINUTES, default=DEFAULT_SCAN_MINUTES): _count(5, 240, "minutes"),
         vol.Required(CONF_KEEP_DAYS, default=DEFAULT_KEEP_DAYS): _count(1, 60, "days"),
         vol.Required(CONF_LOOKBACK_DAYS, default=DEFAULT_LOOKBACK_DAYS): _count(1, 60, "days"),
+        vol.Required(CONF_LOG_IGNORED, default=log_ignored): bool,
     }
 
 
@@ -286,9 +291,15 @@ class ParcelButlerOptionsFlow(OptionsFlow):
             if app and self._settings[CONF_POSTAL_UNION] != before:
                 return await self.async_step_engine()
             return self.async_create_entry(data=self._settings)
-        schema = vol.Schema(_settings_schema(app))
+        options = self.config_entry.options
+        schema = vol.Schema(_settings_schema(app, options.get(CONF_LOG_IGNORED, UNSET_LOG_IGNORED)))
         return self.async_show_form(
-            step_id="init", data_schema=self.add_suggested_values_to_schema(schema, self.config_entry.options)
+            step_id="init", data_schema=self.add_suggested_values_to_schema(schema, options),
+            description_placeholders={
+                "count": str(len(await ignored_mails(self.hass).async_list())),
+                # In HTML: without a target, Home Assistant takes the link for one of its own pages.
+                "link": f'<a href="{async_download_link(self.hass)}" target="_blank">', "end_link": "</a>",
+            },
         )
 
     async def async_step_engine(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:

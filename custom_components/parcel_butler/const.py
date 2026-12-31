@@ -24,6 +24,7 @@ CONF_KEEP_UNCONFIRMED = "keep_unconfirmed"
 CONF_SHOW_ORDERED = "show_ordered"
 CONF_GIFT_MODE = "gift_mode"
 CONF_GIFT_HIDE_SHOP = "gift_hide_shop"  # only counts with the gift mode
+CONF_LOG_IGNORED = "log_ignored"
 
 CONF_PROVIDER = "provider"
 CONF_FOLDERS = "folders"
@@ -45,6 +46,9 @@ DEFAULT_SHOW_UNNUMBERED = True
 DEFAULT_SHOW_ORDERED = True
 DEFAULT_GIFT_MODE = False
 DEFAULT_GIFT_HIDE_SHOP = False
+DEFAULT_LOG_IGNORED = True
+UNSET_LOG_IGNORED = False  # added before 0.5.0-beta.8: nobody was asked
+MAX_IGNORED_MAILS = 500
 DEFAULT_LOOKBACK_DAYS = 14
 DEFAULT_SCAN_MINUTES = 10
 

@@ -4,6 +4,10 @@ Notable changes of each version. The format follows [Keep a Changelog](https://k
 
 ## [0.5.0-beta.8] - 2026-12-31
 
+### Added
+
+- A list of the ignored mails, to find out why a parcel was missed: date, sender, subject and reason of the mails that gave no parcel, never their text, with the numbers masked. It is downloaded from the settings, by administrators, and is apart from the diagnostics as it is personal. The setting "Keep a list of the ignored mails" is on for new installations. **On an existing one it stays off until it is turned on**; "Read mails again" then adds the mails of the last days. The action `parcel_butler.ignored_mails` returns or clears the list.
+
 ### Changed
 
 - The diagnostics are more complete: all the settings (the postcode only as set or not), why the engine does not answer, whether the browser is in use, how each mailbox signs in and how many folders it reads, when each account is read next, and whether each parcel is shown or kept aside by a setting. They still hold no number, address, folder name or mail subject.

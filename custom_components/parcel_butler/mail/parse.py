@@ -881,6 +881,17 @@ def worth_opening(mail: Mail) -> bool:
     return bool(known_shop(mail.sender) and _ABOUT_SHIPPING.search(mail.sender.rsplit("@", 1)[0]))
 
 
+def why_ignored(mail: Mail) -> str:
+    """Why `read_mail` makes nothing of this mail, for the list of the ignored mails."""
+    article = _article(mail)
+    subject = _without(mail.subject, article)
+    if not worth_opening(mail):
+        return "subject_excluded" if _REPOSITORY.match(subject) or _IGNORE_SUBJECT.search(subject) else "subject_unknown"
+    if not article and not carrier_of(mail.sender) and (_MEALS.search(mail.sender) or _collected(mail)):
+        return "groceries_or_meal"
+    return "no_shipment"
+
+
 def _stage(mail: Mail) -> str | None:
     """The subject first, as it says the essential. Then the start of the text."""
     article = _article(mail)
@@ -1251,4 +1262,4 @@ def read_mail(mail: Mail, country: str = "") -> Reading | None:
     )
 
 
-__all__ = ["Candidate", "Mail", "Reading", "is_shared_page", "known_shop", "open_mail", "read_mail", "worth_opening"]
+__all__ = ["Candidate", "Mail", "Reading", "is_shared_page", "known_shop", "open_mail", "read_mail", "why_ignored", "worth_opening"]

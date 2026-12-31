@@ -9,6 +9,7 @@ import re
 import ssl
 
 from .parse import Mail, open_mail, worth_opening
+from .senders import carrier_of, known_shop
 
 TIMEOUT = 40
 MAX_SIZE = 1_500_000
@@ -57,6 +58,8 @@ class Scan:
     mails: list[Mail]
     cursor: dict[str, int]
     more: bool = False
+    skipped: list[Mail] = field(default_factory=list)
+    """The headers of the mails of known shops and carriers that were not opened. Those of anyone else are not kept."""
 
 
 def _connect(account: Account) -> imaplib.IMAP4_SSL:
@@ -231,9 +234,12 @@ def _scan(client: imaplib.IMAP4_SSL, folder: str, cursor: dict[str, int], since:
 
     gmail = "X-GM-EXT-1" in client.capabilities
     mails: list[Mail] = []
+    skipped: list[Mail] = []
     for start in range(0, len(uids), BATCH):
         batch = uids[start : start + BATCH]
-        for uid in _wanted(client, batch):
+        wanted, left = _wanted(client, batch)
+        skipped += left
+        for uid in wanted:
             _, body = client.uid("FETCH", str(uid), "(X-GM-THRID BODY.PEEK[])" if gmail else "(BODY.PEEK[])")
             raw = next((part[1] for part in body or [] if isinstance(part, tuple)), None)
             if raw:
@@ -245,18 +251,18 @@ def _scan(client: imaplib.IMAP4_SSL, folder: str, cursor: dict[str, int], since:
                 mails.append(mail)
         last = batch[-1]
         if len(mails) >= MAX_OPENED and start + BATCH < len(uids):
-            return Scan(mails, {"validity": validity, "uid": last}, more=True)
-    return Scan(mails, {"validity": validity, "uid": last})
+            return Scan(mails, {"validity": validity, "uid": last}, more=True, skipped=skipped)
+    return Scan(mails, {"validity": validity, "uid": last}, skipped=skipped)
 
 
-def _wanted(client: imaplib.IMAP4_SSL, uids: list[int]) -> list[int]:
-    """Sort by sender and subject, without downloading the content of other mails."""
+def _wanted(client: imaplib.IMAP4_SSL, uids: list[int]) -> tuple[list[int], list[Mail]]:
+    """Sort by sender and subject, without downloading the content of other mails: those to open, and those of `skipped`."""
     status, data = client.uid(
-        "FETCH", ",".join(map(str, uids)), "(UID RFC822.SIZE BODY.PEEK[HEADER.FIELDS (FROM SUBJECT)])"
+        "FETCH", ",".join(map(str, uids)), "(UID RFC822.SIZE BODY.PEEK[HEADER.FIELDS (FROM SUBJECT DATE MESSAGE-ID)])"
     )
     if status != "OK":
         raise MailError("FETCH")
-    wanted = []
+    wanted, skipped = [], []
     for index, part in enumerate(data):
         if not isinstance(part, tuple):
             continue
@@ -265,6 +271,9 @@ def _wanted(client: imaplib.IMAP4_SSL, uids: list[int]) -> list[int]:
         uid, size = _UID.search(part[0]) or _UID.search(after), _SIZE.search(part[0]) or _SIZE.search(after)
         if not uid or (size and int(size[1]) > MAX_SIZE):
             continue
-        if worth_opening(open_mail(part[1])):
+        mail = open_mail(part[1])
+        if worth_opening(mail):
             wanted.append(int(uid[1]))
-    return sorted(wanted)
+        elif known_shop(mail.sender) or carrier_of(mail.sender):
+            skipped.append(mail)
+    return sorted(wanted), skipped

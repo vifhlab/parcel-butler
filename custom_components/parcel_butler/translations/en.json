@@ -18,7 +18,8 @@
           "gift_hide_shop": "Gift mode: also hide the name of the shop",
           "scan_minutes": "Read mailboxes every",
           "keep_days": "Keep delivered parcels for",
-          "lookback_days": "When a mailbox is added or read again, look back"
+          "lookback_days": "When a mailbox is added or read again, look back",
+          "log_ignored": "Keep a list of the ignored mails"
         },
         "data_description": {
           "postcode": "Some carriers, such as GLS, PostNL or Mondial Relay, need it to show a parcel. It is only sent to the carrier.",
@@ -26,7 +27,8 @@
           "show_unnumbered": "A shop does not always give the number in its mail. When this is off, such a parcel is kept aside, without a notification, and shows as soon as a mail with the same order number gives it.",
           "keep_unconfirmed": "For parcels without a tracking number, when they are shown. Some shops, such as Amazon, may never say that a parcel was delivered. When this is off, it leaves the list some days after its delivery day. It is kept aside for 90 days: turn this back on to see it again. When this is on, it stays until a mail confirms the delivery or you remove it.",
           "gift_mode": "So as not to spoil a surprise. What you ordered and the subject of the mails show nowhere: page, card, sensors, calendar and events. The buttons that lead to the mail, to the order or to the page of the shop are hidden too. The shop, the carrier, the tracking and the names you give stay. Turn this off to see everything again.",
-          "gift_hide_shop": "Only counts when the gift mode is on. The parcel then goes by its tracking number or its carrier, and its order number is hidden too, as it often tells the shop."
+          "gift_hide_shop": "Only counts when the gift mode is on. The parcel then goes by its tracking number or its carrier, and its order number is hidden too, as it often tells the shop.",
+          "log_ignored": "Notes in Home Assistant the mails that gave no parcel, among those that seem to be about one or come from a known shop or carrier: date, sender, subject and reason, never their text (500 at most, numbers masked). The list is never sent, but is part of the backups. Once this is on, \"Read mails again\" adds the mails of the last days. To read or clear the list: the action parcel_butler.ignored_mails."
         }
       },
       "manual": {
@@ -43,7 +45,8 @@
           "gift_hide_shop": "Gift mode: also hide the name of the shop",
           "scan_minutes": "Read mailboxes every",
           "keep_days": "Keep delivered parcels for",
-          "lookback_days": "When a mailbox is added or read again, look back"
+          "lookback_days": "When a mailbox is added or read again, look back",
+          "log_ignored": "Keep a list of the ignored mails"
         },
         "data_description": {
           "engine_token": "Only if you protected the engine with a token.",
@@ -52,7 +55,8 @@
           "show_unnumbered": "A shop does not always give the number in its mail. When this is off, such a parcel is kept aside, without a notification, and shows as soon as a mail with the same order number gives it.",
           "keep_unconfirmed": "For parcels without a tracking number, when they are shown. Some shops, such as Amazon, may never say that a parcel was delivered. When this is off, it leaves the list some days after its delivery day. It is kept aside for 90 days: turn this back on to see it again. When this is on, it stays until a mail confirms the delivery or you remove it.",
           "gift_mode": "So as not to spoil a surprise. What you ordered and the subject of the mails show nowhere: page, card, sensors, calendar and events. The buttons that lead to the mail, to the order or to the page of the shop are hidden too. The shop, the carrier, the tracking and the names you give stay. Turn this off to see everything again.",
-          "gift_hide_shop": "Only counts when the gift mode is on. The parcel then goes by its tracking number or its carrier, and its order number is hidden too, as it often tells the shop."
+          "gift_hide_shop": "Only counts when the gift mode is on. The parcel then goes by its tracking number or its carrier, and its order number is hidden too, as it often tells the shop.",
+          "log_ignored": "Notes in Home Assistant the mails that gave no parcel, among those that seem to be about one or come from a known shop or carrier: date, sender, subject and reason, never their text (500 at most, numbers masked). The list is never sent, but is part of the backups. Once this is on, \"Read mails again\" adds the mails of the last days. To read or clear the list: the action parcel_butler.ignored_mails."
         }
       },
       "reconfigure": {
@@ -81,6 +85,7 @@
     "step": {
       "init": {
         "title": "Settings",
+        "description": "{link}Download the list of the ignored mails ({count}){end_link}\n\nThe link works for ten minutes. The file holds subjects of mails: read it again before sharing it.",
         "data": {
           "postcode": "Your postcode",
           "postal_union": "Ask the Universal Postal Union as a last resort",
@@ -91,7 +96,8 @@
           "gift_hide_shop": "Gift mode: also hide the name of the shop",
           "scan_minutes": "Read mailboxes every",
           "keep_days": "Keep delivered parcels for",
-          "lookback_days": "When a mailbox is added or read again, look back"
+          "lookback_days": "When a mailbox is added or read again, look back",
+          "log_ignored": "Keep a list of the ignored mails"
         },
         "data_description": {
           "postcode": "Some carriers, such as GLS, PostNL or Mondial Relay, need it to show a parcel. It is only sent to the carrier.",
@@ -100,7 +106,8 @@
           "show_unnumbered": "A shop does not always give the number in its mail. When this is off, such a parcel is kept aside, without a notification, and shows as soon as a mail with the same order number gives it.",
           "keep_unconfirmed": "For parcels without a tracking number, when they are shown. Some shops, such as Amazon, may never say that a parcel was delivered. When this is off, it leaves the list some days after its delivery day. It is kept aside for 90 days: turn this back on to see it again. When this is on, it stays until a mail confirms the delivery or you remove it.",
           "gift_mode": "So as not to spoil a surprise. What you ordered and the subject of the mails show nowhere: page, card, sensors, calendar and events. The buttons that lead to the mail, to the order or to the page of the shop are hidden too. The shop, the carrier, the tracking and the names you give stay. Turn this off to see everything again.",
-          "gift_hide_shop": "Only counts when the gift mode is on. The parcel then goes by its tracking number or its carrier, and its order number is hidden too, as it often tells the shop."
+          "gift_hide_shop": "Only counts when the gift mode is on. The parcel then goes by its tracking number or its carrier, and its order number is hidden too, as it often tells the shop.",
+          "log_ignored": "Notes in Home Assistant the mails that gave no parcel, among those that seem to be about one or come from a known shop or carrier: date, sender, subject and reason, never their text (500 at most, numbers masked). The list is never sent, but is part of the backups. Once this is on, \"Read mails again\" adds the mails of the last days. To read or clear the list: the action parcel_butler.ignored_mails."
         }
       },
       "engine": {
@@ -672,6 +679,16 @@
     "get_parcels": {
       "name": "List parcels",
       "description": "Returns all parcels and their history."
+    },
+    "ignored_mails": {
+      "name": "List the ignored mails",
+      "description": "Returns the list of the mails that gave no parcel, if it is turned on in the settings. For administrators only.",
+      "fields": {
+        "clear": {
+          "name": "Clear",
+          "description": "Clear the list after returning it."
+        }
+      }
     }
   },
   "exceptions": {
