@@ -3,8 +3,8 @@
 import pytest
 
 from custom_components.parcel_butler.mail.parse import open_mail, read_mail
-from custom_components.parcel_butler.mail.items import MAX_LENGTH, items_in, join, shorten
-from custom_components.parcel_butler.parcels import whole
+from custom_components.parcel_butler.mail.items import MAX_LENGTH, items_in, join, shorten, trim
+from custom_components.parcel_butler.parcels import Parcel, whole
 from custom_components.parcel_butler.shops.amazon import parse_orders
 
 from .conftest import MAILBOX
@@ -146,6 +146,20 @@ def test_a_long_list_of_an_account() -> None:
         '<div class="yohtmlc-product-title"><a>Lamp A</a></div>',
         "".join(f'<div class="yohtmlc-product-title"><a>{name}</a></div>' for name in names)), BASE)
     assert listed == ", ".join(names)
+
+
+@pytest.mark.parametrize("size", range(20, 60))
+def test_a_long_list_kept_before_gets_shorter(size: int) -> None:
+    """At the start, as if it had just been read, and only once."""
+    names = [f"Article {n} {'x' * size}" for n in range(20)]
+    parcel = Parcel.load({"contents": ", ".join(names)})
+    assert parcel.contents == join(names) and parcel.contents.endswith(", …")
+    assert Parcel.load(parcel.dump()).contents == parcel.contents
+
+
+def test_other_texts_kept_before() -> None:
+    assert trim("A lamp, A bulb") == "A lamp, A bulb"
+    assert trim("word " * 100).endswith("word…") and len(trim("word " * 100)) <= 250
 
 
 def test_only_a_cut_text_is_replaced() -> None:

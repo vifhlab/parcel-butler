@@ -1,4 +1,6 @@
-<!-- 0.5.0-beta.2 -->
+<!-- 0.5.0-beta.3 -->
+**New in 0.5 beta 3**: a long list of articles takes half the room or less in an open parcel. It keeps the first articles, about 350 characters, and "…" says that there are more. The parcels already listed get shorter by themselves.
+
 **New in 0.5 beta 2**: two corrections after trying beta 1 at home.
 
 - **Pressing a notification opens your parcels**, also when it is sent to a group of phones. It opened the home page.
@@ -15,7 +17,7 @@ If you already have an automation that sends these notifications, turn it off or
 
 **New in 0.4 beta 7**: a long list of articles shows whole.
 
-- When you open a parcel, **what you ordered** is no longer cut in the middle of a word, whatever the shop. Only a very long list, beyond 1,000 characters, loses its last articles, and "…" says so.
+- When you open a parcel, **what you ordered** is no longer cut in the middle of a word, whatever the shop. A very long list loses its last articles, and "…" says so.
 - For a parcel already listed, use "Read mails again" on the mailbox. An Amazon account completes its own parcels.
 
 **New in 0.4 beta 6**: a review of every screen, to make them clearer.

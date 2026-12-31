@@ -194,7 +194,8 @@ async def test_adding_airmee(hass, engine, new_entry, aioclient_mock) -> None:
     await hass.async_block_till_done(wait_background_tasks=True)
 
 
-async def test_reading_airmee(hass, engine, inbox, new_entry, aioclient_mock) -> None:
+async def test_reading_airmee(hass, engine, inbox, new_entry, aioclient_mock, freezer) -> None:
+    freezer.move_to(NOW)  # far from midnight, that the hours of the delivery would cross
     aioclient_mock.post(f"{airmee.API}/register/refreshToken", json={"access_token": "A", "refresh_token": "A2"})
     aioclient_mock.get(f"{airmee.API}/deliveries", json=[order("PICKUP_CONFIRMED", "ON_WAY_TO_DROPOFF")])
     aioclient_mock.get(f"{airmee.API}/deliveries/completed", json=[])

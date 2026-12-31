@@ -11,6 +11,7 @@ from typing import Any
 import uuid
 
 from .const import DELIVERED, FINAL, ORDERED, OUT_FOR_DELIVERY, PENDING, RANK, READY, SHIPPED
+from .mail.items import trim
 
 MAX_EVENTS = 40
 MAX_REFERENCES = 100
@@ -135,7 +136,9 @@ class Parcel:
     @classmethod
     def load(cls, data: dict[str, Any]) -> Parcel:
         known = {f.name for f in fields(cls)}
-        return cls(**{k: v for k, v in data.items() if k in known})
+        parcel = cls(**{k: v for k, v in data.items() if k in known})
+        parcel.contents = trim(parcel.contents)  # up to 1,000 characters until 0.5.0-beta.2
+        return parcel
 
     def dump(self) -> dict[str, Any]:
         return asdict(self)
