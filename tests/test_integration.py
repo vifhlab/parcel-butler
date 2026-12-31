@@ -21,7 +21,7 @@ from custom_components.parcel_butler.mail.imap import MailAuthError, MailError, 
 from custom_components.parcel_butler.mail.parse import open_mail
 from custom_components.parcel_butler.parcels import beside
 
-from .conftest import MAILBOX
+from .conftest import MAILBOX, asked_again
 from .samples import GOOD, UPS, raw
 
 SAMPLES = {case[0]: case[1:5] for case in GOOD}
@@ -262,11 +262,10 @@ async def test_mails_wait_for_the_engine(hass, engine, inbox, new_entry) -> None
 async def test_mailbox_refused(hass, engine, inbox, new_entry) -> None:
     inbox.side_effect = MailAuthError("no")
     entry = await new_entry(MAILBOX)
-    (key,) = entry.subentries
-    assert ir.async_get(hass).async_get_issue(DOMAIN, f"mailbox_auth_{key}")
+    assert asked_again(entry) == ["Gmail"]
     inbox.side_effect = None
     await act(hass, "refresh")
-    assert not ir.async_get(hass).async_get_issue(DOMAIN, f"mailbox_auth_{key}")
+    assert not asked_again(entry)
 
 
 async def test_parcels_survive_a_restart(hass, engine, new_entry, hass_storage) -> None:

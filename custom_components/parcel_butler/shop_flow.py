@@ -49,7 +49,7 @@ from .shops.vinted_go import VintedGo
 from .sources import shop_session
 
 _CARRIERS = {DHL: DhlAccount, INPOST: InPost, POSTNL: PostNL, SWISS_POST: SwissPost}
-_BY_CODE = {AIRMEE: Airmee, INSTABOX: Instabox}
+BY_CODE = {AIRMEE: Airmee, INSTABOX: Instabox}
 _EMAIL = TextSelector(TextSelectorConfig(type=TextSelectorType.EMAIL, autocomplete="email"))
 # Whoever has the link or the code can open the account: it does not stay readable on the screen.
 _SECRET = TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD, autocomplete="off"))
@@ -69,7 +69,115 @@ def contact_in(text: str, dialling: str) -> str:
     return digits if re.fullmatch(r"\+[0-9]{8,15}", digits) else ""
 
 
-class ShopFlow(ConfigSubentryFlow):
+class ShopSteps:
+    """How a sign-in at a shop ends, the first time and the next ones. The flow says in `_done` what to do of it."""
+
+    _data: dict[str, Any]
+    _sign_in: SignIn
+    _done: Callable[..., Any]
+
+    async def async_step_amazon_link(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        """The user signs in at Amazon, then gives the address of the page where that ends."""
+        errors: dict[str, str] = {}
+        said = ""
+        if user_input is not None:
+            if not (code := code_in(user_input["link"])):
+                errors["link"] = "amazon_link"
+            else:
+                try:
+                    async with shop_session(self.hass) as session:
+                        return self._done(await AmazonAuth(session).async_register(self._sign_in, code))
+                except ShopAuthError as err:
+                    errors["base"], said = "amazon_auth", str(err)
+                    self._sign_in = SignIn(SITES[self._data[CONF_SITE]])  # a code is only good once
+                except ShopError:
+                    errors["base"] = "shop_unreachable"
+        return self.async_show_form(
+            step_id="amazon_link", errors=errors, data_schema=vol.Schema({vol.Required("link"): _SECRET}),
+            description_placeholders={"said": said, "url": self._sign_in.url},
+        )
+
+    async def async_step_vinted_go_link(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            try:
+                async with shop_session(self.hass) as session:
+                    return self._done(await VintedGo({}).async_sign_in(session, user_input["link"]))
+            except ShopAuthError:
+                errors["link"] = "vinted_go_link"
+            except ShopError:
+                errors["base"] = "shop_unreachable"
+        return self.async_show_form(
+            step_id="vinted_go_link", errors=errors, data_schema=vol.Schema({vol.Required("link"): _SECRET}),
+            description_placeholders={"email": self._data[CONF_EMAIL]},
+        )
+
+
+class CarrierSteps:
+    """The same at a carrier: with the address of the last page of its site, or with a code that it sends."""
+
+    _data: dict[str, Any]
+    _sign_in: BrowserSignIn
+    _sent: dict[str, str]
+    _done: Callable[..., Any]
+
+    async def _async_link(self, step: str, start: Callable[[], BrowserSignIn], user_input: dict[str, Any] | None) -> SubentryFlowResult:
+        errors: dict[str, str] = {}
+        said = ""
+        if user_input is None:
+            self._sign_in = start()
+        elif not (code := self._sign_in.code_in(user_input["link"])):
+            errors["link"] = f"{step}_link"
+        else:
+            try:
+                async with shop_session(self.hass) as session:
+                    return self._done(*await _CARRIERS[step].async_sign_in(session, self._sign_in, code))
+            except ShopError as err:
+                errors["base"], said = "carrier_auth" if isinstance(err, ShopAuthError) else "carrier_unreachable", str(err)
+                self._sign_in = start()  # a code is only good once, and may have been used
+        return self.async_show_form(
+            step_id=f"{step}_link", errors=errors, data_schema=vol.Schema({vol.Required("link"): _SECRET}),
+            description_placeholders={"said": said, "url": self._sign_in.url, "end": self._sign_in.service.ends_at},
+        )
+
+    async def async_step_dhl_link(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        return await self._async_link(DHL, DhlAccount.sign_in, user_input)
+
+    async def async_step_inpost_link(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        market, language = self._data[CONF_MARKET], self.hass.config.language
+        return await self._async_link(INPOST, lambda: InPost.sign_in(market, language), user_input)
+
+    async def async_step_postnl_link(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        return await self._async_link(POSTNL, PostNL.sign_in, user_input)
+
+    async def async_step_swiss_post_link(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        return await self._async_link(SWISS_POST, SwissPost.sign_in, user_input)
+
+    async def _async_code(self, step: str, user_input: dict[str, Any] | None) -> SubentryFlowResult:
+        errors: dict[str, str] = {}
+        said = ""
+        if user_input is not None:
+            try:
+                async with shop_session(self.hass) as session:
+                    code = re.sub(r"\s", "", user_input["code"])
+                    return self._done(*await BY_CODE[step].async_sign_in(session, self._sent, code))
+            except ShopCodeError:
+                errors["code"] = "code"
+            except ShopError as err:
+                errors["base"], said = "carrier_auth" if isinstance(err, ShopAuthError) else "code_unreachable", str(err)
+        return self.async_show_form(
+            step_id=f"{step}_code", errors=errors, data_schema=vol.Schema({vol.Required("code"): _SECRET}),
+            description_placeholders={"said": said, "contact": self._data[CONF_ACCOUNT]},
+        )
+
+    async def async_step_airmee_code(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        return await self._async_code(AIRMEE, user_input)
+
+    async def async_step_instabox_code(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        return await self._async_code(INSTABOX, user_input)
+
+
+class ShopFlow(ShopSteps, ConfigSubentryFlow):
     """An account at a shop."""
 
     def __init__(self) -> None:
@@ -128,27 +236,6 @@ class ShopFlow(ConfigSubentryFlow):
             ),
         )
 
-    async def async_step_amazon_link(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
-        """The user signs in at Amazon, then gives the address of the page where that ends."""
-        errors: dict[str, str] = {}
-        said = ""
-        if user_input is not None:
-            if not (code := code_in(user_input["link"])):
-                errors["link"] = "amazon_link"
-            else:
-                try:
-                    async with shop_session(self.hass) as session:
-                        return self._done(await AmazonAuth(session).async_register(self._sign_in, code))
-                except ShopAuthError as err:
-                    errors["base"], said = "amazon_auth", str(err)
-                    self._sign_in = SignIn(SITES[self._data[CONF_SITE]])  # a code is only good once
-                except ShopError:
-                    errors["base"] = "shop_unreachable"
-        return self.async_show_form(
-            step_id="amazon_link", errors=errors, data_schema=vol.Schema({vol.Required("link"): _SECRET}),
-            description_placeholders={"said": said, "url": self._sign_in.url},
-        )
-
     async def async_step_vinted_go(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
         """Vinted Go sends a link by mail."""
         errors: dict[str, str] = {}
@@ -168,23 +255,8 @@ class ShopFlow(ConfigSubentryFlow):
             data_schema=self.add_suggested_values_to_schema(vol.Schema({vol.Required(CONF_EMAIL): _EMAIL}), self._data),
         )
 
-    async def async_step_vinted_go_link(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
-        errors: dict[str, str] = {}
-        if user_input is not None:
-            try:
-                async with shop_session(self.hass) as session:
-                    return self._done(await VintedGo({}).async_sign_in(session, user_input["link"]))
-            except ShopAuthError:
-                errors["link"] = "vinted_go_link"
-            except ShopError:
-                errors["base"] = "shop_unreachable"
-        return self.async_show_form(
-            step_id="vinted_go_link", errors=errors, data_schema=vol.Schema({vol.Required("link"): _SECRET}),
-            description_placeholders={"email": self._data[CONF_EMAIL]},
-        )
 
-
-class CarrierFlow(ConfigSubentryFlow):
+class CarrierFlow(CarrierSteps, ConfigSubentryFlow):
     """The user's own account at a carrier. They sign in on its site, then give the address of the page where that ends."""
 
     def __init__(self) -> None:
@@ -194,7 +266,7 @@ class CarrierFlow(ConfigSubentryFlow):
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
         """Which carrier?"""
-        return self.async_show_menu(step_id="user", menu_options=[*_CARRIERS, *_BY_CODE])
+        return self.async_show_menu(step_id="user", menu_options=[*_CARRIERS, *BY_CODE])
 
     async def async_step_reconfigure(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
         """Sign in again."""
@@ -217,34 +289,12 @@ class CarrierFlow(ConfigSubentryFlow):
             return self.async_update_and_abort(self._get_entry(), current, data=data, title=title, unique_id=unique_id)
         return self.async_create_entry(title=title, data=data, unique_id=unique_id)
 
-    async def _async_link(self, step: str, start: Callable[[], BrowserSignIn], user_input: dict[str, Any] | None) -> SubentryFlowResult:
-        errors: dict[str, str] = {}
-        said = ""
-        if user_input is None:
-            self._sign_in = start()
-        elif not (code := self._sign_in.code_in(user_input["link"])):
-            errors["link"] = f"{step}_link"
-        else:
-            try:
-                async with shop_session(self.hass) as session:
-                    return self._done(*await _CARRIERS[step].async_sign_in(session, self._sign_in, code))
-            except ShopError as err:
-                errors["base"], said = "carrier_auth" if isinstance(err, ShopAuthError) else "carrier_unreachable", str(err)
-                self._sign_in = start()  # a code is only good once, and may have been used
-        return self.async_show_form(
-            step_id=f"{step}_link", errors=errors, data_schema=vol.Schema({vol.Required("link"): _SECRET}),
-            description_placeholders={"said": said, "url": self._sign_in.url, "end": self._sign_in.service.ends_at},
-        )
-
     async def async_step_dhl(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
         """What to know before: there is nothing to enter."""
         if user_input is None:
             return self.async_show_form(step_id=DHL, data_schema=vol.Schema({}))
         self._data = {CONF_SHOP: DHL}
         return await self.async_step_dhl_link()
-
-    async def async_step_dhl_link(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
-        return await self._async_link(DHL, DhlAccount.sign_in, user_input)
 
     async def async_step_inpost(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
         """In which country is the account?"""
@@ -262,10 +312,6 @@ class CarrierFlow(ConfigSubentryFlow):
             data_schema=self.add_suggested_values_to_schema(schema, {CONF_MARKET: country.lower()} if country in MARKETS else {}),
         )
 
-    async def async_step_inpost_link(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
-        market, language = self._data[CONF_MARKET], self.hass.config.language
-        return await self._async_link(INPOST, lambda: InPost.sign_in(market, language), user_input)
-
     async def async_step_postnl(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
         """What to know before: there is nothing to enter."""
         if user_input is None:
@@ -273,18 +319,12 @@ class CarrierFlow(ConfigSubentryFlow):
         self._data = {CONF_SHOP: POSTNL}
         return await self.async_step_postnl_link()
 
-    async def async_step_postnl_link(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
-        return await self._async_link(POSTNL, PostNL.sign_in, user_input)
-
     async def async_step_swiss_post(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
         """What to know before: there is nothing to enter."""
         if user_input is None:
             return self.async_show_form(step_id=SWISS_POST, data_schema=vol.Schema({}))
         self._data = {CONF_SHOP: SWISS_POST}
         return await self.async_step_swiss_post_link()
-
-    async def async_step_swiss_post_link(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
-        return await self._async_link(SWISS_POST, SwissPost.sign_in, user_input)
 
     async def _async_contact(self, step: str, countries: dict[str, str], user_input: dict[str, Any] | None) -> SubentryFlowResult:
         """Where to send the code."""
@@ -299,7 +339,7 @@ class CarrierFlow(ConfigSubentryFlow):
                 self._data = {CONF_SHOP: step, CONF_MARKET: market, CONF_ACCOUNT: contact}
                 try:
                     async with shop_session(self.hass) as session:
-                        self._sent = await _BY_CODE[step].async_send_code(session, market, contact)
+                        self._sent = await BY_CODE[step].async_send_code(session, market, contact)
                     return await self._async_code(step, None)
                 except ShopCodeError:
                     errors["contact"] = f"{step}_contact"
@@ -320,31 +360,8 @@ class CarrierFlow(ConfigSubentryFlow):
             description_placeholders={"said": said},
         )
 
-    async def _async_code(self, step: str, user_input: dict[str, Any] | None) -> SubentryFlowResult:
-        errors: dict[str, str] = {}
-        said = ""
-        if user_input is not None:
-            try:
-                async with shop_session(self.hass) as session:
-                    code = re.sub(r"\s", "", user_input["code"])
-                    return self._done(*await _BY_CODE[step].async_sign_in(session, self._sent, code))
-            except ShopCodeError:
-                errors["code"] = "code"
-            except ShopError as err:
-                errors["base"], said = "carrier_auth" if isinstance(err, ShopAuthError) else "code_unreachable", str(err)
-        return self.async_show_form(
-            step_id=f"{step}_code", errors=errors, data_schema=vol.Schema({vol.Required("code"): _SECRET}),
-            description_placeholders={"said": said, "contact": self._data[CONF_ACCOUNT]},
-        )
-
     async def async_step_airmee(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
         return await self._async_contact(AIRMEE, AIRMEE_COUNTRIES, user_input)
 
-    async def async_step_airmee_code(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
-        return await self._async_code(AIRMEE, user_input)
-
     async def async_step_instabox(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
         return await self._async_contact(INSTABOX, INSTABOX_COUNTRIES, user_input)
-
-    async def async_step_instabox_code(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
-        return await self._async_code(INSTABOX, user_input)

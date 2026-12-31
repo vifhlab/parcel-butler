@@ -29,7 +29,7 @@ from custom_components.parcel_butler.shops.amazon_auth import AmazonAuth, SignIn
 from custom_components.parcel_butler.shops.vinted_go import API, VintedGo, parcel_from, token_in
 from custom_components.parcel_butler.sources import async_sign_out, shop_session
 
-from .conftest import MAILBOX
+from .conftest import MAILBOX, asked_again
 from .samples import UPS, raw
 from .test_integration import act, parcels
 
@@ -593,7 +593,8 @@ async def test_a_refusal_is_told_and_not_insisted_upon(hass, engine, new_shop, t
     told.side_effect = error
     entry = await new_shop(shipped_mail())
     (key,) = entry.runtime_data.accounts
-    assert ir.async_get(hass).async_get_issue("parcel_butler", f"shop_{word}_{key}")
+    captcha = ir.async_get(hass).async_get_issue("parcel_butler", f"shop_captcha_{key}")
+    assert (bool(captcha), asked_again(entry)) == ((True, []) if word == "captcha" else (False, ["Amazon (amazon.fr)"]))
     assert len(await parcels(hass)) == 1  # the mails are read all the same
     calls = told.call_count
     await entry.runtime_data.async_refresh()

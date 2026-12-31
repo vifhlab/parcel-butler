@@ -110,6 +110,12 @@ def inbox():
         yield scan
 
 
+def asked_again(entry) -> list[str]:
+    """The mailboxes and accounts that Home Assistant asks to sign in again."""
+    flows = entry.async_get_active_flows(entry.runtime_data.hass, {"reauth"})
+    return [flow["context"]["title_placeholders"]["name"] for flow in flows]
+
+
 @pytest.fixture
 def new_entry(hass):
     """Adds the integration, with the given mailboxes and options."""

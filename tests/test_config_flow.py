@@ -52,7 +52,7 @@ async def test_the_engine_that_the_user_installed(hass, engine, supervisor) -> N
     assert result["data"] == {"engine_url": URL, "engine_app": True}
     assert result["options"] == {
         "postcode": "75001", "show_ordered": True, "show_unnumbered": True, "keep_unconfirmed": True, "gift_mode": True,
-        "gift_hide_shop": False, "scan_minutes": 10, "keep_days": 7, "lookback_days": 14, "log_ignored": True,
+        "gift_hide_shop": False, "share_mails": False, "scan_minutes": 10, "keep_days": 7, "lookback_days": 14, "log_ignored": True,
     }
     supervisor.fix.assert_not_called()
 

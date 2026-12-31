@@ -16,6 +16,7 @@
           "keep_unconfirmed": "Garder les colis dont la livraison n'est pas confirmée",
           "gift_mode": "Mode cadeau : masquer le contenu des colis",
           "gift_hide_shop": "Mode cadeau : masquer aussi le nom de la boutique",
+          "share_mails": "Montrer les mails et les commandes à tous les utilisateurs",
           "scan_minutes": "Relever les boîtes mail toutes les",
           "keep_days": "Garder les colis livrés pendant",
           "lookback_days": "À l'ajout ou à la relecture d'une boîte, remonter sur",
@@ -28,6 +29,7 @@
           "keep_unconfirmed": "Pour les colis sans numéro de suivi, quand ils sont affichés. Certaines boutiques, comme Amazon, ne disent pas toujours qu'un colis est livré. Si ce réglage est désactivé, il quitte la liste quelques jours après son jour de livraison. Il est gardé de côté 90 jours : réactiver ce réglage pour le revoir. S'il est activé, il reste jusqu'à ce qu'un mail confirme la livraison ou qu'il soit enlevé de la liste.",
           "gift_mode": "Pour ne pas gâcher une surprise. Le contenu des commandes et l'objet des mails n'apparaissent nulle part : page, carte, capteurs, calendrier et événements. Les boutons qui mènent au mail, à la commande ou à la page de la boutique sont masqués aussi. La boutique, le transporteur, le suivi et les noms donnés à la main restent visibles. Désactiver ce réglage pour tout revoir.",
           "gift_hide_shop": "Ne compte que si le mode cadeau est activé. Le colis porte alors son numéro de suivi ou le nom de son transporteur, et son numéro de commande est masqué aussi, car il trahit souvent la boutique.",
+          "share_mails": "Si ce réglage est désactivé, seuls les administrateurs voient l'objet des mails et les boutons qui mènent au mail, à la commande et à la page de la boutique. Un tel lien peut ouvrir une commande sans se connecter. Les colis eux-mêmes restent visibles par tous.",
           "log_ignored": "Note dans Home Assistant les mails qui n'ont donné aucun colis, parmi ceux qui semblent en annoncer un ou qui viennent d'une boutique ou d'un transporteur connu : date, expéditeur, objet et raison, jamais leur texte (500 au plus, numéros masqués). La liste n'est jamais envoyée, mais fait partie des sauvegardes. Une fois le réglage activé, « Relire les mails » ajoute ceux des derniers jours. Pour lire ou effacer la liste : l'action parcel_butler.ignored_mails."
         }
       },
@@ -43,6 +45,7 @@
           "keep_unconfirmed": "Garder les colis dont la livraison n'est pas confirmée",
           "gift_mode": "Mode cadeau : masquer le contenu des colis",
           "gift_hide_shop": "Mode cadeau : masquer aussi le nom de la boutique",
+          "share_mails": "Montrer les mails et les commandes à tous les utilisateurs",
           "scan_minutes": "Relever les boîtes mail toutes les",
           "keep_days": "Garder les colis livrés pendant",
           "lookback_days": "À l'ajout ou à la relecture d'une boîte, remonter sur",
@@ -56,6 +59,7 @@
           "keep_unconfirmed": "Pour les colis sans numéro de suivi, quand ils sont affichés. Certaines boutiques, comme Amazon, ne disent pas toujours qu'un colis est livré. Si ce réglage est désactivé, il quitte la liste quelques jours après son jour de livraison. Il est gardé de côté 90 jours : réactiver ce réglage pour le revoir. S'il est activé, il reste jusqu'à ce qu'un mail confirme la livraison ou qu'il soit enlevé de la liste.",
           "gift_mode": "Pour ne pas gâcher une surprise. Le contenu des commandes et l'objet des mails n'apparaissent nulle part : page, carte, capteurs, calendrier et événements. Les boutons qui mènent au mail, à la commande ou à la page de la boutique sont masqués aussi. La boutique, le transporteur, le suivi et les noms donnés à la main restent visibles. Désactiver ce réglage pour tout revoir.",
           "gift_hide_shop": "Ne compte que si le mode cadeau est activé. Le colis porte alors son numéro de suivi ou le nom de son transporteur, et son numéro de commande est masqué aussi, car il trahit souvent la boutique.",
+          "share_mails": "Si ce réglage est désactivé, seuls les administrateurs voient l'objet des mails et les boutons qui mènent au mail, à la commande et à la page de la boutique. Un tel lien peut ouvrir une commande sans se connecter. Les colis eux-mêmes restent visibles par tous.",
           "log_ignored": "Note dans Home Assistant les mails qui n'ont donné aucun colis, parmi ceux qui semblent en annoncer un ou qui viennent d'une boutique ou d'un transporteur connu : date, expéditeur, objet et raison, jamais leur texte (500 au plus, numéros masqués). La liste n'est jamais envoyée, mais fait partie des sauvegardes. Une fois le réglage activé, « Relire les mails » ajoute ceux des derniers jours. Pour lire ou effacer la liste : l'action parcel_butler.ignored_mails."
         }
       },
@@ -64,6 +68,121 @@
         "data": {
           "engine_url": "Adresse du moteur",
           "engine_token": "Jeton du moteur"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Se reconnecter : {name}",
+        "description": "{name} n'accepte plus l'accès à {account}. Valider pour se reconnecter : l'étape suivante explique comment. Les colis sont conservés."
+      },
+      "reauth_password": {
+        "title": "Se reconnecter : {name}",
+        "description": "{name} n'accepte plus le mot de passe de {account}. Les colis sont conservés.",
+        "data": {
+          "password": "Mot de passe"
+        }
+      },
+      "reauth_app_password": {
+        "title": "Se reconnecter : {name}",
+        "description": "{name} n'accepte plus l'accès à {account}, ou demande un mot de passe d'application, et non le mot de passe habituel. [Créer un mot de passe d'application]({help_url}), puis le saisir ici. Les colis sont conservés.",
+        "data": {
+          "password": "Mot de passe d'application"
+        }
+      },
+      "folders": {
+        "title": "Dossiers à lire",
+        "description": "La connexion a réussi, mais un des dossiers est introuvable. Choisir dans la liste ceux à lire. INBOX est la boîte de réception.",
+        "data": {
+          "folders": "Dossiers à lire"
+        },
+        "data_description": {
+          "folders": "INBOX est la boîte de réception, et suffit le plus souvent. Si les mails de livraison sont triés ailleurs, ajouter ce dossier avec son nom exact : [comment l'écrire]({folders_url})."
+        }
+      },
+      "microsoft_links": {
+        "title": "Liens vers les mails",
+        "description": "La boîte peut être lue. Avec un deuxième code, Parcel Butler peut aussi ouvrir le mail d'un colis dans Outlook. Microsoft lui laisse alors voir la liste des mails, sans leur contenu.",
+        "menu_options": {
+          "microsoft_allow_links": "Autoriser les liens, avec un deuxième code",
+          "microsoft_no_links": "Terminer sans les liens"
+        }
+      },
+      "microsoft_links_failed": {
+        "title": "Liens vers les mails : pas autorisés",
+        "description": "Microsoft n'a pas autorisé les liens : le code n'a pas été saisi à temps, a été refusé, ou a été saisi avec un autre compte. La boîte, elle, peut être lue.",
+        "menu_options": {
+          "microsoft_allow_links": "Réessayer, avec un nouveau code",
+          "microsoft_no_links": "Terminer sans les liens"
+        }
+      },
+      "amazon_link": {
+        "title": "Connexion sur le site d'Amazon",
+        "description": "1. [Ouvrir la page de connexion d'Amazon]({url}), de préférence sur un ordinateur, et se connecter comme d'habitude. Amazon peut afficher un contrôle anti-robot.\n2. À la fin, Amazon affiche **une page introuvable**. C'est normal.\n3. Copier l'adresse entière de cette page dans la barre d'adresse et la coller ici dans les minutes qui suivent.\n\nSi l'application Amazon s'ouvre à la place, utiliser un ordinateur ou une fenêtre privée.",
+        "data": {
+          "link": "Adresse de la dernière page"
+        },
+        "data_description": {
+          "link": "Elle contient `maplanding`."
+        }
+      },
+      "vinted_go_link": {
+        "title": "Lien reçu par mail",
+        "description": "Vinted Go a envoyé un mail à {email}. Ne pas ouvrir son lien : le copier et le coller ici.",
+        "data": {
+          "link": "Lien"
+        }
+      },
+      "dhl_link": {
+        "title": "Connexion sur le site de DHL",
+        "description": "1. Ouvrir un nouvel onglet et appuyer sur `F12` (sur un Mac : `Cmd+Option+I`). Choisir **Réseau**, puis activer **Conserver le journal** (**Conserver les journaux** dans Firefox).\n2. Dans cet onglet, ouvrir l'adresse de [la page de connexion de DHL]({url}) et se connecter comme d'habitude. La page semble ensuite s'arrêter : c'est normal.\n3. Dans la liste, chercher la ligne qui commence par `dhllogin:` et copier son adresse entière (**URL de requête**). Dans Firefox, sélectionner la dernière ligne et copier l'en-tête de réponse **Location**.\n4. La coller ici dans les minutes qui suivent. Ne pas la partager.",
+        "data": {
+          "link": "Dernière adresse"
+        },
+        "data_description": {
+          "link": "Elle commence par `dhllogin://` et contient `code=`."
+        }
+      },
+      "inpost_link": {
+        "title": "Connexion sur le site de InPost",
+        "description": "1. [Ouvrir la page de connexion d'InPost]({url}), de préférence sur un ordinateur, et se connecter avec le numéro de téléphone. InPost peut afficher un contrôle anti-robot.\n2. À la fin, la barre d'adresse montre une adresse qui commence par `{end}`, quoi que dise la page elle-même.\n3. Copier cette adresse entière et la coller ici dans les minutes qui suivent. Ne pas la partager.\n\nSi l'application InPost s'ouvre à la place, utiliser un ordinateur.",
+        "data": {
+          "link": "Dernière adresse"
+        },
+        "data_description": {
+          "link": "Elle contient `callback?code=`."
+        }
+      },
+      "postnl_link": {
+        "title": "Connexion sur le site de PostNL",
+        "description": "1. [Ouvrir la page de connexion de PostNL]({url}) et se connecter comme d'habitude.\n2. À la fin, la page reste **vide** : c'est normal. La barre d'adresse montre une adresse qui commence par `{end}`.\n3. Copier cette adresse entière et la coller ici dans les minutes qui suivent. Ne pas la partager.",
+        "data": {
+          "link": "Dernière adresse"
+        },
+        "data_description": {
+          "link": "Elle contient `silent-renew` et `code=`."
+        }
+      },
+      "swiss_post_link": {
+        "title": "Connexion sur le site de SwissID",
+        "description": "1. Ouvrir un nouvel onglet et appuyer sur `F12` (sur Mac : `Cmd+Option+I`). Choisir **Réseau**, puis cocher **Conserver le journal** (**Conserver les journaux** dans Firefox).\n2. Dans cet onglet, ouvrir l'adresse de la [page de connexion SwissID]({url}) et se connecter comme d'habitude. La page d'arrivée présente l'application Post : c'est normal.\n3. Écrire `callback` dans le filtre de la liste, choisir la ligne qui commence par `{end}` et copier son adresse entière (**URL de la requête**).\n4. La coller ici dans les minutes qui suivent. Ne pas la partager.",
+        "data": {
+          "link": "Dernière adresse"
+        },
+        "data_description": {
+          "link": "Elle contient `auth/callback?code=`."
+        }
+      },
+      "airmee_code": {
+        "title": "Entre le code",
+        "description": "Le code vient d'être envoyé à {contact}.",
+        "data": {
+          "code": "Code"
+        }
+      },
+      "instabox_code": {
+        "title": "Entre le code",
+        "description": "Le code vient d'être envoyé à {contact}.",
+        "data": {
+          "code": "Code"
         }
       }
     },
@@ -74,11 +193,40 @@
       "engine_missing": "Parcel Engine n'est pas encore installé.",
       "engine_stopped": "Parcel Engine est installé, mais pas démarré.",
       "engine_starting": "Parcel Engine est démarré, mais ne répond pas encore. Réessayer dans un instant.",
-      "supervisor": "Home Assistant ne donne pas la liste des applications pour l'instant. Réessayer dans un instant."
+      "supervisor": "Home Assistant ne donne pas la liste des applications pour l'instant. Réessayer dans un instant.",
+      "mail_auth": "Connexion refusée. Vérifier l'adresse et le mot de passe, et que l'accès IMAP est autorisé.",
+      "mail_folder": "Le dossier « {folder} » n'existe pas. En choisir un dans la liste : les noms dépendent du fournisseur et de la langue de la boîte mail.",
+      "mail_unreachable": "Le serveur de messagerie ne répond pas.",
+      "microsoft_refused": "Microsoft refuse cet ID d'application. Vérifier que les flux de clients publics sont autorisés.",
+      "microsoft_unreachable": "Microsoft ne répond pas.",
+      "amazon_auth": "Amazon a refusé cette connexion : {said}. Recommencer avec le nouveau lien ci-dessus.",
+      "shop_unreachable": "Le marchand ne répond pas. Réessayer plus tard.",
+      "vinted_go_link": "Ce lien est refusé ou a expiré. Le copier en entier, ou recommencer pour en recevoir un autre.",
+      "amazon_link": "Ce n'est pas l'adresse de la dernière page : elle doit contenir « openid.oa2.authorization_code ». La copier en entier, une fois la connexion faite.",
+      "carrier_auth": "Le transporteur a refusé cette connexion : {said}. Recommencer avec le nouveau lien ci-dessus.",
+      "carrier_unreachable": "Le transporteur ne répond pas comme prévu : {said}. Recommencer avec le nouveau lien ci-dessus, maintenant ou plus tard.",
+      "dhl_link": "Ce n'est pas la dernière adresse de cette connexion : elle doit commencer par « dhllogin:// » et contenir « code= ». La copier en entier, après la connexion avec le lien ci-dessus.",
+      "inpost_link": "Ce n'est pas la dernière adresse de cette connexion : elle doit commencer par « {end} » et contenir « code= ». La copier en entier, après la connexion avec le lien ci-dessus.",
+      "postnl_link": "Ce n'est pas la dernière adresse de cette connexion : elle doit commencer par « {end} » et contenir « code= ». La copier en entier, après la connexion avec le lien ci-dessus.",
+      "swiss_post_link": "Ce n'est pas la dernière adresse de cette connexion : elle doit commencer par « {end} » et contenir « code= ». La copier en entier, après la connexion avec le lien ci-dessus.",
+      "code": "Ce code est refusé. Le vérifier, ou recommencer pour en recevoir un autre.",
+      "code_unreachable": "Le transporteur ne répond pas comme prévu : {said}. Réessayer plus tard."
     },
     "abort": {
       "single_instance_allowed": "Parcel Butler est déjà installé.",
-      "reconfigure_successful": "Moteur mis à jour."
+      "reconfigure_successful": "Moteur mis à jour.",
+      "reauth_successful": "Reconnexion réussie.",
+      "nothing_refused": "Tout est déjà connecté.",
+      "other_account": "C'est un autre compte que {account}. L'ajouter à part depuis la page de l'intégration, ou recommencer avec le bon.",
+      "mail_auth": "La connexion à Microsoft a réussi, mais la boîte refuse l'accès IMAP. L'activer dans les réglages d'Outlook, et vérifier que l'adresse est celle du compte connecté.",
+      "mail_unreachable": "Le serveur de messagerie ne répond pas.",
+      "microsoft_declined": "La connexion a été refusée sur la page de Microsoft.",
+      "microsoft_expired": "Le code a expiré avant d'être saisi. Recommencer.",
+      "microsoft_refused": "Microsoft a refusé la connexion."
+    },
+    "progress": {
+      "microsoft_code": "Ouvrir {url} et saisir le code **{code}**. Cette fenêtre avance toute seule ensuite.",
+      "microsoft_links_code": "Deuxième code, pour les liens : ouvrir {url} et saisir **{code}**, avec le même compte. Cette fenêtre avance toute seule ensuite."
     }
   },
   "options": {
@@ -94,6 +242,7 @@
           "keep_unconfirmed": "Garder les colis dont la livraison n'est pas confirmée",
           "gift_mode": "Mode cadeau : masquer le contenu des colis",
           "gift_hide_shop": "Mode cadeau : masquer aussi le nom de la boutique",
+          "share_mails": "Montrer les mails et les commandes à tous les utilisateurs",
           "scan_minutes": "Relever les boîtes mail toutes les",
           "keep_days": "Garder les colis livrés pendant",
           "lookback_days": "À l'ajout ou à la relecture d'une boîte, remonter sur",
@@ -107,6 +256,7 @@
           "keep_unconfirmed": "Pour les colis sans numéro de suivi, quand ils sont affichés. Certaines boutiques, comme Amazon, ne disent pas toujours qu'un colis est livré. Si ce réglage est désactivé, il quitte la liste quelques jours après son jour de livraison. Il est gardé de côté 90 jours : réactiver ce réglage pour le revoir. S'il est activé, il reste jusqu'à ce qu'un mail confirme la livraison ou qu'il soit enlevé de la liste.",
           "gift_mode": "Pour ne pas gâcher une surprise. Le contenu des commandes et l'objet des mails n'apparaissent nulle part : page, carte, capteurs, calendrier et événements. Les boutons qui mènent au mail, à la commande ou à la page de la boutique sont masqués aussi. La boutique, le transporteur, le suivi et les noms donnés à la main restent visibles. Désactiver ce réglage pour tout revoir.",
           "gift_hide_shop": "Ne compte que si le mode cadeau est activé. Le colis porte alors son numéro de suivi ou le nom de son transporteur, et son numéro de commande est masqué aussi, car il trahit souvent la boutique.",
+          "share_mails": "Si ce réglage est désactivé, seuls les administrateurs voient l'objet des mails et les boutons qui mènent au mail, à la commande et à la page de la boutique. Un tel lien peut ouvrir une commande sans se connecter. Les colis eux-mêmes restent visibles par tous.",
           "log_ignored": "Note dans Home Assistant les mails qui n'ont donné aucun colis, parmi ceux qui semblent en annoncer un ou qui viennent d'une boutique ou d'un transporteur connu : date, expéditeur, objet et raison, jamais leur texte (500 au plus, numéros masqués). La liste n'est jamais envoyée, mais fait partie des sauvegardes. Une fois le réglage activé, « Relire les mails » ajoute ceux des derniers jours. Pour lire ou effacer la liste : l'action parcel_butler.ignored_mails."
         }
       },
@@ -734,17 +884,9 @@
       "title": "Le moteur de suivi ne répond pas",
       "description": "Aucune réponse à {url}. Vérifier que l'application « Parcel Engine » est démarrée. Les colis reprendront tout seuls ensuite."
     },
-    "mailbox_auth": {
-      "title": "{mailbox} refuse la connexion",
-      "description": "Le mot de passe ou l'autorisation n'est plus accepté. Dans Parcel Butler, modifier cette boîte mail pour se reconnecter. D'ici là, elle n'est plus lue, sauf en actualisant les colis."
-    },
     "mailbox_folder": {
       "title": "{mailbox} : un dossier est introuvable",
       "description": "Le dossier « {folder} » n'existe plus, ou a changé de nom. En attendant, aucun mail de cette boîte n'est lu. Dans Parcel Butler, modifier cette boîte mail pour choisir de nouveau ses dossiers."
-    },
-    "google_removed": {
-      "title": "{mailbox} a besoin d'un mot de passe d'application",
-      "description": "Parcel Butler ne se connecte plus avec Google. [Créer un mot de passe d'application]({url}), puis modifier cette boîte mail dans Parcel Butler pour le saisir. Les colis sont conservés."
     },
     "engine_missing": {
       "title": "L'application Parcel Engine n'est pas installée",
@@ -804,10 +946,6 @@
           "failed": "Cela n'a pas marché :\n\n{error}"
         }
       }
-    },
-    "shop_auth": {
-      "title": "{account} refuse la connexion",
-      "description": "L'accès n'est plus accepté. Dans Parcel Butler, se reconnecter à ce compte. Les mails sont toujours lus."
     },
     "shop_captcha": {
       "title": "{account} demande une vérification",

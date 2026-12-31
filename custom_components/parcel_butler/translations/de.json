@@ -16,6 +16,7 @@
           "keep_unconfirmed": "Pakete ohne bestätigte Zustellung behalten",
           "gift_mode": "Geschenkmodus: Inhalt der Pakete verbergen",
           "gift_hide_shop": "Geschenkmodus: auch den Namen des Shops verbergen",
+          "share_mails": "Mails und Bestellungen allen Benutzern zeigen",
           "scan_minutes": "Postfächer lesen alle",
           "keep_days": "Zugestellte Pakete behalten für",
           "lookback_days": "Beim Hinzufügen oder erneuten Lesen eines Postfachs zurückblicken",
@@ -28,6 +29,7 @@
           "keep_unconfirmed": "Für Pakete ohne Sendungsnummer, wenn sie angezeigt werden. Manche Shops, etwa Amazon, melden die Zustellung nicht immer. Ist diese Einstellung aus, verschwindet ein solches Paket einige Tage nach seinem Liefertag aus der Liste. Es wird 90 Tage zurückgestellt: Die Einstellung wieder einschalten, um es zu sehen. Ist sie an, bleibt es, bis eine E-Mail die Zustellung bestätigt oder es entfernt wird.",
           "gift_mode": "Um keine Überraschung zu verderben. Der Inhalt der Bestellungen und der Betreff der E-Mails erscheinen nirgends: Seite, Karte, Sensoren, Kalender und Ereignisse. Auch die Schaltflächen, die zur E-Mail, zur Bestellung oder zur Seite des Shops führen, werden ausgeblendet. Der Shop, der Paketdienst, die Sendungsverfolgung und die von Hand vergebenen Namen bleiben sichtbar. Diese Einstellung ausschalten, um alles wieder zu sehen.",
           "gift_hide_shop": "Gilt nur, wenn der Geschenkmodus an ist. Das Paket trägt dann seine Sendungsnummer oder den Namen des Paketdienstes. Auch die Bestellnummer wird ausgeblendet, da sie oft den Shop verrät.",
+          "share_mails": "Wenn dies ausgeschaltet ist, sehen nur Administratoren den Betreff der Mails und die Schaltflächen, die zur Mail, zur Bestellung und zur Seite des Shops führen. Ein solcher Link kann eine Bestellung ohne Anmeldung öffnen. Die Pakete selbst sind für alle sichtbar.",
           "log_ignored": "Notiert in Home Assistant die E-Mails, aus denen kein Paket hervorging, sofern sie eines anzukündigen scheinen oder von einem bekannten Shop oder Paketdienst stammen: Datum, Absender, Betreff und Grund, nie ihren Text (höchstens 500, Nummern unkenntlich). Die Liste wird nie gesendet, ist aber Teil der Backups. Nach dem Einschalten ergänzt „E-Mails erneut lesen“ die der letzten Tage. Zum Lesen oder Löschen der Liste: die Aktion parcel_butler.ignored_mails."
         }
       },
@@ -43,6 +45,7 @@
           "keep_unconfirmed": "Pakete ohne bestätigte Zustellung behalten",
           "gift_mode": "Geschenkmodus: Inhalt der Pakete verbergen",
           "gift_hide_shop": "Geschenkmodus: auch den Namen des Shops verbergen",
+          "share_mails": "Mails und Bestellungen allen Benutzern zeigen",
           "scan_minutes": "Postfächer lesen alle",
           "keep_days": "Zugestellte Pakete behalten für",
           "lookback_days": "Beim Hinzufügen oder erneuten Lesen eines Postfachs zurückblicken",
@@ -56,6 +59,7 @@
           "keep_unconfirmed": "Für Pakete ohne Sendungsnummer, wenn sie angezeigt werden. Manche Shops, etwa Amazon, melden die Zustellung nicht immer. Ist diese Einstellung aus, verschwindet ein solches Paket einige Tage nach seinem Liefertag aus der Liste. Es wird 90 Tage zurückgestellt: Die Einstellung wieder einschalten, um es zu sehen. Ist sie an, bleibt es, bis eine E-Mail die Zustellung bestätigt oder es entfernt wird.",
           "gift_mode": "Um keine Überraschung zu verderben. Der Inhalt der Bestellungen und der Betreff der E-Mails erscheinen nirgends: Seite, Karte, Sensoren, Kalender und Ereignisse. Auch die Schaltflächen, die zur E-Mail, zur Bestellung oder zur Seite des Shops führen, werden ausgeblendet. Der Shop, der Paketdienst, die Sendungsverfolgung und die von Hand vergebenen Namen bleiben sichtbar. Diese Einstellung ausschalten, um alles wieder zu sehen.",
           "gift_hide_shop": "Gilt nur, wenn der Geschenkmodus an ist. Das Paket trägt dann seine Sendungsnummer oder den Namen des Paketdienstes. Auch die Bestellnummer wird ausgeblendet, da sie oft den Shop verrät.",
+          "share_mails": "Wenn dies ausgeschaltet ist, sehen nur Administratoren den Betreff der Mails und die Schaltflächen, die zur Mail, zur Bestellung und zur Seite des Shops führen. Ein solcher Link kann eine Bestellung ohne Anmeldung öffnen. Die Pakete selbst sind für alle sichtbar.",
           "log_ignored": "Notiert in Home Assistant die E-Mails, aus denen kein Paket hervorging, sofern sie eines anzukündigen scheinen oder von einem bekannten Shop oder Paketdienst stammen: Datum, Absender, Betreff und Grund, nie ihren Text (höchstens 500, Nummern unkenntlich). Die Liste wird nie gesendet, ist aber Teil der Backups. Nach dem Einschalten ergänzt „E-Mails erneut lesen“ die der letzten Tage. Zum Lesen oder Löschen der Liste: die Aktion parcel_butler.ignored_mails."
         }
       },
@@ -64,6 +68,121 @@
         "data": {
           "engine_url": "Adresse der Engine",
           "engine_token": "Token der Engine"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Erneut anmelden: {name}",
+        "description": "{name} akzeptiert den Zugriff auf {account} nicht mehr. Absenden, um sich erneut anzumelden: Der nächste Schritt erklärt, wie. Die Pakete bleiben erhalten."
+      },
+      "reauth_password": {
+        "title": "Erneut anmelden: {name}",
+        "description": "{name} akzeptiert das Passwort von {account} nicht mehr. Die Pakete bleiben erhalten.",
+        "data": {
+          "password": "Passwort"
+        }
+      },
+      "reauth_app_password": {
+        "title": "Erneut anmelden: {name}",
+        "description": "{name} akzeptiert den Zugriff auf {account} nicht mehr oder verlangt ein App-Passwort statt des üblichen Passworts. [Ein App-Passwort erstellen]({help_url}) und hier eingeben. Die Pakete bleiben erhalten.",
+        "data": {
+          "password": "App-Passwort"
+        }
+      },
+      "folders": {
+        "title": "Zu lesende Ordner",
+        "description": "Die Anmeldung hat geklappt, aber einer der Ordner wurde nicht gefunden. Die zu lesenden Ordner aus der Liste wählen. INBOX ist der Posteingang.",
+        "data": {
+          "folders": "Zu lesende Ordner"
+        },
+        "data_description": {
+          "folders": "INBOX ist der Posteingang und reicht meistens aus. Wenn Versandmails woanders einsortiert werden, diesen Ordner mit seinem genauen Namen hinzufügen: [so wird er geschrieben]({folders_url})."
+        }
+      },
+      "microsoft_links": {
+        "title": "Links zu den E-Mails",
+        "description": "Das Postfach kann gelesen werden. Mit einem zweiten Code kann Parcel Butler auch die E-Mail zu einem Paket in Outlook öffnen. Microsoft lässt es dann die Liste der E-Mails sehen, ohne deren Inhalt.",
+        "menu_options": {
+          "microsoft_allow_links": "Links erlauben, mit einem zweiten Code",
+          "microsoft_no_links": "Ohne Links abschließen"
+        }
+      },
+      "microsoft_links_failed": {
+        "title": "Links zu den E-Mails: nicht erlaubt",
+        "description": "Microsoft hat die Links nicht erlaubt: Der Code wurde nicht rechtzeitig eingegeben, abgelehnt oder mit einem anderen Konto eingegeben. Das Postfach selbst kann gelesen werden.",
+        "menu_options": {
+          "microsoft_allow_links": "Mit einem neuen Code erneut versuchen",
+          "microsoft_no_links": "Ohne Links abschließen"
+        }
+      },
+      "amazon_link": {
+        "title": "Anmeldung auf der Website von Amazon",
+        "description": "1. [Die Anmeldeseite von Amazon öffnen]({url}), am besten an einem Computer, und sich wie gewohnt anmelden. Amazon kann eine Roboter-Prüfung anzeigen.\n2. Am Ende zeigt Amazon **eine Seite, die nicht existiert**. Das ist normal.\n3. Die vollständige Adresse dieser Seite aus der Adressleiste kopieren und innerhalb weniger Minuten hier einfügen.\n\nFalls sich stattdessen die Amazon-App öffnet, einen Computer oder ein privates Fenster verwenden.",
+        "data": {
+          "link": "Adresse der letzten Seite"
+        },
+        "data_description": {
+          "link": "Sie enthält `maplanding`."
+        }
+      },
+      "vinted_go_link": {
+        "title": "Link aus der E-Mail",
+        "description": "Vinted Go hat eine E-Mail an {email} geschickt. Den Link nicht öffnen, sondern kopieren und hier einfügen.",
+        "data": {
+          "link": "Link"
+        }
+      },
+      "dhl_link": {
+        "title": "Anmeldung auf der Website von DHL",
+        "description": "1. Einen neuen Tab öffnen und `F12` drücken (auf dem Mac: `Cmd+Option+I`). **Netzwerk** wählen und **Protokoll beibehalten** aktivieren (in Firefox: **Logs nicht leeren**).\n2. In diesem Tab die Adresse der [Anmeldeseite von DHL]({url}) öffnen und sich wie gewohnt anmelden. Danach scheint die Seite stehen zu bleiben: Das ist normal.\n3. In der Liste die Zeile suchen, die mit `dhllogin:` beginnt, und ihre vollständige Adresse (**Anfrage-URL**) kopieren. In Firefox die letzte Zeile wählen und den Antwort-Header **Location** kopieren.\n4. Sie innerhalb weniger Minuten hier einfügen. Nicht weitergeben.",
+        "data": {
+          "link": "Letzte Adresse"
+        },
+        "data_description": {
+          "link": "Sie beginnt mit `dhllogin://` und enthält `code=`."
+        }
+      },
+      "inpost_link": {
+        "title": "Anmeldung auf der Website von InPost",
+        "description": "1. [Die Anmeldeseite von InPost öffnen]({url}), am besten an einem Computer, und sich mit der Telefonnummer anmelden. InPost kann eine Roboter-Prüfung anzeigen.\n2. Am Ende zeigt die Adressleiste eine Adresse, die mit `{end}` beginnt, egal was auf der Seite selbst steht.\n3. Diese vollständige Adresse kopieren und innerhalb weniger Minuten hier einfügen. Nicht weitergeben.\n\nFalls sich stattdessen die InPost-App öffnet, einen Computer verwenden.",
+        "data": {
+          "link": "Letzte Adresse"
+        },
+        "data_description": {
+          "link": "Sie enthält `callback?code=`."
+        }
+      },
+      "postnl_link": {
+        "title": "Anmeldung auf der Website von PostNL",
+        "description": "1. [Die Anmeldeseite von PostNL öffnen]({url}) und sich wie gewohnt anmelden.\n2. Am Ende bleibt die Seite **leer**: Das ist normal. Die Adressleiste zeigt eine Adresse, die mit `{end}` beginnt.\n3. Diese vollständige Adresse kopieren und innerhalb weniger Minuten hier einfügen. Nicht weitergeben.",
+        "data": {
+          "link": "Letzte Adresse"
+        },
+        "data_description": {
+          "link": "Sie enthält `silent-renew` und `code=`."
+        }
+      },
+      "swiss_post_link": {
+        "title": "Anmeldung auf der Website von SwissID",
+        "description": "1. Einen neuen Tab öffnen und `F12` drücken (auf dem Mac: `Cmd+Option+I`). **Netzwerk** wählen und **Protokoll beibehalten** einschalten (**Logs nicht leeren** in Firefox).\n2. In diesem Tab die Adresse der [Anmeldeseite von SwissID]({url}) öffnen und sich wie gewohnt anmelden. Danach erscheint eine Seite über die Post-App: Das ist normal.\n3. `callback` in den Filter der Liste eingeben, die Zeile wählen, die mit `{end}` beginnt, und ihre ganze Adresse (**Anfrage-URL**) kopieren.\n4. Sie innerhalb weniger Minuten hier einfügen. Nicht weitergeben.",
+        "data": {
+          "link": "Letzte Adresse"
+        },
+        "data_description": {
+          "link": "Sie enthält `auth/callback?code=`."
+        }
+      },
+      "airmee_code": {
+        "title": "Code eingeben",
+        "description": "Der Code wurde gerade an {contact} geschickt.",
+        "data": {
+          "code": "Code"
+        }
+      },
+      "instabox_code": {
+        "title": "Code eingeben",
+        "description": "Der Code wurde gerade an {contact} geschickt.",
+        "data": {
+          "code": "Code"
         }
       }
     },
@@ -74,11 +193,40 @@
       "engine_missing": "Parcel Engine ist noch nicht installiert.",
       "engine_stopped": "Parcel Engine ist installiert, aber nicht gestartet.",
       "engine_starting": "Parcel Engine ist gestartet, antwortet aber noch nicht. Bitte gleich noch einmal versuchen.",
-      "supervisor": "Home Assistant gibt die Liste der Apps gerade nicht heraus. Bitte gleich noch einmal versuchen."
+      "supervisor": "Home Assistant gibt die Liste der Apps gerade nicht heraus. Bitte gleich noch einmal versuchen.",
+      "mail_auth": "Anmeldung abgelehnt. Bitte Adresse und Passwort prüfen und ob der IMAP-Zugriff erlaubt ist.",
+      "mail_folder": "Der Ordner „{folder}“ existiert nicht. Bitte einen aus der Liste wählen: Die Ordnernamen hängen vom Anbieter und von der Sprache des Postfachs ab.",
+      "mail_unreachable": "Der Mailserver antwortet nicht.",
+      "microsoft_refused": "Microsoft lehnt diese Anwendungs-ID ab. Bitte prüfen, ob öffentliche Clientflows zugelassen sind.",
+      "microsoft_unreachable": "Microsoft antwortet nicht.",
+      "amazon_auth": "Amazon hat diese Anmeldung abgelehnt: {said}. Bitte mit dem neuen Link oben erneut beginnen.",
+      "shop_unreachable": "Der Shop antwortet nicht. Bitte später erneut versuchen.",
+      "vinted_go_link": "Dieser Link wird abgelehnt oder ist abgelaufen. Ihn vollständig kopieren oder von vorn beginnen, um einen neuen zu erhalten.",
+      "amazon_link": "Das ist nicht die Adresse der letzten Seite: Sie muss „openid.oa2.authorization_code“ enthalten. Sie nach der Anmeldung vollständig kopieren.",
+      "carrier_auth": "Der Paketdienst hat diese Anmeldung abgelehnt: {said}. Bitte mit dem neuen Link oben erneut beginnen.",
+      "carrier_unreachable": "Der Paketdienst antwortet nicht wie erwartet: {said}. Bitte mit dem neuen Link oben erneut beginnen, jetzt oder später.",
+      "dhl_link": "Das ist nicht die letzte Adresse dieser Anmeldung: Sie muss mit „dhllogin://“ beginnen und „code=“ enthalten. Sie nach der Anmeldung über den Link oben vollständig kopieren.",
+      "inpost_link": "Das ist nicht die letzte Adresse dieser Anmeldung: Sie muss mit „{end}“ beginnen und „code=“ enthalten. Sie nach der Anmeldung über den Link oben vollständig kopieren.",
+      "postnl_link": "Das ist nicht die letzte Adresse dieser Anmeldung: Sie muss mit „{end}“ beginnen und „code=“ enthalten. Sie nach der Anmeldung über den Link oben vollständig kopieren.",
+      "swiss_post_link": "Das ist nicht die letzte Adresse dieser Anmeldung: Sie muss mit „{end}“ beginnen und „code=“ enthalten. Sie nach der Anmeldung über den Link oben vollständig kopieren.",
+      "code": "Dieser Code wurde abgelehnt. Ihn prüfen oder von vorn beginnen, um einen neuen zu erhalten.",
+      "code_unreachable": "Der Paketdienst antwortet nicht wie erwartet: {said}. Bitte später noch einmal versuchen."
     },
     "abort": {
       "single_instance_allowed": "Parcel Butler ist bereits eingerichtet.",
-      "reconfigure_successful": "Engine aktualisiert."
+      "reconfigure_successful": "Engine aktualisiert.",
+      "reauth_successful": "Erneut angemeldet.",
+      "nothing_refused": "Alles ist bereits angemeldet.",
+      "other_account": "Das ist ein anderes Konto als {account}. Es auf der Seite der Integration gesondert hinzufügen oder mit dem richtigen neu beginnen.",
+      "mail_auth": "Die Anmeldung bei Microsoft war erfolgreich, aber das Postfach lehnt IMAP ab. IMAP in den Outlook-Einstellungen aktivieren und prüfen, ob die Adresse die des angemeldeten Kontos ist.",
+      "mail_unreachable": "Der Mailserver antwortet nicht.",
+      "microsoft_declined": "Die Anmeldung wurde auf der Seite von Microsoft abgelehnt.",
+      "microsoft_expired": "Der Code ist abgelaufen, bevor er eingegeben wurde. Bitte erneut versuchen.",
+      "microsoft_refused": "Microsoft hat die Anmeldung abgelehnt."
+    },
+    "progress": {
+      "microsoft_code": "{url} öffnen und den Code **{code}** eingeben. Danach geht es in diesem Fenster von selbst weiter.",
+      "microsoft_links_code": "Zweiter Code, für die Links: {url} öffnen und **{code}** mit demselben Konto eingeben. Danach geht es in diesem Fenster von selbst weiter."
     }
   },
   "options": {
@@ -94,6 +242,7 @@
           "keep_unconfirmed": "Pakete ohne bestätigte Zustellung behalten",
           "gift_mode": "Geschenkmodus: Inhalt der Pakete verbergen",
           "gift_hide_shop": "Geschenkmodus: auch den Namen des Shops verbergen",
+          "share_mails": "Mails und Bestellungen allen Benutzern zeigen",
           "scan_minutes": "Postfächer lesen alle",
           "keep_days": "Zugestellte Pakete behalten für",
           "lookback_days": "Beim Hinzufügen oder erneuten Lesen eines Postfachs zurückblicken",
@@ -107,6 +256,7 @@
           "keep_unconfirmed": "Für Pakete ohne Sendungsnummer, wenn sie angezeigt werden. Manche Shops, etwa Amazon, melden die Zustellung nicht immer. Ist diese Einstellung aus, verschwindet ein solches Paket einige Tage nach seinem Liefertag aus der Liste. Es wird 90 Tage zurückgestellt: Die Einstellung wieder einschalten, um es zu sehen. Ist sie an, bleibt es, bis eine E-Mail die Zustellung bestätigt oder es entfernt wird.",
           "gift_mode": "Um keine Überraschung zu verderben. Der Inhalt der Bestellungen und der Betreff der E-Mails erscheinen nirgends: Seite, Karte, Sensoren, Kalender und Ereignisse. Auch die Schaltflächen, die zur E-Mail, zur Bestellung oder zur Seite des Shops führen, werden ausgeblendet. Der Shop, der Paketdienst, die Sendungsverfolgung und die von Hand vergebenen Namen bleiben sichtbar. Diese Einstellung ausschalten, um alles wieder zu sehen.",
           "gift_hide_shop": "Gilt nur, wenn der Geschenkmodus an ist. Das Paket trägt dann seine Sendungsnummer oder den Namen des Paketdienstes. Auch die Bestellnummer wird ausgeblendet, da sie oft den Shop verrät.",
+          "share_mails": "Wenn dies ausgeschaltet ist, sehen nur Administratoren den Betreff der Mails und die Schaltflächen, die zur Mail, zur Bestellung und zur Seite des Shops führen. Ein solcher Link kann eine Bestellung ohne Anmeldung öffnen. Die Pakete selbst sind für alle sichtbar.",
           "log_ignored": "Notiert in Home Assistant die E-Mails, aus denen kein Paket hervorging, sofern sie eines anzukündigen scheinen oder von einem bekannten Shop oder Paketdienst stammen: Datum, Absender, Betreff und Grund, nie ihren Text (höchstens 500, Nummern unkenntlich). Die Liste wird nie gesendet, ist aber Teil der Backups. Nach dem Einschalten ergänzt „E-Mails erneut lesen“ die der letzten Tage. Zum Lesen oder Löschen der Liste: die Aktion parcel_butler.ignored_mails."
         }
       },
@@ -734,17 +884,9 @@
       "title": "Die Tracking-Engine antwortet nicht",
       "description": "Keine Antwort von {url}. Bitte prüfen, ob die App „Parcel Engine“ gestartet ist. Danach geht die Verfolgung der Pakete von selbst weiter."
     },
-    "mailbox_auth": {
-      "title": "{mailbox} lehnt die Anmeldung ab",
-      "description": "Das Passwort oder die Autorisierung wird nicht mehr akzeptiert. Dieses Postfach in Parcel Butler bearbeiten, um sich neu anzumelden. Bis dahin wird es nicht mehr gelesen, außer beim Aktualisieren der Pakete."
-    },
     "mailbox_folder": {
       "title": "{mailbox}: Ein Ordner fehlt",
       "description": "Der Ordner „{folder}“ existiert nicht mehr oder heißt anders. Bis dahin wird keine E-Mail dieses Postfachs gelesen. Dieses Postfach in Parcel Butler bearbeiten, um seine Ordner neu auszuwählen."
-    },
-    "google_removed": {
-      "title": "{mailbox} braucht ein App-Passwort",
-      "description": "Parcel Butler meldet sich nicht mehr mit Google an. [Ein App-Passwort erstellen]({url}) und dann dieses Postfach in Parcel Butler bearbeiten, um es einzugeben. Die Pakete bleiben erhalten."
     },
     "engine_missing": {
       "title": "Die App Parcel Engine ist nicht installiert",
@@ -804,10 +946,6 @@
           "failed": "Das hat nicht geklappt:\n\n{error}"
         }
       }
-    },
-    "shop_auth": {
-      "title": "{account} lehnt die Anmeldung ab",
-      "description": "Der Zugang wird nicht mehr akzeptiert. Bitte in Parcel Butler erneut bei diesem Konto anmelden. Die E-Mails werden weiterhin gelesen."
     },
     "shop_captcha": {
       "title": "{account} verlangt eine Prüfung",

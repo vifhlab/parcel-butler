@@ -24,6 +24,7 @@ from .const import (
     CONF_POSTCODE,
     CONF_REMINDER,
     CONF_SCAN_MINUTES,
+    CONF_SHARE_MAILS,
     CONF_SHOP,
     CONF_SHOW_ORDERED,
     CONF_SHOW_UNNUMBERED,
@@ -36,6 +37,7 @@ from .const import (
     DEFAULT_KEEP_UNCONFIRMED,
     DEFAULT_LOOKBACK_DAYS,
     DEFAULT_SCAN_MINUTES,
+    DEFAULT_SHARE_MAILS,
     DEFAULT_SHOW_ORDERED,
     DEFAULT_SHOW_UNNUMBERED,
     DOMAIN,
@@ -68,6 +70,7 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: ParcelB
         "keep_unconfirmed": options.get(CONF_KEEP_UNCONFIRMED, DEFAULT_KEEP_UNCONFIRMED),
         "gift_mode": options.get(CONF_GIFT_MODE, DEFAULT_GIFT_MODE),
         "gift_hide_shop": options.get(CONF_GIFT_HIDE_SHOP, DEFAULT_GIFT_HIDE_SHOP),
+        "share_mails": options.get(CONF_SHARE_MAILS, DEFAULT_SHARE_MAILS),
         "log_ignored": options.get(CONF_LOG_IGNORED, UNSET_LOG_IGNORED),
         "ignored_mails_count": len(await ignored_mails(hass).async_list()),  # their list is another file, as it is personal
     }

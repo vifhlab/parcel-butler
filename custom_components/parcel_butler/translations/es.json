@@ -16,6 +16,7 @@
           "keep_unconfirmed": "Conservar los paquetes cuya entrega no está confirmada",
           "gift_mode": "Modo regalo: ocultar el contenido de los paquetes",
           "gift_hide_shop": "Modo regalo: ocultar también el nombre de la tienda",
+          "share_mails": "Mostrar los correos y los pedidos a todos los usuarios",
           "scan_minutes": "Leer los buzones cada",
           "keep_days": "Conservar los paquetes entregados durante",
           "lookback_days": "Al añadir o releer un buzón, mirar hacia atrás",
@@ -28,6 +29,7 @@
           "keep_unconfirmed": "Para los paquetes sin número de seguimiento, cuando se muestran. Algunas tiendas, como Amazon, no siempre avisan de la entrega. Si este ajuste está desactivado, el paquete sale de la lista unos días después de su día de entrega. Se guarda aparte durante 90 días: volver a activar este ajuste para verlo. Si está activado, permanece hasta que un correo confirme la entrega o se quite de la lista.",
           "gift_mode": "Para no estropear una sorpresa. El contenido de los pedidos y el asunto de los correos no aparecen en ningún sitio: página, tarjeta, sensores, calendario y eventos. También se ocultan los botones que llevan al correo, al pedido o a la página de la tienda. La tienda, el transportista, el seguimiento y los nombres puestos a mano siguen visibles. Desactivar este ajuste para volver a verlo todo.",
           "gift_hide_shop": "Solo cuenta si el modo regalo está activado. El paquete lleva entonces su número de seguimiento o el nombre de su transportista, y también se oculta su número de pedido, que a menudo delata la tienda.",
+          "share_mails": "Si está desactivado, solo los administradores ven el asunto de los correos y los botones que llevan al correo, al pedido y a la página de la tienda. Un enlace así puede abrir un pedido sin iniciar sesión. Los paquetes en sí son visibles para todos.",
           "log_ignored": "Anota en Home Assistant los correos que no han dado ningún paquete, entre los que parecen anunciar uno o vienen de una tienda o un transportista conocidos: fecha, remitente, asunto y motivo, nunca su texto (500 como máximo, números ocultos). La lista nunca se envía, pero forma parte de las copias de seguridad. Una vez activado, «Releer los correos» añade los de los últimos días. Para leer o borrar la lista: la acción parcel_butler.ignored_mails."
         }
       },
@@ -43,6 +45,7 @@
           "keep_unconfirmed": "Conservar los paquetes cuya entrega no está confirmada",
           "gift_mode": "Modo regalo: ocultar el contenido de los paquetes",
           "gift_hide_shop": "Modo regalo: ocultar también el nombre de la tienda",
+          "share_mails": "Mostrar los correos y los pedidos a todos los usuarios",
           "scan_minutes": "Leer los buzones cada",
           "keep_days": "Conservar los paquetes entregados durante",
           "lookback_days": "Al añadir o releer un buzón, mirar hacia atrás",
@@ -56,6 +59,7 @@
           "keep_unconfirmed": "Para los paquetes sin número de seguimiento, cuando se muestran. Algunas tiendas, como Amazon, no siempre avisan de la entrega. Si este ajuste está desactivado, el paquete sale de la lista unos días después de su día de entrega. Se guarda aparte durante 90 días: volver a activar este ajuste para verlo. Si está activado, permanece hasta que un correo confirme la entrega o se quite de la lista.",
           "gift_mode": "Para no estropear una sorpresa. El contenido de los pedidos y el asunto de los correos no aparecen en ningún sitio: página, tarjeta, sensores, calendario y eventos. También se ocultan los botones que llevan al correo, al pedido o a la página de la tienda. La tienda, el transportista, el seguimiento y los nombres puestos a mano siguen visibles. Desactivar este ajuste para volver a verlo todo.",
           "gift_hide_shop": "Solo cuenta si el modo regalo está activado. El paquete lleva entonces su número de seguimiento o el nombre de su transportista, y también se oculta su número de pedido, que a menudo delata la tienda.",
+          "share_mails": "Si está desactivado, solo los administradores ven el asunto de los correos y los botones que llevan al correo, al pedido y a la página de la tienda. Un enlace así puede abrir un pedido sin iniciar sesión. Los paquetes en sí son visibles para todos.",
           "log_ignored": "Anota en Home Assistant los correos que no han dado ningún paquete, entre los que parecen anunciar uno o vienen de una tienda o un transportista conocidos: fecha, remitente, asunto y motivo, nunca su texto (500 como máximo, números ocultos). La lista nunca se envía, pero forma parte de las copias de seguridad. Una vez activado, «Releer los correos» añade los de los últimos días. Para leer o borrar la lista: la acción parcel_butler.ignored_mails."
         }
       },
@@ -64,6 +68,121 @@
         "data": {
           "engine_url": "Dirección del motor",
           "engine_token": "Token del motor"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Volver a iniciar sesión: {name}",
+        "description": "{name} ya no acepta el acceso a {account}. Enviar para volver a iniciar sesión: el paso siguiente explica cómo. Los paquetes se conservan."
+      },
+      "reauth_password": {
+        "title": "Volver a iniciar sesión: {name}",
+        "description": "{name} ya no acepta la contraseña de {account}. Los paquetes se conservan.",
+        "data": {
+          "password": "Contraseña"
+        }
+      },
+      "reauth_app_password": {
+        "title": "Volver a iniciar sesión: {name}",
+        "description": "{name} ya no acepta el acceso a {account}, o pide una contraseña de aplicación en lugar de la habitual. [Crear una contraseña de aplicación]({help_url}) e introducirla aquí. Los paquetes se conservan.",
+        "data": {
+          "password": "Contraseña de aplicación"
+        }
+      },
+      "folders": {
+        "title": "Carpetas que leer",
+        "description": "La sesión se ha iniciado, pero no se ha encontrado una de las carpetas. Elegir en la lista las que se deben leer. INBOX es la bandeja de entrada.",
+        "data": {
+          "folders": "Carpetas que leer"
+        },
+        "data_description": {
+          "folders": "INBOX es la bandeja de entrada y suele bastar. Si los correos de envío se clasifican en otro sitio, añadir esa carpeta con su nombre exacto: [cómo escribirlo]({folders_url})."
+        }
+      },
+      "microsoft_links": {
+        "title": "Enlaces a los correos",
+        "description": "El buzón se puede leer. Con un segundo código, Parcel Butler también puede abrir el correo de un paquete en Outlook. Microsoft le permite entonces ver la lista de los correos, sin su contenido.",
+        "menu_options": {
+          "microsoft_allow_links": "Permitir los enlaces, con un segundo código",
+          "microsoft_no_links": "Terminar sin los enlaces"
+        }
+      },
+      "microsoft_links_failed": {
+        "title": "Enlaces a los correos: no permitidos",
+        "description": "Microsoft no ha permitido los enlaces: el código no se introdujo a tiempo, se rechazó o se introdujo con otra cuenta. El buzón sí se puede leer.",
+        "menu_options": {
+          "microsoft_allow_links": "Intentarlo de nuevo, con un código nuevo",
+          "microsoft_no_links": "Terminar sin los enlaces"
+        }
+      },
+      "amazon_link": {
+        "title": "Inicio de sesión en el sitio de Amazon",
+        "description": "1. [Abrir la página de inicio de sesión de Amazon]({url}), mejor en un ordenador, e iniciar sesión como siempre. Amazon puede mostrar un control contra robots.\n2. Al final, Amazon muestra **una página que no existe**. Es normal.\n3. Copiar la dirección completa de esa página de la barra de direcciones y pegarla aquí en unos minutos.\n\nSi se abre la aplicación de Amazon, usar un ordenador o una ventana privada.",
+        "data": {
+          "link": "Dirección de la última página"
+        },
+        "data_description": {
+          "link": "Contiene `maplanding`."
+        }
+      },
+      "vinted_go_link": {
+        "title": "Enlace recibido por correo",
+        "description": "Vinted Go ha enviado un correo a {email}. No abras su enlace: cópialo y pégalo aquí.",
+        "data": {
+          "link": "Enlace"
+        }
+      },
+      "dhl_link": {
+        "title": "Inicio de sesión en el sitio de DHL",
+        "description": "1. Abrir una pestaña nueva y pulsar `F12` (en un Mac: `Cmd+Option+I`). Elegir **Red** y activar **Conservar registro** (**Persistir registros** en Firefox).\n2. En esa pestaña, abrir la dirección de [la página de inicio de sesión de DHL]({url}) e iniciar sesión como siempre. Después la página parece detenerse: es normal.\n3. En la lista, buscar la línea que empieza por `dhllogin:` y copiar su dirección completa (**URL de solicitud**). En Firefox, seleccionar la última línea y copiar la cabecera de respuesta **Location**.\n4. Pegarla aquí en unos minutos. No compartirla.",
+        "data": {
+          "link": "Última dirección"
+        },
+        "data_description": {
+          "link": "Empieza por `dhllogin://` y contiene `code=`."
+        }
+      },
+      "inpost_link": {
+        "title": "Inicio de sesión en el sitio de InPost",
+        "description": "1. [Abrir la página de inicio de sesión de InPost]({url}), mejor en un ordenador, e iniciar sesión con el número de teléfono. InPost puede mostrar un control contra robots.\n2. Al final, la barra de direcciones muestra una dirección que empieza por `{end}`, diga lo que diga la página.\n3. Copiar esa dirección completa y pegarla aquí en unos minutos. No compartirla.\n\nSi se abre la aplicación de InPost, usar un ordenador.",
+        "data": {
+          "link": "Última dirección"
+        },
+        "data_description": {
+          "link": "Contiene `callback?code=`."
+        }
+      },
+      "postnl_link": {
+        "title": "Inicio de sesión en el sitio de PostNL",
+        "description": "1. [Abrir la página de inicio de sesión de PostNL]({url}) e iniciar sesión como siempre.\n2. Al final, la página se queda **vacía**: es normal. La barra de direcciones muestra una dirección que empieza por `{end}`.\n3. Copiar esa dirección completa y pegarla aquí en unos minutos. No compartirla.",
+        "data": {
+          "link": "Última dirección"
+        },
+        "data_description": {
+          "link": "Contiene `silent-renew` y `code=`."
+        }
+      },
+      "swiss_post_link": {
+        "title": "Inicio de sesión en el sitio de SwissID",
+        "description": "1. Abrir una pestaña nueva y pulsar `F12` (en Mac: `Cmd+Option+I`). Elegir **Red** y activar **Conservar registro** (**Persistir registros** en Firefox).\n2. En esa pestaña, abrir la dirección de la [página de inicio de sesión de SwissID]({url}) e iniciar sesión como siempre. Aparece una página sobre la aplicación Post: es normal.\n3. Escribir `callback` en el filtro de la lista, elegir la línea que empieza por `{end}` y copiar su dirección completa (**URL de la solicitud**).\n4. Pegarla aquí en los minutos siguientes. No compartirla.",
+        "data": {
+          "link": "Última dirección"
+        },
+        "data_description": {
+          "link": "Contiene `auth/callback?code=`."
+        }
+      },
+      "airmee_code": {
+        "title": "Introducir el código",
+        "description": "El código se acaba de enviar a {contact}.",
+        "data": {
+          "code": "Código"
+        }
+      },
+      "instabox_code": {
+        "title": "Introducir el código",
+        "description": "El código se acaba de enviar a {contact}.",
+        "data": {
+          "code": "Código"
         }
       }
     },
@@ -74,11 +193,40 @@
       "engine_missing": "Parcel Engine aún no está instalado.",
       "engine_stopped": "Parcel Engine está instalado, pero no iniciado.",
       "engine_starting": "Parcel Engine está iniciado, pero aún no responde. Volver a intentarlo en un momento.",
-      "supervisor": "Home Assistant no da la lista de las aplicaciones por ahora. Volver a intentarlo en un momento."
+      "supervisor": "Home Assistant no da la lista de las aplicaciones por ahora. Volver a intentarlo en un momento.",
+      "mail_auth": "Inicio de sesión rechazado. Comprobar la dirección y la contraseña, y que el acceso IMAP esté permitido.",
+      "mail_folder": "La carpeta «{folder}» no existe. Elegir una de la lista: los nombres dependen del proveedor y del idioma del buzón.",
+      "mail_unreachable": "El servidor de correo no responde.",
+      "microsoft_refused": "Microsoft rechaza este identificador de aplicación. Comprobar que los flujos de cliente públicos estén permitidos.",
+      "microsoft_unreachable": "Microsoft no responde.",
+      "amazon_auth": "Amazon ha rechazado este inicio de sesión: {said}. Volver a empezar con el nuevo enlace de arriba.",
+      "shop_unreachable": "La tienda no responde. Volver a intentarlo más tarde.",
+      "vinted_go_link": "Este enlace se ha rechazado o ha caducado. Copiarlo entero, o empezar de nuevo para recibir otro.",
+      "amazon_link": "Esta no es la dirección de la última página: debe contener «openid.oa2.authorization_code». Copiarla entera, una vez iniciada la sesión.",
+      "carrier_auth": "El transportista ha rechazado este inicio de sesión: {said}. Volver a empezar con el nuevo enlace de arriba.",
+      "carrier_unreachable": "El transportista no responde como se esperaba: {said}. Volver a empezar con el nuevo enlace de arriba, ahora o más tarde.",
+      "dhl_link": "Esta no es la última dirección de este inicio de sesión: debe empezar por «dhllogin://» y contener «code=». Copiarla entera, después de iniciar sesión con el enlace de arriba.",
+      "inpost_link": "Esta no es la última dirección de este inicio de sesión: debe empezar por «{end}» y contener «code=». Copiarla entera, después de iniciar sesión con el enlace de arriba.",
+      "postnl_link": "Esta no es la última dirección de este inicio de sesión: debe empezar por «{end}» y contener «code=». Copiarla entera, después de iniciar sesión con el enlace de arriba.",
+      "swiss_post_link": "Esta no es la última dirección de este inicio de sesión: debe empezar por «{end}» y contener «code=». Copiarla entera, después de iniciar sesión con el enlace de arriba.",
+      "code": "Este código fue rechazado. Comprobarlo o volver a empezar para recibir otro.",
+      "code_unreachable": "El transportista no responde como se esperaba: {said}. Volver a intentarlo más tarde."
     },
     "abort": {
       "single_instance_allowed": "Parcel Butler ya está configurado.",
-      "reconfigure_successful": "Motor actualizado."
+      "reconfigure_successful": "Motor actualizado.",
+      "reauth_successful": "Sesión iniciada de nuevo.",
+      "nothing_refused": "Todo tiene ya la sesión iniciada.",
+      "other_account": "Es una cuenta distinta de {account}. Añadirla aparte desde la página de la integración, o empezar de nuevo con la correcta.",
+      "mail_auth": "La sesión en Microsoft se ha iniciado, pero el buzón rechaza IMAP. Activarlo en los ajustes de Outlook y comprobar que la dirección sea la de la cuenta conectada.",
+      "mail_unreachable": "El servidor de correo no responde.",
+      "microsoft_declined": "El inicio de sesión se ha rechazado en la página de Microsoft.",
+      "microsoft_expired": "El código ha caducado antes de introducirlo. Intentarlo de nuevo.",
+      "microsoft_refused": "Microsoft ha rechazado el inicio de sesión."
+    },
+    "progress": {
+      "microsoft_code": "Abrir {url} e introducir el código **{code}**. Después, esta ventana continúa sola.",
+      "microsoft_links_code": "Segundo código, para los enlaces: abrir {url} e introducir **{code}**, con la misma cuenta. Después, esta ventana continúa sola."
     }
   },
   "options": {
@@ -94,6 +242,7 @@
           "keep_unconfirmed": "Conservar los paquetes cuya entrega no está confirmada",
           "gift_mode": "Modo regalo: ocultar el contenido de los paquetes",
           "gift_hide_shop": "Modo regalo: ocultar también el nombre de la tienda",
+          "share_mails": "Mostrar los correos y los pedidos a todos los usuarios",
           "scan_minutes": "Leer los buzones cada",
           "keep_days": "Conservar los paquetes entregados durante",
           "lookback_days": "Al añadir o releer un buzón, mirar hacia atrás",
@@ -107,6 +256,7 @@
           "keep_unconfirmed": "Para los paquetes sin número de seguimiento, cuando se muestran. Algunas tiendas, como Amazon, no siempre avisan de la entrega. Si este ajuste está desactivado, el paquete sale de la lista unos días después de su día de entrega. Se guarda aparte durante 90 días: volver a activar este ajuste para verlo. Si está activado, permanece hasta que un correo confirme la entrega o se quite de la lista.",
           "gift_mode": "Para no estropear una sorpresa. El contenido de los pedidos y el asunto de los correos no aparecen en ningún sitio: página, tarjeta, sensores, calendario y eventos. También se ocultan los botones que llevan al correo, al pedido o a la página de la tienda. La tienda, el transportista, el seguimiento y los nombres puestos a mano siguen visibles. Desactivar este ajuste para volver a verlo todo.",
           "gift_hide_shop": "Solo cuenta si el modo regalo está activado. El paquete lleva entonces su número de seguimiento o el nombre de su transportista, y también se oculta su número de pedido, que a menudo delata la tienda.",
+          "share_mails": "Si está desactivado, solo los administradores ven el asunto de los correos y los botones que llevan al correo, al pedido y a la página de la tienda. Un enlace así puede abrir un pedido sin iniciar sesión. Los paquetes en sí son visibles para todos.",
           "log_ignored": "Anota en Home Assistant los correos que no han dado ningún paquete, entre los que parecen anunciar uno o vienen de una tienda o un transportista conocidos: fecha, remitente, asunto y motivo, nunca su texto (500 como máximo, números ocultos). La lista nunca se envía, pero forma parte de las copias de seguridad. Una vez activado, «Releer los correos» añade los de los últimos días. Para leer o borrar la lista: la acción parcel_butler.ignored_mails."
         }
       },
@@ -734,17 +884,9 @@
       "title": "El motor de seguimiento no responde",
       "description": "Sin respuesta de {url}. Comprobar que la aplicación «Parcel Engine» esté iniciada. El seguimiento se reanudará solo."
     },
-    "mailbox_auth": {
-      "title": "{mailbox} rechaza el inicio de sesión",
-      "description": "La contraseña o la autorización ya no se acepta. En Parcel Butler, editar este buzón para volver a iniciar sesión. Hasta entonces no se lee, salvo al actualizar los paquetes."
-    },
     "mailbox_folder": {
       "title": "{mailbox}: falta una carpeta",
       "description": "La carpeta «{folder}» ya no existe o ha cambiado de nombre. Mientras tanto, no se lee ningún correo de este buzón. En Parcel Butler, modificar este buzón para volver a elegir sus carpetas."
-    },
-    "google_removed": {
-      "title": "{mailbox} necesita una contraseña de aplicación",
-      "description": "Parcel Butler ya no inicia sesión con Google. [Crear una contraseña de aplicación]({url}) y editar este buzón en Parcel Butler para introducirla. Los paquetes se conservan."
     },
     "engine_missing": {
       "title": "La aplicación Parcel Engine no está instalada",
@@ -804,10 +946,6 @@
           "failed": "No ha funcionado:\n\n{error}"
         }
       }
-    },
-    "shop_auth": {
-      "title": "{account} rechaza el inicio de sesión",
-      "description": "El acceso ya no se acepta. En Parcel Butler, volver a iniciar sesión en esta cuenta. Los correos se siguen leyendo."
     },
     "shop_captcha": {
       "title": "{account} pide una comprobación",

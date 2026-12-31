@@ -16,7 +16,6 @@ import pytest
 
 from homeassistant.config_entries import ConfigSubentry
 from homeassistant.data_entry_flow import FlowResultType
-from homeassistant.helpers import issue_registry as ir
 
 from custom_components.parcel_butler.diagnostics import async_get_config_entry_diagnostics
 from custom_components.parcel_butler.engine import Detection, EngineError
@@ -26,7 +25,7 @@ from custom_components.parcel_butler.shops import ShopAuthError, ShopError, dhl_
 from custom_components.parcel_butler.shops.amazon import Amazon
 from custom_components.parcel_butler.sources import shop_session
 
-from .conftest import MAILBOX
+from .conftest import MAILBOX, asked_again
 from .samples import UPS, raw
 from .test_integration import act, parcels
 from .test_shops import AMAZON, again, amazon_parcel, bring
@@ -387,7 +386,7 @@ async def test_dhl_no_longer_tells(hass, engine, inbox, new_entry, at_dhl) -> No
     at_dhl[:] = [ShopAuthError("no")]
     await again(hass, entry)
     (key,) = entry.runtime_data.accounts
-    assert ir.async_get(hass).async_get_issue("parcel_butler", f"shop_auth_{key}")
+    assert asked_again(entry) == [entry.runtime_data.accounts[key].label]
     await entry.runtime_data.async_track_due()
     assert len(engine.asked) == asked + 1
 

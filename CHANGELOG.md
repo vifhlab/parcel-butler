@@ -7,9 +7,13 @@ Notable changes of each version. The format follows [Keep a Changelog](https://k
 ### Added
 
 - While "Read mails again" is at work, which can take minutes, the card says so, and a new entity of the mailbox, "Reading mails again", is on.
+- When a mailbox or an account refuses the sign-in, Home Assistant itself asks to sign in again, and leads to the right one: only the password, the code or the link is asked, not the other settings. This replaces the repairs of Parcel Butler, which only told where to go. If several refuse, one is asked after the other. An account must be signed in again with the same one, so that parcels do not mix.
+- A setting "Show the mails and the orders to all users", off by default.
 
 ### Changed
 
+- **Only administrators now see the subject of the mails and the links to the mail, the order and the shop**, on the card and in the answers of the actions: such a link may open an order without signing in. Turn on "Show the mails and the orders to all users" to let everyone see them, as before. The parcels themselves still show to everyone, and automations are not affected.
+- The README says in one place what has been tried for real and what has not.
 - The mailboxes and the accounts are named after their provider, shop or carrier ("Gmail", then "Gmail 2"), and no longer after your mail address or phone number, in the devices, the repairs, the attribute `mailbox` and the events: every user and app of Home Assistant can read those. The page of the integration still shows the address. A name that you gave to a device stays, and so do the identifiers of the existing entities.
 - The field `tracking_url` of `parcel_butler.update_parcel` is for administrators, as the engine opens this address. Automations are not affected, and anyone can still add a parcel by its link, which is only read.
 - The address of the last page of a sign-in and the codes received are hidden while they are entered.
@@ -17,6 +21,7 @@ Notable changes of each version. The format follows [Keep a Changelog](https://k
 ### Fixed
 
 - A mailbox that refuses its password is no longer tried at every reading, which could get the account blocked. It is read again after a new sign-in, or when you refresh the parcels.
+- Entering the same password again, after a provider had refused it for a while, has the mailbox read again. It stayed aside.
 - The codes to collect a parcel are also hidden in the texts of the carriers, when they are recognized.
 - The part that looks after the apps is no longer loaded in a way that could hold Home Assistant up for a moment.
 - Pressing "Read mails again" twice no longer reads everything twice.

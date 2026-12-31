@@ -18,10 +18,12 @@ from .const import (
     CONF_GIFT_HIDE_SHOP,
     CONF_GIFT_MODE,
     CONF_PROVIDER,
+    CONF_SHARE_MAILS,
     CONF_SHOW_ORDERED,
     CONF_SHOW_UNNUMBERED,
     DEFAULT_GIFT_HIDE_SHOP,
     DEFAULT_GIFT_MODE,
+    DEFAULT_SHARE_MAILS,
     DEFAULT_SHOW_ORDERED,
     DEFAULT_SHOW_UNNUMBERED,
     DELIVERED,
@@ -181,6 +183,15 @@ class Display:
     def whole(self, parcel: Parcel) -> dict[str, Any]:
         """The same with what its mails give, for whoever asks: the card, and the answers of the actions."""
         return self._named(self._summary(parcel))
+
+    @property
+    def shares_mails(self) -> bool:
+        """May the users who are not administrators see the subject and the links of the mails?"""
+        return bool(self._settings.get(CONF_SHARE_MAILS, DEFAULT_SHARE_MAILS))
+
+    def without_mails(self, parcel: Parcel) -> dict[str, Any]:
+        """The same keys as `whole`, for a user who may not see what the mails give."""
+        return {**dict.fromkeys(FROM_MAILS, ""), "mail_trashed": False, **self.summary(parcel)}
 
     def _summary(self, parcel: Parcel) -> dict[str, Any]:
         """All that is known, whatever the gift mode: only for `veiled`."""
