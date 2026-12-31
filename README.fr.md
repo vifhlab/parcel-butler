@@ -433,6 +433,14 @@ Les marchands et les transporteurs changent leur site sans prévenir, et Parcel 
 
 Un changement reste difficile à remarquer : quand une boutique écrit ses mails autrement, ses colis peuvent être manqués sans aucun échec. Si un colis ne s'affiche pas, [le signaler](https://github.com/vifhlab/parcel-butler/issues).
 
+## Diagnostics
+
+Pour signaler un problème, joindre les diagnostics : **Paramètres**, **Appareils et services**, **Parcel Butler**, puis **Télécharger les diagnostics** dans le menu de l'intégration. Le fichier se télécharge même quand l'intégration est désactivée ou n'a pas démarré, avec seulement la version et les réglages.
+
+- **Contenu** : les versions de l'intégration et des Apps, les réglages, l'état du moteur et sa dernière erreur, l'état de chaque boîte mail, compte et notification, et pour chaque colis son transporteur, son étape, ce qui en est connu et s'il est affiché.
+- **Ce qui n'y figure pas** : les numéros de suivi et de commande, les adresses, le code postal (seulement s'il est renseigné ou non), les noms des dossiers et des téléphones, le contenu des colis et l'objet des mails. Seules les boutiques connues sont nommées, même avec le [mode cadeau](#mode-cadeau).
+- **Ajouts de Home Assistant** : le fuseau horaire, la version et le type d'installation, la liste des intégrations personnalisées et les réparations en cours de Parcel Butler.
+
 ## Notifications
 
 Sur la page de l'intégration, utiliser **Ajouter une notification**. Aucune automatisation à écrire : il suffit de choisir qui est prévenu, et de quoi. En ajouter une par personne si les besoins diffèrent.

@@ -53,7 +53,7 @@ body:
       label: Diagnostics
       description: >-
         Settings, Devices & services, Parcel Butler, "Download diagnostics", then drop the file here. It holds no tracking
-        number, address or mail subject, only the names of well-known shops, but Home Assistant adds your time zone and the list of your custom integrations.
+        number, address or mail subject, only the names of well-known shops, but Home Assistant adds your time zone and the list of your custom integrations. It can be downloaded even when the integration does not start.
   - type: textarea
     id: log
     attributes:

@@ -435,6 +435,14 @@ Shops and carriers change their sites without notice, and Parcel Butler may then
 
 One change stays hard to notice: when a shop writes its mails in another way, its parcels may be missed without any failure. If a parcel does not show, please [report it](https://github.com/vifhlab/parcel-butler/issues).
 
+## Diagnostics
+
+To report a problem, attach the diagnostics: **Settings**, **Devices & services**, **Parcel Butler**, then **Download diagnostics** in the menu of the integration. The file can be downloaded even when the integration is turned off or did not start, with only the version and the settings.
+
+- **What they hold**: the versions of the integration and of the apps, the settings, the state of the engine and its last error, the state of each mailbox, account and notification, and for each parcel its carrier, its stage, what is known of it and whether it is shown.
+- **What they leave out**: tracking and order numbers, addresses, the postcode (only whether it is set), names of folders and phones, contents of the parcels and mail subjects. Only well-known shops are named, even with the [gift mode](#gift-mode).
+- **What Home Assistant adds**: the time zone, the version and type of installation, the list of the custom integrations and the current repairs of Parcel Butler.
+
 ## Notifications
 
 On the integration page, use **Add a notification**. No automation to write: choose who is told, and of what. Add one per person if they do not want the same.

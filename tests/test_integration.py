@@ -291,6 +291,41 @@ async def test_diagnostics_hold_nothing_personal(hass, engine, inbox, new_entry)
         assert private not in text
 
 
+async def test_diagnostics_tell_the_settings_and_what_is_kept_aside(hass, engine, inbox, new_entry) -> None:
+    inbox.return_value = mails("cdiscount ups", "vinted no number")
+    entry = await new_entry({**MAILBOX, "folders": ["INBOX", "Jane Doe"]}, show_unnumbered=False, postcode="75011", keep_days=9)
+    told = await async_get_config_entry_diagnostics(hass, entry)
+    assert (told["state"], told["keep_days"], told["scan_minutes"], told["postcode_set"]) == ("loaded", 9, 10, True)
+    assert {p["shop"]: p["shown"] for p in told["parcels"]} == {"Cdiscount": True, "Vinted": False}
+    (box,) = told["mailboxes"]
+    assert (box["folders"], box["sign_in"], box["read_again_waiting"]) == (2, "password", False)
+    assert "75011" not in json.dumps(told) and "Jane" not in json.dumps(told)
+
+
+async def test_diagnostics_tell_why_the_engine_does_not_answer(hass, engine, inbox, new_entry) -> None:
+    unreachable = EngineUnreachable("Cannot connect to host nas.jane.example:8080")
+    unreachable.__cause__ = TimeoutError()
+    entry = await new_entry()
+    for down, code in ((unreachable, "TimeoutError"), (EngineError("503"), "503"), (EngineError("maintenance"), "maintenance")):
+        engine.down = down
+        await entry.runtime_data._async_load_carriers()
+        told = await async_get_config_entry_diagnostics(hass, entry)
+        assert (told["engine_ok"], told["engine_error"]) == (False, code)
+        assert "jane" not in json.dumps(told)
+    engine.down = None
+    await entry.runtime_data._async_load_carriers()
+    told = await async_get_config_entry_diagnostics(hass, entry)
+    assert (told["engine_ok"], told["engine_error"]) == (True, "")
+
+
+async def test_diagnostics_of_an_integration_that_is_turned_off(hass, engine, inbox, new_entry) -> None:
+    entry = await new_entry(MAILBOX)
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    told = await async_get_config_entry_diagnostics(hass, entry)
+    assert (told["state"], told["show_unnumbered"]) == ("not_loaded", True)
+    assert "parcels" not in told and MAILBOX["email"] not in json.dumps(told)
+
+
 async def press_reread(hass) -> None:
     (button,) = (s.entity_id for s in hass.states.async_all("button") if s.entity_id.endswith("read_mails_again"))
     await hass.services.async_call("button", "press", {"entity_id": button}, blocking=True)
