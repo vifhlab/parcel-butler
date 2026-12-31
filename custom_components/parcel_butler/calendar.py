@@ -11,7 +11,8 @@ from homeassistant.util import dt as dt_util
 
 from .const import READY
 from .entity import ParcelEntity
-from .manager import ParcelButlerEntry, day_of
+from .manager import ParcelButlerEntry
+from .times import day_of
 
 
 async def async_setup_entry(

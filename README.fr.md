@@ -467,6 +467,7 @@ Ce fichier est séparé des diagnostics exprès, car l'objet d'un mail est perso
 | `subject_unknown` | Boutique ou transporteur connu, mais rien dans l'objet ne parle d'une commande ou d'un colis. Le mail n'a pas été ouvert |
 | `subject_excluded` | L'objet parle d'autre chose : facture, avis, retour, promotion. Le mail n'a pas été ouvert |
 | `no_shipment` | Le mail a été lu, mais rien n'y dit qu'un colis est en route |
+| `unreadable` | Le mail n'a pas pu être lu : son contenu est mal formé, ou le serveur a refusé plusieurs fois de le donner |
 | `groceries_or_meal` | Repas livré, ou courses à retirer |
 | `no_parcel_for_it` | Nouvelles d'une commande ou d'un colis absent de la liste |
 | `already_delivered` | Livraison d'un colis qui n'était pas dans la liste |

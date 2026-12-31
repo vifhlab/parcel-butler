@@ -530,6 +530,8 @@ class Mail:
     """`when` is the day it was written. If not, "tomorrow" means nothing."""
     thread: str = ""
     """The number of its conversation, that only Gmail gives."""
+    unread: str = ""
+    """Why only its headers are known, for the list of the ignored mails."""
 
 
 @dataclass
@@ -683,7 +685,7 @@ def open_mail(raw: bytes) -> Mail:
             continue
         try:
             text = payload.decode(part.get_content_charset() or "utf-8")
-        except (LookupError, UnicodeDecodeError):
+        except (LookupError, ValueError):  # also a charset that Python knows, and cannot read
             text = payload.decode("utf-8", "replace")
         if kind == "text/plain":
             plain += text + "\n"
@@ -893,6 +895,8 @@ def worth_opening(mail: Mail) -> bool:
 
 def why_ignored(mail: Mail) -> str:
     """Why `read_mail` makes nothing of this mail, for the list of the ignored mails."""
+    if mail.unread:
+        return mail.unread
     article = _article(mail)
     subject = _without(mail.subject, article)
     if not worth_opening(mail):
@@ -1179,7 +1183,8 @@ def _order_url(mail: Mail, order: str) -> str:
     if not named and _AMAZON_ORDER.fullmatch(order) and known_shop(mail.sender) == "Amazon":
         # Amazon's mails only link to the tracking. This is where its site shows an order.
         domain = mail.sender.rsplit("@", 1)[-1]
-        return f"https://www.{domain[domain.index('amazon.'):]}/your-orders/order-details?orderID={order}"
+        if (start := domain.find("amazon.")) >= 0:
+            return f"https://www.{domain[start:]}/your-orders/order-details?orderID={order}"
     return named
 
 

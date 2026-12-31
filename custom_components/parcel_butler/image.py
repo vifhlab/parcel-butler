@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from datetime import datetime
-
 from homeassistant.components.image import ImageEntity
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
@@ -15,6 +13,7 @@ from .manager import Manager, ParcelButlerEntry
 from .parcels import Parcel
 from .photos import image_type
 from .shops import AMAZON
+from .times import parse
 
 
 async def async_setup_entry(
@@ -41,8 +40,8 @@ class DeliveryPhoto(ParcelEntity, ImageEntity):
         parcel = self._latest()
         if (parcel.id if parcel else "") != self._shown:
             self._shown = parcel.id if parcel else ""
-            when = dt_util.parse_datetime(parcel.delivered or "") if parcel else None
-            self._attr_image_last_updated = (when if isinstance(when, datetime) else dt_util.utcnow()) if parcel else None
+            when = parse(parcel.delivered) if parcel else None
+            self._attr_image_last_updated = (when or dt_util.utcnow()) if parcel else None
 
     @property
     def entity_picture(self) -> str | None:

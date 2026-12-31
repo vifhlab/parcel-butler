@@ -506,6 +506,32 @@ def test_links_that_do_not_come(card) -> None:
     expect(box.locator("a")).to_have_count(1)
 
 
+def test_nothing_is_done_when_another_entity_changes(card) -> None:
+    """Home Assistant tells the card about every change in the house."""
+    card.show(parcel())
+    done = card.page.evaluate("""() => {
+        const it = document.querySelector("#it"), before = it._hass;
+        let done = 0;
+        const update = it._update;
+        it._update = function () { done++; update.call(this); };
+        it.hass = {...before, states: {...before.states, "light.kitchen": {state: "on", attributes: {}}}};
+        const other = done;
+        const mine = {...before.states["sensor.in_progress"]};
+        it.hass = {...before, states: {...before.states, "sensor.in_progress": mine}};
+        return [other, done];
+    }""")
+    assert done == [0, 1]
+
+
+def test_links_come_without_waiting_for_a_change(card) -> None:
+    page = card.page
+    page.evaluate("linksFail = true")
+    box = card.show(parcel(url="https://shop.example/1")).open("Une lampe")
+    page.evaluate("linksFail = false")
+    page.clock.run_for(31000)
+    expect(box.locator("a")).to_have_count(1)
+
+
 # --- The page in the sidebar ---
 
 

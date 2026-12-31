@@ -228,6 +228,8 @@ const TEXT = {
   },
 };
 
+const SENSORS = ["in_progress", "delivered", "problems"];
+
 const ICONS = {
   ordered: "mdi:cart-check", pending: "mdi:package-variant-closed", registered: "mdi:package-variant-closed", shipped: "mdi:package-variant-closed",
   accepted: "mdi:package-variant-closed", in_transit: "mdi:truck", customs: "mdi:passport", exception: "mdi:alert",
@@ -387,15 +389,32 @@ class ParcelButlerCard extends HTMLElement {
   }
 
   set hass(hass) {
+    // Home Assistant gives this at every change of any entity: only ours matter.
+    const before = this._hass, day = new Date().toDateString();
+    const newDay = day !== this._today;
     this._hass = hass;
+    this._today = day;
+    if (before && !newDay && !this._concerned(before)) return;
     this._t = TEXT[(hass.locale?.language || hass.language || "en").slice(0, 2)] || TEXT.en;
     this._update();
   }
 
+  /** Did anything that the card shows change since? */
+  _concerned(before) {
+    const { entities, states, user, locale, language } = this._hass;
+    return entities !== before.entities || user !== before.user || locale !== before.locale || language !== before.language
+      || SENSORS.some((key) => states[this._ids[key]] !== before.states[this._ids[key]]);
+  }
+
+  /** Our sensors by key, looked for again only when the entities change. */
   _sensor(key) {
     const { entities, states } = this._hass;
-    const id = Object.keys(entities).find((e) => entities[e].platform === "parcel_butler" && entities[e].translation_key === key);
-    return id && states[id];
+    if (this._idsOf !== entities) {
+      this._idsOf = entities;
+      const ours = Object.keys(entities).filter((e) => entities[e].platform === "parcel_butler");
+      this._ids = Object.fromEntries(SENSORS.map((name) => [name, ours.find((e) => entities[e].translation_key === name)]));
+    }
+    return this._ids[key] && states[this._ids[key]];
   }
 
   /** Is there a mailbox or an account to find the parcels? */
@@ -405,7 +424,7 @@ class ParcelButlerCard extends HTMLElement {
   }
 
   _update() {
-    const told = ["in_progress", "delivered", "problems"].map((key) => this._sensor(key)?.attributes.parcels);
+    const told = SENSORS.map((key) => this._sensor(key)?.attributes.parcels);
     this._askLinks(JSON.stringify(told));
     const lists = told.map((list) => list?.map((p) => ({ ...p, ...this._links?.[p.id] })));
     const missing = this._sensor("in_progress")?.attributes.missing_apps || [];
@@ -430,7 +449,10 @@ class ParcelButlerCard extends HTMLElement {
     this._hass.callWS({ type: "parcel_butler/links" }).then((links) => {
       this._links = links;
       this._update();
-    }).catch(() => setTimeout(() => (this._linksOf = undefined), 30000));
+    }).catch(() => setTimeout(() => {
+      this._linksOf = undefined;
+      if (this.isConnected) this._update();
+    }, 30000));
   }
 
   _build() {
