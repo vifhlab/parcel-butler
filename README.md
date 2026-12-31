@@ -7,14 +7,14 @@
 
 **English** | [Français](README.fr.md)
 
-All your parcels in Home Assistant, tracked from your own home, with no account to create and no server in between.
+All your parcels in Home Assistant, tracked locally, with no account to create and no server in between.
 
-- **Your mailboxes** are read by your Home Assistant, read-only. Tracking numbers are found and added for you.
+- **Your mailboxes** are read by Home Assistant, read-only. Tracking numbers are found and added automatically.
 - **Your Amazon and Vinted Go accounts**, if you add them, give the numbers that the mails lack. See [Shop accounts](#shop-accounts).
 - **Your accounts at carriers**, if you add them, list the parcels sent to you: DHL (Germany), InPost (Poland, Italy), PostNL (Netherlands, Belgium), Swiss Post, Airmee (Sweden, Denmark) and Instabox (Nordic countries, Netherlands, Belgium). See [Carrier accounts](#carrier-accounts).
 - **A parcel shipped without a number in the mail** shows up under "To complete", where you paste the number or link. If you prefer to see it only once another mail gives its number, turn off "Show parcels without a tracking number" in the settings.
 - **An order that has not shipped yet** shows as "Ordered" as soon as a mail confirms it, and becomes a parcel once it ships. See [Orders](#orders-that-have-not-shipped-yet).
-- **Carriers** are queried directly from your home by an engine that the integration installs for you.
+- **Carriers** are queried directly from the local network by the Parcel Engine app, without going through a third-party server.
 - **Notifications** on your phones, for the steps that you choose, without writing an automation. See [Notifications](#notifications).
 
 > Early version. Mails are understood in English, French, German, Spanish and Italian, and the usual ones in Dutch, Portuguese, Polish, Swedish, Danish and Norwegian. This was checked on real mails that other projects published, mostly German, and on hand-written samples for the rest. If a mail is missed or misread, please open an issue, without any personal data.
@@ -104,7 +104,7 @@ Every source completes the others:
 Some shops give no number in their mail, only a button that leads to a tracking page. When the mail gives nothing else, Parcel Butler follows this link to find the number:
 
 - The pages of AfterShip, Narvar, Sendcloud, parcelLab, ShipStation, 17TRACK and Shopify, among others, are understood, and the links that shops use to count clicks are followed. **The shop may then see that its link was opened**, as if you had clicked on it.
-- At most 3 links of a mail are opened, and only addresses on the Internet, never those of your home network. If the number is not there yet, Parcel Butler asks again later.
+- At most 3 links of a mail are opened, and only addresses on the Internet, never those of the local network. If the number is not there yet, Parcel Butler asks again later.
 - It needs the Parcel Engine app. With an engine that you [run yourself](#without-apps), only the links that contain the number are understood.
 
 It has been tried with invented links so far, not with real mails. If a shop is missed, please open an issue with its name.
