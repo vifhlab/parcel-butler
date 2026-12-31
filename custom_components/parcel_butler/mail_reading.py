@@ -31,7 +31,6 @@ from .engine import Detection, EngineError
 from .ignored import ignored_mails
 from .mail.imap import Account, MailAuthError, MailError, MailFolderError, Scan, scan, trashed
 from .mail.parse import Mail, read_mail, why_ignored
-from .mail.providers import PROVIDERS
 from .microsoft import Microsoft
 from .parcels import Parcel
 from .signin import SignInAuthError, SignInError, is_fresh
@@ -72,6 +71,7 @@ class MailReading:
                     account.error = "unknown"
                     self._failed(account.subentry.subentry_id, type(err).__name__, True)
                 async_dispatcher_send(self.hass, self.signal)
+        self.async_ask_sign_in()
 
     async def _async_access_token(self, box: Mailbox) -> str:
         data = box.subentry.data
@@ -106,7 +106,7 @@ class MailReading:
     async def _async_scan_folders(self, box: Mailbox) -> bool:
         """Returns whether it got to the end."""
         key = box.subentry.subentry_id
-        issue, folder_issue = f"mailbox_auth_{key}", f"mailbox_folder_{key}"
+        folder_issue = f"mailbox_folder_{key}"
         address = box.subentry.data[CONF_EMAIL]
         if self._addresses.setdefault(key, address) != address:
             # Another mailbox now: where the reading of the former one stopped means nothing here.
@@ -124,13 +124,7 @@ class MailReading:
                     _LOGGER.warning("%s refuses the sign-in: %s", box.name, box.told(err))
                 box.error = "auth"
                 self._set_aside(key)
-                ir.async_create_issue(
-                    self.hass, DOMAIN, issue, is_fixable=False, severity=ir.IssueSeverity.ERROR,
-                    translation_key="google_removed" if CONF_CLIENT_SECRET in box.subentry.data else "mailbox_auth",
-                    translation_placeholders={
-                        "mailbox": box.label, "url": PROVIDERS["gmail"].help_url,
-                    },
-                )
+                self.async_ask_sign_in()
                 return False
             except (MailError, SignInError) as err:
                 if isinstance(err, MailFolderError) and err.folder.upper() != "INBOX":
@@ -147,7 +141,6 @@ class MailReading:
                 box.error = "unreachable"
                 _LOGGER.info("%s could not be read: %s", box.name, box.told(err))
                 return False
-            ir.async_delete_issue(self.hass, DOMAIN, issue)
             ir.async_delete_issue(self.hass, DOMAIN, folder_issue)
             try:
                 await self._async_read(scans, box)

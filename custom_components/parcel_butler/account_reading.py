@@ -105,8 +105,7 @@ class AccountReading:
                 silent = isinstance(err.__cause__, (aiohttp.ClientError, TimeoutError))
                 self._failed(key, "no answer" if silent else str(err)[:200], not silent)
             return
-        for error in ("auth", "captcha"):
-            ir.async_delete_issue(self.hass, DOMAIN, f"shop_{error}_{key}")
+        ir.async_delete_issue(self.hass, DOMAIN, f"shop_captcha_{key}")
         odd = self._odd_list(account, parcels, now) if near is None else ""
         whole, complete = bool(account.held) or (near is None and not done), False
         self._held = account.held
@@ -144,10 +143,14 @@ class AccountReading:
         if account.error == "captcha":
             account.next_read = clock + SHOP_CAPTCHA
         _LOGGER.warning("%s could not be read: %s", account.name, err)
-        ir.async_create_issue(
-            self.hass, DOMAIN, f"shop_{account.error}_{key}", is_fixable=False, severity=ir.IssueSeverity.WARNING,
-            translation_key=f"shop_{account.error}", translation_placeholders={"account": account.label},
-        )
+        if account.error == "captcha":
+            ir.async_create_issue(
+                self.hass, DOMAIN, f"shop_captcha_{key}", is_fixable=False, severity=ir.IssueSeverity.WARNING,
+                translation_key="shop_captcha", translation_placeholders={"account": account.label},
+            )
+        else:
+            ir.async_delete_issue(self.hass, DOMAIN, f"shop_captcha_{key}")
+            self.async_ask_sign_in()
         if account.error == "auth":
             self._leave_to_carrier(key)
             for parcel in self.parcels.values():

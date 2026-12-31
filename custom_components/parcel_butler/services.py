@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import Any
 
 import voluptuous as vol
@@ -17,6 +18,7 @@ from .const import CONF_LOG_IGNORED, DOMAIN, UNSET_LOG_IGNORED
 from .display import FROM_MAILS
 from .ignored import ignored_mails
 from .manager import Manager
+from .parcels import Parcel
 
 _TEXT = vol.All(cv.string, vol.Length(max=2000))
 _EXTRA = {"postcode": "postcode", "phone_digits": "phoneDigits", "house_number": "houseNumber", "tracking_url": "trackingUrl"}
@@ -50,7 +52,8 @@ def _links(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg:
     except HomeAssistantError:
         connection.send_result(msg["id"], {})
         return
-    told = {p.id: manager.whole(p) for p in manager.shown}
+    tell = manager.whole if connection.user.is_admin or manager.shares_mails else manager.without_mails
+    told = {p.id: tell(p) for p in manager.shown}
     connection.send_result(msg["id"], {key: {k: whole[k] for k in (*FROM_MAILS, "url")} for key, whole in told.items()})
 
 
@@ -59,25 +62,33 @@ def async_setup_services(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, _carriers)
     websocket_api.async_register_command(hass, _links)
 
+    async def by_admin(call: ServiceCall) -> bool:
+        """Or by Home Assistant itself, as for an automation."""
+        if not call.context.user_id:
+            return True
+        user = await hass.auth.async_get_user(call.context.user_id)
+        return bool(user and user.is_admin)
+
+    async def teller(call: ServiceCall, manager: Manager) -> Callable[[Parcel], dict[str, Any]]:
+        return manager.whole if manager.shares_mails or await by_admin(call) else manager.without_mails
+
     async def add(call: ServiceCall) -> ServiceResponse:
         manager = _manager(hass)
         parcel = await manager.async_add(
             call.data["number"], call.data.get("name", ""), call.data.get("carrier"), call.data.get("postcode", "")
         )
-        return manager.whole(parcel) if call.return_response else None
+        return (await teller(call, manager))(parcel) if call.return_response else None
 
     async def update(call: ServiceCall) -> ServiceResponse:
-        if call.data.get("tracking_url") and call.context.user_id:
-            # The engine opens this address. That of a parcel to add is only read, to find its number.
-            user = await hass.auth.async_get_user(call.context.user_id)
-            if not user or not user.is_admin:
-                raise Unauthorized(context=call.context)
+        # The engine opens this address. That of a parcel to add is only read, to find its number.
+        if call.data.get("tracking_url") and not await by_admin(call):
+            raise Unauthorized(context=call.context)
         manager = _manager(hass)
         parcel = await manager.async_update(
             call.data["parcel"], number=call.data.get("number"), name=call.data.get("name"),
             carrier=call.data.get("carrier"), extra={v: call.data[k] for k, v in _EXTRA.items() if call.data.get(k)},
         )
-        return manager.whole(parcel) if call.return_response else None
+        return (await teller(call, manager))(parcel) if call.return_response else None
 
     async def remove(call: ServiceCall) -> None:
         _manager(hass).async_remove(call.data["parcel"])
@@ -90,7 +101,8 @@ def async_setup_services(hass: HomeAssistant) -> None:
 
     async def listing(call: ServiceCall) -> ServiceResponse:
         manager = _manager(hass)
-        return {"parcels": [{**manager.whole(p), "events": manager.steps(p)} for p in manager.shown]}
+        tell = await teller(call, manager)
+        return {"parcels": [{**tell(p), "events": manager.steps(p)} for p in manager.shown]}
 
     async def ignored(call: ServiceCall) -> ServiceResponse:
         enabled = _manager(hass).entry.options.get(CONF_LOG_IGNORED, UNSET_LOG_IGNORED)

@@ -16,6 +16,7 @@
           "keep_unconfirmed": "Keep parcels whose delivery is not confirmed",
           "gift_mode": "Gift mode: hide what is in the parcels",
           "gift_hide_shop": "Gift mode: also hide the name of the shop",
+          "share_mails": "Show the mails and the orders to all users",
           "scan_minutes": "Read mailboxes every",
           "keep_days": "Keep delivered parcels for",
           "lookback_days": "When a mailbox is added or read again, look back",
@@ -28,6 +29,7 @@
           "keep_unconfirmed": "For parcels without a tracking number, when they are shown. Some shops, such as Amazon, may never say that a parcel was delivered. When this is off, it leaves the list some days after its delivery day. It is kept aside for 90 days: turn this back on to see it again. When this is on, it stays until a mail confirms the delivery or you remove it.",
           "gift_mode": "So as not to spoil a surprise. What you ordered and the subject of the mails show nowhere: page, card, sensors, calendar and events. The buttons that lead to the mail, to the order or to the page of the shop are hidden too. The shop, the carrier, the tracking and the names you give stay. Turn this off to see everything again.",
           "gift_hide_shop": "Only counts when the gift mode is on. The parcel then goes by its tracking number or its carrier, and its order number is hidden too, as it often tells the shop.",
+          "share_mails": "When this is off, only administrators see the subject of the mails and the buttons that lead to the mail, to the order and to the page of the shop. Such a link may open an order without signing in. The parcels themselves show to everyone.",
           "log_ignored": "Notes in Home Assistant the mails that gave no parcel, among those that seem to be about one or come from a known shop or carrier: date, sender, subject and reason, never their text (500 at most, numbers masked). The list is never sent, but is part of the backups. Once this is on, \"Read mails again\" adds the mails of the last days. To read or clear the list: the action parcel_butler.ignored_mails."
         }
       },
@@ -43,6 +45,7 @@
           "keep_unconfirmed": "Keep parcels whose delivery is not confirmed",
           "gift_mode": "Gift mode: hide what is in the parcels",
           "gift_hide_shop": "Gift mode: also hide the name of the shop",
+          "share_mails": "Show the mails and the orders to all users",
           "scan_minutes": "Read mailboxes every",
           "keep_days": "Keep delivered parcels for",
           "lookback_days": "When a mailbox is added or read again, look back",
@@ -56,6 +59,7 @@
           "keep_unconfirmed": "For parcels without a tracking number, when they are shown. Some shops, such as Amazon, may never say that a parcel was delivered. When this is off, it leaves the list some days after its delivery day. It is kept aside for 90 days: turn this back on to see it again. When this is on, it stays until a mail confirms the delivery or you remove it.",
           "gift_mode": "So as not to spoil a surprise. What you ordered and the subject of the mails show nowhere: page, card, sensors, calendar and events. The buttons that lead to the mail, to the order or to the page of the shop are hidden too. The shop, the carrier, the tracking and the names you give stay. Turn this off to see everything again.",
           "gift_hide_shop": "Only counts when the gift mode is on. The parcel then goes by its tracking number or its carrier, and its order number is hidden too, as it often tells the shop.",
+          "share_mails": "When this is off, only administrators see the subject of the mails and the buttons that lead to the mail, to the order and to the page of the shop. Such a link may open an order without signing in. The parcels themselves show to everyone.",
           "log_ignored": "Notes in Home Assistant the mails that gave no parcel, among those that seem to be about one or come from a known shop or carrier: date, sender, subject and reason, never their text (500 at most, numbers masked). The list is never sent, but is part of the backups. Once this is on, \"Read mails again\" adds the mails of the last days. To read or clear the list: the action parcel_butler.ignored_mails."
         }
       },
@@ -64,6 +68,121 @@
         "data": {
           "engine_url": "Engine address",
           "engine_token": "Engine token"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Sign in again: {name}",
+        "description": "{name} no longer accepts the access to {account}. Submit to sign in again: the next step says how. Your parcels are kept."
+      },
+      "reauth_password": {
+        "title": "Sign in again: {name}",
+        "description": "{name} no longer accepts the password of {account}. Your parcels are kept.",
+        "data": {
+          "password": "Password"
+        }
+      },
+      "reauth_app_password": {
+        "title": "Sign in again: {name}",
+        "description": "{name} no longer accepts the access to {account}, or needs an app password, not the usual one. [Create an app password]({help_url}), then enter it here. Your parcels are kept.",
+        "data": {
+          "password": "App password"
+        }
+      },
+      "folders": {
+        "title": "Folders to read",
+        "description": "You are signed in, but one of the folders was not found. Pick the ones to read from the list. INBOX is the main folder.",
+        "data": {
+          "folders": "Folders to read"
+        },
+        "data_description": {
+          "folders": "INBOX is the main folder, and is enough for most people. If delivery mails are sorted elsewhere, add that folder with its exact name: [how to write it]({folders_url})."
+        }
+      },
+      "microsoft_links": {
+        "title": "Links to the mails",
+        "description": "The mailbox can be read. With a second code, Parcel Butler can also open the mail of a parcel in Outlook. Microsoft then lets it see the list of your mails, without their content.",
+        "menu_options": {
+          "microsoft_allow_links": "Allow the links, with a second code",
+          "microsoft_no_links": "Finish without the links"
+        }
+      },
+      "microsoft_links_failed": {
+        "title": "Links to the mails: not allowed",
+        "description": "Microsoft did not allow the links: the code was not entered in time, was refused, or was entered with another account. The mailbox itself can be read.",
+        "menu_options": {
+          "microsoft_allow_links": "Try again, with a new code",
+          "microsoft_no_links": "Finish without the links"
+        }
+      },
+      "amazon_link": {
+        "title": "Sign in on Amazon's site",
+        "description": "1. [Open Amazon's sign-in page]({url}), preferably on a computer, and sign in as usual. Amazon may ask you to prove that you are not a robot.\n2. At the end, Amazon shows **a page that does not exist**. This is expected.\n3. Copy the whole address of that page from the address bar and paste it here within a few minutes.\n\nIf the Amazon app opens instead, use a computer or a private window.",
+        "data": {
+          "link": "Address of the last page"
+        },
+        "data_description": {
+          "link": "It contains `maplanding`."
+        }
+      },
+      "vinted_go_link": {
+        "title": "Link received by mail",
+        "description": "Vinted Go sent a mail to {email}. Do not open its link: copy it and paste it here.",
+        "data": {
+          "link": "Link"
+        }
+      },
+      "dhl_link": {
+        "title": "Sign in on the site of DHL",
+        "description": "1. Open a new tab and press `F12` (on a Mac: `Cmd+Option+I`). Choose **Network**, then turn on **Preserve log** (**Persist Logs** in Firefox).\n2. In this tab, open the address of [DHL's sign-in page]({url}) and sign in as usual. The page then seems to stop: this is expected.\n3. In the list, look for the line that starts with `dhllogin:` and copy its whole address (**Request URL**). In Firefox, select the last line and copy the **Location** response header.\n4. Paste it here within a few minutes. Do not share it.",
+        "data": {
+          "link": "Last address"
+        },
+        "data_description": {
+          "link": "It starts with `dhllogin://` and contains `code=`."
+        }
+      },
+      "inpost_link": {
+        "title": "Sign in on the site of InPost",
+        "description": "1. [Open InPost's sign-in page]({url}), preferably on a computer, and sign in with your phone number. InPost may ask you to prove that you are not a robot.\n2. At the end, the address bar shows an address that starts with `{end}`, whatever the page itself says.\n3. Copy this whole address and paste it here within a few minutes. Do not share it.\n\nIf the InPost app opens instead, use a computer.",
+        "data": {
+          "link": "Last address"
+        },
+        "data_description": {
+          "link": "It contains `callback?code=`."
+        }
+      },
+      "postnl_link": {
+        "title": "Sign in on the site of PostNL",
+        "description": "1. [Open PostNL's sign-in page]({url}) and sign in as usual.\n2. At the end, the page stays **empty**: this is expected. The address bar shows an address that starts with `{end}`.\n3. Copy this whole address and paste it here within a few minutes. Do not share it.",
+        "data": {
+          "link": "Last address"
+        },
+        "data_description": {
+          "link": "It contains `silent-renew` and `code=`."
+        }
+      },
+      "swiss_post_link": {
+        "title": "Sign in on the site of SwissID",
+        "description": "1. Open a new tab and press `F12` (on a Mac: `Cmd+Option+I`). Choose **Network**, then turn on **Preserve log** (**Persist Logs** in Firefox).\n2. In this tab, open the address of [the SwissID sign-in page]({url}) and sign in as usual. You end up on a page about the Post app: this is expected.\n3. Type `callback` in the filter of the list, choose the line that starts with `{end}` and copy its whole address (**Request URL**).\n4. Paste it here within a few minutes. Do not share it.",
+        "data": {
+          "link": "Last address"
+        },
+        "data_description": {
+          "link": "It contains `auth/callback?code=`."
+        }
+      },
+      "airmee_code": {
+        "title": "Enter the code",
+        "description": "The code was just sent to {contact}.",
+        "data": {
+          "code": "Code"
+        }
+      },
+      "instabox_code": {
+        "title": "Enter the code",
+        "description": "The code was just sent to {contact}.",
+        "data": {
+          "code": "Code"
         }
       }
     },
@@ -74,11 +193,40 @@
       "engine_missing": "Parcel Engine is not installed yet.",
       "engine_stopped": "Parcel Engine is installed, but not started.",
       "engine_starting": "Parcel Engine is started, but does not answer yet. Try again in a moment.",
-      "supervisor": "Home Assistant does not give the list of your apps for now. Try again in a moment."
+      "supervisor": "Home Assistant does not give the list of your apps for now. Try again in a moment.",
+      "mail_auth": "Sign-in refused. Check the address and password, and that IMAP access is allowed.",
+      "mail_folder": "The folder \"{folder}\" does not exist. Pick one from the list: folder names depend on the provider and the language of the mailbox.",
+      "mail_unreachable": "The mail server does not answer.",
+      "microsoft_refused": "Microsoft refuses this application ID. Check that public client flows are allowed.",
+      "microsoft_unreachable": "Microsoft does not answer.",
+      "amazon_auth": "Amazon refused this sign-in: {said}. Start again with the new link above.",
+      "shop_unreachable": "The shop does not answer. Try again later.",
+      "vinted_go_link": "This link is refused or has expired. Copy it whole, or start again to receive another one.",
+      "amazon_link": "This is not the address of the last page: it must contain \"openid.oa2.authorization_code\". Copy it whole, once you are signed in.",
+      "carrier_auth": "The carrier refused this sign-in: {said}. Start again with the new link above.",
+      "carrier_unreachable": "The carrier does not answer as expected: {said}. Start again with the new link above, now or later.",
+      "dhl_link": "This is not the last address of this sign-in: it must start with \"dhllogin://\" and contain \"code=\". Copy it whole, after signing in with the link above.",
+      "inpost_link": "This is not the last address of this sign-in: it must start with \"{end}\" and contain \"code=\". Copy it whole, after signing in with the link above.",
+      "postnl_link": "This is not the last address of this sign-in: it must start with \"{end}\" and contain \"code=\". Copy it whole, after signing in with the link above.",
+      "swiss_post_link": "This is not the last address of this sign-in: it must start with \"{end}\" and contain \"code=\". Copy it whole, after signing in with the link above.",
+      "code": "This code was refused. Check it, or start again to get another one.",
+      "code_unreachable": "The carrier does not answer as expected: {said}. Try again later."
     },
     "abort": {
       "single_instance_allowed": "Parcel Butler is already set up.",
-      "reconfigure_successful": "Engine updated."
+      "reconfigure_successful": "Engine updated.",
+      "reauth_successful": "Signed in again.",
+      "nothing_refused": "Everything is signed in already.",
+      "other_account": "This is another account than {account}. Add it apart from the integration page, or start again with the right one.",
+      "mail_auth": "Microsoft signed you in, but the mailbox refuses IMAP. Turn it on in the Outlook settings, and check that the address is the one you signed in with.",
+      "mail_unreachable": "The mail server does not answer.",
+      "microsoft_declined": "You declined the sign-in at Microsoft.",
+      "microsoft_expired": "The code expired before it was entered. Try again.",
+      "microsoft_refused": "Microsoft refused the sign-in."
+    },
+    "progress": {
+      "microsoft_code": "Open {url} and enter the code **{code}**. This window then moves on by itself.",
+      "microsoft_links_code": "Second code, for the links: open {url} and enter **{code}**, with the same account. This window then moves on by itself."
     }
   },
   "options": {
@@ -94,6 +242,7 @@
           "keep_unconfirmed": "Keep parcels whose delivery is not confirmed",
           "gift_mode": "Gift mode: hide what is in the parcels",
           "gift_hide_shop": "Gift mode: also hide the name of the shop",
+          "share_mails": "Show the mails and the orders to all users",
           "scan_minutes": "Read mailboxes every",
           "keep_days": "Keep delivered parcels for",
           "lookback_days": "When a mailbox is added or read again, look back",
@@ -107,6 +256,7 @@
           "keep_unconfirmed": "For parcels without a tracking number, when they are shown. Some shops, such as Amazon, may never say that a parcel was delivered. When this is off, it leaves the list some days after its delivery day. It is kept aside for 90 days: turn this back on to see it again. When this is on, it stays until a mail confirms the delivery or you remove it.",
           "gift_mode": "So as not to spoil a surprise. What you ordered and the subject of the mails show nowhere: page, card, sensors, calendar and events. The buttons that lead to the mail, to the order or to the page of the shop are hidden too. The shop, the carrier, the tracking and the names you give stay. Turn this off to see everything again.",
           "gift_hide_shop": "Only counts when the gift mode is on. The parcel then goes by its tracking number or its carrier, and its order number is hidden too, as it often tells the shop.",
+          "share_mails": "When this is off, only administrators see the subject of the mails and the buttons that lead to the mail, to the order and to the page of the shop. Such a link may open an order without signing in. The parcels themselves show to everyone.",
           "log_ignored": "Notes in Home Assistant the mails that gave no parcel, among those that seem to be about one or come from a known shop or carrier: date, sender, subject and reason, never their text (500 at most, numbers masked). The list is never sent, but is part of the backups. Once this is on, \"Read mails again\" adds the mails of the last days. To read or clear the list: the action parcel_butler.ignored_mails."
         }
       },
@@ -734,17 +884,9 @@
       "title": "The tracking engine does not answer",
       "description": "No answer from {url}. Check that the \"Parcel Engine\" app is started. Parcels will resume by themselves."
     },
-    "mailbox_auth": {
-      "title": "{mailbox} refuses the sign-in",
-      "description": "The password or authorization is no longer accepted. In Parcel Butler, edit this mailbox to sign in again. Nothing is read until then, unless you refresh the parcels."
-    },
     "mailbox_folder": {
       "title": "{mailbox}: a folder is missing",
       "description": "The folder “{folder}” no longer exists, or has another name. No mail of this mailbox is read until then. In Parcel Butler, edit this mailbox to choose its folders again."
-    },
-    "google_removed": {
-      "title": "{mailbox} needs an app password",
-      "description": "Parcel Butler no longer signs in with Google. [Create an app password]({url}), then edit this mailbox in Parcel Butler to enter it. Your parcels are kept."
     },
     "engine_missing": {
       "title": "The Parcel Engine app is not installed",
@@ -804,10 +946,6 @@
           "failed": "It did not work:\n\n{error}"
         }
       }
-    },
-    "shop_auth": {
-      "title": "{account} refuses the sign-in",
-      "description": "The access is no longer accepted. In Parcel Butler, sign in to this account again. Your mails are still read."
     },
     "shop_captcha": {
       "title": "{account} asks for a check",

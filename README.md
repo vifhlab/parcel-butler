@@ -26,7 +26,7 @@
 2. A mail announces the shipment: the order becomes a parcel, with its tracking number. Without a number in the mail, the parcel waits under "To complete", where the number or the link can be pasted.
 3. The Parcel Engine app, installed next to Home Assistant (about 2 GB, on amd64 or aarch64), asks the carrier where the parcel is, until it is delivered.
 
-> Early version. Mails are understood in English, French, German, Spanish and Italian, and the usual ones in Dutch, Portuguese, Polish, Swedish, Danish and Norwegian. This was checked on real mails that other projects published, mostly German, and on hand-written samples for the rest. If a mail is missed or misread, please open an issue, without any personal data.
+> Early version. Mails are understood in English, French, German, Spanish and Italian, and the usual ones in Dutch, Portuguese, Polish, Swedish, Danish and Norwegian. Not everything has been tried yet: the [README on GitHub](https://github.com/vifhlab/parcel-butler#what-has-been-tried) says what has. If a mail is missed or misread, please open an issue, without any personal data.
 
 <!-- ha-marketplace:exclude-start -->
 ## Install
@@ -84,6 +84,7 @@ They show when you add the integration, and can be changed later on its page:
 | Keep parcels whose delivery is not confirmed | on | Only for parcels without a tracking number, when they are shown. On, they stay until a mail confirms the delivery or you remove them. Off, they leave the list by themselves some days after their delivery day, and are kept aside for 90 days in case you turn it back on |
 | Gift mode: hide what is in the parcels | off | See [Gift mode](#gift-mode) |
 | Gift mode: also hide the name of the shop | off | Only counts when the gift mode is on |
+| Show the mails and the orders to all users | off | Off, only administrators see the subject of the mails and the buttons that lead to the mail, to the order and to the page of the shop. The parcels themselves show to everyone. See [Your data](#your-data) |
 | Read mailboxes every | 10 min | |
 | Keep delivered parcels for | 5 days | Counted from the day Parcel Butler learns it, when the carrier only answers later. Also how long a parcel without a number stays after its delivery day, when "Keep parcels whose delivery is not confirmed" is off. One that is ready for pickup stays 15 days |
 | When a mailbox is added or read again, look back | 14 days | |
@@ -95,7 +96,7 @@ Carriers are asked more or less often depending on the parcel, to avoid being bl
 
 A mail that someone forwards to you counts too, such as the one of a gift or of an order made by your partner: its parcel gets the name of the shop, not of the person.
 
-When a mailbox refuses the sign-in, Home Assistant shows a repair and Parcel Butler stops reading it until you sign in again, so as not to get the account blocked. The refresh button of the card tries once more.
+When a mailbox refuses the sign-in, Home Assistant asks you to sign in again: open the request in Settings, Repairs, or on the integration page, and only the password or the sign-in is asked, not the other settings. When several refuse, it asks for one after the other. Parcel Butler stops reading the mailbox until then, so as not to get the account blocked. The refresh button of the card tries once more.
 
 Each mailbox has a **Read mails again** button. The reading takes a few minutes when there are many mails: the card says so until it is over, and so does **Reading mails again** on the mailbox. It goes back as far as the last setting says, completes or corrects the parcels already listed and adds those that were missed. Parcels you removed do not come back, except one that had no tracking number, if a later mail gives it. If you remove a parcel on its way, the other parcels of its order do not show either as long as they have no number; if you remove one already delivered, they do.
 
@@ -119,15 +120,15 @@ Some shops give no number in their mail, only a button that leads to a tracking 
 - At most 3 links of a mail are opened, and only addresses on the Internet, never those of the local network. If the number is not there yet, Parcel Butler asks again later.
 - It needs the Parcel Engine app. With an engine that you [run yourself](#without-apps), only the links that contain the number are understood.
 
-It has been tried with invented links so far, not with real mails. If a shop is missed, please open an issue with its name.
+If a shop is missed, please open an issue with its name.
 
 The card starts with the parcels to complete. Then come those in progress: to collect first, then out for delivery, then the others by expected day, orders that have not shipped yet included, and those without a day last. Delivered parcels end the list, the latest first.
 
 Each parcel is named after what you ordered when it is known, with the shop and the carrier below. It comes from the mails of the shop, whichever it is, or from your Amazon or Vinted Go account. In a mail, an article is only recognized by its quantity, its item number or data meant for programs: many shops give one of these, in the mail that confirms the order or the one that ships it, but not all. Carriers do not know what is in a parcel. Without it, a parcel is named after the shop. If you gave it a name, that name comes first and what you ordered follows.
 
-In the card, open a parcel to see its tracking number, its order and its history. **Open the mail** leads to the latest mail that says where it is, other than one about its insurance, with Gmail, Outlook, Fastmail and iCloud. For Gmail, it opens in the browser, on a computer or a phone. On a phone, a mail you have just moved to the trash, or back, leads to the inbox until the next reading of the mailbox. The button does not show on tablets, where it has not been tried. For Outlook, it opens in the browser too. If the mailbox was added before version 0.1.0-beta.9, reconfigure it to sign in again and allow the links. For iCloud, it only shows on an iPhone, iPad or Mac, and opens the Mail app, where the account must be set up. No link to a given mail is known for the other providers. **View the order** leads to the order at the shop, when its mail links to it. For Amazon, whose mails do not, the address is made from the order number. The shop may ask you to sign in. **Edit** changes the name of the parcel, its carrier or its number. Another carrier or another number starts the tracking afresh.
+In the card, open a parcel to see its tracking number, its order and its history. **Open the mail** leads to the latest mail that says where it is, other than one about its insurance, with Gmail, Outlook, Fastmail and iCloud. For Gmail, it opens in the browser, on a computer or a phone. On a phone, a mail you have just moved to the trash, or back, leads to the inbox until the next reading of the mailbox. The button does not show on tablets. For Outlook, it opens in the browser too. If the mailbox was added before version 0.1.0-beta.9, reconfigure it to sign in again and allow the links. For iCloud, it only shows on an iPhone, iPad or Mac, and opens the Mail app, where the account must be set up. No link to a given mail is known for the other providers. **View the order** leads to the order at the shop, when its mail links to it. For Amazon, whose mails do not, the address is made from the order number. The shop may ask you to sign in. **Edit** changes the name of the parcel, its carrier or its number. Another carrier or another number starts the tracking afresh.
 
-The interface and the card follow the language of your Home Assistant: English, French, German, Spanish or Italian, and English for any other. The last three have not been reviewed by native speakers yet: corrections are welcome.
+The interface and the card follow the language of your Home Assistant: English, French, German, Spanish or Italian, and English for any other. Corrections are welcome.
 
 ### Photo of the delivery
 
@@ -145,7 +146,7 @@ It comes from your [Amazon account](#amazon), for the parcels that Amazon delive
 - The address does not live long, 10 days at Colissimo. For a parcel already listed, use "Read mails again" on the mailbox.
 - A mail about several parcels gives no photo, as nothing says whose it is.
 
-Only the mails of Colissimo were checked with real ones. The others follow examples that other projects published: if a photo is missed, please open an issue, without the mail nor the photo.
+If a photo is missed, please open an issue, without the mail nor the photo.
 
 ### Gift mode
 
@@ -180,7 +181,7 @@ Some sites refuse anything but a real browser. For them, install a second app, *
 | Use it when their site refuses a request | DHL (Germany), UPS, Chronopost, DPD Portugal, and others |
 | Need a browser adapted to them, which this app is not | FedEx, USPS, SF Express, DPD Greece, J&T Express in Brazil and Malaysia, and others |
 
-This list comes from the documentation of the engine. With the app, Mondial Relay and DHL have answered so far, for one parcel each. DHL refuses the questions of the engine, so the browser opens its tracking page and Parcel Butler reads what it shows, without the expected delivery day. The others have not been tried: a site can still refuse it, or change. Getting past such a check may also go against the terms of use of a site: using the browser is your choice, and you can uninstall it at any time.
+This list comes from the documentation of the engine. DHL refuses the questions of the engine, so the browser opens its tracking page and Parcel Butler reads what it shows, without the expected delivery day. A site can still refuse it, or change. Getting past such a check may also go against the terms of use of a site: using the browser is your choice, and you can uninstall it at any time.
 
 ### Without apps
 
@@ -206,7 +207,7 @@ On Home Assistant Container, run `ghcr.io/plhery/universal-parcel-scraper:0.1941
 
 An app password is a separate password, created in the security settings of the mail account, for one app only. When the provider offers one, use it: the usual password is then often refused.
 
-The list starts with the largest ones, then those of the country set in your Home Assistant. Some require turning IMAP on in their settings. Yahoo has the same server for all its addresses, such as yahoo.co.uk or yahoo.de, except in Japan. Most of these providers have never been tried: their servers come from [Thunderbird's database](https://github.com/thunderbird/autoconfig) or their documentation.
+The list starts with the largest ones, then those of the country set in your Home Assistant. Some require turning IMAP on in their settings. Yahoo has the same server for all its addresses, such as yahoo.co.uk or yahoo.de, except in Japan. Their servers come from [Thunderbird's database](https://github.com/thunderbird/autoconfig) or their documentation.
 
 Proton Mail and Tuta have no direct IMAP access: redirect your delivery mails to another mailbox.
 
@@ -314,7 +315,7 @@ These examples come from the documentation of the providers and from other users
 
 Optional. An account adds to your mailboxes and does not replace them: what the shop and the mails say about a parcel is combined, when they give the same tracking number, order number or shipment. On the integration page, use **Add a shop account**. It is read about every 30 minutes, or when you press **Read the account now** on its page, or **Refresh** for everything. It is then asked at most every 5 minutes: if you press too soon, a message says when to try again.
 
-Neither shop offers an official access for this. Parcel Butler reads the same pages as you do, so a change on their side can stop it until an update. Each has been tried with **one real account so far**, on Amazon.fr and Vinted Go in France. The other countries of Amazon have only been tried in simulations.
+Neither shop offers an official access for this. Parcel Butler reads the same pages as you do, so a change on their side can stop it until an update. See [What has been tried](#what-has-been-tried).
 
 ### Amazon
 
@@ -338,9 +339,7 @@ For these parcels, Parcel Butler also shows what Amazon gives on that page:
 - **The stops left before yours**, on the day of the delivery. As long as the driver is near, the page of these parcels is read about every 10 minutes, for 3 of them at most.
 - **The photo of the delivery**, when the driver took one. It shows in the card when you open the parcel, and the image entity "Photo of the last delivery" shows the latest one. [Read more](#photo-of-the-delivery).
 
-These two are read as another project does, and have not been seen on a real parcel here yet.
-
-Sites: amazon.ae, .ca, .co.uk, .co.za, .com, .com.au, .com.be, .com.br, .com.mx, .com.tr, .de, .es, .fr, .ie, .in, .it, .nl, .pl, .sa, .se and .sg. Not Japan, whose accounts sign in differently. The expected day is understood in the [languages of the mails](#languages-and-countries). The program this is based on had only been tried with amazon.it by its author.
+Sites: amazon.ae, .ca, .co.uk, .co.za, .com, .com.au, .com.be, .com.br, .com.mx, .com.tr, .de, .es, .fr, .ie, .in, .it, .nl, .pl, .sa, .se and .sg. Not Japan, whose accounts sign in differently. The expected day is understood in the [languages of the mails](#languages-and-countries).
 
 ### Vinted Go
 
@@ -350,13 +349,13 @@ Only the parcels that Vinted Go carries are found. A Vinted purchase sent with a
 
 ### If a shop refuses
 
-When a shop wants to check that you are not a robot, Parcel Butler does not get past it: it stops asking for 6 hours and Home Assistant shows a repair. When the access is no longer accepted, a repair asks you to sign in again. Your mails are still read.
+When a shop wants to check that you are not a robot, Parcel Butler does not get past it: it stops asking for 6 hours and Home Assistant shows a repair. When the access is no longer accepted, Home Assistant asks you to sign in again, as for a mailbox. It must be the same account. Your mails are still read.
 
 To withdraw the access, delete the account on the integration page: Parcel Butler also tells the shop to forget it, when it can be asked. For Amazon, check in the devices of your account that "Parcel Butler" is gone.
 
 ## Carrier accounts
 
-Optional, and new: **none has been tried with a real account yet**. Your own account at a carrier lists the parcels sent to you, so they arrive in Parcel Butler with their number, even when no mail gives it. It adds to your mailboxes and shop accounts: the same tracking number makes one parcel. On the integration page, use **Add a carrier account**. It is read as often as a shop account, and has the same **Read the account now** button.
+Optional, and new: **no real account has been tried yet**, see [What has been tried](#what-has-been-tried). Your own account at a carrier lists the parcels sent to you, so they arrive in Parcel Butler with their number, even when no mail gives it. It adds to your mailboxes and shop accounts: the same tracking number makes one parcel. On the integration page, use **Add a carrier account**. It is read as often as a shop account, and has the same **Read the account now** button.
 
 For most of them, you sign in on the carrier's own page, in your browser, and answer any check yourself. The password never comes to Parcel Butler. You then copy the address of the last page and paste it. Do not share this address. Airmee and Instabox have no password: they send you a code, that you enter in Parcel Butler.
 
@@ -456,6 +455,25 @@ The country set in Home Assistant (Settings, System, General) helps where a mail
 
 - **DPD, GLS, Hermes, GOFO, Correos** and others are another company in each country. The country of the shop and yours tell which one, when they agree. Otherwise, only the number tells, and the card may ask you to choose.
 - **01/02** is a day of January in the United States, and of February almost everywhere else. If neither the shop nor your country tells, no expected day is shown.
+
+## What has been tried
+
+Parcel Butler is new, and has run on a few installations only. The rest was tried in simulations, with invented mails and answers. Reports help, whether something works or not: [open an issue](https://github.com/vifhlab/parcel-butler/issues), without any personal data.
+
+| Part | Tried for real | Not yet |
+| --- | --- | --- |
+| Installation | Home Assistant OS | Other types of installation, with an engine [without apps](#without-apps) |
+| Mailboxes | Gmail and Outlook, one mailbox each | The other providers |
+| Mails | Real mails that other projects published, mostly German | The other languages, mostly tried on hand-written samples |
+| [Links in the mails of shops](#links-in-the-mails-of-shops) | | Tried with invented links only |
+| [Photo of the delivery](#photo-of-the-delivery) | Mails of Colissimo | The other senders, which follow examples of other projects, and the photo of an Amazon account |
+| Carriers | La Poste (Colissimo), Chronopost and Yanwen | The others, which the engine supports |
+| [Carriers that require a browser](#carriers-that-require-a-browser) | Mondial Relay and DHL, one parcel each | The others |
+| [Shop accounts](#shop-accounts) | One account each, on Amazon.fr and Vinted Go in France | The other countries, and the number of stops left at Amazon |
+| [Carrier accounts](#carrier-accounts) | | None with a real account |
+| Signing in again when Home Assistant asks | | Tried in simulations only |
+| **Open the mail** | Computers and phones | Tablets, where the button does not show |
+| Translations | | German, Spanish and Italian have not been reviewed by native speakers |
 
 ## When a source stops working
 
@@ -562,7 +580,7 @@ The event has the details of its parcel as attributes. The most useful ones:
 | `number`, `url` | The tracking number, and the page of the carrier |
 | `mailbox` | The mailbox that announced it, by its provider: `Gmail`, then `Gmail 2` for a second one |
 
-The subject of the mail, the links to the mail and to the order, and the page of the shop are not in the attributes nor in the events, since version 0.5.0-beta.4: such a link may open an order without signing in, and any user or app that reads your entities would get it. The action `parcel_butler.get_parcels` gives them on request, as `subject`, `mail_url`, `order_url` and `url`.
+The subject of the mail, the links to the mail and to the order, and the page of the shop are not in the attributes nor in the events, since version 0.5.0-beta.4: such a link may open an order without signing in, and any user or app that reads your entities would get it. The action `parcel_butler.get_parcels` gives them on request, as `subject`, `mail_url`, `order_url` and `url`, to automations and administrators. For another user they are empty, and `url` is the page of the carrier, unless **Show the mails and the orders to all users** is on.
 
 All the sensors but those of the mailboxes and accounts have `names`, the list of the parcels that they are about. The [gift mode](#gift-mode) applies everywhere.
 
@@ -624,7 +642,7 @@ The [photos of the deliveries](#photo-of-the-delivery), from an Amazon account o
 
 Home Assistant stores passwords and tokens in its configuration, as for any integration: protect your backups. For mails that announce a parcel, only the subject, date, mail identifier, shop, order number, pickup point and tracking details are kept, with fingerprints of the references in the mails of carriers, to recognize an order number later. The tracking number, and the postcode if you give it, are only sent to the tracking sites the engine queries. When a carrier has no answer, the number alone is also sent to the Universal Postal Union, the organization of the world's postal services, unless you turn that setting off. No commercial tracking service is used, except to open the [tracking page of a shop](#links-in-the-mails-of-shops) that is hosted by one. When it starts, the optional browser asks a public service, such as ipify.org, for your public IP address, to set its time zone.
 
-Every user of your Home Assistant can see the parcels on the page and the card, with the subject and the links of their mails. In a subject, "…" replaces the code to collect a parcel when it is recognized, which is not always the case. The same goes for the texts of the carriers. The logs, the devices, the attributes and the events name your mail provider, shop or carrier, and not your address nor your phone number. You can rename the devices.
+Every user of your Home Assistant can see the parcels on the page and the card. Only administrators see the subject of their mails and the links to the mail, the order and the shop, unless **Show the mails and the orders to all users** is on in the [settings](#settings): such a link may open an order without signing in. In a subject, "…" replaces the code to collect a parcel when it is recognized, which is not always the case. The same goes for the texts of the carriers. The logs, the devices, the attributes and the events name your mail provider, shop or carrier, and not your address nor your phone number. You can rename the devices.
 
 The [list of the ignored mails](#ignored-mails), when it is on, stays in the `.storage` folder of Home Assistant, and so is part of its backups. It is never sent, and is deleted with the integration.
 

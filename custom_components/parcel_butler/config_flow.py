@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 import logging
+import time
 from typing import Any
 
 import voluptuous as vol
@@ -13,6 +14,7 @@ from homeassistant.config_entries import (
     SOURCE_RECONFIGURE,
     SOURCE_USER,
     ConfigEntry,
+    ConfigEntryState,
     ConfigFlow,
     ConfigFlowResult,
     ConfigSubentryFlow,
@@ -38,6 +40,7 @@ from homeassistant.helpers.selector import (
 
 from .const import (
     APP_PAGES,
+    CONF_ACCOUNT,
     CONF_CLIENT_ID,
     CONF_CLIENT_SECRET,
     CONF_ENGINE_APP,
@@ -54,8 +57,11 @@ from .const import (
     CONF_POSTCODE,
     CONF_PROVIDER,
     CONF_SCAN_MINUTES,
+    CONF_SHARE_MAILS,
+    CONF_SHOP,
     CONF_SHOW_ORDERED,
     CONF_SHOW_UNNUMBERED,
+    CONF_SITE,
     CONF_TENANT,
     CONF_TOKEN,
     DEFAULT_GIFT_HIDE_SHOP,
@@ -65,6 +71,7 @@ from .const import (
     DEFAULT_LOG_IGNORED,
     DEFAULT_LOOKBACK_DAYS,
     DEFAULT_SCAN_MINUTES,
+    DEFAULT_SHARE_MAILS,
     DEFAULT_SHOW_ORDERED,
     DEFAULT_SHOW_UNNUMBERED,
     DOMAIN,
@@ -83,9 +90,13 @@ from .mail.imap import MailAuthError, MailError, MailFolderError, check
 from .mail.providers import PROVIDERS, listed_for
 from .microsoft import LINK_SCOPE, SCOPE, Code, Microsoft
 from .notice_flow import NotificationFlow
-from .shop_flow import CarrierFlow, ShopFlow
+from .shop_flow import BY_CODE, CarrierFlow, CarrierSteps, ShopFlow, ShopSteps
+from .shops import AMAZON, CONF_MARKET, VINTED_GO, ShopError
+from .shops.amazon import SITES
+from .shops.amazon_auth import SignIn
+from .shops.vinted_go import VintedGo
 from .signin import SignInError
-from .sources import account_from
+from .sources import Mailbox, ShopAccount, account_from, async_sign_out, shop_session
 
 _LOGGER = logging.getLogger(__name__)
 ENGINE_SECONDS = 20  # that an app may take to answer once started, while the user waits
@@ -153,6 +164,7 @@ def _settings_schema(app: bool = False, log_ignored: bool = DEFAULT_LOG_IGNORED)
         vol.Required(CONF_KEEP_UNCONFIRMED, default=DEFAULT_KEEP_UNCONFIRMED): bool,
         vol.Required(CONF_GIFT_MODE, default=DEFAULT_GIFT_MODE): bool,
         vol.Required(CONF_GIFT_HIDE_SHOP, default=DEFAULT_GIFT_HIDE_SHOP): bool,
+        vol.Required(CONF_SHARE_MAILS, default=DEFAULT_SHARE_MAILS): bool,
         vol.Required(CONF_SCAN_MINUTES, default=DEFAULT_SCAN_MINUTES): _count(5, 240, "minutes"),
         vol.Required(CONF_KEEP_DAYS, default=DEFAULT_KEEP_DAYS): _count(1, 60, "days"),
         vol.Required(CONF_LOOKBACK_DAYS, default=DEFAULT_LOOKBACK_DAYS): _count(1, 60, "days"),
@@ -166,7 +178,241 @@ def _settings(answer: Mapping[str, Any]) -> dict[str, Any]:
     return {**answer, **counts, CONF_POSTCODE: answer.get(CONF_POSTCODE, "").strip()}
 
 
-class ParcelButlerConfigFlow(ConfigFlow, domain=DOMAIN):
+class MailboxSteps:
+    """The sign-in at Microsoft and the check of a mailbox, the first time and the next ones."""
+
+    _data: dict[str, Any]
+    _code: Code | None = None
+    _folders: list[str] = []  # noqa: RUF012
+    _missing = ""
+    _waiting: asyncio.Task[dict[str, Any]] | None = None
+    _async_done: Callable[[], Any]
+
+    def _folder_guide(self) -> dict[str, str]:
+        return {"folders_url": _guide(self.hass, FOLDER_GUIDES.get(self._data[CONF_PROVIDER], OTHER_FOLDERS))}
+
+    def _folder_list(self) -> SelectSelector:
+        """The folders of the mailbox, to pick a real one instead of guessing its name."""
+        return SelectSelector(
+            SelectSelectorConfig(options=self._folders, multiple=True, custom_value=True, mode=SelectSelectorMode.DROPDOWN)
+        )
+
+    async def _async_check(self, access_token: str = "") -> dict[str, str]:
+        try:
+            await self.hass.async_add_executor_job(check, account_from(self._data, access_token))
+        except MailAuthError:
+            return {"base": "mail_auth"}
+        except MailFolderError as err:
+            self._folders, self._missing = err.available, err.folder
+            return {CONF_FOLDERS: "mail_folder"}
+        except MailError:
+            return {"base": "mail_unreachable"}
+        return {}
+
+    async def _async_signed_in(self, token: dict[str, Any]) -> SubentryFlowResult:
+        """Signed in at Microsoft: can the mailbox be read?"""
+        # `signed_in` changes at every sign-in: that tells the integration to reload.
+        self._data.update({CONF_TOKEN: token, "signed_in": token["expires_at"]})
+        errors = await self._async_check(token["access_token"])
+        if CONF_FOLDERS in errors:
+            return self._async_ask_folders(errors)
+        if errors:
+            return self.async_abort(reason=next(iter(errors.values())))
+        return await self.async_step_microsoft_links()
+
+    @callback
+    def _async_ask_folders(self, errors: dict[str, str]) -> SubentryFlowResult:
+        return self.async_show_form(
+            step_id="folders", errors=errors,
+            data_schema=self.add_suggested_values_to_schema(
+                vol.Schema({vol.Optional(CONF_FOLDERS): self._folder_list()}),
+                {CONF_FOLDERS: [f for f in self._data.get(CONF_FOLDERS, []) if f in self._folders]},
+            ),
+            description_placeholders={"folder": self._missing, **self._folder_guide()},
+        )
+
+    async def async_step_folders(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        """A folder does not exist: pick another one, without signing in again."""
+        self._data[CONF_FOLDERS] = (user_input or {}).get(CONF_FOLDERS) or ["INBOX"]
+        return await self._async_signed_in(self._data[CONF_TOKEN])
+
+    async def _async_microsoft(self, scope: str = SCOPE) -> dict[str, str]:
+        """Ask Microsoft for a code, and wait until it is entered."""
+        microsoft = Microsoft(async_get_clientsession(self.hass), self._data[CONF_CLIENT_ID], self._data[CONF_TENANT])
+        try:
+            self._code = await microsoft.code(scope)
+        except SignInError as err:
+            return {"base": str(err)}
+        self._waiting = self.hass.async_create_task(microsoft.wait(self._code))
+        return {}
+
+    async def async_step_microsoft_code(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        assert self._code and self._waiting
+        if self._waiting.done():
+            return self.async_show_progress_done(next_step_id="microsoft_signed_in")
+        return self.async_show_progress(
+            step_id="microsoft_code", progress_action="microsoft_code", progress_task=self._waiting,
+            description_placeholders={"url": self._code.url, "code": self._code.user_code},
+        )
+
+    async def async_step_microsoft_signed_in(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        assert self._waiting
+        try:
+            token = await self._waiting
+        except SignInError as err:
+            return self.async_abort(reason=str(err))
+        return await self._async_signed_in(token)
+
+    async def async_step_microsoft_links(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        """The mailbox can be read: does the user want the links too?"""
+        return self.async_show_menu(step_id="microsoft_links", menu_options=["microsoft_allow_links", "microsoft_no_links"])
+
+    async def async_step_microsoft_no_links(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        return self._async_done()
+
+    async def async_step_microsoft_allow_links(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        """A second code, for the addresses of the mails."""
+        if await self._async_microsoft(LINK_SCOPE):
+            return await self.async_step_microsoft_links_failed()
+        return await self.async_step_microsoft_links_code()
+
+    async def async_step_microsoft_links_code(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        assert self._code and self._waiting
+        if self._waiting.done():
+            return self.async_show_progress_done(next_step_id="microsoft_links_allowed")
+        return self.async_show_progress(
+            step_id="microsoft_links_code", progress_action="microsoft_links_code", progress_task=self._waiting,
+            description_placeholders={"url": self._code.url, "code": self._code.user_code},
+        )
+
+    async def async_step_microsoft_links_allowed(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        assert self._waiting
+        microsoft = Microsoft(async_get_clientsession(self.hass), self._data[CONF_CLIENT_ID], self._data[CONF_TENANT])
+        try:
+            token = await microsoft.with_links(await self._waiting)
+        except SignInError:
+            return await self.async_step_microsoft_links_failed()
+        # Another account may have entered this code.
+        if await self._async_check(token["access_token"]):
+            return await self.async_step_microsoft_links_failed()
+        self._data[CONF_TOKEN] = token
+        return self._async_done()
+
+    async def async_step_microsoft_links_failed(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        """The mailbox can still be read, with the first code."""
+        return self.async_show_menu(
+            step_id="microsoft_links_failed", menu_options=["microsoft_allow_links", "microsoft_no_links"]
+        )
+
+    @callback
+    def async_remove(self) -> None:
+        if self._waiting and not self._waiting.done():
+            self._waiting.cancel()
+
+
+class SignInAgain(MailboxSteps, ShopSteps, CarrierSteps):
+    """What Home Assistant asks for when a mailbox or an account refuses the sign-in.
+
+    It only knows the integration as a whole: the first one that refuses is asked for, then the next one.
+    """
+
+    def __init__(self) -> None:
+        self._data = {}
+        self._refused: Mailbox | ShopAccount
+
+    async def async_step_reauth(self, entry_data: Mapping[str, Any]) -> ConfigFlowResult:
+        entry = self._get_reauth_entry()
+        # The first reading starts before the integration is all set up.
+        running = entry.state in (ConfigEntryState.LOADED, ConfigEntryState.SETUP_IN_PROGRESS)
+        refused = entry.runtime_data.refused if running else []
+        if not refused:
+            return self.async_abort(reason="nothing_refused")
+        named = self.context.get("title_placeholders", {}).get("name")
+        self._refused = next((source for source in refused if source.label == named), refused[0])
+        self._data = dict(self._refused.subentry.data)
+        if CONF_SHOP in self._data or (CONF_TOKEN in self._data and CONF_CLIENT_SECRET not in self._data):
+            return await self.async_step_reauth_confirm()
+        return await self._async_ask_password(None)
+
+    @property
+    def _placeholders(self) -> dict[str, str]:
+        return {"name": self._refused.label, "account": self._data.get(CONF_ACCOUNT) or self._data.get(CONF_EMAIL, "")}
+
+    async def _async_ask_password(self, user_input: dict[str, Any] | None) -> ConfigFlowResult:
+        errors: dict[str, str] = {}
+        provider = PROVIDERS[self._data[CONF_PROVIDER]]
+        if user_input is not None:
+            password = user_input[CONF_PASSWORD]
+            # A mailbox signed in with Google, up to 0.1.0-beta.17, has more than that to forget.
+            self._data = {k: v for k, v in self._data.items() if k not in _SIGN_IN}
+            self._data[CONF_PASSWORD] = password.replace(" ", "") if self._data[CONF_PROVIDER] == "gmail" else password
+            errors = await self._async_check()
+            if not errors or CONF_FOLDERS in errors:  # signed in: a folder that is gone has its own repair
+                return self._async_done()
+        return self.async_show_form(
+            step_id="reauth_app_password" if provider.help_url else "reauth_password", errors=errors,
+            data_schema=vol.Schema({vol.Required(CONF_PASSWORD): _PASSWORD}),
+            description_placeholders={**self._placeholders, "help_url": provider.help_url},
+        )
+
+    async def async_step_reauth_password(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        return await self._async_ask_password(user_input)
+
+    async def async_step_reauth_app_password(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        return await self._async_ask_password(user_input)
+
+    async def async_step_reauth_confirm(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Nothing is sent before the user is there: a code or a link does not live long."""
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            shop = self._data.get(CONF_SHOP)
+            try:
+                if not shop:
+                    if not (errors := await self._async_microsoft()):
+                        return await self.async_step_microsoft_code()
+                else:
+                    return await self._async_start(shop)
+            except ShopError:
+                errors["base"] = "shop_unreachable"
+        return self.async_show_form(
+            step_id="reauth_confirm", errors=errors, data_schema=vol.Schema({}), description_placeholders=self._placeholders,
+        )
+
+    async def _async_start(self, shop: str) -> ConfigFlowResult:
+        if shop == AMAZON:
+            self._sign_in = SignIn(SITES[self._data[CONF_SITE]])
+        elif shop == VINTED_GO:
+            async with shop_session(self.hass) as session:
+                await VintedGo({}).async_send_link(session, self._data[CONF_EMAIL])
+        elif shop in BY_CODE:
+            async with shop_session(self.hass) as session:
+                self._sent = await BY_CODE[shop].async_send_code(session, self._data[CONF_MARKET], self._data[CONF_ACCOUNT])
+            return await self._async_code(shop, None)
+        return await getattr(self, f"async_step_{shop}_link")()
+
+    def _save(self) -> ConfigFlowResult:
+        entry = self._get_reauth_entry()
+        subentry = entry.subentries[self._refused.subentry.subentry_id]  # a removed one ends this window
+        if not self.hass.config_entries.async_update_subentry(entry, subentry, data=self._data):
+            self.hass.config_entries.async_schedule_reload(entry.entry_id)  # the same password, that is taken again
+        return self.async_abort(reason="reauth_successful")
+
+    @callback
+    def _async_done(self) -> ConfigFlowResult:
+        return self._save()
+
+    def _done(self, token: str, kept: Mapping[str, str] | None = None) -> ConfigFlowResult:
+        before, kept = self._data.get(CONF_ACCOUNT), kept or {}
+        data = {**self._data, **kept, CONF_TOKEN: token, "signed_in": time.time()}
+        if before and kept.get(CONF_ACCOUNT, before) != before:
+            # Its parcels would be mixed with those of the other one.
+            self.hass.async_create_background_task(async_sign_out(self.hass, data), f"{DOMAIN}_sign_out")
+            return self.async_abort(reason="other_account", description_placeholders=self._placeholders)
+        self._data = data
+        return self._save()
+
+
+class ParcelButlerConfigFlow(SignInAgain, ConfigFlow, domain=DOMAIN):
     """The tracking engine."""
 
     VERSION = 1
@@ -182,6 +428,7 @@ class ParcelButlerConfigFlow(ConfigFlow, domain=DOMAIN):
         return {SUBENTRY_MAILBOX: MailboxFlow, SUBENTRY_SHOP: ShopFlow, SUBENTRY_CARRIER: CarrierFlow, SUBENTRY_NOTIFICATION: NotificationFlow}
 
     def __init__(self) -> None:
+        super().__init__()
         self._url = ""
         """The address of the engine app, once it answered."""
 
@@ -312,15 +559,11 @@ class ParcelButlerOptionsFlow(OptionsFlow):
         return self.async_create_entry(data=self._settings)
 
 
-class MailboxFlow(ConfigSubentryFlow):
+class MailboxFlow(MailboxSteps, ConfigSubentryFlow):
     """A mailbox."""
 
     def __init__(self) -> None:
         self._data: dict[str, Any] = {}
-        self._code: Code | None = None
-        self._folders: list[str] = []
-        self._missing = ""
-        self._waiting: asyncio.Task[dict[str, Any]] | None = None
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
         """Which provider?"""
@@ -355,40 +598,21 @@ class MailboxFlow(ConfigSubentryFlow):
             return await self.async_step_microsoft_shared()
         return await self.async_step_microsoft()
 
-    def _folder_guide(self) -> dict[str, str]:
-        return {"folders_url": _guide(self.hass, FOLDER_GUIDES.get(self._data[CONF_PROVIDER], OTHER_FOLDERS))}
-
-    def _folder_list(self) -> SelectSelector:
-        """The folders of the mailbox, to pick a real one instead of guessing its name."""
-        return SelectSelector(
-            SelectSelectorConfig(options=self._folders, multiple=True, custom_value=True, mode=SelectSelectorMode.DROPDOWN)
-        )
-
     def _known(self, address: str) -> bool:
         """Is this address already read?"""
         if self.source == SOURCE_RECONFIGURE:
             return False
         return any(s.unique_id == address for s in self._get_entry().subentries.values())
 
-    async def _async_check(self, access_token: str = "") -> dict[str, str]:
-        try:
-            await self.hass.async_add_executor_job(check, account_from(self._data, access_token))
-        except MailAuthError:
-            return {"base": "mail_auth"}
-        except MailFolderError as err:
-            self._folders, self._missing = err.available, err.folder
-            return {CONF_FOLDERS: "mail_folder"}
-        except MailError:
-            return {"base": "mail_unreachable"}
-        return {}
-
     @callback
     def _async_done(self) -> SubentryFlowResult:
         address = self._data[CONF_EMAIL]
         if self.source == SOURCE_RECONFIGURE:
-            return self.async_update_and_abort(
-                self._get_entry(), self._get_reconfigure_subentry(), data=self._data, title=address, unique_id=address
-            )
+            entry, current = self._get_entry(), self._get_reconfigure_subentry()
+            if current.data == self._data:
+                # The same password, that the server takes again: nothing else would have the mailbox read.
+                self.hass.config_entries.async_schedule_reload(entry.entry_id)
+            return self.async_update_and_abort(entry, current, data=self._data, title=address, unique_id=address)
         return self.async_create_entry(title=address, data=self._data, unique_id=address)
 
     async def _async_form(
@@ -428,33 +652,6 @@ class MailboxFlow(ConfigSubentryFlow):
             },
         )
 
-    async def _async_signed_in(self, token: dict[str, Any]) -> SubentryFlowResult:
-        """Signed in at Microsoft: can the mailbox be read?"""
-        # `signed_in` changes at every sign-in: that tells the integration to reload.
-        self._data.update({CONF_TOKEN: token, "signed_in": token["expires_at"]})
-        errors = await self._async_check(token["access_token"])
-        if CONF_FOLDERS in errors:
-            return self._async_ask_folders(errors)
-        if errors:
-            return self.async_abort(reason=next(iter(errors.values())))
-        return await self.async_step_microsoft_links()
-
-    @callback
-    def _async_ask_folders(self, errors: dict[str, str]) -> SubentryFlowResult:
-        return self.async_show_form(
-            step_id="folders", errors=errors,
-            data_schema=self.add_suggested_values_to_schema(
-                vol.Schema({vol.Optional(CONF_FOLDERS): self._folder_list()}),
-                {CONF_FOLDERS: [f for f in self._data.get(CONF_FOLDERS, []) if f in self._folders]},
-            ),
-            description_placeholders={"folder": self._missing, **self._folder_guide()},
-        )
-
-    async def async_step_folders(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
-        """A folder does not exist: pick another one, without signing in again."""
-        self._data[CONF_FOLDERS] = (user_input or {}).get(CONF_FOLDERS) or ["INBOX"]
-        return await self._async_signed_in(self._data[CONF_TOKEN])
-
     async def async_step_password(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
         """Address and password, an app password when the provider requires one."""
         schema = {
@@ -477,16 +674,6 @@ class MailboxFlow(ConfigSubentryFlow):
             vol.Optional(CONF_FOLDERS): _FOLDERS,
         }
         return await self._async_form("custom", schema, user_input)
-
-    async def _async_microsoft(self, scope: str = SCOPE) -> dict[str, str]:
-        """Ask Microsoft for a code, and wait until it is entered."""
-        microsoft = Microsoft(async_get_clientsession(self.hass), self._data[CONF_CLIENT_ID], self._data[CONF_TENANT])
-        try:
-            self._code = await microsoft.code(scope)
-        except SignInError as err:
-            return {"base": str(err)}
-        self._waiting = self.hass.async_create_task(microsoft.wait(self._code))
-        return {}
 
     async def async_step_microsoft_shared(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
         """With Parcel Butler's own app registration: nothing to create."""
@@ -536,66 +723,3 @@ class MailboxFlow(ConfigSubentryFlow):
                 **self._folder_guide(),
             },
         )
-
-    async def async_step_microsoft_code(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
-        assert self._code and self._waiting
-        if self._waiting.done():
-            return self.async_show_progress_done(next_step_id="microsoft_signed_in")
-        return self.async_show_progress(
-            step_id="microsoft_code", progress_action="microsoft_code", progress_task=self._waiting,
-            description_placeholders={"url": self._code.url, "code": self._code.user_code},
-        )
-
-    async def async_step_microsoft_signed_in(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
-        assert self._waiting
-        try:
-            token = await self._waiting
-        except SignInError as err:
-            return self.async_abort(reason=str(err))
-        return await self._async_signed_in(token)
-
-    async def async_step_microsoft_links(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
-        """The mailbox can be read: does the user want the links too?"""
-        return self.async_show_menu(step_id="microsoft_links", menu_options=["microsoft_allow_links", "microsoft_no_links"])
-
-    async def async_step_microsoft_no_links(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
-        return self._async_done()
-
-    async def async_step_microsoft_allow_links(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
-        """A second code, for the addresses of the mails."""
-        if await self._async_microsoft(LINK_SCOPE):
-            return await self.async_step_microsoft_links_failed()
-        return await self.async_step_microsoft_links_code()
-
-    async def async_step_microsoft_links_code(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
-        assert self._code and self._waiting
-        if self._waiting.done():
-            return self.async_show_progress_done(next_step_id="microsoft_links_allowed")
-        return self.async_show_progress(
-            step_id="microsoft_links_code", progress_action="microsoft_links_code", progress_task=self._waiting,
-            description_placeholders={"url": self._code.url, "code": self._code.user_code},
-        )
-
-    async def async_step_microsoft_links_allowed(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
-        assert self._waiting
-        microsoft = Microsoft(async_get_clientsession(self.hass), self._data[CONF_CLIENT_ID], self._data[CONF_TENANT])
-        try:
-            token = await microsoft.with_links(await self._waiting)
-        except SignInError:
-            return await self.async_step_microsoft_links_failed()
-        # Another account may have entered this code.
-        if await self._async_check(token["access_token"]):
-            return await self.async_step_microsoft_links_failed()
-        self._data[CONF_TOKEN] = token
-        return self._async_done()
-
-    async def async_step_microsoft_links_failed(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
-        """The mailbox can still be read, with the first code."""
-        return self.async_show_menu(
-            step_id="microsoft_links_failed", menu_options=["microsoft_allow_links", "microsoft_no_links"]
-        )
-
-    @callback
-    def async_remove(self) -> None:
-        if self._waiting and not self._waiting.done():
-            self._waiting.cancel()

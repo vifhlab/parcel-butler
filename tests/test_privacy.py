@@ -4,18 +4,19 @@ from __future__ import annotations
 
 import subprocess
 import sys
+from unittest.mock import Mock
 
 import pytest
 from pytest_homeassistant.common import async_capture_events, mock_restore_cache_with_extra_data
 
 from homeassistant.core import Context
 from homeassistant.exceptions import HomeAssistantError, Unauthorized
-from homeassistant.helpers import device_registry as dr, issue_registry as ir
+from homeassistant.helpers import device_registry as dr
 
 from custom_components.parcel_butler.const import DOMAIN, EVENT_PARCEL
 from custom_components.parcel_butler.mail.imap import MailAuthError
 
-from .conftest import MAILBOX
+from .conftest import MAILBOX, asked_again
 from .samples import UPS
 from .test_automations import entity
 from .test_integration import act, mails, parcels
@@ -58,8 +59,7 @@ async def test_a_refused_mailbox_is_left_alone(hass, engine, inbox, new_entry) -
     inbox.side_effect = MailAuthError("no")
     entry = await new_entry(MAILBOX)
     manager, (key,) = entry.runtime_data, entry.subentries
-    issue = ir.async_get(hass).async_get_issue(DOMAIN, f"mailbox_auth_{key}")
-    assert issue.translation_placeholders["mailbox"] == "Gmail"
+    assert asked_again(entry) == ["Gmail"]
     assert inbox.call_count == 1
     await manager.async_scan()
     await manager.async_scan()
@@ -72,7 +72,7 @@ async def test_a_refused_mailbox_is_left_alone(hass, engine, inbox, new_entry) -
     inbox.side_effect = None
     assert await hass.config_entries.async_reload(entry.entry_id)  # as a new sign-in does
     await hass.async_block_till_done(wait_background_tasks=True)
-    assert not ir.async_get(hass).async_get_issue(DOMAIN, f"mailbox_auth_{key}")
+    assert not asked_again(entry)
 
 
 async def test_the_code_in_the_words_of_a_carrier(hass, engine, new_entry) -> None:
@@ -110,6 +110,31 @@ async def test_only_an_administrator_gives_an_address_to_open(hass, engine, new_
         parcel.extra.clear()
         await give(allowed, tracking_url=link)
         assert parcel.extra["trackingUrl"] == link
+
+
+@pytest.mark.parametrize("shared", [False, True])
+async def test_who_sees_the_mails_and_the_orders(hass, engine, inbox, new_entry, hass_read_only_user, hass_admin_user, shared) -> None:
+    inbox.return_value = mails("cdiscount ups")
+    entry = await new_entry(MAILBOX)
+    if shared:
+        hass.config_entries.async_update_entry(entry, options={**entry.options, "share_mails": True})
+        await hass.async_block_till_done(wait_background_tasks=True)
+
+    async def told(user) -> tuple[dict, dict]:
+        connection = Mock(user=user)
+        hass.data["websocket_api"]["parcel_butler/links"][0](hass, connection, {"id": 1})
+        answer = await hass.services.async_call(
+            DOMAIN, "get_parcels", {}, blocking=True, return_response=True, context=Context(user_id=user.id),
+        )
+        return answer["parcels"][0], connection.send_result.call_args.args[1]
+
+    whole, shown = await told(hass_admin_user)
+    assert whole["subject"] and whole["mail_url"] and "mail_url" in str(shown)
+    parcel, seen = await told(hass_read_only_user)
+    assert parcel.keys() == whole.keys()
+    assert (parcel["number"], parcel["title"]) == (whole["number"], whole["title"])
+    assert (parcel["subject"], parcel["mail_url"]) == ((whole["subject"], whole["mail_url"]) if shared else ("", ""))
+    assert (whole["mail_url"] in str(seen)) is shared
 
 
 def test_the_apps_are_not_loaded_with_the_rest() -> None:

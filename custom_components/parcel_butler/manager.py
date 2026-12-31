@@ -13,7 +13,7 @@ import math
 import re
 from typing import Any
 
-from homeassistant.config_entries import ConfigEntry
+from homeassistant.config_entries import SOURCE_REAUTH, ConfigEntry
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import issue_registry as ir
@@ -483,6 +483,23 @@ class Manager(MailReading, MailFiling, AccountReading, Tracking, Watching, Displ
         await self.async_scan(asked=True)
         await self.async_track_due()
 
+    @property
+    def refused(self) -> list[Mailbox | ShopAccount]:
+        """The mailboxes and the accounts that wait for a new sign-in."""
+        return [s for s in (*self.mailboxes.values(), *self.accounts.values()) if s.error == "auth"]
+
+    @callback
+    def async_ask_sign_in(self) -> None:
+        """Have Home Assistant ask for a new sign-in, or stop asking for one that is no longer needed."""
+        if self._leaving or self._stopped:
+            return
+        refused = self.refused
+        for flow in list(self.entry.async_get_active_flows(self.hass, {SOURCE_REAUTH})):
+            if flow["context"].get("title_placeholders", {}).get("name") not in [s.label for s in refused]:
+                self.hass.config_entries.flow.async_abort(flow["flow_id"])
+        if refused:
+            self.entry.async_start_reauth(self.hass, {"title_placeholders": {"name": refused[0].label}})
+
     async def async_reread(self, box: Mailbox) -> None:
         """Read the mails of a mailbox again, as far back as when it was added. Known parcels are only completed."""
         if box.rereading:
@@ -494,6 +511,7 @@ class Manager(MailReading, MailFiling, AccountReading, Tracking, Watching, Displ
                 box.again = True
                 self._cursors.pop(box.subentry.subentry_id, None)
                 await self._async_scan_box(box)
+            self.async_ask_sign_in()
             if box.error:
                 raise HomeAssistantError(
                     translation_domain=DOMAIN, translation_placeholders={"account": box.label},

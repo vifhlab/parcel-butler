@@ -4,6 +4,10 @@
 - **Old orders are no longer announced** when this reading is cut halfway: notifications wait until every mail is read.
 - When many mails are read at once, the engine may ask to slow down. Parcel Butler now waits a minute and goes on, instead of saying that the engine does not answer.
 
+**To do if someone who is not an administrator uses the buttons "Open the mail" and "View the order"**: turn on **Show the mails and the orders to all users** in the settings. From this version, only administrators see these buttons and the subject of the mails, as such a link may open an order without signing in. Everyone still sees the parcels.
+
+**Signing in again is simpler**: when a mailbox or an account refuses the sign-in, Home Assistant asks for it and leads to the right one, with only the password, the code or the link to give. This was only tried in simulations: please [tell if it does not work](https://github.com/vifhlab/parcel-butler/issues).
+
 Also in beta 3, your data is better kept:
 
 - **Your mail address and phone number no longer name the devices**, nor show in the attributes and the events, which every user of Home Assistant can read: a mailbox is now "Gmail", then "Gmail 2" for a second one. The names that you gave and the identifiers of your entities stay. **To check** if an automation of yours reads the attribute `mailbox`: it no longer has the address.

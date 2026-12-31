@@ -6,13 +6,12 @@ from unittest.mock import patch
 import pytest
 
 from homeassistant.data_entry_flow import FlowResultType
-from homeassistant.helpers import issue_registry as ir
 
-from custom_components.parcel_butler.const import DOMAIN, MICROSOFT_CLIENT_ID
+from custom_components.parcel_butler.const import MICROSOFT_CLIENT_ID
 from custom_components.parcel_butler.mail.imap import MailAuthError, MailError, MailFolderError
 from custom_components.parcel_butler.microsoft import LINK_SCOPE, SCOPE as MAIL_SCOPE
 
-from .conftest import MAILBOX
+from .conftest import MAILBOX, asked_again
 from .test_config_flow import FLOW, add_mailbox
 
 CLIENT = "123-abc.apps.googleusercontent.com"
@@ -33,10 +32,7 @@ async def test_a_mailbox_signed_in_with_google_asks_for_an_app_password(hass, en
     }
     entry = await new_entry(signed_in)
     (box,) = entry.subentries.values()
-    issues, issue = ir.async_get(hass), f"mailbox_auth_{box.subentry_id}"
-    shown = issues.async_get_issue(DOMAIN, issue)
-    assert shown.translation_key == "google_removed"
-    assert shown.translation_placeholders["url"] == "https://myaccount.google.com/apppasswords"
+    assert asked_again(entry) == ["Gmail"]
     assert not inbox.called
     assert not aioclient_mock.mock_calls
     result = await hass.config_entries.subentries.async_init(
@@ -51,7 +47,7 @@ async def test_a_mailbox_signed_in_with_google_asks_for_an_app_password(hass, en
     assert not {"token", "client_id", "client_secret", "signed_in"} & box.data.keys()
     await hass.async_block_till_done(wait_background_tasks=True)
     assert inbox.call_args.args[0].password == "x"
-    assert not issues.async_get_issue(DOMAIN, issue)
+    assert not asked_again(entry)
 
 
 @pytest.fixture
