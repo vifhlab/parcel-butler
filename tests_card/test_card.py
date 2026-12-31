@@ -49,6 +49,17 @@ def test_just_installed(card) -> None:
     expect(card.page.get_by_role("link")).to_have_count(0)
 
 
+def test_the_tracking_link_is_for_administrators(card) -> None:
+    card.show(parcel(needs="trackingUrl"))
+    expect(card.page.locator(".ask input")).to_be_visible()
+    card.page.evaluate("user = {is_admin: false}")
+    card.show(parcel(needs="trackingUrl"))
+    expect(card.page.locator(".news")).to_contain_text("Un administrateur doit coller le lien de suivi")
+    expect(card.page.locator(".ask")).to_have_count(0)
+    card.show(parcel(needs="postcode"))
+    expect(card.page.locator(".ask input")).to_be_visible()
+
+
 def test_settings_of_the_card(card) -> None:
     done = [parcel(stage="delivered")]
     card.show(delivered=done, config={"title": "Colis", "show_delivered": False, "show_add": False})

@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import asyncio
-from collections.abc import AsyncIterator, Callable, Mapping
+from collections import Counter
+from collections.abc import AsyncIterator, Callable, Iterable, Mapping
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -61,6 +62,8 @@ class Mailbox:
     """Read the mails again, even those already read."""
     rereading: bool = False
     """The user asked for it, and it is not over: this takes minutes, and has to show."""
+    label: str = ""
+    """What everyone may read: its title is the address of the user. See `label`."""
     link_token: dict[str, Any] | None = None
     """To ask Microsoft for the address of a mail. Empty if the user has not allowed it, None before it is asked."""
     lock: asyncio.Lock = field(default_factory=asyncio.Lock)
@@ -89,6 +92,8 @@ class ShopAccount:
     last_scan: datetime | None = None
     error: str = ""
     found: int = 0
+    label: str = ""
+    """What everyone may read: its title may be the address or the phone number of the user. See `label`."""
     next_read: float = 0
     """On the monotonic clock."""
     last_try: float | None = None
@@ -99,6 +104,14 @@ class ShopAccount:
         """For the logs and the public reports: its title has the address or the phone number of the user."""
         name, site = NAMES[self.data[CONF_SHOP]], self.data.get(CONF_SITE)
         return f"{name} ({site})" if site else name
+
+
+def label(sources: Iterable[Mailbox | ShopAccount]) -> None:
+    """Name them after their provider, with a number from the second of the same one."""
+    seen: Counter[str] = Counter()
+    for source in sources:
+        seen[source.name] += 1
+        source.label = source.name if seen[source.name] == 1 else f"{source.name} {seen[source.name]}"
 
 
 @dataclass(frozen=True)

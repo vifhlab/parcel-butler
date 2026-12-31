@@ -28,7 +28,7 @@ class ParcelEvent(ParcelEntity, EventEntity):
     # Never in the history, where turning on the gift mode could not hide it.
     _unrecorded_attributes = frozenset({
         "title", "name", "display_name", "shop", "order", "contents", "url", "carrier", "carrier_name", "status",
-        "place", "pickup_point", "note", "charges", "delivery_carrier", "delivery_carrier_name",
+        "place", "pickup_point", "note", "charges", "mailbox", "delivery_carrier", "delivery_carrier_name",
     })
     _whole: dict[str, Any] | None = None
 
@@ -46,7 +46,8 @@ class ParcelEvent(ParcelEntity, EventEntity):
         """Changing the settings loads everything again: this is where the last event follows them."""
         last = await super().async_get_last_event_data()
         if last and last.last_event_attributes:
-            self._whole = last.last_event_attributes
+            kept = last.last_event_attributes
+            self._whole = {**kept, "mailbox": self.manager.mailbox_label(kept.get("mailbox") or "")}
             last.last_event_attributes = self.manager.veiled(self._whole)
         return last
 

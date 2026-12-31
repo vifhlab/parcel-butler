@@ -78,6 +78,7 @@ from .const import (
 )
 from .engine import Engine, EngineAuthError, EngineError
 from .ignored import async_download_link, ignored_mails
+from .late import async_engine_app
 from .mail.imap import MailAuthError, MailError, MailFolderError, check
 from .mail.providers import PROVIDERS, listed_for
 from .microsoft import LINK_SCOPE, SCOPE, Code, Microsoft
@@ -210,15 +211,12 @@ class ParcelButlerConfigFlow(ConfigFlow, domain=DOMAIN):
 
     async def _async_engine_problem(self, seconds: float = 0) -> str:
         """Find the engine app. Empty once it answers, which it may take these seconds to do after it starts."""
-        from homeassistant.components.hassio import AddonError  # noqa: PLC0415
-
-        from .engine_app import async_look  # noqa: PLC0415
-
+        engine_app = await async_engine_app(self.hass)
         until = self.hass.loop.time() + seconds
         while True:
             try:
-                app = (await async_look(self.hass)).get("engine")
-            except AddonError:
+                app = (await engine_app.async_look(self.hass)).get("engine")
+            except engine_app.AddonError:
                 return "supervisor"
             if not app:
                 return "engine_missing"
@@ -306,13 +304,10 @@ class ParcelButlerOptionsFlow(OptionsFlow):
         """The engine only reads this setting when it starts: confirm that it restarts."""
         if user_input is None:
             return self.async_show_form(step_id="engine", data_schema=vol.Schema({}))
-        from homeassistant.components.hassio import AddonError  # noqa: PLC0415
-
-        from .engine_app import SETTINGS, async_fix  # noqa: PLC0415
-
+        engine_app = await async_engine_app(self.hass)
         try:
-            await async_fix(self.hass, SETTINGS, self._settings[CONF_POSTAL_UNION])
-        except AddonError as err:
+            await engine_app.async_fix(self.hass, engine_app.SETTINGS, self._settings[CONF_POSTAL_UNION])
+        except engine_app.AddonError as err:
             _LOGGER.error("%s", err)  # the settings are saved: a repair then offers to give them to the engine
         return self.async_create_entry(data=self._settings)
 

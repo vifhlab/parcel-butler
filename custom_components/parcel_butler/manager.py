@@ -51,7 +51,7 @@ from .notices import Notices
 from .parcels import Parcel
 from .photos import Photos
 from .shops import NAMES
-from .sources import Mailbox, ShopAccount, shop_client
+from .sources import Mailbox, ShopAccount, label, shop_client
 from .tracking import Tracking
 from .watching import Watching
 
@@ -89,6 +89,8 @@ class Manager(MailReading, MailFiling, AccountReading, Tracking, Watching, Displ
             s.subentry_id: ShopAccount(s, shop_client(dict(s.data), partial(self._keep_shop_token, s.subentry_id)), s.data)
             for s in entry.subentries.values() if s.subentry_type in ACCOUNTS
         }
+        label(self.mailboxes.values())
+        label(self.accounts.values())
         self.notices = Notices(self, (s for s in entry.subentries.values() if s.subentry_type == SUBENTRY_NOTIFICATION))
         self._shop_done: dict[str, list[str]] = {}
         """Per account, the parcels with nothing more to expect from the shop."""
@@ -490,7 +492,7 @@ class Manager(MailReading, MailFiling, AccountReading, Tracking, Watching, Displ
                 await self._async_scan_box(box)
             if box.error:
                 raise HomeAssistantError(
-                    translation_domain=DOMAIN, translation_placeholders={"account": box.subentry.title},
+                    translation_domain=DOMAIN, translation_placeholders={"account": box.label},
                     translation_key={"auth": "account_auth", "engine": "engine_unreachable"}.get(box.error, "account_unreachable"),
                 )
         finally:
@@ -518,7 +520,7 @@ class Manager(MailReading, MailFiling, AccountReading, Tracking, Watching, Displ
         minutes = max(1, math.ceil(self._shop_wait(account, asked=True) / 60))
         return HomeAssistantError(
             translation_domain=DOMAIN, translation_key=key,
-            translation_placeholders={"account": account.subentry.title, "minutes": str(minutes)},
+            translation_placeholders={"account": account.label, "minutes": str(minutes)},
         )
 
     async def async_retry(self) -> None:

@@ -51,6 +51,8 @@ class MailReading:
             for box in self.mailboxes.values():
                 if self._leaving:
                     return
+                if box.error == "auth" and not asked:
+                    continue  # refused: a new sign-in loads the integration again, and trying for ever could block the account
                 try:
                     await self._async_scan_box(box)
                 except Exception as err:  # one broken mailbox must not stop the others
@@ -123,7 +125,7 @@ class MailReading:
                     self.hass, DOMAIN, issue, is_fixable=False, severity=ir.IssueSeverity.ERROR,
                     translation_key="google_removed" if CONF_CLIENT_SECRET in box.subentry.data else "mailbox_auth",
                     translation_placeholders={
-                        "mailbox": box.subentry.title, "url": PROVIDERS["gmail"].help_url,
+                        "mailbox": box.label, "url": PROVIDERS["gmail"].help_url,
                     },
                 )
                 return
@@ -133,7 +135,7 @@ class MailReading:
                     ir.async_create_issue(
                         self.hass, DOMAIN, folder_issue, is_fixable=False, severity=ir.IssueSeverity.ERROR,
                         translation_key="mailbox_folder",
-                        translation_placeholders={"mailbox": box.subentry.title, "folder": err.folder},
+                        translation_placeholders={"mailbox": box.label, "folder": err.folder},
                     )
                     self._set_aside(key)
                 else:

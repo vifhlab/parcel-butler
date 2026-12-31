@@ -651,7 +651,7 @@
         },
         "tracking_url": {
           "name": "Tracking link",
-          "description": "Required by some carriers."
+          "description": "Required by some carriers. Only for administrators."
         }
       }
     },
@@ -736,7 +736,7 @@
     },
     "mailbox_auth": {
       "title": "{mailbox} refuses the sign-in",
-      "description": "The password or authorization is no longer accepted. In Parcel Butler, edit this mailbox to sign in again."
+      "description": "The password or authorization is no longer accepted. In Parcel Butler, edit this mailbox to sign in again. Nothing is read until then, unless you refresh the parcels."
     },
     "mailbox_folder": {
       "title": "{mailbox}: a folder is missing",
