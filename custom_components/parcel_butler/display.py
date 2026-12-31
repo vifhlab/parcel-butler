@@ -130,6 +130,10 @@ class Display:
             parcel.mailbox, parcel.shown_id or parcel.message_id, parcel.mail_thread, parcel.mail_link
         )
 
+    def mailbox_label(self, mailbox: str) -> str:
+        """The mailbox of a parcel, without its address. Also of an event kept by a version that gave it."""
+        return next((b.label for b in self.mailboxes.values() if mailbox in (b.subentry.title, b.label)), "")
+
     def _mail_address(self, mailbox: str, message_id: str, thread: str, link: str) -> str:
         """`link`: the one given by Microsoft, which alone knows it."""
         for box in self.mailboxes.values():
@@ -223,7 +227,7 @@ class Display:
             "needs": parcel.needs,
             "choices": [{"id": c, "name": self.carrier_name(c)} for c in parcel.choices],
             "error": parcel.error,
-            "mailbox": parcel.mailbox,
+            "mailbox": self.mailbox_label(parcel.mailbox),
             "subject": parcel.subject,
             "mail_url": self.mail_url(parcel),
             "mail_trashed": parcel.mail_trashed,
@@ -242,7 +246,7 @@ class Display:
 
     def steps(self, parcel: Parcel) -> list[dict[str, Any]]:
         """The history to show."""
-        events = self.history(parcel)[0]
+        events = [{**e, "text": without_code(e["text"])} for e in self.history(parcel)[0]]
         if not self._shop_hidden:
             return events
         names = (parcel.shop, parcel.sender)
@@ -264,6 +268,8 @@ class Display:
             data["title"] = data.get("carrier_name") or "Parcel Butler"
         if data.get("subject"):
             data["subject"] = without_code(data["subject"])
+        for key in ("status", "note"):
+            data[key] = without_code(data.get(key) or "")
         name = data.get("name") or shorten(data.get("contents") or "", MAX_NAME) or data.get("title") or ""
         return {**data, "display_name": name}
 

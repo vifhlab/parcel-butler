@@ -51,6 +51,8 @@ from .sources import shop_session
 _CARRIERS = {DHL: DhlAccount, INPOST: InPost, POSTNL: PostNL, SWISS_POST: SwissPost}
 _BY_CODE = {AIRMEE: Airmee, INSTABOX: Instabox}
 _EMAIL = TextSelector(TextSelectorConfig(type=TextSelectorType.EMAIL, autocomplete="email"))
+# Whoever has the link or the code can open the account: it does not stay readable on the screen.
+_SECRET = TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD, autocomplete="off"))
 
 
 def contact_in(text: str, dialling: str) -> str:
@@ -143,7 +145,7 @@ class ShopFlow(ConfigSubentryFlow):
                 except ShopError:
                     errors["base"] = "shop_unreachable"
         return self.async_show_form(
-            step_id="amazon_link", errors=errors, data_schema=vol.Schema({vol.Required("link"): str}),
+            step_id="amazon_link", errors=errors, data_schema=vol.Schema({vol.Required("link"): _SECRET}),
             description_placeholders={"said": said, "url": self._sign_in.url},
         )
 
@@ -177,7 +179,7 @@ class ShopFlow(ConfigSubentryFlow):
             except ShopError:
                 errors["base"] = "shop_unreachable"
         return self.async_show_form(
-            step_id="vinted_go_link", errors=errors, data_schema=vol.Schema({vol.Required("link"): str}),
+            step_id="vinted_go_link", errors=errors, data_schema=vol.Schema({vol.Required("link"): _SECRET}),
             description_placeholders={"email": self._data[CONF_EMAIL]},
         )
 
@@ -230,7 +232,7 @@ class CarrierFlow(ConfigSubentryFlow):
                 errors["base"], said = "carrier_auth" if isinstance(err, ShopAuthError) else "carrier_unreachable", str(err)
                 self._sign_in = start()  # a code is only good once, and may have been used
         return self.async_show_form(
-            step_id=f"{step}_link", errors=errors, data_schema=vol.Schema({vol.Required("link"): str}),
+            step_id=f"{step}_link", errors=errors, data_schema=vol.Schema({vol.Required("link"): _SECRET}),
             description_placeholders={"said": said, "url": self._sign_in.url, "end": self._sign_in.service.ends_at},
         )
 
@@ -331,7 +333,7 @@ class CarrierFlow(ConfigSubentryFlow):
             except ShopError as err:
                 errors["base"], said = "carrier_auth" if isinstance(err, ShopAuthError) else "code_unreachable", str(err)
         return self.async_show_form(
-            step_id=f"{step}_code", errors=errors, data_schema=vol.Schema({vol.Required("code"): str}),
+            step_id=f"{step}_code", errors=errors, data_schema=vol.Schema({vol.Required("code"): _SECRET}),
             description_placeholders={"said": said, "contact": self._data[CONF_ACCOUNT]},
         )
 

@@ -95,6 +95,8 @@ Carriers are asked more or less often depending on the parcel, to avoid being bl
 
 A mail that someone forwards to you counts too, such as the one of a gift or of an order made by your partner: its parcel gets the name of the shop, not of the person.
 
+When a mailbox refuses the sign-in, Home Assistant shows a repair and Parcel Butler stops reading it until you sign in again, so as not to get the account blocked. The refresh button of the card tries once more.
+
 Each mailbox has a **Read mails again** button. The reading takes a few minutes when there are many mails: the card says so until it is over, and so does **Reading mails again** on the mailbox. It goes back as far as the last setting says, completes or corrects the parcels already listed and adds those that were missed. Parcels you removed do not come back, except one that had no tracking number, if a later mail gives it. If you remove a parcel on its way, the other parcels of its order do not show either as long as they have no number; if you remove one already delivered, they do.
 
 What several mails say about the same parcel is combined, whichever comes first and whichever mailbox it is in: the shop, the order, the number, the delivery day. This is only done when they give the same tracking number or the same order number, for every shop and carrier. An order number shorter than 8 characters only counts within the same shop, as many shops use the same ones. When in doubt, for example when an order comes in several parcels, nothing is changed: a shop that never gives an order number can then have several lines for the same parcel.
@@ -558,6 +560,7 @@ The event has the details of its parcel as attributes. The most useful ones:
 | `pickup_point`, `pickup_until` | Where to collect it, and until when |
 | `collected` | It was collected, not delivered at home |
 | `number`, `url` | The tracking number, and the page of the carrier |
+| `mailbox` | The mailbox that announced it, by its provider: `Gmail`, then `Gmail 2` for a second one |
 
 The subject of the mail, the links to the mail and to the order, and the page of the shop are not in the attributes nor in the events, since version 0.5.0-beta.4: such a link may open an order without signing in, and any user or app that reads your entities would get it. The action `parcel_butler.get_parcels` gives them on request, as `subject`, `mail_url`, `order_url` and `url`.
 
@@ -611,17 +614,17 @@ actions:
       message: Shipped, but the tracking number is missing
 ```
 
-Actions: `parcel_butler.add_parcel`, `update_parcel`, `remove_parcel`, `mark_delivered`, `refresh`, `get_parcels`, `ignored_mails`.
+Actions: `parcel_butler.add_parcel`, `update_parcel`, `remove_parcel`, `mark_delivered`, `refresh`, `get_parcels`, `ignored_mails`. The last one, and the field `tracking_url` of `update_parcel`, are for administrators.
 
 ## Your data
 
-If you add a [shop account](#shop-accounts), Home Assistant keeps its address and an access token, and for each parcel its number, contents, order number and steps. They are only exchanged with that shop. The same goes for a [carrier account](#carrier-accounts), which is named by your mail address or phone number.
+If you add a [shop account](#shop-accounts), Home Assistant keeps its address and an access token, and for each parcel its number, contents, order number and steps. They are only exchanged with that shop. The same goes for a [carrier account](#carrier-accounts), which is listed under your mail address or phone number on the page of the integration.
 
 The [photos of the deliveries](#photo-of-the-delivery), from an Amazon account or from the mails, are kept as long as their parcel is listed. No other picture of a mail is opened.
 
 Home Assistant stores passwords and tokens in its configuration, as for any integration: protect your backups. For mails that announce a parcel, only the subject, date, mail identifier, shop, order number, pickup point and tracking details are kept, with fingerprints of the references in the mails of carriers, to recognize an order number later. The tracking number, and the postcode if you give it, are only sent to the tracking sites the engine queries. When a carrier has no answer, the number alone is also sent to the Universal Postal Union, the organization of the world's postal services, unless you turn that setting off. No commercial tracking service is used, except to open the [tracking page of a shop](#links-in-the-mails-of-shops) that is hosted by one. When it starts, the optional browser asks a public service, such as ipify.org, for your public IP address, to set its time zone.
 
-Every user of your Home Assistant can see the parcels on the page and the card, with the subject and the links of their mails. In a subject, "…" replaces the code to collect a parcel when it is recognized, which is not always the case. The logs name your mail provider, and not your address.
+Every user of your Home Assistant can see the parcels on the page and the card, with the subject and the links of their mails. In a subject, "…" replaces the code to collect a parcel when it is recognized, which is not always the case. The same goes for the texts of the carriers. The logs, the devices, the attributes and the events name your mail provider, shop or carrier, and not your address nor your phone number. You can rename the devices.
 
 The [list of the ignored mails](#ignored-mails), when it is on, stays in the `.storage` folder of Home Assistant, and so is part of its backups. It is never sent, and is deleted with the integration.
 

@@ -14,6 +14,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResult
 
 from .const import CONF_POSTAL_UNION
+from .late import async_engine_app
 from .manager import ParcelButlerEntry
 
 _LOGGER = logging.getLogger(__name__)
@@ -50,16 +51,13 @@ class AppsFlow(RepairsFlow):
         return self.async_show_progress_done(next_step_id="failed" if self._error else "done")
 
     async def _async_work(self) -> None:
-        from homeassistant.components.hassio import AddonError  # noqa: PLC0415
-
-        from .engine_app import async_fix  # noqa: PLC0415
-
+        engine_app = await async_engine_app(self.hass)
         entry: ParcelButlerEntry | None = self.hass.config_entries.async_get_entry(self._entry_id)
         if not entry:
             return  # removed in the meantime
         try:
-            await async_fix(self.hass, self._issue, entry.options.get(CONF_POSTAL_UNION, True))
-        except AddonError as err:
+            await engine_app.async_fix(self.hass, self._issue, entry.options.get(CONF_POSTAL_UNION, True))
+        except engine_app.AddonError as err:
             _LOGGER.error("%s", err)
             self._error = str(err)
         if entry.state is ConfigEntryState.LOADED and entry.runtime_data.watch:

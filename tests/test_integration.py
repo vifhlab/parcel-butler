@@ -382,7 +382,7 @@ async def test_reading_mails_again_shows(hass, engine, inbox, new_entry, fails) 
 
     def shown() -> tuple[str, bool]:
         return (
-            hass.states.get("binary_sensor.test_example_org_reading_mails_again").state,
+            hass.states.get("binary_sensor.gmail_reading_mails_again").state,
             hass.states.get("sensor.parcel_butler_in_progress").attributes["rereading"],
         )
 

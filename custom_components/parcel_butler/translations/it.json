@@ -651,7 +651,7 @@
         },
         "tracking_url": {
           "name": "Link di tracciamento",
-          "description": "Richiesto da alcuni corrieri."
+          "description": "Richiesto da alcuni corrieri. Solo per gli amministratori."
         }
       }
     },
@@ -736,7 +736,7 @@
     },
     "mailbox_auth": {
       "title": "{mailbox} rifiuta l'accesso",
-      "description": "La password o l'autorizzazione non è più accettata. In Parcel Butler, modificare questa casella per accedere di nuovo."
+      "description": "La password o l'autorizzazione non è più accettata. In Parcel Butler, modificare questa casella per accedere di nuovo. Fino ad allora non viene letta, tranne aggiornando i pacchi."
     },
     "mailbox_folder": {
       "title": "{mailbox}: manca una cartella",

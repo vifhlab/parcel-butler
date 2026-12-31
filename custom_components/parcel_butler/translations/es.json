@@ -651,7 +651,7 @@
         },
         "tracking_url": {
           "name": "Enlace de seguimiento",
-          "description": "Lo piden algunos transportistas."
+          "description": "Lo piden algunos transportistas. Solo para administradores."
         }
       }
     },
@@ -736,7 +736,7 @@
     },
     "mailbox_auth": {
       "title": "{mailbox} rechaza el inicio de sesión",
-      "description": "La contraseña o la autorización ya no se acepta. En Parcel Butler, editar este buzón para volver a iniciar sesión."
+      "description": "La contraseña o la autorización ya no se acepta. En Parcel Butler, editar este buzón para volver a iniciar sesión. Hasta entonces no se lee, salvo al actualizar los paquetes."
     },
     "mailbox_folder": {
       "title": "{mailbox}: falta una carpeta",

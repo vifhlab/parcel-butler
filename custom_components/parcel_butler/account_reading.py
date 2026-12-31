@@ -146,7 +146,7 @@ class AccountReading:
         _LOGGER.warning("%s could not be read: %s", account.name, err)
         ir.async_create_issue(
             self.hass, DOMAIN, f"shop_{account.error}_{key}", is_fixable=False, severity=ir.IssueSeverity.WARNING,
-            translation_key=f"shop_{account.error}", translation_placeholders={"account": account.subentry.title},
+            translation_key=f"shop_{account.error}", translation_placeholders={"account": account.label},
         )
         if account.error == "auth":
             self._leave_to_carrier(key)

@@ -56,7 +56,7 @@ class MailboxEntity(ParcelEntity):
         self._box = box
         self._attr_unique_id = f"{box.subentry.subentry_id}_{key}"
         self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, box.subentry.subentry_id)}, name=box.subentry.title,
+            identifiers={(DOMAIN, box.subentry.subentry_id)}, name=box.label,
             entry_type=DeviceEntryType.SERVICE, manufacturer=MANUFACTURER,
             model=PROVIDERS[box.subentry.data[CONF_PROVIDER]].name, sw_version=manager.version,
         )
@@ -70,7 +70,7 @@ class ShopEntity(ParcelEntity):
         self._account = account
         self._attr_unique_id = f"{account.subentry.subentry_id}_{key}"
         self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, account.subentry.subentry_id)}, name=account.subentry.title,
+            identifiers={(DOMAIN, account.subentry.subentry_id)}, name=account.label,
             entry_type=DeviceEntryType.SERVICE, manufacturer=MANUFACTURER,
             model=NAMES[account.subentry.data[CONF_SHOP]], sw_version=manager.version,
         )
