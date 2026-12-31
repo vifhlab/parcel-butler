@@ -115,7 +115,7 @@ Some shops give no number in their mail, only a button that leads to a tracking 
 
 - The pages of AfterShip, Narvar, Sendcloud, parcelLab, ShipStation, 17TRACK and Shopify, among others, are understood, and the links that shops use to count clicks are followed. **The shop may then see that its link was opened**, as if you had clicked on it.
 - At most 3 links of a mail are opened, and only addresses on the Internet, never those of the local network. If the number is not there yet, Parcel Butler asks again later.
-- It needs the Parcel Engine app. With an engine that you [run yourself](#without-apps), only the links that contain the number are understood.
+- It needs the Parcel Engine app, or [its image](#without-apps) with port 8081 open. With another image of the engine, only the links that contain the number are understood.
 
 It has been tried with invented links so far, not with real mails. If a shop is missed, please open an issue with its name.
 
@@ -164,7 +164,38 @@ This list comes from the documentation of the engine. With the app, Mondial Rela
 
 ### Without apps
 
-On Home Assistant Container, run `ghcr.io/plhery/universal-parcel-scraper:0.1941.0` with Docker on your local network, and enter its address when you add the integration. Updating it is then up to you. For the carriers that require a browser, also run `ghcr.io/germondai/trawl:2.0.1` and give its address to the engine, in `FLARESOLVERR_URL`. Set `SCRAPER_PROVIDERS` to an empty value if you do not want the Universal Postal Union to be asked. Do not expose the engine to the Internet.
+On Home Assistant Container, the same engine runs with Docker, on amd64 or aarch64. Put this in a file named `compose.yaml`, then run `docker compose up -d`:
+
+```yaml
+services:
+  parcel-engine:
+    image: ghcr.io/vifhlab/parcel-engine:0.1941.0.4
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:8080"
+      - "127.0.0.1:8081:8081"
+    environment:
+      FLARESOLVERR_URL: http://parcel-browser:8191 # leave this line out without the browser
+
+  # Optional, about 3.5 GB: only for the carriers that require a browser.
+  parcel-browser:
+    image: ghcr.io/germondai/trawl:2.0.1
+    restart: unless-stopped
+    environment:
+      BROWSER_COLD_BOOT: "true"
+      BROWSER_IDLE_TIMEOUT_MS: "600000"
+      BROWSER_BLOCK_ADS: "false"
+      LOG_LEVEL: warn
+```
+
+- Enter `http://localhost:8080` as the address of the engine when you add the integration. This works when Home Assistant Container runs on the same machine with the network of the host, as its documentation advises. Otherwise, replace `127.0.0.1` with the address of the machine on your local network, on both lines, and enter this address instead.
+- Port 8081 reads the [links in the mails of shops](#links-in-the-mails-of-shops). Without it, only the links that contain the number are understood.
+- To leave the Universal Postal Union out, add `SCRAPER_PROVIDERS: ""` to the variables of the engine. To protect the engine with a token, add `SCRAPER_TOKEN`, and enter the same token in the integration.
+- DHL (Germany) cannot be read through the browser this way: that needs the apps.
+- Updating is up to you: take the versions given here again after each update of the integration.
+- Do not expose the engine nor the browser to the Internet.
+
+`ghcr.io/vifhlab/parcel-engine` is not an official image of the engine. It is the [published one](https://github.com/plhery/universal-parcel-scraper), unchanged, to which Parcel Butler adds its [start and the reading of the links of shops](parcel_engine). The license of the engine applies to it: noncommercial use only. The published image, `ghcr.io/plhery/universal-parcel-scraper`, also works, without the links of shops. The browser is the original image of [TRAWL](https://github.com/germondai/trawl), with the settings of the Parcel Browser app.
 
 ## Mail providers
 

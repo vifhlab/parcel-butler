@@ -137,7 +137,7 @@ class Manager(MailReading, MailFiling, AccountReading, Tracking, Watching, Displ
     def _engine(self) -> Engine:
         return Engine(
             async_get_clientsession(self.hass), self._settings[CONF_ENGINE_URL], self._settings.get(CONF_ENGINE_TOKEN, ""),
-            SHOP_LINKS_PORT if self._settings.get(CONF_ENGINE_APP) else 0,
+            SHOP_LINKS_PORT, sure=bool(self._settings.get(CONF_ENGINE_APP)),
         )
 
     # --- Lifecycle ---

@@ -1,6 +1,8 @@
 name: Parcel Engine
-version: "0.1941.0.3"
+version: "0.1941.0.4"
 slug: parcel_engine
+# Built from this folder and published by .github/workflows/image.yml, under this same version.
+image: ghcr.io/vifhlab/parcel-engine
 description: Queries carriers locally, for the Parcel Butler integration
 url: https://github.com/vifhlab/parcel-butler
 arch:
@@ -16,8 +18,6 @@ ports:
   8080/tcp: null
 ports_description:
   8080/tcp: Engine API (not needed by Parcel Butler)
-environment:
-  SCRAPER_RATE_LIMIT: "300"
 options:
   postal_union: true
   browser_url: ""

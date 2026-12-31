@@ -59,7 +59,7 @@ ENGINE_APP_SLUG = f"{ENGINE_REPOSITORY_SLUG}_parcel_engine"
 CONF_ENGINE_APP = "engine_app"
 # The version this integration was made for: the user is asked to update an older app.
 # Its first three numbers are the engine's own, a fourth one counts our changes to the app.
-ENGINE_VERSION = "0.1941.0.3"
+ENGINE_VERSION = "0.1941.0.4"
 CONF_POSTAL_UNION = "postal_union"
 ENGINE_PORT = 8080
 ISSUES_URL = f"{ENGINE_REPOSITORY}/issues"
