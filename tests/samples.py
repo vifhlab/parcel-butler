@@ -1,7 +1,9 @@
 """Sample mails, written by hand in the style of the shops. They are not real mails."""
 
 from datetime import UTC, datetime
+from email import message_from_bytes
 from email.message import EmailMessage
+from email.policy import default
 from email.utils import format_datetime
 
 NOW = datetime.now(UTC).replace(microsecond=0)
@@ -15,6 +17,18 @@ def raw(sender, subject, text="", html="", when=None, ident=None):
     m.set_content(text or "HTML version")
     if html:
         m.add_alternative(html, subtype="html")
+    return m.as_bytes()
+
+
+def photo_mail(sender, subject, photo, text="Your package was delivered.", ident=None, filename=None):
+    """A mail that comes with a picture: shown in its text (`ident`), or as a file."""
+    m = message_from_bytes(raw(sender, subject, f"{text}\n"), policy=default)
+    kind = "png" if photo.startswith(b"\x89PNG") else "jpeg"
+    if ident:
+        m.make_related()
+        m.add_related(photo, "image", kind, cid=ident, disposition="inline")
+    else:
+        m.add_attachment(photo, "image", kind, filename=filename)
     return m.as_bytes()
 
 

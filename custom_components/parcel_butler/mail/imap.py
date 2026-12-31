@@ -11,12 +11,14 @@ import ssl
 from typing import Any
 
 from .parse import Mail, open_mail, worth_opening
+from .pictures import attaches_photo
 from .senders import carrier_of, known_shop
 
 _LOGGER = logging.getLogger(__name__)
 
 TIMEOUT = 40
 MAX_SIZE = 1_500_000  # of a larger mail, only the start is read: the text comes before the attachments
+MAX_SIZE_WITH_PHOTO = 12_000_000  # for those who attach the photo of the delivery, which has to be whole
 MAX_TRIES = 5  # for a mail that the server refuses to give
 THREADS = 40  # looked for in one request
 BATCH = 100
@@ -283,6 +285,8 @@ def _scan(client: imaplib.IMAP4_SSL, folder: str, cursor: dict[str, Any], since:
                 around = b" ".join(part[0] if isinstance(part, tuple) else part or b"" for part in body)
                 if gmail and (thread := _THREAD.search(around)):
                     mail.thread = thread[1].decode()
+                if not whole:
+                    mail.attached = {}  # maybe cut
                 mails.append(mail)
         last = max(last, batch[-1])
         if len(mails) >= MAX_OPENED and start + BATCH < len(uids):
@@ -324,7 +328,8 @@ def _wanted(client: imaplib.IMAP4_SSL, uids: list[int]) -> tuple[list[tuple[int,
         if not uid or not (mail := _open(part[1])):
             continue
         if worth_opening(mail):
-            wanted.append((int(uid[1]), mail, not size or int(size[1]) <= MAX_SIZE))
+            most = MAX_SIZE_WITH_PHOTO if attaches_photo(mail.sender) else MAX_SIZE
+            wanted.append((int(uid[1]), mail, not size or int(size[1]) <= most))
         elif known_shop(mail.sender) or carrier_of(mail.sender):
             skipped.append(mail)
     return sorted(wanted, key=lambda one: one[0]), skipped

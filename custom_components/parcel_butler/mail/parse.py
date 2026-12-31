@@ -18,6 +18,7 @@ import re
 from urllib.parse import unquote, urlsplit
 
 from .items import items_in, join
+from .pictures import photo_in, photo_name
 from .senders import (
     NAMES,
     brand_of,
@@ -543,6 +544,10 @@ class Mail:
     """The number of its conversation, that only Gmail gives."""
     unread: str = ""
     """Why only its headers are known, for the list of the ignored mails."""
+    pictures: list[str] = field(default_factory=list)
+    """The addresses of its pictures. Nothing opens them, except the photo of the delivery."""
+    attached: dict[str, bytes] = field(default_factory=dict)
+    """The pictures that come with it, only those with the name of a photo of delivery."""
 
 
 @dataclass
@@ -573,6 +578,8 @@ class Reading:
     """Between which hours it comes, on the day `expected`."""
     pickup: str = ""
     """Where to collect it, once it is there: the name of the pickup point, then its address."""
+    photo: bytes | str = ""
+    """The photo of the delivery, or its address."""
 
 
 class _Html(HTMLParser):
@@ -587,6 +594,7 @@ class _Html(HTMLParser):
         self.links: list[tuple[str, str]] = []
         self.schema: list[str] = []
         self.items: list[str] = []
+        self.pictures: list[str] = []
         self._skip = 0
         self._json = False
         self._href: str | None = None
@@ -605,6 +613,8 @@ class _Html(HTMLParser):
             self._skip += 1
         elif tag == "a":
             self._href, self._anchor = values.get("href"), []
+        elif tag == "img" and values.get("src"):
+            self.pictures.append(values["src"].strip())
         if tag in self._BLOCKS:
             self.parts.append("\n")
         elif tag == "td":
@@ -663,6 +673,13 @@ def _header(message: Message, name: str) -> str:
         return ""
 
 
+def _file_name(part: Message) -> str:
+    try:
+        return part.get_filename() or ""
+    except Exception:  # noqa: BLE001  the same
+        return ""
+
+
 # "Hide My Email" of Apple: orders_at_mail_shop_com_1a2b3c_4d5e6f@privaterelay.appleid.com.
 _RELAY = re.compile(r"^(.+)_at_([a-z0-9_-]+)_[a-z0-9]+_[a-z0-9]+@privaterelay\.appleid\.com$")
 
@@ -687,6 +704,11 @@ def open_mail(raw: bytes) -> Mail:
     plain, html = "", ""
     for part in message.walk():
         kind = part.get_content_type()
+        if kind.startswith("image/") and (name := photo_name(_header(part, "Content-ID"), _file_name(part))):
+            content = part.get_payload(decode=True)
+            if isinstance(content, bytes):
+                mail.attached[name] = content
+            continue
         if part.is_multipart() or part.get_content_disposition() == "attachment":
             continue
         if kind not in ("text/plain", "text/html"):
@@ -706,7 +728,7 @@ def open_mail(raw: bytes) -> Mail:
         reader = _Html()
         reader.feed(html)
         reader.close()
-        mail.links, mail.schema, mail.items = reader.links, reader.schema, reader.items
+        mail.links, mail.schema, mail.items, mail.pictures = reader.links, reader.schema, reader.items, reader.pictures
         mail.text = _clean("".join(reader.parts))
     if len(mail.text) < 40 and plain:
         mail.text = _clean(plain)
@@ -1299,6 +1321,7 @@ def read_mail(mail: Mail, country: str = "") -> Reading | None:
         article=_article(mail),
         contents=_contents(mail),
         pickup=_pickup(mail) if stage == READY else "",
+        photo=photo_in(mail.sender, mail.attached, mail.pictures) if stage == DELIVERED else "",
     )
 
 

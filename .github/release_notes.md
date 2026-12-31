@@ -1,4 +1,12 @@
-<!-- 0.6.0-beta.1 -->
+<!-- 0.6.0-beta.2 -->
+**New in 0.6 beta 2**: the photo of the delivery, from your mails.
+
+- When the driver took a photo, it is now read in the "delivered" mails of **Colissimo, Evri, Amazon, UPS, FedEx and Walmart**, and shows when you open the parcel. No other picture of a mail is opened, and the photo is deleted with the parcel. [Read more](https://github.com/vifhlab/parcel-butler#photo-of-the-delivery).
+- **It comes with the notification** of the delivery on phones, which no longer ends with a full stop.
+- For the parcels already listed, use "Read mails again" on the mailbox.
+
+Only the mails of Colissimo were checked with real ones. If a photo of another sender is missed, please [report it](https://github.com/vifhlab/parcel-butler/issues), without the mail nor the photo.
+
 **New in 0.6 beta 1**: a review of the whole code, for a more reliable tracking.
 
 - **To do**: update the Parcel Engine app, that Home Assistant offers under Settings, Repairs. A link in a malicious mail could have made it send a request to a device of the home network.
