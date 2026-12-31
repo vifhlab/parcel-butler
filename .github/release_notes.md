@@ -1,6 +1,8 @@
 <!-- 0.5.0-beta.6 -->
 **New in 0.5 beta 6**: the **hours of the delivery given by a mail** ("today between 12:05 and 14:05") now show on the card and in the sensors. Only the day was read until now. The mail of the carrier is often more precise than its site. For a mail already received, use "Read mails again" on the mailbox.
 
+On the card, the day of a parcel now always stays on the right.
+
 **New in 0.5 beta 5**: on Android, the Home Assistant app no longer seems to close after you pressed a notification of Parcel Butler, then a link such as "Open the mail". This is a way around a [known defect of the app](https://github.com/home-assistant/android/issues/7997). If it still happens after the update, force the app to stop once in the settings of Android, then open it with its icon.
 
 **New in 0.5 beta 4**: your data is better kept, and Parcel Butler no longer relies on internal parts of Home Assistant.

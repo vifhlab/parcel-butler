@@ -7,6 +7,7 @@ Notable changes of each version. The format follows [Keep a Changelog](https://k
 ### Fixed
 
 - The hours of the delivery given by a mail, such as "today between 12:05 and 14:05", are now read, and no longer the day only. Those in the mail of the carrier replace those of its site when they are more precise or more recent. Those of a shop fill in what the carrier does not give.
+- The day of a parcel stays on the right of the card when the news before it is long, instead of going below on the left.
 
 ## [0.5.0-beta.5] - 2026-12-31
 
