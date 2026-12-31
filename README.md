@@ -98,7 +98,7 @@ A mail that someone forwards to you counts too, such as the one of a gift or of 
 
 When a mailbox refuses the sign-in, Home Assistant asks you to sign in again: open the request in Settings, Repairs, or on the integration page, and only the password or the sign-in is asked, not the other settings. When several refuse, it asks for one after the other. Parcel Butler stops reading the mailbox until then, so as not to get the account blocked. The refresh button of the card tries once more.
 
-Each mailbox has a **Read mails again** button. The reading takes a few minutes when there are many mails: the card says so until it is over, and so does **Reading mails again** on the mailbox. It goes back as far as the last setting says, completes or corrects the parcels already listed and adds those that were missed. Parcels you removed do not come back, except one that had no tracking number, if a later mail gives it. If you remove a parcel on its way, the other parcels of its order do not show either as long as they have no number; if you remove one already delivered, they do.
+Each mailbox has two buttons. **Check for new mails** reads at once those that arrived since the last reading, without waiting for the next one. **Read old mails again** also goes through those already read, for instance after a change of settings or for a parcel that was missed. This takes a few minutes when there are many mails: the card says so until it is over, and so does **Reading mails again** on the mailbox. It goes back as far as the last setting says, completes or corrects the parcels already listed and adds those that were missed. Parcels you removed do not come back, except one that had no tracking number, if a later mail gives it. If you remove a parcel on its way, the other parcels of its order do not show either as long as they have no number; if you remove one already delivered, they do.
 
 What several mails say about the same parcel is combined, whichever comes first and whichever mailbox it is in: the shop, the order, the number, the delivery day. This is only done when they give the same tracking number or the same order number, for every shop and carrier. An order number shorter than 8 characters only counts within the same shop, as many shops use the same ones. When in doubt, for example when an order comes in several parcels, nothing is changed: a shop that never gives an order number can then have several lines for the same parcel.
 
@@ -144,7 +144,7 @@ It comes from your [Amazon account](#amazon), for the parcels that Amazon delive
 
 - No other picture of a mail is ever opened: many only tell the sender that the mail was read.
 - The photo is kept in your Home Assistant, and deleted when the parcel leaves the list. A backup made in between holds a copy, and a notification already received keeps its own.
-- The address does not live long, 10 days at Colissimo. For a parcel already listed, use "Read mails again" on the mailbox.
+- The address does not live long, 10 days at Colissimo. For a parcel already listed, use "Read old mails again" on the mailbox.
 - A mail about several parcels gives no photo, as nothing says whose it is.
 
 If a photo is missed, please open an issue, without the mail nor the photo.
@@ -385,7 +385,7 @@ They come from the mails that confirm an order, and from your [Amazon account](#
 - **An order leaves the list** if a mail says that it was cancelled, or 30 days after its expected day, or after its mail if it has none. If it ships later, it comes back.
 - **Groceries to collect by car** (Auchan Drive, Click & Collect and the like), **meals, tickets and downloads** are left out as far as the mail allows it, once they are ready too. The parcels of the same shops are still followed. One that still shows can be removed.
 
-Mails already read before this setting existed are not read again by themselves: use **Read mails again** on the mailbox.
+Mails already read before this setting existed are not read again by themselves: use **Read old mails again** on the mailbox.
 
 ### Languages and countries
 
@@ -439,7 +439,7 @@ To find out why a parcel was missed, Parcel Butler can keep a list of the mails 
 
 - **For each mail**: its date, the mail provider, the sender, the subject and the reason, never its text. The digits of long numbers are replaced with zeros, recognized codes and addresses with "…". A sender that is not a known shop or carrier is reduced to its domain. The last 500 mails are kept.
 - **Download it**: open the settings of the integration, the link is at the top. It is for administrators and works for ten minutes.
-- **Mails already received**: once the setting is on, **Read mails again** on the mailbox adds those of the last days. A mail that is understood when it is read again leaves the list.
+- **Mails already received**: once the setting is on, **Read old mails again** on the mailbox adds those of the last days. A mail that is understood when it is read again leaves the list.
 - **Clear it**: with the action `parcel_butler.ignored_mails` and its option `clear`, also for administrators. Turning the setting off keeps the mails already noted.
 
 This file is apart from the diagnostics on purpose, as subjects of mails are personal, and it ignores the [gift mode](#gift-mode). Read it again before sharing it, and do not attach it as it is to a GitHub issue, which is public: copy only the lines that matter.
@@ -470,7 +470,7 @@ On the integration page, use **Add a notification**. No automation to write: cho
 
 What to know:
 
-- **A notification comes a little later than the step**, about 2 to 3 minutes. While mails are read, above all with "Read mails again", a parcel can show and then go because its carrier or an account says that it is over. Parcel Butler waits for the end of the reading and for the answer of the carriers about the parcels just found, then only tells what is still true. If they do not answer, it tells what it knows after 30 minutes. When "Read mails again" or the first reading is cut halfway, nothing is told until a later one gets to the end.
+- **A notification comes a little later than the step**, about 2 to 3 minutes. While mails are read, above all with "Read old mails again", a parcel can show and then go because its carrier or an account says that it is over. Parcel Butler waits for the end of the reading and for the answer of the carriers about the parcels just found, then only tells what is still true. If they do not answer, it tells what it knows after 30 minutes. When "Read old mails again" or the first reading is cut halfway, nothing is told until a later one gets to the end.
 - A delivery found more than 2 days late, and what you do yourself in Home Assistant, such as "Mark delivered", are not told.
 - On a phone, each parcel has one notification, which the next one replaces, and pressing it opens the page of your parcels. The one of a delivery shows its [photo](#photo-of-the-delivery) when there is one: away from home, the phone must be able to reach your Home Assistant. On Android, their sound is set in the "Parcel Butler" channel of the app. The same goes for a group with only phones. For a group of your configuration file (YAML), say so with **The chosen services are groups of phones**, as Home Assistant does not tell who is in it. The other services, and a group that mixes them with phones, only get a title and a message: pressing it then opens the home page. So do two phones with the same name: give each its own name in the app.
 - The [gift mode](#gift-mode) applies.

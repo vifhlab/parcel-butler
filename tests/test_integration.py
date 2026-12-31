@@ -327,7 +327,7 @@ async def test_diagnostics_of_an_integration_that_is_turned_off(hass, engine, in
 
 
 async def press_reread(hass) -> None:
-    (button,) = (s.entity_id for s in hass.states.async_all("button") if s.entity_id.endswith("read_mails_again"))
+    (button,) = (s.entity_id for s in hass.states.async_all("button") if s.entity_id.endswith("read_old_mails_again"))
     await hass.services.async_call("button", "press", {"entity_id": button}, blocking=True)
     await hass.async_block_till_done(wait_background_tasks=True)
 
@@ -358,6 +358,36 @@ async def test_reading_mails_again(hass, engine, inbox, new_entry) -> None:
     # Afterwards, only new mails are read, as usual.
     await act(hass, "refresh")
     assert inbox.call_args.args[1] != {}
+
+
+async def press_new_mails(hass) -> None:
+    await hass.services.async_call("button", "press", {"entity_id": "button.gmail_check_for_new_mails"}, blocking=True)
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+
+async def test_checking_for_new_mails(hass, engine, inbox, new_entry) -> None:
+    """Goes on from the last reading, and reads nothing old again."""
+    inbox.return_value = {"INBOX": Scan([], {"validity": 1, "uid": 1})}
+    entry = await new_entry(MAILBOX)
+    assert await parcels(hass) == []
+    inbox.reset_mock()
+    inbox.return_value = mails("cdiscount ups")
+    await press_new_mails(hass)
+    assert inbox.call_count == 1
+    assert inbox.call_args.args[1] == {"INBOX": {"validity": 1, "uid": 1}}
+    assert [p["number"] for p in await parcels(hass)] == [UPS]
+
+    # The old mails are being read: the new ones come with them.
+    (box,) = entry.runtime_data.mailboxes.values()
+    box.rereading = True
+    await press_new_mails(hass)
+    assert inbox.call_count == 1
+    box.rereading = False
+
+    inbox.side_effect = MailError("no")
+    with pytest.raises(HomeAssistantError) as err:
+        await press_new_mails(hass)
+    assert err.value.translation_key == "account_unreachable"
 
 
 async def test_a_parcel_completed_by_hand_does_not_come_back(hass, engine, inbox, new_entry) -> None:

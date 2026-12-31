@@ -1,4 +1,4 @@
-"""The buttons: refresh everything now, read the mails of a mailbox again, read one account now, and try a notification."""
+"""The buttons: refresh everything now, read the new or the old mails of a mailbox, read one account now, and try a notification."""
 
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ async def async_setup_entry(
     manager = entry.runtime_data
     async_add_entities([RefreshButton(manager, "refresh")])
     for key, box in manager.mailboxes.items():
-        async_add_entities([RereadButton(manager, box)], config_subentry_id=key)
+        async_add_entities([NewMailsButton(manager, box), RereadButton(manager, box)], config_subentry_id=key)
     for key, account in manager.accounts.items():
         async_add_entities([ReadAccountButton(manager, account)], config_subentry_id=key)
     for key, subentry in manager.notices.subentries.items():
@@ -29,6 +29,16 @@ async def async_setup_entry(
 class RefreshButton(ParcelEntity, ButtonEntity):
     async def async_press(self) -> None:
         await self.manager.async_refresh()
+
+
+class NewMailsButton(MailboxEntity, ButtonEntity):
+    """Reads what has arrived since the last reading, without waiting for the next one."""
+
+    def __init__(self, manager: Manager, box: Mailbox) -> None:
+        super().__init__(manager, box, "read_new_mails")
+
+    async def async_press(self) -> None:
+        await self.manager.async_read_new_mails(self._box)
 
 
 class RereadButton(MailboxEntity, ButtonEntity):

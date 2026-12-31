@@ -6,7 +6,7 @@
       "parcel_action_needed": {"default": "mdi:hand-back-right-outline", "state": {"on": "mdi:hand-back-right"}},
       "rereading": {"default": "mdi:email-check-outline", "state": {"on": "mdi:email-sync"}}
     },
-    "button": {"refresh": {"default": "mdi:refresh"}, "reread": {"default": "mdi:email-sync"}, "read_account": {"default": "mdi:account-sync"}, "test_notification": {"default": "mdi:bell-ring-outline"}},
+    "button": {"refresh": {"default": "mdi:refresh"}, "read_new_mails": {"default": "mdi:email-search"}, "reread": {"default": "mdi:email-sync"}, "read_account": {"default": "mdi:account-sync"}, "test_notification": {"default": "mdi:bell-ring-outline"}},
     "calendar": {"deliveries": {"default": "mdi:truck-delivery"}},
     "event": {"parcel": {"default": "mdi:package-variant"}},
     "image": {"delivery_photo": {"default": "mdi:image-outline"}},

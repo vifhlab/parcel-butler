@@ -9,4 +9,6 @@
 
 There is nothing to do for the mailboxes already added: they keep their folders and their sign-in.
 
+**Two clear buttons on each mailbox.** "Check for new mails" is a quick refresh. "Read old mails again", until now "Read mails again", goes through the mails of the last days once more, which can take a few minutes. Automations that use the former button keep working.
+
 [Full changelog](https://github.com/vifhlab/parcel-butler/blob/dev/CHANGELOG.md)
