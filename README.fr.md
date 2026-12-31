@@ -238,12 +238,15 @@ Les noms sont ceux que donne le serveur de mail, et peuvent différer de ceux qu
 
 | Messagerie | À savoir |
 | --- | --- |
-| Gmail | Les libellés remplacent les dossiers. `INBOX` comprend les onglets Promotions, Réseaux sociaux et Notifications. Les noms qui commencent par `[Gmail]/` suivent la langue de Gmail : `[Gmail]/Tous les messages` contient aussi les mails archivés. Si un libellé manque dans la liste, ouvrir Gmail sur un ordinateur, puis les paramètres, **Voir tous les paramètres**, **Libellés**, et cocher **Afficher dans IMAP** à côté de lui. |
+| Gmail | Les libellés remplacent les dossiers. `INBOX` comprend les onglets Promotions, Réseaux sociaux et Notifications. Pour lire toute la boîte, mails archivés compris, choisir seulement `[Gmail]/Tous les messages` : il ne laisse de côté que le spam et la corbeille. Les noms qui commencent par `[Gmail]/` suivent la langue de Gmail. Gmail peut masquer n'importe quel libellé de la liste, y compris Tous les messages et Corbeille : s'il en manque un, ouvrir Gmail sur un ordinateur, puis les paramètres, **Voir tous les paramètres**, **Libellés**, et cocher **Afficher dans IMAP** à côté de lui. |
 | Outlook | `INBOX` comprend les onglets Prioritaire et Autres. Les catégories ne sont pas des dossiers et ne peuvent pas être lues à part. |
 | iCloud | Certains noms sont en anglais, comme `Deleted Messages` pour la corbeille. Les boîtes « Sur mon Mac » ne sont pas chez iCloud et ne peuvent pas être lues. |
+| Fastmail | Avec des libellés à la place des dossiers, `Archive` contient les mails sans libellé. |
 | OVHcloud et quelques autres | Les dossiers sont souvent rangés dans `INBOX`, avec un point entre les deux : `INBOX.Colis`. |
 
-Si un dossier manque malgré tout dans la liste, son nom exact peut aussi être saisi.
+Aucune messagerie autre que Gmail n'est connue ici pour avoir un dossier qui contient toute la boîte. Avec les autres, ajouter chaque dossier qui reçoit des mails de livraison.
+
+Un dossier déjà choisi n'apparaît plus dans la liste. Si un autre manque malgré tout, son nom exact peut aussi être saisi, à condition que le serveur de mail y donne accès.
 
 ### Changer le mot de passe ou l'adresse
 

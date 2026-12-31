@@ -240,12 +240,15 @@ The names are those that the mail server gives, and may differ from the ones you
 
 | Provider | What to know |
 | --- | --- |
-| Gmail | Labels take the place of folders. `INBOX` includes the Promotions, Social and Updates tabs. The names that start with `[Gmail]/` follow the language of Gmail: `[Gmail]/All Mail` also holds the archived mails. If a label is missing from the list, open Gmail on a computer, then Settings, **See all settings**, **Labels**, and tick **Show in IMAP** next to it. |
+| Gmail | Labels take the place of folders. `INBOX` includes the Promotions, Social and Updates tabs. To read the whole mailbox, archived mails included, pick `[Gmail]/All Mail` alone: it leaves out only the spam and the trash. The names that start with `[Gmail]/` follow the language of Gmail. Gmail can hide any label from the list, All Mail and Trash included: if one is missing, open Gmail on a computer, then Settings, **See all settings**, **Labels**, and tick **Show in IMAP** next to it. |
 | Outlook | `INBOX` includes the Focused and Other tabs. Categories are not folders and cannot be read separately. |
 | iCloud | Some names are in English, such as `Deleted Messages` for the trash. The mailboxes "On My Mac" are not at iCloud and cannot be read. |
+| Fastmail | With labels instead of folders, `Archive` holds the mails without a label. |
 | OVHcloud and some others | Folders are often inside `INBOX`, with a dot in between: `INBOX.Parcels`. |
 
-If a folder is still missing from the list, its exact name can also be typed.
+No provider other than Gmail is known here to have a folder that holds the whole mailbox. With the others, add each folder that receives delivery mails.
+
+A folder already chosen no longer shows in the list. If another one is still missing, its exact name can also be typed, as long as the mail server gives access to it.
 
 ### Change the password or the address
 
