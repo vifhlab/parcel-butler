@@ -303,6 +303,16 @@ async def test_reading_instabox(hass, engine, inbox, new_entry, aioclient_mock) 
     assert any(d["hours"] == ["08:00 - 22:00"] for d in listed["LOCK1"]["pickup_hours"])
 
 
+@pytest.mark.parametrize(("name", "day"), [
+    ("Europe/Stockholm", "2027-01-03"), ("Europe/London", "2027-01-02"), ("UTC", "2027-01-02"),
+    ("", "2027-01-03"), ("Nowhere/Else", "2027-01-03"), ("../../etc/passwd", "2027-01-03"), (7, "2027-01-03"),
+])
+async def test_the_last_day_is_the_one_of_the_locker(name, day) -> None:
+    """The name of the zone comes from Instabox: it is looked for outside of the event loop, and may mean nothing."""
+    zone = await instabox._async_zone({"timeZone": name})
+    assert instabox.parcel_from("T", locker(), NOW, set(), zone).pickup_until == day
+
+
 @pytest.mark.parametrize(("text", "contact"), [
     ("070 000 00 00", "+46700000000"), ("0046 70 0000000", "+46700000000"), ("+45 12345678", "+4512345678"),
     (" Test@Example.org ", "test@example.org"), ("test@", ""), ("abc", ""), ("12", ""),

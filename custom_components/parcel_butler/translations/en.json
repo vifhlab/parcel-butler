@@ -446,11 +446,13 @@
           "description": "Tell someone about the parcels, without writing an automation. Each notification has its own steps: add one per person.",
           "data": {
             "targets": "Send to",
+            "phones_only": "The chosen services are groups of phones",
             "events": "Steps to tell",
             "reminder": "Remind me before the last day to collect a parcel"
           },
           "data_description": {
             "targets": "Phones with the Home Assistant app, and your other notification services. \"Home Assistant\" is the bell in the sidebar.",
+            "phones_only": "Only for the groups of your configuration file (YAML), such as \"Family\". Home Assistant does not say who is in them. Turn this on if the group only has phones with the Home Assistant app: pressing the notification then opens the page of the parcels. Leave it off for any other service.",
             "events": "A notification waits about two minutes after the last news of a parcel, and longer while mails and accounts are read, so as not to tell what is about to change.",
             "reminder": "The day before, from 9 am, when the carrier gives this last day."
           }

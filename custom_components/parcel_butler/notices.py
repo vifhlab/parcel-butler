@@ -8,21 +8,24 @@ it is still true.
 from __future__ import annotations
 
 import asyncio
+from collections import Counter
 from collections.abc import Iterable
 from datetime import date, datetime, timedelta
 import logging
+import re
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.components import persistent_notification
 from homeassistant.config_entries import ConfigSubentry
-from homeassistant.const import ATTR_ENTITY_ID, ATTR_SUPPORTED_FEATURES, CONF_WEBHOOK_ID
+from homeassistant.const import ATTR_ENTITY_ID, ATTR_SUPPORTED_FEATURES
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er, issue_registry as ir
-from homeassistant.util import dt as dt_util
+from homeassistant.util import dt as dt_util, slugify
 
 from .const import (
     CONF_EVENTS,
+    CONF_PHONES_ONLY,
     CONF_REMINDER,
     CONF_TARGETS,
     DELIVERED,
@@ -54,6 +57,7 @@ PHONE, ENTITY, SERVICE = "phone", "entity", "service"
 SCREEN = "screen:"  # Home Assistant itself
 NOTIFY = "notify"
 MOBILE_APP = "mobile_app"
+ATTR_DEVICE_NAME = "device_name"
 # Not someone to tell: "whichever service comes first", and what the other targets here already do.
 _GENERAL = {"notify", "send_message", "persistent_notification"}
 
@@ -75,13 +79,14 @@ def _phones(hass: HomeAssistant) -> dict[str, tuple[str, str]]:
     Their notify entity, since Home Assistant 2026.5, only takes a title and a message: with it, a notification neither
     opens the page nor replaces the former one. It is used when there is no action: then this one is empty.
     """
-    # Not through the functions of that integration: importing it loads many others.
-    actions = getattr(hass.data.get(MOBILE_APP, {}).get(NOTIFY), "registered_targets", {})
-    names = {webhook: service for service, webhook in actions.items()}
+    entries = hass.config_entries.async_loaded_entries(MOBILE_APP)
+    # The action has the name of the phone. With two phones of the same name, nothing tells whose it is.
+    actions = {e.entry_id: slugify(f"{MOBILE_APP}_{e.data.get(ATTR_DEVICE_NAME) or e.title}") for e in entries}
+    shared = Counter(actions.values())
     found = {}
-    for entry in hass.config_entries.async_loaded_entries(MOBILE_APP):
-        service = names.get(entry.data[CONF_WEBHOOK_ID])
-        if not service or not hass.services.has_service(NOTIFY, service):
+    for entry in entries:
+        service = actions[entry.entry_id]
+        if shared[service] > 1 or not hass.services.has_service(NOTIFY, service):
             if not _entity_of(hass, entry.entry_id):
                 continue
             service = ""
@@ -117,22 +122,6 @@ def _known(hass: HomeAssistant, target: str) -> bool:
 
 
 @callback
-def _phone_group(hass: HomeAssistant, name: str, seen: frozenset[str] = frozenset()) -> bool:
-    """Is this service a group with only phones, maybe through other groups?
-
-    Only then does it get what opens the page: another service in the group could refuse what it does not know.
-    """
-    if name in seen:
-        return False
-    if name in {service for _, service in _phones(hass).values()}:
-        return True
-    # Home Assistant has no function for it, and the group itself does not tell its members.
-    groups = hass.data.get("notify_services", {}).get("group", [])
-    members = next((getattr(g, "entities", []) for g in groups if getattr(g, "_service_name", None) == name), [])
-    return bool(members) and all(_phone_group(hass, m.get("action", ""), seen | {name}) for m in members)
-
-
-@callback
 def _phones_of(hass: HomeAssistant, entity_id: str) -> list[str]:
     """The phones of a group of notify entities, when it has nothing else."""
     state = hass.states.get(entity_id)
@@ -163,11 +152,20 @@ async def _async_send_to_entity(hass: HomeAssistant, entity_id: str, title: str,
     await hass.services.async_call(NOTIFY, "send_message", {ATTR_ENTITY_ID: entity_id, **data}, blocking=True)
 
 
-async def _async_send(hass: HomeAssistant, target: str, title: str, message: str, tag: str) -> None:
-    """`tag`: a notification replaces the former one with the same, where this is possible."""
+def _plain(text: str) -> str:
+    """Home Assistant shows a notification as Markdown: nothing that a mail or a carrier says may become a link or an image."""
+    return re.sub(r"([\\`*_\[\]<>!|~])", r"\\\1", text)
+
+
+async def _async_send(hass: HomeAssistant, target: str, title: str, message: str, tag: str, phones_only: bool = False) -> None:
+    """`tag`: a notification replaces the former one with the same, where this is possible.
+
+    `phones_only`: the user says that a service only reaches phones, as a group does not tell its members. Only then does
+    it get what opens the page: another service in the group could refuse what it does not know.
+    """
     kind, _, key = target.partition(":")
     if target == SCREEN:
-        persistent_notification.async_create(hass, message, title, tag)
+        persistent_notification.async_create(hass, _plain(message), title, tag)
     elif kind == ENTITY:
         found = er.async_get(hass).async_get(key)
         if found is None:
@@ -181,7 +179,7 @@ async def _async_send(hass: HomeAssistant, target: str, title: str, message: str
             if isinstance(error, BaseException):
                 raise error
     elif kind == SERVICE:
-        more = {"data": _for_phones(tag)} if _phone_group(hass, key) else {}
+        more = {"data": _for_phones(tag)} if phones_only or key.startswith(f"{MOBILE_APP}_") else {}
         await hass.services.async_call(NOTIFY, key, {"title": title, "message": message, **more}, blocking=True)
     else:
         phone = _phones(hass).get(target)
@@ -322,6 +320,10 @@ class Notices:
             return False
         return now - datetime.fromisoformat(entry["last"]) >= CALM
 
+    def _phones_only(self, target: str) -> bool:
+        """Did the user say so, in any notification that has this target?"""
+        return any(s.data.get(CONF_PHONES_ONLY) and target in s.data[CONF_TARGETS] for s in self.subentries.values())
+
     def _wanted(self) -> dict[str, tuple[set[str], bool]]:
         """By target: its steps, and whether it wants the reminder. The same phone may be in two notifications."""
         found: dict[str, tuple[set[str], bool]] = {}
@@ -382,7 +384,7 @@ class Notices:
             ready.append((target, data["display_name"] or "Parcel Butler", " ".join(wording(texts, k, data) for k in kinds), parcel.id))
         for target, title, message, key in ready:
             try:
-                await _async_send(self.hass, target, title, message, f"{DOMAIN}_{key}")
+                await _async_send(self.hass, target, title, message, f"{DOMAIN}_{key}", self._phones_only(target))
             except Exception as err:  # one phone out of reach must not stop the others
                 _LOGGER.warning("A notification could not be sent to %s: %s", target, type(err).__name__)
                 _LOGGER.debug("The notification failed", exc_info=True)
@@ -421,9 +423,10 @@ class Notices:
         failed = False
         for target in subentry.data[CONF_TARGETS]:
             try:
-                await _async_send(self.hass, target, "Parcel Butler", _texts(self.hass)["test"], f"{DOMAIN}_test")
+                await _async_send(self.hass, target, "Parcel Butler", _texts(self.hass)["test"], f"{DOMAIN}_test", self._phones_only(target))
             except Exception as err:
-                _LOGGER.warning("A test could not be sent to %s: %s", target, err)
+                _LOGGER.warning("A test could not be sent to %s: %s", target, type(err).__name__)
+                _LOGGER.debug("The test failed", exc_info=True)
                 failed = True
         if failed:
             raise HomeAssistantError(translation_domain=DOMAIN, translation_key="notification_failed")

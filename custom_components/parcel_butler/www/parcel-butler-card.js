@@ -376,7 +376,9 @@ class ParcelButlerCard extends HTMLElement {
   }
 
   _update() {
-    const lists = ["in_progress", "delivered", "problems"].map((key) => this._sensor(key)?.attributes.parcels);
+    const told = ["in_progress", "delivered", "problems"].map((key) => this._sensor(key)?.attributes.parcels);
+    this._askLinks(JSON.stringify(told));
+    const lists = told.map((list) => list?.map((p) => ({ ...p, ...this._links?.[p.id] })));
     const now = JSON.stringify([lists, this._sources(), this._hass.locale?.language, new Date().toDateString()]);
     if (now === this._shown) return;
     if (this._built !== this._t) this._build(); // the first time, or in another language
@@ -388,6 +390,16 @@ class ParcelButlerCard extends HTMLElement {
     }
     this._shown = now;
     this._fill(...lists);
+  }
+
+  /** What the mails give, such as the link to the order: not in the states, so asked again when the parcels change. */
+  _askLinks(about) {
+    if (about === this._linksOf) return;
+    this._linksOf = about;
+    this._hass.callWS({ type: "parcel_butler/links" }).then((links) => {
+      this._links = links;
+      this._update();
+    }).catch(() => setTimeout(() => (this._linksOf = undefined), 30000));
   }
 
   _build() {
@@ -556,7 +568,7 @@ class ParcelButlerCard extends HTMLElement {
     const last = p.stage === "ready_for_pickup" && p.pickup_until ? this._day(p.pickup_until) : "";
     const needs = final ? "" : p.needs;
     // What was bought says more than the shop, but not more than the name given by the user.
-    const named = p.title && ![p.shop, p.number, p.subject].includes(p.title);
+    const named = p.title && ![p.shop, p.number, p.carrier_name, "Parcel Butler"].includes(p.title);
     const name = (!named && p.contents) || p.title || p.number;
     const what = p.contents !== name && p.contents;
     const mail = !p.contents && (needs === "number" || p.stage === "ordered") && p.subject !== name && p.subject;
@@ -583,7 +595,12 @@ class ParcelButlerCard extends HTMLElement {
     };
     const row = el(
       "button",
-      { class: "row", type: "button", "aria-controls": more.id, onclick: () => toggle(more.hidden) },
+      { class: "row", type: "button", "aria-controls": more.id, onclick: () => {
+        toggle(more.hidden);
+        if (more.hidden) return;
+        this._linksOf = undefined; // a mail may have moved since
+        this._update();
+      } },
       el("ha-icon", { icon: needs ? "mdi:package-variant-closed-plus" : ICONS[p.stage] || ICONS.pending }),
       el("div", { class: "name", text: name }),
       el("div", { class: `stage ${TONE[p.stage] || ""}`, text: (p.collected && t.collected) || t.stage[p.stage] || p.stage }),

@@ -446,11 +446,13 @@
           "description": "Avvisa qualcuno sui pacchi, senza scrivere un'automazione. Ogni notifica ha le proprie tappe: aggiungine una per persona.",
           "data": {
             "targets": "Invia a",
+            "phones_only": "I servizi scelti sono gruppi di telefoni",
             "events": "Tappe da segnalare",
             "reminder": "Ricorda prima dell'ultimo giorno per ritirare un pacco"
           },
           "data_description": {
             "targets": "I telefoni con l'app di Home Assistant e gli altri tuoi servizi di notifica. «Home Assistant» è la campanella della barra laterale.",
+            "phones_only": "Solo per i gruppi del tuo file di configurazione (YAML), come «Famiglia». Home Assistant non dice chi ne fa parte. Attivalo se il gruppo contiene solo telefoni con l'app di Home Assistant: premendo la notifica si apre allora la pagina dei pacchi. Lascialo disattivato per qualsiasi altro servizio.",
             "events": "Una notifica aspetta circa due minuti dopo l'ultima novità di un pacco, e di più mentre si leggono email e account, per non annunciare ciò che sta per cambiare.",
             "reminder": "Il giorno prima, dalle 9, quando il corriere indica quest'ultimo giorno."
           }

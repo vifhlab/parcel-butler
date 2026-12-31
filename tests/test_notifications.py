@@ -5,12 +5,12 @@ from __future__ import annotations
 import asyncio
 from datetime import timedelta
 import string
-from types import SimpleNamespace
 from typing import Any
 from unittest.mock import patch
 
 import pytest
 
+from homeassistant.components import persistent_notification
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er, issue_registry as ir
@@ -339,9 +339,8 @@ async def test_no_reminder_once_collected(hass, engine, bell, notified, freezer)
 @pytest.fixture
 async def pixel(hass):
     """A phone with the app, without the rest of its integration."""
-    entry = MockConfigEntry(domain="mobile_app", title="Pixel", data={"webhook_id": "hook"}, state=ConfigEntryState.LOADED)
+    entry = MockConfigEntry(domain="mobile_app", title="Pixel", data={"webhook_id": "hook", "device_name": "Pixel"}, state=ConfigEntryState.LOADED)
     entry.add_to_hass(hass)
-    hass.data["mobile_app"] = {"notify": SimpleNamespace(registered_targets={"mobile_app_pixel": "hook"})}
     yield entry
     entry.mock_state(hass, ConfigEntryState.NOT_LOADED)
 
@@ -362,7 +361,6 @@ async def test_a_phone(hass, engine, notified, pixel) -> None:
 
 async def test_a_phone_with_an_entity_only(hass, engine, notified, pixel) -> None:
     """Once Home Assistant no longer has an action for each phone."""
-    hass.data["mobile_app"]["notify"].registered_targets.clear()
     assert targets(hass) == {}
     entity = er.async_get(hass).async_get_or_create("notify", "mobile_app", "pixel", config_entry=pixel)
     hass.states.async_set(entity.entity_id, "unknown", {"supported_features": 1})
@@ -375,38 +373,55 @@ async def test_a_phone_with_an_entity_only(hass, engine, notified, pixel) -> Non
     assert [c.data["entity_id"] for c in calls] in ([entity.entity_id], [[entity.entity_id]])
 
 
-def grouped(hass, **groups: list[str]) -> None:
-    """Groups of services, as Home Assistant makes them from its configuration file."""
-    hass.data["notify_services"] = {"group": [
-        SimpleNamespace(_service_name=name, entities=[{"action": m} for m in members]) for name, members in groups.items()
-    ]}
+async def test_a_phone_that_was_renamed(hass, engine, notified, pixel) -> None:
+    """Its action follows the name that the app gives, not the title of its entry."""
+    async_mock_service(hass, "notify", "mobile_app_alex_s_phone")
+    assert targets(hass) == {"service:mobile_app_alex_s_phone": "Mobile app alex s phone"}
+    hass.config_entries.async_update_entry(pixel, data={**pixel.data, "device_name": "Alex's phone"})
+    assert targets(hass) == {f"phone:{pixel.entry_id}": "Pixel"}
 
 
-@pytest.mark.parametrize(("groups", "opens"), [
-    ({"bell": ["mobile_app_pixel"]}, True),
-    ({"bell": ["home"], "home": ["mobile_app_pixel"]}, True),
-    ({"bell": ["mobile_app_pixel", "television"]}, False),
-    ({"bell": ["home"], "home": ["bell"]}, False),
-    ({"bell": []}, False),
-    ({}, False),
-])
-async def test_a_group_of_phones_opens_the_page(hass, engine, bell, notified, pixel, groups, opens) -> None:
-    async_mock_service(hass, "notify", "mobile_app_pixel")
-    grouped(hass, **groups)
-    entry = await added(hass, notified, wants())
+async def test_two_phones_of_the_same_name(hass, engine, notified, pixel) -> None:
+    """Their action only reaches one of them, and nothing tells which: each one is told by its own entity."""
+    calls = async_mock_service(hass, "notify", "mobile_app_pixel")
+    direct = async_mock_service(hass, "notify", "send_message")
+    other = MockConfigEntry(domain="mobile_app", title="Pixel 2", data={"device_name": "Pixel"}, state=ConfigEntryState.LOADED)
+    other.add_to_hass(hass)
+    assert targets(hass) == {"service:mobile_app_pixel": "Mobile app pixel"}
+    entity = er.async_get(hass).async_get_or_create("notify", "mobile_app", "second", config_entry=other)
+    hass.states.async_set(entity.entity_id, "unknown", {"supported_features": 1})
+    second = f"phone:{other.entry_id}"
+    assert targets(hass)[second] == "Pixel 2"
+    entry = await added(hass, notified, wants(to=(second, "service:mobile_app_pixel")))
+    move(entry, "out_for_delivery")
+    await later(hass, entry)
+    assert len(direct) == 1
+    assert calls[0].data["data"]["clickAction"] == "/parcel-butler"  # a phone for sure, whichever it is
+    other.mock_state(hass, ConfigEntryState.NOT_LOADED)
+
+
+@pytest.mark.parametrize("phones_only", [True, False, None])
+async def test_a_group_of_phones_opens_the_page(hass, engine, bell, notified, phones_only) -> None:
+    """Only when the user says that it has nothing else."""
+    wanted = wants()
+    if phones_only is not None:  # None: added before this setting
+        wanted["phones_only"] = phones_only
+    entry = await added(hass, notified, wanted)
     move(entry, "out_for_delivery")
     await later(hass, entry)
     (call,) = bell
-    assert call.data.get("data", {}).get("clickAction") == call.data.get("data", {}).get("url") == ("/parcel-butler" if opens else None)
+    assert call.data.get("data", {}).get("clickAction") == call.data.get("data", {}).get("url") == ("/parcel-butler" if phones_only else None)
 
 
 async def test_the_group_of_home_assistant_itself(hass, engine, notified, pixel) -> None:
-    """The real one: its members and its name are read from it, and it hands over what opens the page."""
+    """The real one: it hands over what opens the page."""
     calls = async_mock_service(hass, "notify", "mobile_app_pixel")
     group = {"platform": "group", "name": "Family", "services": [{"action": "mobile_app_pixel", "data": {"data": {"ttl": 0}}}]}
     assert await async_setup_component(hass, "notify", {"notify": [group]})
     await hass.async_block_till_done()
-    entry = await added(hass, notified, wants(to=("service:family",)))
+    wanted = wants(to=("service:family",))
+    wanted["phones_only"] = True
+    entry = await added(hass, notified, wanted)
     move(entry, "out_for_delivery")
     await later(hass, entry)
     (call,) = calls
@@ -498,9 +513,13 @@ async def test_two_ticks_at_once(hass, engine, notified) -> None:
     assert len(calls) == 1
 
 
-async def test_phones_not_ready_yet(hass, pixel) -> None:
-    hass.data["mobile_app"] = {"notify": None}
-    assert targets(hass) == {}
+async def test_the_bell_shows_text_only(hass, engine, notified) -> None:
+    """Home Assistant shows it as Markdown, and anyone can send a mail."""
+    entry = await added(hass, notified, wants("status_changed", to=("screen:",)))
+    move(entry, "in_transit", status="![x](https://example.org/x.png) *now* <b>")
+    await later(hass, entry)
+    (shown,) = persistent_notification._async_get_or_create_notifications(hass).values()
+    assert r"\!\[x\](https://example.org/x.png) \*now\* \<b\>" in shown["message"]
 
 
 # --- The form, the button, the diagnostics ---
@@ -512,7 +531,7 @@ async def test_add_then_edit(hass, engine, bell, notified) -> None:
     result = await flows.async_init((entry.entry_id, "notification"), context={"source": "user"})
     assert result["step_id"] == "notification"
     shown = result["data_schema"]({})
-    assert (shown["targets"], shown["events"], shown["reminder"]) == ([], list(DEFAULT_EVENTS), True)
+    assert (shown["targets"], shown["events"], shown["reminder"], shown["phones_only"]) == ([], list(DEFAULT_EVENTS), True, False)
     result = await flows.async_configure(result["flow_id"], {"targets": []})
     assert result["errors"] == {"targets": "no_target"}
     result = await flows.async_configure(result["flow_id"], {"targets": [BELL], "events": [], "reminder": False})
@@ -523,6 +542,7 @@ async def test_add_then_edit(hass, engine, bell, notified) -> None:
     (subentry,) = entry.subentries.values()
     hass.services.async_remove("notify", "bell")
     result = await flows.async_init((entry.entry_id, "notification"), context={"source": "reconfigure", "subentry_id": subentry.subentry_id})
+    # The bell was the only service: nothing to say about groups.
     fields = {str(k): k.description["suggested_value"] for k in result["data_schema"].schema}
     assert fields == {"targets": ["screen:"], "events": ["delivered"], "reminder": False}
     result = await flows.async_configure(result["flow_id"], {"targets": ["screen:"], "events": [], "reminder": True})
@@ -549,7 +569,7 @@ async def test_the_test_button(hass, engine, bell, notified) -> None:
 async def test_the_diagnostics_name_nobody(hass, engine, bell, notified) -> None:
     entry = await notified(wants("delivered"))
     told = await async_get_config_entry_diagnostics(hass, entry)
-    assert told["notifications"] == [{"targets": ["service"], "events": ["delivered"], "reminder": False}]
+    assert told["notifications"] == [{"targets": ["service"], "events": ["delivered"], "reminder": False, "phones_only": False}]
     assert told["notifications_waiting"] == 0
 
 

@@ -2,6 +2,21 @@
 
 Notable changes of each version. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). While the version starts with 0, behavior can change in a minor version; it is then stated at the top of that version.
 
+## [0.5.0-beta.4] - 2026-12-31
+
+### Changed
+
+- **If a notification goes to a group of phones of your configuration file (YAML)**, open it with "Reconfigure" and turn on "The chosen services are groups of phones". Pressing the notification opens the home page until then. Home Assistant has no public way to know who is in such a group, and Parcel Butler no longer reads its internal data. Groups made in the interface are not concerned.
+- **If an automation or a card of your own reads `subject`, `mail_url`, `mail_trashed` or `order_url`**, they are no longer in the attributes of the sensors, nor in the events. A link in a mail may open an order without signing in, and the subject may hold a code. In the same way, `url` is there only for the page of the carrier, and no longer for a page of the shop. The action `parcel_butler.get_parcels` still gives all of them. Nothing changes on the page and the card, which ask for them.
+- A phone is found by the name that it has in the app. Two phones with the same name only get a title and a message, through their own notify entity: give each its own name.
+
+### Fixed
+
+- In the subject of a mail, "…" replaces the code to collect a parcel, when it is recognized.
+- The logs name the mail provider, the shop or the carrier, and no longer the mail address or the phone number of the account.
+- What a mail or a carrier says can no longer show as a link or an image in the notifications of the sidebar of Home Assistant.
+- The time zone of an Instabox parcel is read without holding up Home Assistant, and the photo of a delivery is given up as soon as it is too large.
+
 ## [0.5.0-beta.3] - 2026-12-31
 
 ### Changed

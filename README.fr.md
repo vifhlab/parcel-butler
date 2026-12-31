@@ -435,7 +435,7 @@ Sur la page de l'intégration, utilise **Ajouter une notification**. Aucune auto
 
 - **Une notification arrive un peu après l'étape**, 2 à 3 minutes environ. Pendant la lecture des mails, surtout avec « Relire les mails », un colis peut apparaître puis disparaître parce que son transporteur ou un compte dit que c'est fini. Parcel Butler attend la fin de la lecture et la réponse des transporteurs sur les colis tout juste trouvés, puis ne signale que ce qui est encore vrai. S'ils ne répondent pas, il signale ce qu'il sait au bout de 30 minutes.
 - Une livraison découverte avec plus de 2 jours de retard, et ce que tu fais toi-même dans Home Assistant, comme « Marquer livré », ne sont pas signalés.
-- Sur un téléphone, chaque colis a une seule notification, que la suivante remplace, et appuyer dessus ouvre la page de tes colis. Sur Android, leur son se règle dans le canal « Parcel Butler » de l'application. C'est pareil pour un groupe qui ne contient que des téléphones. Les autres services, et un groupe qui les mélange avec des téléphones, ne reçoivent qu'un titre et un message : appuyer dessus ouvre alors la page d'accueil.
+- Sur un téléphone, chaque colis a une seule notification, que la suivante remplace, et appuyer dessus ouvre la page de tes colis. Sur Android, leur son se règle dans le canal « Parcel Butler » de l'application. C'est pareil pour un groupe qui ne contient que des téléphones. Pour un groupe de ton fichier de configuration (YAML), indique-le avec **Les services choisis sont des groupes de téléphones**, car Home Assistant ne dit pas qui en fait partie. Les autres services, et un groupe qui les mélange avec des téléphones, ne reçoivent qu'un titre et un message : appuyer dessus ouvre alors la page d'accueil. C'est aussi le cas de deux téléphones qui ont le même nom : donne un nom différent à chacun dans l'application.
 - Le [mode cadeau](#mode-cadeau) s'applique.
 - **Envoyer un essai**, sur l'appareil de la notification, vérifie qu'elle arrive. Si un téléphone est supprimé de Home Assistant, une réparation te le dit.
 
@@ -481,6 +481,8 @@ L'événement porte les détails de son colis en attributs. Les plus utiles :
 | `pickup_point`, `pickup_until` | Où le retirer, et jusqu'à quand |
 | `collected` | Il a été retiré, et non livré à domicile |
 | `number`, `url` | Le numéro de suivi, et la page du transporteur |
+
+L'objet du mail, les liens vers le mail et vers la commande, et la page de la boutique ne sont plus dans les attributs ni dans les événements depuis la version 0.5.0-beta.4 : un tel lien peut ouvrir une commande sans se connecter, et tout utilisateur ou App qui lit tes entités l'aurait. L'action `parcel_butler.get_parcels` les donne sur demande, sous les noms `subject`, `mail_url`, `order_url` et `url`.
 
 Tous les capteurs, sauf ceux des boîtes mail et des comptes, ont `names`, la liste des colis dont ils parlent. Le [mode cadeau](#mode-cadeau) s'applique partout.
 
@@ -539,6 +541,8 @@ Actions : `parcel_butler.add_parcel`, `update_parcel`, `remove_parcel`, `mark_de
 Si tu ajoutes un [compte marchand](#comptes-marchands), Home Assistant garde son adresse et un jeton d'accès, et pour chaque colis son numéro, son contenu, son numéro de commande et ses étapes. Ils ne sont échangés qu'avec ce marchand. Les photos des livraisons d'Amazon sont gardées aussi, tant que leur colis est dans la liste. Il en va de même pour un [compte de transporteur](#comptes-de-transporteurs), nommé par ton adresse mail ou ton numéro de téléphone.
 
 Home Assistant garde les mots de passe et les jetons dans sa configuration, comme pour toute intégration : protège tes sauvegardes. Pour les mails qui annoncent un colis, seuls l'objet, la date, l'identifiant du mail, la boutique, le numéro de commande, le point de retrait et les informations de suivi sont gardés, avec des empreintes des références citées dans les mails des transporteurs, pour reconnaître plus tard un numéro de commande. Le numéro de suivi, et le code postal si tu le donnes, ne sont envoyés qu'aux sites de suivi que le moteur interroge. Quand un transporteur n'a pas de réponse, le numéro seul est aussi envoyé à l'Union postale universelle, l'organisme des services postaux du monde, sauf si tu désactives ce réglage. Aucun service de suivi commercial n'est utilisé, sauf pour ouvrir la [page de suivi d'une boutique](#liens-dans-les-mails-des-boutiques) hébergée par l'un d'eux. À son démarrage, le navigateur facultatif demande ton adresse IP publique à un service public, comme ipify.org, pour régler son fuseau horaire.
+
+Tous les utilisateurs de ton Home Assistant peuvent voir les colis sur la page et la carte, avec l'objet et les liens de leurs mails. Dans un objet, « … » remplace le code pour retirer un colis quand il est reconnu, ce qui n'est pas toujours le cas. Le journal nomme ta messagerie, et non ton adresse.
 
 L'intégration elle-même est téléchargée depuis GitHub, qui montre publiquement combien de fois chaque version a été téléchargée, sans dire par qui.
 

@@ -245,7 +245,7 @@ async def test_one_account_or_mailbox_breaks(hass, engine, inbox, new_entry, cap
     entry = await new_entry(MAILBOX, other)
     assert [p["number"] for p in await parcels(hass)] == [UPS]
     assert [box.error for box in entry.runtime_data.mailboxes.values()] == ["unknown", ""]
-    assert "Could not read test@example.org" in caplog.text
+    assert "Could not read Gmail" in caplog.text and "test@example.org" not in caplog.text
 
 
 # --- The engine ---
