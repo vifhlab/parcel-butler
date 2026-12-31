@@ -2,6 +2,14 @@
 
 Notable changes of each version. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). While the version starts with 0, behavior can change in a minor version; it is then stated at the top of that version.
 
+## [0.6.1-beta.1] - 2026-12-31
+
+### Changed
+
+- Adding a mailbox asks for the sign-in first. The folders come next, picked in the list of those of the mailbox, instead of typed by hand with their exact names.
+- Editing a mailbox no longer asks for the password to change the folders. The password, the address or the sign-in are changed apart, and a password left empty stays as it is. With Outlook, changing the folders no longer asks for a new code.
+- The README tells what to know about the folders of each provider in one table, instead of how to write their names.
+
 ## [0.6.0] - 2026-12-31
 
 First stable version. The integration and the apps are those of 0.6.0-beta.3: only the version number, the documentation and one count of the diagnostics change. The sections of the beta versions below tell how each part came.

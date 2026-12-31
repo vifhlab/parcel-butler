@@ -90,12 +90,12 @@
       },
       "folders": {
         "title": "Carpetas que leer",
-        "description": "La sesión se ha iniciado, pero no se ha encontrado una de las carpetas. Elegir en la lista las que se deben leer. INBOX es la bandeja de entrada.",
+        "description": "El buzón se puede leer. Elegir las carpetas que leer: INBOX es la bandeja de entrada y suele bastar.",
         "data": {
           "folders": "Carpetas que leer"
         },
         "data_description": {
-          "folders": "INBOX es la bandeja de entrada y suele bastar. Si los correos de envío se clasifican en otro sitio, añadir esa carpeta con su nombre exacto: [cómo escribirlo]({folders_url})."
+          "folders": "Añadir una carpeta solo si una regla o un filtro mueve allí correos de envío. Una carpeta dentro de otra también se debe añadir. [Más información]({folders_url})"
         }
       },
       "microsoft_links": {
@@ -281,16 +281,31 @@
             "provider": "Proveedor"
           }
         },
+        "reconfigure": {
+          "title": "Editar el buzón",
+          "description": "Se reutiliza la contraseña o el inicio de sesión ya guardado. Solo se pide para cambiarlo.",
+          "menu_options": {
+            "choose_folders": "Elegir las carpetas que leer",
+            "change_sign_in": "Cambiar la dirección, la contraseña o el inicio de sesión"
+          }
+        },
         "app_password": {
           "title": "{provider}",
           "description": "{provider} necesita una contraseña de aplicación, no la habitual. La verificación en dos pasos debe estar activada. [Crear una contraseña de aplicación]({help_url})",
           "data": {
             "email": "Dirección de correo",
-            "password": "Contraseña de aplicación",
-            "folders": "Carpetas que leer"
+            "password": "Contraseña de aplicación"
+          }
+        },
+        "edit_app_password": {
+          "title": "{provider}",
+          "description": "{provider} necesita una contraseña de aplicación, no la habitual. La verificación en dos pasos debe estar activada. [Crear una contraseña de aplicación]({help_url})",
+          "data": {
+            "email": "Dirección de correo",
+            "password": "Contraseña de aplicación"
           },
           "data_description": {
-            "folders": "INBOX es la bandeja de entrada y suele bastar. Si los correos de envío se clasifican en otro sitio, añadir esa carpeta con su nombre exacto: [cómo escribirlo]({folders_url})."
+            "password": "Dejar vacío para conservar la contraseña actual."
           }
         },
         "password": {
@@ -298,11 +313,18 @@
           "description": "Si se rechaza la contraseña habitual, buscar en los ajustes de {provider} el acceso IMAP o una contraseña de aplicación.",
           "data": {
             "email": "Dirección de correo",
-            "password": "Contraseña",
-            "folders": "Carpetas que leer"
+            "password": "Contraseña"
+          }
+        },
+        "edit_password": {
+          "title": "{provider}",
+          "description": "Si se rechaza la contraseña habitual, buscar en los ajustes de {provider} el acceso IMAP o una contraseña de aplicación.",
+          "data": {
+            "email": "Dirección de correo",
+            "password": "Contraseña"
           },
           "data_description": {
-            "folders": "INBOX es la bandeja de entrada y suele bastar. Si los correos de envío se clasifican en otro sitio, añadir esa carpeta con su nombre exacto: [cómo escribirlo]({folders_url})."
+            "password": "Dejar vacío para conservar la contraseña actual."
           }
         },
         "custom": {
@@ -313,12 +335,25 @@
             "server": "Servidor IMAP",
             "port": "Puerto",
             "username": "Nombre de usuario",
-            "password": "Contraseña",
-            "folders": "Carpetas que leer"
+            "password": "Contraseña"
+          },
+          "data_description": {
+            "username": "Solo si es distinto de la dirección de correo."
+          }
+        },
+        "edit_custom": {
+          "title": "Otro proveedor",
+          "description": "Se necesita un servidor IMAP con conexión cifrada (SSL/TLS).",
+          "data": {
+            "email": "Dirección de correo",
+            "server": "Servidor IMAP",
+            "port": "Puerto",
+            "username": "Nombre de usuario",
+            "password": "Contraseña"
           },
           "data_description": {
             "username": "Solo si es distinto de la dirección de correo.",
-            "folders": "INBOX es la bandeja de entrada y suele bastar. Si los correos de envío se clasifican en otro sitio, añadir esa carpeta con su nombre exacto: [cómo escribirlo]({folders_url})."
+            "password": "Dejar vacío para conservar la contraseña actual."
           }
         },
         "microsoft": {
@@ -327,33 +362,27 @@
           "data": {
             "email": "Dirección de correo",
             "client_id": "Identificador de aplicación (cliente)",
-            "tenant": "Directorio",
-            "folders": "Carpetas que leer"
+            "tenant": "Directorio"
           },
           "data_description": {
-            "tenant": "Dejar «common», salvo que el registro esté limitado a una organización.",
-            "folders": "INBOX es la bandeja de entrada y suele bastar. Si los correos de envío se clasifican en otro sitio, añadir esa carpeta con su nombre exacto: [cómo escribirlo]({folders_url})."
+            "tenant": "Dejar «common», salvo que el registro esté limitado a una organización."
           }
         },
         "microsoft_shared": {
           "title": "Outlook, Hotmail, Live, Microsoft 365",
           "description": "El siguiente paso da un código que hay que introducir en la página de Microsoft. Una cuenta de trabajo o escolar puede necesitar la aprobación de su administrador.",
           "data": {
-            "email": "Dirección de correo",
-            "folders": "Carpetas que leer"
-          },
-          "data_description": {
-            "folders": "INBOX es la bandeja de entrada y suele bastar. Si los correos de envío se clasifican en otro sitio, añadir esa carpeta con su nombre exacto: [cómo escribirlo]({folders_url})."
+            "email": "Dirección de correo"
           }
         },
         "folders": {
           "title": "Carpetas que leer",
-          "description": "La sesión se ha iniciado, pero no se ha encontrado una de las carpetas. Elegir en la lista las que se deben leer. INBOX es la bandeja de entrada.",
+          "description": "El buzón se puede leer. Elegir las carpetas que leer: INBOX es la bandeja de entrada y suele bastar.",
           "data": {
             "folders": "Carpetas que leer"
           },
           "data_description": {
-            "folders": "INBOX es la bandeja de entrada y suele bastar. Si los correos de envío se clasifican en otro sitio, añadir esa carpeta con su nombre exacto: [cómo escribirlo]({folders_url})."
+            "folders": "Añadir una carpeta solo si una regla o un filtro mueve allí correos de envío. Una carpeta dentro de otra también se debe añadir. [Más información]({folders_url})"
           }
         },
         "microsoft_links": {
@@ -393,7 +422,8 @@
         "mail_unreachable": "El servidor de correo no responde.",
         "microsoft_declined": "El inicio de sesión se ha rechazado en la página de Microsoft.",
         "microsoft_expired": "El código ha caducado antes de introducirlo. Intentarlo de nuevo.",
-        "microsoft_refused": "Microsoft ha rechazado el inicio de sesión."
+        "microsoft_refused": "Microsoft ha rechazado el inicio de sesión.",
+        "microsoft_unreachable": "Microsoft no responde."
       }
     },
     "shop": {

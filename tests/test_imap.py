@@ -145,7 +145,15 @@ def test_server_out_of_reach() -> None:
 
 
 def test_folder_with_an_accent(server) -> None:
-    imap.check(imap.Account("x", 993, ["test"], "right", folders=["Envoyés"]))
+    found = imap.check(imap.Account("x", 993, ["test"], "right", folders=["Envoyés"]))
+    assert found == ["INBOX", "[Gmail]/Corbeille", "Envoyés & reçus", 'Say "hi"']
+
+
+def test_inbox_is_offered_under_its_own_name(server) -> None:
+    """Some servers write it "Inbox", and others leave it out."""
+    for lines in ([rb'() "/" Inbox', rb'() "/" Parcels'], [rb'() "/" Parcels']):
+        with patch.object(server, "list", return_value=("OK", lines)):
+            assert imap.check(imap.Account("x", 993, ["test"], "right")) == ["INBOX", "Parcels"]
 
 
 def test_a_malformed_folder_list_does_not_freeze() -> None:

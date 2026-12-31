@@ -224,93 +224,32 @@ Microsoft no longer accepts passwords over IMAP: you sign in on its page, with n
 
 1. In Parcel Butler, choose Outlook and enter your address.
 2. Open the page it shows, enter the code and sign in. Microsoft asks whether Parcel Butler may read your mails over IMAP, and may say that its publisher is not verified.
-3. For the button "Open the mail", allow the links and enter a second code, with the same account. Microsoft then lets Parcel Butler see the list of your mails, without their content. You can also finish without the links.
-4. If the mailbox refuses access, turn IMAP on in the Outlook.com settings, under Mail, Forwarding and IMAP.
+3. Choose the [folders to read](#folders-to-read).
+4. For the button "Open the mail", allow the links and enter a second code, with the same account. Microsoft then lets Parcel Butler see the list of your mails, without their content. You can also finish without the links.
+5. If the mailbox refuses access, turn IMAP on in the Outlook.com settings, under Mail, Forwarding and IMAP.
 
 Your Home Assistant talks to Microsoft directly, and the access stays there. You can withdraw it in [your Microsoft account](https://account.live.com/consent/Manage). A work or school account may need its administrator's approval. If it is refused, create an Outlook rule that **redirects** delivery mails to another mailbox read here. Prefer it to "forward", which replaces the original sender: a forwarded mail is read too, but its shop is then only known from the lines that the mail program copies above the text.
 
 ### Folders to read
 
-`INBOX` is the main folder. It is the only one read at first, and it is enough unless a rule or a filter moves your delivery mails to another folder. Then add that folder:
+Once the mailbox is signed in, Parcel Butler shows the list of its folders: pick the ones to read. `INBOX` is the main folder, already chosen. It is enough unless a rule or a filter moves your delivery mails to another folder. Folders inside another one, `INBOX` included, are not read with it: add each one.
 
-- one name per line, without quotes;
-- with the same capitals, spaces and accents as in your mailbox;
-- for a folder inside another one, the whole path, such as `Shopping/Parcels`. The sign between the two depends on the provider;
-- folders inside `INBOX` are not read with it: add each one.
+To change the folders later, press the gear of the mailbox on the integration page, then **Choose the folders to read**. The password is not asked again.
 
-**You do not know the exact name?** Enter any name that does not exist, such as `x`, and continue. Parcel Butler then shows the list of the real folders of the mailbox, and you pick from it. With a Microsoft sign-in, the list comes after the sign-in.
+The names are those that the mail server gives, and may differ from the ones your mail program shows:
 
-#### Folders with Gmail
-
-Gmail has labels instead of folders. Use the name of the label:
-
-| In Gmail | To enter |
+| Provider | What to know |
 | --- | --- |
-| Inbox, with its Promotions, Social and Updates tabs | `INBOX` |
-| Label "Parcels" | `Parcels` |
-| Label "Parcels" inside "Shopping" | `Shopping/Parcels` |
-| All mail, archived mails included | `[Gmail]/All Mail` |
-| Trash, if you put your delivery mails there | `[Gmail]/Trash` |
+| Gmail | Labels take the place of folders. `INBOX` includes the Promotions, Social and Updates tabs. The names that start with `[Gmail]/` follow the language of Gmail: `[Gmail]/All Mail` also holds the archived mails. If a label is missing from the list, open Gmail on a computer, then Settings, **See all settings**, **Labels**, and tick **Show in IMAP** next to it. |
+| Outlook | `INBOX` includes the Focused and Other tabs. Categories are not folders and cannot be read separately. |
+| iCloud | Some names are in English, such as `Deleted Messages` for the trash. The mailboxes "On My Mac" are not at iCloud and cannot be read. |
+| OVHcloud and some others | Folders are often inside `INBOX`, with a dot in between: `INBOX.Parcels`. |
 
-The names that start with `[Gmail]/` follow the language of Gmail: `[Gmail]/Tous les messages` in French, for example. If a label is not found, open Gmail on a computer, then Settings, **See all settings**, **Labels**, and tick **Show in IMAP** next to it.
+If a folder is still missing from the list, its exact name can also be typed.
 
-#### Folders with Outlook
+### Change the password or the address
 
-| In Outlook | To enter |
-| --- | --- |
-| Inbox, with its Focused and Other tabs | `INBOX` |
-| Folder "Parcels", at the same level as the inbox | `Parcels` |
-| Folder "Parcels" inside the inbox | `INBOX/Parcels` |
-| Folder "Parcels" inside "Shopping" | `Shopping/Parcels` |
-
-The folders created by Outlook follow the language of the mailbox: `Archive`, `Junk Email`. Categories are not folders and cannot be read separately.
-
-#### Folders with iCloud
-
-| In Mail | To enter |
-| --- | --- |
-| Inbox | `INBOX` |
-| Mailbox "Parcels" | `Parcels` |
-| Mailbox "Parcels" inside "Shopping" | `Shopping/Parcels` |
-| Archive | `Archive` |
-
-Some names differ from the ones Mail shows, such as `Deleted Messages` for the trash. The mailboxes "On My Mac" are not at iCloud and cannot be read.
-
-#### Folders with Yahoo and AOL
-
-| In Yahoo or AOL | To enter |
-| --- | --- |
-| Inbox | `INBOX` |
-| Folder "Parcels" | `Parcels` |
-| Folder "Parcels" inside "Shopping" | `Shopping/Parcels` |
-| Archive | `Archive` |
-
-#### Folders with Fastmail
-
-| In Fastmail | To enter |
-| --- | --- |
-| Inbox | `INBOX` |
-| Folder "Parcels" | `Parcels` |
-| Folder "Parcels" inside the inbox | `INBOX/Parcels` |
-| Archive | `Archive` |
-
-#### Folders with OVHcloud
-
-Folders are usually inside `INBOX`, with a dot in between:
-
-| In the webmail | To enter |
-| --- | --- |
-| Inbox | `INBOX` |
-| Folder "Parcels" | `INBOX.Parcels` |
-| Folder "Parcels" inside "Shopping" | `INBOX.Shopping.Parcels` |
-
-If the name is refused, pick from the list that Parcel Butler then shows.
-
-#### Folders with another provider
-
-There are two usual ways to write a folder: `Shopping/Parcels`, or `INBOX.Shopping.Parcels`. Which one is used depends on the mail server, so the surest way is the list: enter a name that does not exist, such as `x`, and pick from the folders that Parcel Butler then shows.
-
-These examples come from the documentation of the providers and from other users. Only the list shows what your own mailbox uses.
+On the integration page, press the gear of the mailbox, then **Change the address, the password or the sign-in**. A password left empty stays as it is. With Outlook, this signs in again at Microsoft, which also allows the links to the mails if they were refused the first time.
 
 ## Shop accounts
 
