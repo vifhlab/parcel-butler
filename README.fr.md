@@ -113,7 +113,7 @@ Certaines boutiques ne donnent pas de numéro dans leur mail, seulement un bouto
 
 - Les pages d'AfterShip, Narvar, Sendcloud, parcelLab, ShipStation, 17TRACK et Shopify, entre autres, sont comprises, et les liens qui servent aux boutiques à compter les clics sont suivis. **La boutique peut alors voir que son lien a été ouvert**, comme après un clic du destinataire.
 - Au plus 3 liens d'un mail sont ouverts, et seulement des adresses sur Internet, jamais celles du réseau local. Si le numéro n'y est pas encore, Parcel Butler redemande plus tard.
-- Il faut l'application Parcel Engine, ou [son image](#sans-applications) avec le port 8081 ouvert. Avec une autre image du moteur, seuls les liens qui contiennent le numéro sont compris.
+- Il faut l'application Parcel Engine. Avec un moteur [installé sans application](#sans-applications), seuls les liens qui contiennent le numéro sont compris.
 
 Cela n'a été essayé qu'avec des liens inventés pour l'instant, pas avec de vrais mails. Si une boutique est ignorée, ouvrir un ticket avec son nom.
 
@@ -162,38 +162,7 @@ Cette liste vient de la documentation du moteur. Avec l'application, Mondial Rel
 
 ### Sans applications
 
-Avec Home Assistant Container, le même moteur fonctionne avec Docker, sur amd64 ou aarch64. Mettre ceci dans un fichier nommé `compose.yaml`, puis lancer `docker compose up -d` :
-
-```yaml
-services:
-  parcel-engine:
-    image: ghcr.io/vifhlab/parcel-engine:0.1941.0.4
-    restart: unless-stopped
-    ports:
-      - "127.0.0.1:8080:8080"
-      - "127.0.0.1:8081:8081"
-    environment:
-      FLARESOLVERR_URL: http://parcel-browser:8191 # ligne à retirer sans le navigateur
-
-  # Facultatif, environ 3,5 Go : seulement pour les transporteurs qui exigent un navigateur.
-  parcel-browser:
-    image: ghcr.io/germondai/trawl:2.0.1
-    restart: unless-stopped
-    environment:
-      BROWSER_COLD_BOOT: "true"
-      BROWSER_IDLE_TIMEOUT_MS: "600000"
-      BROWSER_BLOCK_ADS: "false"
-      LOG_LEVEL: warn
-```
-
-- Saisir `http://localhost:8080` comme adresse du moteur à l'ajout de l'intégration. Cela convient quand Home Assistant Container fonctionne sur la même machine avec le réseau de l'hôte, comme le conseille sa documentation. Sinon, remplacer `127.0.0.1` par l'adresse de la machine sur le réseau local, sur les deux lignes, et saisir cette adresse.
-- Le port 8081 sert à lire les [liens des mails de boutiques](#liens-dans-les-mails-des-boutiques). Sans lui, seuls les liens qui contiennent le numéro sont compris.
-- Pour ne pas interroger l'Union postale universelle, ajouter `SCRAPER_PROVIDERS: ""` aux variables du moteur. Pour protéger le moteur par un jeton, ajouter `SCRAPER_TOKEN` et saisir le même jeton dans l'intégration.
-- DHL (Allemagne) ne peut pas être lu par le navigateur de cette façon : il faut les applications.
-- Les mises à jour se font à la main : reprendre les versions indiquées ici après chaque mise à jour de l'intégration.
-- Ne pas exposer le moteur ni le navigateur sur Internet.
-
-`ghcr.io/vifhlab/parcel-engine` n'est pas une image officielle du moteur. C'est l'[image publiée](https://github.com/plhery/universal-parcel-scraper), inchangée, à laquelle Parcel Butler ajoute son [démarrage et la lecture des liens de boutiques](parcel_engine). La licence du moteur s'y applique : usage commercial interdit. L'image publiée, `ghcr.io/plhery/universal-parcel-scraper`, fonctionne aussi, sans les liens de boutiques. Le navigateur est l'image d'origine de [TRAWL](https://github.com/germondai/trawl), avec les réglages de l'application Parcel Browser.
+Avec Home Assistant Container, lancer `ghcr.io/plhery/universal-parcel-scraper:0.1941.0` avec Docker sur le réseau local, et saisir son adresse à l'ajout de l'intégration. Les mises à jour se font alors à la main. Pour les transporteurs qui exigent un navigateur, lancer aussi `ghcr.io/germondai/trawl:2.0.1` et donner son adresse au moteur, dans `FLARESOLVERR_URL`. Mettre `SCRAPER_PROVIDERS` à une valeur vide pour que l'Union postale universelle ne soit pas interrogée. Ne pas exposer le moteur sur Internet.
 
 ## Messageries
 
