@@ -1,0 +1,36 @@
+name: Security alerts
+
+# GitHub sends no mail for the alerts of its code analysis (CodeQL). This run fails every morning as long as one is
+# open, and GitHub then sends its usual mail about a failed run.
+# The logs are public, unlike the alerts: they only tell how many there are, never which ones.
+
+on:
+  schedule:
+    - cron: "7 5 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: true
+
+jobs:
+  code-scanning:
+    name: No open alert (CodeQL)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      security-events: read
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          # An alert that is fixed or dismissed is no longer open. An unreadable list fails the run too.
+          open="$(gh api "repos/$GH_REPO/code-scanning/alerts?state=open&per_page=100" --jq length)"
+          if [ "$open" != 0 ]; then
+            echo "::error::Open security alerts: $open. See https://github.com/$GH_REPO/security/code-scanning"
+            exit 1
+          fi
+          echo "No open security alert." >> "$GITHUB_STEP_SUMMARY"
