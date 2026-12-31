@@ -44,6 +44,21 @@ def test_a_number_to_click_on_to_follow_the_parcel(subject, says) -> None:
     assert (LABEL, NUMBER) in numbers(reading)
 
 
+def test_the_mail_that_confirms_the_sending() -> None:
+    """The subject has no other word of a parcel, and the apostrophe can be missing in the text."""
+    said = f"<h2>Votre commande est en route!</h2><p>Nous avons remis votre commande {ORDER}.</p><p>Numero d envoi: {NUMBER}</p>"
+    for sender in (SHOP, "info@alternate.fr"):
+        reading = read("Boutique – Confirmation d’envoi", said, sender=sender)
+        assert (reading.stage, reading.order) == ("shipped", ORDER)
+        assert (LABEL, NUMBER) in numbers(reading)
+    assert read("Confirmation d'envoi", "<p>Bonjour</p>", sender="info@alternate.fr").stage == "shipped"
+
+
+def test_a_message_that_was_sent_is_not_a_parcel() -> None:
+    for subject in ("Confirmation d'envoi", "Confirmation d'envoi de votre message"):
+        assert read(subject, "<p>Votre message a bien été envoyé. Une réponse suivra sous 48 heures.</p>") is None
+
+
 def test_the_same_without_html_or_with_words_before_the_number() -> None:
     assert read(SUBJECT, text=f"Suivre votre envoi :\n{NUMBER} <https://click.boutique.example/x>").stage == "shipped"
     assert numbers(read("Suivi de votre colis", text=f"Bonjour, voici votre numéro de suivi : {NUMBER}. À bientôt")) == [(LABEL, NUMBER)]

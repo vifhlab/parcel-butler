@@ -30,7 +30,7 @@ _F = re.IGNORECASE
 # --- Sorting by subject, before opening the mail ---
 
 SUBJECT_WORDS = re.compile(
-    r"colis|livr|exp[ée]di|suivi|transporteur|en route|en chemin|point relais|command|achat|retrait|"
+    r"colis|livr|exp[ée]di|confirmation d'envoi|suivi|transporteur|en route|en chemin|point relais|command|achat|retrait|"
     r"parcel|package|ship|deliver|dispatch|tracking|on (?:its|the) way|order|courier|"
     r"paket|packst[üu]ck|sendung|versand|versendet|verschickt|zustell|zugestellt|zoll|unterwegs|bestellung|"
     r"env[ií]o|enviad|paquete|pedido|entrega|en camino|en reparto|seguimiento|aduan|"
@@ -189,6 +189,8 @@ _MOVING = re.compile(
     r"w tranzycie|odebran[aey] przez (?:kuriera|przewo[źz]nika)|sortowni|odprawa celna",
     _F,
 )
+# "Confirmation d'envoi": of a parcel from a shop, but a form on a website says it of a message too.
+_SENDING = re.compile(r"\bconfirmation d'envoi\b", _F)
 # An order confirmation: nothing has left yet, whatever its text says about what comes next.
 _ORDERED = re.compile(
     r"^\W*(?:command[ée]e?|ordered|bestellt|pedido|ordinato|besteld|zam[óo]wiono)\s*:|"
@@ -272,7 +274,7 @@ _LABEL_TO_PRINT = re.compile(
     r"(?:versand|r[üu]cksende|paket)(?:etikett|marke|schein\b)|(?:shipping|return|postage) label|[ée]tiquette|etiqueta|etichetta|etykiet|verzendlabel", _F
 )
 _LABEL = re.compile(
-    r"(?:(?:num[ée]ro|n[°ºo]\.?|code|r[ée]f(?:[ée]rence|\.)?) ?(?:de |du |d'|d’)?(?:votre )?"
+    r"(?:(?:num[ée]ro|n[°ºo]\.?|code|r[ée]f(?:[ée]rence|\.)?) ?(?:de |du |d['’ ])?(?:votre )?"
     r"(?:suivi|colis|exp[ée]dition|envoi)(?: (?:du |de (?:votre )?)?colis\b)?|"
     r"(?:colis|suivi|envoi) ?(?:n[°ºo]\.?|num[ée]ro)|"
     r"(?:tracking|parcel|shipment|package|waybill|consignment|awb)[ -]?(?:number|no\.?|id|code|ref(?:erence)?|#|nr\.?)|\bawb\b|"
@@ -898,6 +900,10 @@ def _stage(mail: Mail) -> str | None:
     subject = _without(mail.subject, article)
     ordered = _ORDERED.search(subject) and not _MOVES.search(subject)
     subject = re.sub(r"^\W+", "", subject)  # an emoji
+    if _SENDING.search(subject) and not carrier_of(mail.sender):
+        whole = f"{mail.subject}\n{mail.text}"
+        # Without anything to follow, the text may say that a message "was sent".
+        return SHIPPED if known_shop(mail.sender) or _orders(whole) or _labelled(_CALL.sub(" ", mail.text)) or _linked(mail) else None
     for text in (subject,) if ordered else (subject, _without(mail.text[:1500], article)):
         words = _NOT_YET.sub(" ", _THIS_MAIL.sub(" ", _STEPS.sub(" ", text)))
         for stage, pattern in _STAGES:
