@@ -7,15 +7,24 @@
 
 [English](README.md) | **Français**
 
-Tous les colis dans Home Assistant, suivis localement, sans compte à créer ni serveur intermédiaire.
+**Tous les colis dans Home Assistant : trouvés dans les mails, suivis auprès des transporteurs, sans compte de suivi ni serveur intermédiaire.**
 
-- **Les boîtes mail** sont lues par Home Assistant, en lecture seule. Les numéros de suivi sont trouvés et ajoutés automatiquement.
-- **Les comptes Amazon et Vinted Go**, facultatifs, donnent les numéros qui manquent dans les mails. Voir [Comptes marchands](#comptes-marchands).
-- **Les comptes de transporteurs**, facultatifs, listent les colis envoyés à leur titulaire : DHL (Allemagne), InPost (Pologne, Italie), PostNL (Pays-Bas, Belgique), La Poste suisse, Airmee (Suède, Danemark) et Instabox (pays nordiques, Pays-Bas, Belgique). Voir [Comptes de transporteurs](#comptes-de-transporteurs).
-- **Un colis expédié sans numéro dans le mail** apparaît dans « À compléter », où coller le numéro ou le lien. Pour ne le voir qu'une fois son numéro donné par un autre mail, désactiver « Afficher les colis sans numéro de suivi » dans les réglages.
-- **Une commande pas encore expédiée** apparaît comme « Commandé » dès qu'un mail la confirme, et devient un colis à son expédition. Voir [Commandes](#commandes-pas-encore-expédiées).
-- **Les transporteurs** sont interrogés directement depuis le réseau local, par l'application Parcel Engine, sans passer par un serveur tiers.
-- **Des notifications** sur les téléphones, pour les étapes choisies, sans écrire d'automatisation. Voir [Notifications](#notifications).
+![La page des colis sur un téléphone. À gauche, une seule liste : un pull à retirer avec l'adresse et le dernier jour, un casque en livraison entre 14 h et 16 h, des bottes prévues demain, un câble en douane. À droite, un colis ouvert : son numéro, sa commande, ses étapes, et les liens vers le transporteur et la commande.](docs/overview.fr.png)
+
+*Captures de Home Assistant, avec des colis inventés.*
+
+- **Une liste qui se remplit seule.** Les commandes et les numéros de suivi sont trouvés dans les mails des boutiques et des transporteurs, ouverts en lecture seule : Gmail, Outlook, iCloud, Yahoo ou toute boîte IMAP.
+- **Un seul endroit au lieu de dix applications.** Étapes, jour prévu, point de retrait et dernier jour pour retirer, si le transporteur les donne. Certains transporteurs ne peuvent pas encore être lus, ou demandent une seconde application : voir [Boutiques et transporteurs](#boutiques-et-transporteurs).
+- **Ce que les mails ne disent pas.** Un [compte Amazon ou Vinted Go](#comptes-marchands) donne les numéros manquants, et un [compte de transporteur](#comptes-de-transporteurs) liste les colis en route : DHL, InPost, PostNL, La Poste suisse, Airmee et Instabox, selon le pays. Les deux sont facultatifs.
+- **Prévenu au bon moment.** Des [notifications](#notifications) sur les téléphones, pour les étapes choisies, sans écrire d'automatisation. Un calendrier, des capteurs et des événements servent aux [automatisations](#automatisations).
+- **Pas de surprise gâchée.** Le [mode cadeau](#mode-cadeau) masque le contenu des colis.
+- **Respectueux de la vie privée.** Aucun service de suivi commercial : Home Assistant lit lui-même les mails, et les transporteurs sont interrogés directement depuis le réseau local. Voir [Données personnelles](#données-personnelles).
+
+### Comment ça marche
+
+1. Un mail confirme une commande : elle apparaît comme « Commandé ». Voir [Commandes](#commandes-pas-encore-expédiées).
+2. Un mail annonce l'expédition : la commande devient un colis, avec son numéro de suivi. Sans numéro dans le mail, le colis attend dans « À compléter », où coller le numéro ou le lien.
+3. L'application Parcel Engine, installée à côté de Home Assistant (environ 2 Go, sur amd64 ou aarch64), demande au transporteur où en est le colis, jusqu'à la livraison.
 
 > Version de test. Les mails sont compris en français, anglais, allemand, espagnol et italien, et les plus courants en néerlandais, portugais, polonais, suédois, danois et norvégien. Cela a été vérifié sur de vrais mails publiés par d'autres projets, surtout allemands, et sur des exemples écrits à la main pour le reste. Si un mail est ignoré ou mal lu, ouvrir un ticket, sans aucune donnée personnelle.
 
@@ -468,6 +477,8 @@ Ce fichier est séparé des diagnostics exprès, car l'objet d'un mail est perso
 
 ## Notifications
 
+![La fenêtre d'ajout d'une notification : qui prévenir, les étapes à signaler, et le rappel avant le dernier jour pour retirer un colis.](docs/notifications.fr.png)
+
 Sur la page de l'intégration, utiliser **Ajouter une notification**. Aucune automatisation à écrire : il suffit de choisir qui est prévenu, et de quoi. En ajouter une par personne si les besoins diffèrent.
 
 - **Envoyer à** : les téléphones avec l'application Home Assistant, les autres services de notification, ou la cloche de la barre latérale de Home Assistant.
@@ -608,5 +619,7 @@ Ce projet n'est affilié ni à Home Assistant, ni à Nabu Casa, ni à Peek, ni �
 ## Soutenir le projet
 
 Ce projet est fait sur le temps libre. Pour encourager la suite : [Ko-fi](https://ko-fi.com/vifhlab).
+
+Une étoile sur [le dépôt GitHub](https://github.com/vifhlab/parcel-butler) aide aussi les autres à trouver l'intégration : le Marketplace et HACS classent leurs résultats par nombre d'étoiles.
 
 Une autre façon d'aider, gratuite, est de laisser Home Assistant compter les installations : Paramètres, Système, Analyses, activer « Analyses de base » puis « Utilisation ». Home Assistant envoie alors, de façon anonyme, la liste des intégrations utilisées, et le total est [public](https://analytics.home-assistant.io/custom_integrations.json). L'intégration elle-même n'envoie rien.

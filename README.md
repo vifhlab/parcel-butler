@@ -7,15 +7,24 @@
 
 **English** | [Français](README.fr.md)
 
-All your parcels in Home Assistant, tracked locally, with no account to create and no server in between.
+**Every parcel in Home Assistant: found in the mails, followed at the carriers, with no tracking account and no server in between.**
 
-- **Your mailboxes** are read by Home Assistant, read-only. Tracking numbers are found and added automatically.
-- **Your Amazon and Vinted Go accounts**, if you add them, give the numbers that the mails lack. See [Shop accounts](#shop-accounts).
-- **Your accounts at carriers**, if you add them, list the parcels sent to you: DHL (Germany), InPost (Poland, Italy), PostNL (Netherlands, Belgium), Swiss Post, Airmee (Sweden, Denmark) and Instabox (Nordic countries, Netherlands, Belgium). See [Carrier accounts](#carrier-accounts).
-- **A parcel shipped without a number in the mail** shows up under "To complete", where you paste the number or link. If you prefer to see it only once another mail gives its number, turn off "Show parcels without a tracking number" in the settings.
-- **An order that has not shipped yet** shows as "Ordered" as soon as a mail confirms it, and becomes a parcel once it ships. See [Orders](#orders-that-have-not-shipped-yet).
-- **Carriers** are queried directly from the local network by the Parcel Engine app, without going through a third-party server.
-- **Notifications** on your phones, for the steps that you choose, without writing an automation. See [Notifications](#notifications).
+![The page of the parcels on a phone. On the left, one list: a sweater ready for pickup with the address and the last day, headphones out for delivery between 2 and 4 PM, boots expected tomorrow, a cable in customs. On the right, one parcel opened: its number, its order, its steps, and links to the carrier and to the order.](docs/overview.en.png)
+
+*Screenshots of Home Assistant, with invented parcels.*
+
+- **A list that fills by itself.** Orders and tracking numbers are found in the mails of shops and carriers, opened read-only: Gmail, Outlook, iCloud, Yahoo or any IMAP mailbox.
+- **One place instead of ten apps.** Steps, expected day, pickup point and last day to collect, as far as the carrier gives them. Some carriers cannot be read yet, or need a second app: see [Shops and carriers](#shops-and-carriers).
+- **What the mails leave out.** An [Amazon or Vinted Go account](#shop-accounts) gives the missing numbers, and a [carrier account](#carrier-accounts) lists the parcels on their way: DHL, InPost, PostNL, Swiss Post, Airmee and Instabox, depending on the country. Both are optional.
+- **Told at the right time.** [Notifications](#notifications) on the phones, for the steps chosen, without writing an automation. A calendar, sensors and events are there for [automations](#automations).
+- **No surprise spoiled.** The [gift mode](#gift-mode) hides what is in the parcels.
+- **Private.** No commercial tracking service: Home Assistant reads the mails itself, and the carriers are asked directly from the local network. See [Your data](#your-data).
+
+### How it works
+
+1. A mail confirms an order: it shows as "Ordered". See [Orders](#orders-that-have-not-shipped-yet).
+2. A mail announces the shipment: the order becomes a parcel, with its tracking number. Without a number in the mail, the parcel waits under "To complete", where the number or the link can be pasted.
+3. The Parcel Engine app, installed next to Home Assistant (about 2 GB, on amd64 or aarch64), asks the carrier where the parcel is, until it is delivered.
 
 > Early version. Mails are understood in English, French, German, Spanish and Italian, and the usual ones in Dutch, Portuguese, Polish, Swedish, Danish and Norwegian. This was checked on real mails that other projects published, mostly German, and on hand-written samples for the rest. If a mail is missed or misread, please open an issue, without any personal data.
 
@@ -470,6 +479,8 @@ This file is apart from the diagnostics on purpose, as subjects of mails are per
 
 ## Notifications
 
+![The window that adds a notification: who to tell, the steps to tell, and the reminder before the last day to collect a parcel.](docs/notifications.en.png)
+
 On the integration page, use **Add a notification**. No automation to write: choose who is told, and of what. Add one per person if they do not want the same.
 
 - **Send to**: the phones with the Home Assistant app, your other notification services, or the bell in the sidebar of Home Assistant.
@@ -619,4 +630,6 @@ This project is not affiliated with Home Assistant, Nabu Casa, Peek, or any shop
 
 This project is made in spare time. To encourage what comes next: [Ko-fi](https://ko-fi.com/vifhlab).
 
-You can also help for free, by letting Home Assistant count installations: Settings, System, Analytics, turn on "Basic analytics" then "Usage". Home Assistant then sends, anonymously, the list of integrations in use, and the total is [public](https://analytics.home-assistant.io/custom_integrations.json). The integration itself sends nothing.
+A star on [the GitHub repository](https://github.com/vifhlab/parcel-butler) also helps others find the integration: the Marketplace and HACS sort their results by stars.
+
+Another way to help for free is to let Home Assistant count installations: in Settings, System, Analytics, turn on "Basic analytics" then "Usage". Home Assistant then sends, anonymously, the list of integrations in use, and the total is [public](https://analytics.home-assistant.io/custom_integrations.json). The integration itself sends nothing.
