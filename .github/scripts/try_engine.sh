@@ -31,6 +31,19 @@ for setting in true false; do
         .then(r => r.text()).then(console.log)")"
     grep -q '"carrier":"la-poste"' <<< "$linked" || { echo "The links of shops are not read: $linked"; exit 1; }
     grep -q ' resolved"\]' <<< "$linked" || { echo "What the links gave is not told: $linked"; exit 1; }
+    # A name that is public when it is checked, then leads to the home network when the connection is made.
+    kept_out="$(ask "const dns = require('node:dns'), {syncBuiltinESMExports} = require('node:module');
+        require('node:dns/promises').lookup = async () => [{address: '93.184.216.34', family: 4}];
+        dns.lookup = (host, options, done) => options.all ? done(null, [{address: '127.0.0.1', family: 4}]) : done(null, '127.0.0.1', 4);
+        syncBuiltinESMExports();
+        let reached = false;
+        require('node:http').createServer((_, answer) => { reached = true; answer.end(); }).listen(80, '127.0.0.1', async () => {
+            const {publicFetch} = await import('/app/shop-links.mjs');
+            const failed = await publicFetch('http://shop.example/').then(() => false, () => true);
+            console.log(failed && !reached ? 'kept out' : 'reached');
+            process.exit();
+        });")"
+    grep -q '^kept out$' <<< "$kept_out" || { echo "A link reaches the home network: $kept_out"; exit 1; }
     asked=false
     if grep -q '"UPU"' <<< "$answer"; then asked=true; fi
     echo "Setting $setting: Universal Postal Union asked: $asked"

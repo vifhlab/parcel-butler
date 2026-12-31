@@ -40,6 +40,7 @@ from .const import (
 )
 from .notice_texts import TEXTS
 from .parcels import Parcel
+from .times import parse_time
 
 if TYPE_CHECKING:
     from .manager import Manager
@@ -217,12 +218,12 @@ def _hours(data: dict[str, Any]) -> tuple[str, str] | None:
     """The window of the delivery, when its hours are known. Midnight only says that they are not."""
     found = []
     for value in (data["expected_from"], data["expected_until"]):
-        moment = dt_util.parse_datetime(value) if value and len(value) > 10 else None
+        moment = parse_time(value) if value and len(value) > 10 else None
         if moment is None:
             return None
         found.append(dt_util.as_local(moment) if moment.tzinfo else moment)
     start, end = found
-    if start.date() != end.date() or start >= end or f"{start:%H:%M}" == "00:00":
+    if bool(start.tzinfo) != bool(end.tzinfo) or start.date() != end.date() or start >= end or f"{start:%H:%M}" == "00:00":
         return None
     return f"{start:%H:%M}", f"{end:%H:%M}"
 
@@ -310,7 +311,7 @@ class Notices:
             day = self.manager.expected_day(parcel)
             return day is not None and day >= dt_util.as_local(now).date()
         if parcel.stage in FINAL:
-            when = dt_util.parse_datetime((parcel.delivered if parcel.stage == DELIVERED else parcel.updated) or "")
+            when = parse_time(parcel.delivered if parcel.stage == DELIVERED else parcel.updated)
             return when is None or now - dt_util.as_utc(when) <= OLD_DELIVERY
         return True
 

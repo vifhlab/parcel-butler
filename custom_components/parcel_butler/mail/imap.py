@@ -5,14 +5,20 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import date
 import imaplib
+import logging
 import re
 import ssl
+from typing import Any
 
 from .parse import Mail, open_mail, worth_opening
 from .senders import carrier_of, known_shop
 
+_LOGGER = logging.getLogger(__name__)
+
 TIMEOUT = 40
-MAX_SIZE = 1_500_000
+MAX_SIZE = 1_500_000  # of a larger mail, only the start is read: the text comes before the attachments
+MAX_TRIES = 5  # for a mail that the server refuses to give
+THREADS = 40  # looked for in one request
 BATCH = 100
 MAX_OPENED = 60
 
@@ -20,6 +26,9 @@ _UID = re.compile(rb"UID (\d+)")
 _SIZE = re.compile(rb"RFC822\.SIZE (\d+)")
 # (\HasNoChildren \Trash) "/" "[Gmail]/Trash"
 _LISTED = re.compile(rb'\((?P<flags>[^)]*)\) (?:"(?:\\.|[^"\\])*"|NIL) (?P<name>.+)', re.S)
+# Refused for now, and not because of the password (RFC 5530, and what Gmail and others write).
+_BUSY = re.compile(r"\[(?:UNAVAILABLE|INUSE|LIMIT|SERVERBUG)\]|too many (?:\w+ ){0,2}connections|try again later|temporar", re.I)
+_REFUSED = re.compile(r"\[(?:AUTHENTICATIONFAILED|AUTHORIZATIONFAILED|EXPIRED)\]", re.I)
 _THREAD = re.compile(rb"X-GM-THRID (\d+)")
 _MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 
@@ -56,7 +65,7 @@ class Scan:
     """The mails to read in a folder, and where to resume next time."""
 
     mails: list[Mail]
-    cursor: dict[str, int]
+    cursor: dict[str, Any]
     more: bool = False
     skipped: list[Mail] = field(default_factory=list)
     """The headers of the mails of known shops and carriers that were not opened. Those of anyone else are not kept."""
@@ -98,6 +107,8 @@ def _login(account: Account) -> imaplib.IMAP4_SSL:
         except (imaplib.IMAP4.error, UnicodeEncodeError) as err:
             error = err
             _close(client)
+            if _BUSY.search(str(err)) and not _REFUSED.search(str(err)):
+                raise MailError(str(err)) from err
         except OSError as err:
             _close(client)
             raise MailError(str(err)) from err
@@ -188,7 +199,7 @@ def check(account: Account) -> None:
         _close(client)
 
 
-def scan(account: Account, cursors: dict[str, dict[str, int]], since: date) -> dict[str, Scan]:
+def scan(account: Account, cursors: dict[str, dict[str, Any]], since: date) -> dict[str, Scan]:
     """The new mails of each folder that may be about a parcel."""
     client = _login(account)
     try:
@@ -207,30 +218,40 @@ def trashed(account: Account, threads: set[str]) -> set[str] | None:
         if trash is None or "X-GM-EXT-1" not in client.capabilities:
             return None
         _select(client, trash)
-        found = set()
-        for thread in threads:
-            status, data = client.uid("SEARCH", f"X-GM-THRID {thread}")
+        found: set[str] = set()
+        wanted = sorted(threads)
+        for part in (wanted[n : n + THREADS] for n in range(0, len(wanted), THREADS)):
+            query = "OR " * (len(part) - 1) + " ".join(f"X-GM-THRID {thread}" for thread in part)
+            status, data = client.uid("SEARCH", query)
             if status != "OK":
                 raise MailError(f"SEARCH {trash}")
-            if data and data[0]:
-                found.add(thread)
-        return found
+            if not (uids := (data[0] or b"").split() if data else []):
+                continue
+            status, data = client.uid("FETCH", b",".join(uids).decode(), "(X-GM-THRID)")
+            if status != "OK":
+                raise MailError(f"FETCH {trash}")
+            found |= {thread[1].decode() for line in data if isinstance(line, bytes) and (thread := _THREAD.search(line))}
+        return found & threads
     except (OSError, imaplib.IMAP4.error) as err:
         raise MailError(str(err)) from err
     finally:
         _close(client)
 
 
-def _scan(client: imaplib.IMAP4_SSL, folder: str, cursor: dict[str, int], since: date) -> Scan:
+def _scan(client: imaplib.IMAP4_SSL, folder: str, cursor: dict[str, Any], since: date) -> Scan:
     validity = _select(client, folder)
-    last = cursor.get("uid", 0) if cursor.get("validity") == validity else 0
+    if cursor.get("validity") != validity:
+        cursor = {}
+    last = cursor.get("uid", 0)
+    # The mails that the server refused to give, and how many times.
+    refused = {int(uid): tries for uid, tries in cursor.get("refused", {}).items()}
     day = f"{since.day:02d}-{_MONTHS[since.month - 1]}-{since.year}"
     query = f"UID {last + 1}:*" if last else f"SINCE {day}"
     status, data = client.uid("SEARCH", query)
     if status != "OK":
         raise MailError(f"SEARCH {folder}")
     # "n:*" always returns the last mail, even when already read.
-    uids = sorted(u for u in map(int, (data[0] or b"").split()) if u > last)
+    uids = sorted({*refused, *(u for u in map(int, (data[0] or b"").split()) if u > last)})
 
     gmail = "X-GM-EXT-1" in client.capabilities
     mails: list[Mail] = []
@@ -239,24 +260,55 @@ def _scan(client: imaplib.IMAP4_SSL, folder: str, cursor: dict[str, int], since:
         batch = uids[start : start + BATCH]
         wanted, left = _wanted(client, batch)
         skipped += left
-        for uid in wanted:
-            _, body = client.uid("FETCH", str(uid), "(X-GM-THRID BODY.PEEK[])" if gmail else "(BODY.PEEK[])")
+        there = {uid for uid, *_ in wanted}
+        refused = {uid: tries for uid, tries in refused.items() if uid in there or uid not in batch}
+        for uid, headers, whole in wanted:
+            content = "BODY.PEEK[]" if whole else f"BODY.PEEK[]<0.{MAX_SIZE}>"
+            status, body = client.uid("FETCH", str(uid), f"(X-GM-THRID {content})" if gmail else f"({content})")
+            tries = refused.pop(uid, 0) + 1
+            if status != "OK":
+                if tries < MAX_TRIES:
+                    refused[uid] = tries
+                else:
+                    headers.unread = "unreadable"
+                    skipped.append(headers)
+                continue
             raw = next((part[1] for part in body or [] if isinstance(part, tuple)), None)
             if raw:
-                mail = open_mail(raw)
+                if not (mail := _open(raw)):
+                    headers.unread = "unreadable"
+                    skipped.append(headers)
+                    continue
                 # Around the content, never in it: a mail could pretend to be another one.
                 around = b" ".join(part[0] if isinstance(part, tuple) else part or b"" for part in body)
                 if gmail and (thread := _THREAD.search(around)):
                     mail.thread = thread[1].decode()
                 mails.append(mail)
-        last = batch[-1]
+        last = max(last, batch[-1])
         if len(mails) >= MAX_OPENED and start + BATCH < len(uids):
-            return Scan(mails, {"validity": validity, "uid": last}, more=True, skipped=skipped)
-    return Scan(mails, {"validity": validity, "uid": last}, skipped=skipped)
+            return Scan(mails, _resume(validity, last, refused), more=True, skipped=skipped)
+    return Scan(mails, _resume(validity, last, refused), skipped=skipped)
 
 
-def _wanted(client: imaplib.IMAP4_SSL, uids: list[int]) -> tuple[list[int], list[Mail]]:
-    """Sort by sender and subject, without downloading the content of other mails: those to open, and those of `skipped`."""
+def _resume(validity: int, last: int, refused: dict[int, int]) -> dict[str, Any]:
+    return {"validity": validity, "uid": last, **({"refused": {str(u): tries for u, tries in refused.items()}} if refused else {})}
+
+
+def _open(raw: bytes) -> Mail | None:
+    """None: it cannot be read, which must not stop the reading of the others."""
+    try:
+        return open_mail(raw)
+    except Exception as err:
+        _LOGGER.warning("A mail could not be read: %s", type(err).__name__)
+        _LOGGER.debug("The mail that could not be read", exc_info=True)
+        return None
+
+
+def _wanted(client: imaplib.IMAP4_SSL, uids: list[int]) -> tuple[list[tuple[int, Mail, bool]], list[Mail]]:
+    """Sort by sender and subject, without downloading the content of other mails: those to open, and those of `skipped`.
+
+    Those to open come with their headers, and whether they are small enough to be read whole.
+    """
     status, data = client.uid(
         "FETCH", ",".join(map(str, uids)), "(UID RFC822.SIZE BODY.PEEK[HEADER.FIELDS (FROM SUBJECT DATE MESSAGE-ID)])"
     )
@@ -269,11 +321,10 @@ def _wanted(client: imaplib.IMAP4_SSL, uids: list[int]) -> tuple[list[int], list
         # Some servers give the UID after the content.
         after = data[index + 1] if index + 1 < len(data) and isinstance(data[index + 1], bytes) else b""
         uid, size = _UID.search(part[0]) or _UID.search(after), _SIZE.search(part[0]) or _SIZE.search(after)
-        if not uid or (size and int(size[1]) > MAX_SIZE):
+        if not uid or not (mail := _open(part[1])):
             continue
-        mail = open_mail(part[1])
         if worth_opening(mail):
-            wanted.append(int(uid[1]))
+            wanted.append((int(uid[1]), mail, not size or int(size[1]) <= MAX_SIZE))
         elif known_shop(mail.sender) or carrier_of(mail.sender):
             skipped.append(mail)
-    return sorted(wanted), skipped
+    return sorted(wanted, key=lambda one: one[0]), skipped

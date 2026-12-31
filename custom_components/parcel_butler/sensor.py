@@ -14,8 +14,9 @@ from homeassistant.util import dt as dt_util
 
 from .const import APP_PAGES, CONF_SHOP, DELIVERED, OUT_FOR_DELIVERY, PROBLEMS, READY
 from .entity import MailboxEntity, ParcelEntity, ShopEntity
-from .manager import Mailbox, Manager, ParcelButlerEntry, ShopAccount, _parse, day_of
+from .manager import Mailbox, Manager, ParcelButlerEntry, ShopAccount
 from .parcels import Parcel
+from .times import day_of, parse
 from .shops import AMAZON
 
 SHOWN_EVENTS = 8
@@ -35,13 +36,13 @@ def _today(manager: Manager, parcel: Parcel) -> bool:
 
 def _moment(value: str | None) -> datetime | None:
     """A time that a source gave. A day alone, or midnight, only says that the hour is not known."""
-    return None if not value or value[11:16] in ("", "00:00") else _parse(value)
+    return None if not value or value[11:16] in ("", "00:00") else parse(value)
 
 
 def _order(manager: Manager, parcel: Parcel) -> tuple[int, float, str]:
     """The order of the lists: what waits for the user first, then what comes soonest, then what is over, latest first."""
     if parcel.final:
-        over = _parse(parcel.delivered or parcel.updated)
+        over = parse(parcel.delivered or parcel.updated)
         return 3, -over.timestamp() if over else 0, parcel.added
     day = manager.expected_day(parcel)
     return {READY: 0, OUT_FOR_DELIVERY: 1}.get(parcel.stage, 2), (day or date.max).toordinal(), parcel.added

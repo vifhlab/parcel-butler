@@ -2,6 +2,34 @@
 
 Notable changes of each version. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). While the version starts with 0, behavior can change in a minor version; it is then stated at the top of that version.
 
+## [0.6.0-beta.1] - 2026-12-31
+
+After a review of the whole code. **The Parcel Engine app has an update**, that a repair of Home Assistant offers.
+
+### Security
+
+- The address of a link in the mail of a shop is checked again when the connection is made. A malicious mail could have made the engine send a request to a device of the home network. Its answer was never given to anyone.
+
+### Changed
+
+- Carriers are asked up to three at a time, and no longer one after the other: a slow one does not hold the others. Each carrier is still asked about one parcel at a time.
+- Fewer requests to Gmail: the conversations in the trash are looked for in one request, and no longer in one per parcel.
+- Nothing is written to the disk when the mails bring nothing new.
+- The card does nothing when an entity that is not its own changes, which is lighter on phones and tablets.
+
+### Fixed
+
+- One malformed mail could block a whole mailbox: it was read again for ever, and those that followed never were. It is now put in the list of the ignored mails, with the reason `unreadable`.
+- A date that does not exist, in the answer of a carrier, could stop the tracking of every parcel or empty the list.
+- A mail server that refuses the sign-in for a moment, as too many programs are connected, no longer shows as a wrong password.
+- Mails over 1.5 MB, with large attachments, were ignored without a word. Their text is now read.
+- A mail that the server refuses to give is asked again, up to five times. It was lost.
+- A carrier chosen while Parcel Butler was looking for it could be replaced by the one it found.
+- When "Read mails again" stopped on an unexpected error, parcels without a number went back to "Pending".
+- A parcel removed during the tracking is no longer asked to its carrier.
+- A parcel expected today is asked every 30 minutes also when its carrier gives the time in another time zone.
+- A source that stays out of order is told once in the log, and no longer at each try.
+
 ## [0.5.0-beta.9] - 2026-12-31
 
 ### Fixed

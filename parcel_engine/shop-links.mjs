@@ -1,5 +1,6 @@
 // Loaded beside the published engine, in the same process: which parcels do the links in the mail of a shop lead to?
 // The engine's package knows it, but its HTTP API does not offer it. Only its public functions are called here.
+import dns from 'node:dns';
 import { lookup } from 'node:dns/promises';
 import { createServer } from 'node:http';
 import { BlockList, isIP } from 'node:net';
@@ -19,20 +20,44 @@ for (const [net, bits] of [['0.0.0.0', 8], ['10.0.0.0', 8], ['100.64.0.0', 10], 
   ['172.16.0.0', 12], ['192.168.0.0', 16], ['224.0.0.0', 3]]) HOME.addSubnet(net, bits, 'ipv4');
 for (const [net, bits] of [['::', 127], ['64:ff9b::', 96], ['fc00::', 7], ['fe80::', 10], ['ff00::', 8]]) HOME.addSubnet(net, bits, 'ipv6');
 
+const isHome = ({ address, family }) => HOME.check(address, `ipv${family}`);
+
+// A name may lead elsewhere when the connection looks it up again: those of the links are checked there too.
+const followed = new Map(); // how many requests are being made to each
+const systemLookup = dns.lookup;
+dns.lookup = (host, options, callback) => {
+  if (!followed.has(host) || typeof options !== 'object') return systemLookup(host, options, callback);
+  return systemLookup(host, options, (error, found, family) => {
+    const all = Array.isArray(found) ? found : [{ address: found, family }];
+    if (!error && all.some(isHome)) callback(new TypeError('Not a public address'));
+    else callback(error, found, family);
+  });
+};
+
+async function guarded(address, init) {
+  const { hostname } = new URL(address);
+  followed.set(hostname, (followed.get(hostname) ?? 0) + 1);
+  try {
+    return await fetch(address, init);
+  } finally {
+    const others = followed.get(hostname) - 1;
+    if (others) followed.set(hostname, others);
+    else followed.delete(hostname);
+  }
+}
+
 async function checkPublic(address) {
   const { protocol, hostname, port } = new URL(address);
   const host = hostname.replace(/^\[|\]$/g, '');
   if (!/^https?:$/.test(protocol) || isIP(host) || !host.includes('.') || port) throw new TypeError('Not a public address');
-  for (const { address: ip, family } of await lookup(host, { all: true })) {
-    if (HOME.check(ip, `ipv${family}`)) throw new TypeError('Not a public address');
-  }
+  if ((await lookup(host, { all: true })).some(isHome)) throw new TypeError('Not a public address');
 }
 
 /** `fetch`, for addresses on the Internet only, those of its redirects included. */
 export async function publicFetch(address, init = {}) {
   for (let hop = 0; hop <= MOST_HOPS; hop++) {
     await checkPublic(address);
-    const response = await fetch(address, { ...init, redirect: 'manual' });
+    const response = await guarded(address, { ...init, redirect: 'manual' });
     const next = response.status >= 300 && response.status < 400 && response.headers.get('location');
     if (!next || init.redirect === 'manual') return response;
     await response.body?.cancel();

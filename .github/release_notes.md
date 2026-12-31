@@ -1,4 +1,14 @@
-<!-- 0.5.0-beta.9 -->
+<!-- 0.6.0-beta.1 -->
+**New in 0.6 beta 1**: a review of the whole code, for a more reliable tracking.
+
+- **To do**: update the Parcel Engine app, that Home Assistant offers under Settings, Repairs. A link in a malicious mail could have made it send a request to a device of the home network.
+- **One malformed mail no longer blocks a mailbox**, nor one odd answer of a carrier the tracking of the other parcels.
+- **Mails with large attachments** (over 1.5 MB) are now read. For those already received, use "Read mails again" on the mailbox.
+- A mail server that is busy for a moment no longer shows as a wrong password.
+- Lighter: carriers are asked up to three at a time, Gmail gets fewer requests, nothing is written to the disk without any news, and the card only works when its parcels change.
+
+[All the corrections](https://github.com/vifhlab/parcel-butler/blob/dev/CHANGELOG.md).
+
 **New in 0.5 beta 9**: shipping mails in French whose subject only says "Confirmation d'envoi", such as those of Alternate, are now read. They were ignored, and the parcel only showed with the first mail of the carrier. A parcel that "will soon be handed to the carrier" now shows as "Ordered", and a delivery put off by 48 hours gives a new expected day. For the mails already received, use "Read mails again" on the mailbox.
 
 **New in 0.5 beta 8**: more complete diagnostics, to find the cause of a problem faster. They now hold every setting, why the engine does not answer, and whether each parcel is shown or kept aside. Still no tracking number, address nor mail subject. [What they hold](https://github.com/vifhlab/parcel-butler#diagnostics).

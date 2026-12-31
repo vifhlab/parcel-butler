@@ -469,6 +469,7 @@ This file is apart from the diagnostics on purpose, as subjects of mails are per
 | `subject_unknown` | Known shop or carrier, but nothing in the subject speaks of an order or a parcel. The mail was not opened |
 | `subject_excluded` | The subject is about something else: invoice, review, return, promotion. The mail was not opened |
 | `no_shipment` | The mail was read, but nothing in it says that a parcel is on its way |
+| `unreadable` | The mail could not be read: its content is malformed, or the server refused to give it several times |
 | `groceries_or_meal` | Meal delivered, or groceries to collect |
 | `no_parcel_for_it` | News of an order or a parcel that is not in the list |
 | `already_delivered` | Delivery of a parcel that was not in the list |

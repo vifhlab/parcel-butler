@@ -54,11 +54,13 @@ class Server:
     def uid(self, command, *args):
         self.log.append(f"{command} {args[0]}")
         if command == "SEARCH":
-            if thread := re.match(r"X-GM-THRID (\d+)", args[0]):
-                return "OK", [b"5" if thread[1] == "11" else b""]
+            if "X-GM-THRID" in args[0]:
+                return "OK", [b"5" if "X-GM-THRID 11" in args[0] else b""]
             resume = re.match(r"UID (\d+)", args[0])
             uids = [u for u in MAILS if not resume or u >= int(resume[1])] or [max(MAILS)]
             return "OK", [b" ".join(b"%d" % u for u in uids)]
+        if args[1] == "(X-GM-THRID)":
+            return "OK", [b"1 (X-GM-THRID 11 UID 5)"]
         assert "PEEK" in args[1]  # or the mails would be marked as read
         out = []
         for uid in map(int, args[0].split(",")):
@@ -95,7 +97,10 @@ def test_only_gmail_tells_the_conversation(server) -> None:
 def test_conversations_in_the_trash(server) -> None:
     assert imap.trashed(ACCOUNT, {"11", "33"}) is None
     server.capabilities += ("X-GM-EXT-1",)
+    server.log.clear()
     assert imap.trashed(ACCOUNT, {"11", "33"}) == {"11"}
+    assert server.log[1:] == ["SEARCH OR X-GM-THRID 11 X-GM-THRID 33", "FETCH 5", "logout"], "one request for all of them"
+    assert imap.trashed(ACCOUNT, {"33"}) == set()
 
 
 def test_a_rebuilt_mailbox_is_read_again(server) -> None:
@@ -149,3 +154,64 @@ def test_a_malformed_folder_list_does_not_freeze() -> None:
     assert imap._LISTED.match(b'() "' + b"\\!" * 24) is None
     assert time.perf_counter() - started < 0.5
     assert imap._LISTED.match(rb'(\HasNoChildren) "\\" "INBOX\\Sent"')["name"] == rb'"INBOX\\Sent"'
+
+
+@pytest.mark.parametrize("said", ["[UNAVAILABLE] Temporary failure", "[ALERT] Too many simultaneous connections. (Failure)"])
+def test_a_busy_server_does_not_blame_the_password(server, said) -> None:
+    with patch.object(server, "login", side_effect=imap.imaplib.IMAP4.error(said)), pytest.raises(imap.MailError) as caught:
+        imap.check(ACCOUNT)
+    assert type(caught.value) is imap.MailError
+
+
+def test_a_refused_password_stays_refused(server) -> None:
+    said = "[AUTHENTICATIONFAILED] Invalid credentials, try again later"
+    with patch.object(server, "login", side_effect=imap.imaplib.IMAP4.error(said)), pytest.raises(imap.MailAuthError):
+        imap.check(ACCOUNT)
+
+
+def test_only_the_start_of_a_large_mail_is_read(server) -> None:
+    asked = []
+    real = server.uid
+    with patch.object(imap, "MAX_SIZE", 100), patch.object(server, "uid", side_effect=lambda *a: asked.append(a) or real(*a)):
+        scan = imap.scan(ACCOUNT, {}, date(2026, 1, 5))["INBOX"]
+    assert len(scan.mails) == 2
+    assert ("FETCH", "1", "(BODY.PEEK[]<0.100>)") in asked
+
+
+def test_a_mail_that_the_server_refuses_is_asked_again(server) -> None:
+    real, refusing = server.uid, True
+
+    def uid(command, *args):
+        return ("NO", [b"later"]) if refusing and command == "FETCH" and args[0] == "1" and "HEADER" not in args[1] else real(command, *args)
+
+    with patch.object(server, "uid", side_effect=uid):
+        scan = imap.scan(ACCOUNT, {}, date(2026, 1, 5))["INBOX"]
+        assert (len(scan.mails), scan.cursor) == (1, {"validity": 7, "uid": 3, "refused": {"1": 1}})
+        kept = scan.cursor
+        for tries in range(2, imap.MAX_TRIES):
+            scan = imap.scan(ACCOUNT, {"INBOX": scan.cursor}, date(2026, 1, 5))["INBOX"]
+            assert (scan.mails, scan.cursor["refused"]) == ([], {"1": tries})
+        scan = imap.scan(ACCOUNT, {"INBOX": scan.cursor}, date(2026, 1, 5))["INBOX"]
+        assert (scan.cursor, [m.unread for m in scan.skipped]) == ({"validity": 7, "uid": 3}, ["unreadable"])
+        refusing = False
+        scan = imap.scan(ACCOUNT, {"INBOX": kept}, date(2026, 1, 5))["INBOX"]
+    assert (len(scan.mails), scan.cursor) == (1, {"validity": 7, "uid": 3})
+
+
+def test_a_mail_that_cannot_be_opened_does_not_hide_the_others(server) -> None:
+    real = imap.open_mail
+
+    def broken(content):
+        if content == MAILS[1]:
+            raise RuntimeError("odd")
+        return real(content)
+
+    with patch.object(imap, "open_mail", side_effect=broken):
+        scan = imap.scan(ACCOUNT, {}, date(2026, 1, 5))["INBOX"]
+    assert (len(scan.mails), scan.cursor["uid"], [m.unread for m in scan.skipped if m.unread]) == (1, 3, ["unreadable"])
+
+
+@pytest.mark.parametrize("charset", ["undefined", "nothing-known", "a\0b"])
+def test_a_charset_that_does_not_exist(charset) -> None:
+    mail = imap.open_mail(f"From: a@b.example\nSubject: x\nContent-Type: text/plain; charset=\"{charset}\"\n\nYour parcel".encode())
+    assert mail.text == "Your parcel"

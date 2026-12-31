@@ -283,17 +283,29 @@ def _within(start: str | None, end: str | None, wide_start: str | None, wide_end
     """Whether this window is inside the other one. A time without a zone is in the zone of the others."""
     if not (start and end and wide_start and wide_end) or min(map(len, (start, end, wide_start, wide_end))) <= 10:
         return False
-    moments = [datetime.fromisoformat(value) for value in (wide_start, start, end, wide_end)]
+    try:
+        moments = [datetime.fromisoformat(value) for value in (wide_start, start, end, wide_end)]
+    except ValueError:
+        return False
     zone = next((m.tzinfo for m in moments if m.tzinfo), None)
     first, *others = (m if m.tzinfo else m.replace(tzinfo=zone) for m in moments)
     return first <= others[0] and others[1] <= others[2]
+
+
+def _local_day(value: str, now: datetime) -> str:
+    """The day of a date or time, in the time zone of `now`."""
+    try:
+        moment = datetime.fromisoformat(value)
+    except ValueError:
+        return value[:10]
+    return (moment.astimezone(now.tzinfo) if moment.tzinfo and now.tzinfo else moment).date().isoformat()
 
 
 def interval(parcel: Parcel, now: datetime) -> timedelta:
     """When to ask the carrier again. The closer the parcel, the more often. `now`: in the time zone of the user."""
     if parcel.stage == OUT_FOR_DELIVERY:
         return timedelta(minutes=15)
-    if parcel.expected and parcel.expected[:10] == now.date().isoformat():
+    if parcel.expected and _local_day(parcel.expected, now) == now.date().isoformat():
         return timedelta(minutes=30)
     if parcel.stage in (PENDING, SHIPPED, "registered"):
         added = datetime.fromisoformat(parcel.added)
