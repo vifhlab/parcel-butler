@@ -15,7 +15,7 @@ from custom_components.parcel_butler import ignored
 from custom_components.parcel_butler.const import DOMAIN, MAX_IGNORED_MAILS
 from custom_components.parcel_butler.diagnostics import async_get_config_entry_diagnostics
 from custom_components.parcel_butler.engine import EngineUnreachable
-from custom_components.parcel_butler.ignored import IgnoredMailsView, ignored_mails
+from custom_components.parcel_butler.ignored import ignored_mails
 from custom_components.parcel_butler.mail.imap import Scan, scan
 from custom_components.parcel_butler.mail.parse import open_mail, why_ignored
 from homeassistant.exceptions import Unauthorized
@@ -161,7 +161,9 @@ async def test_the_link_gives_the_file(
     """With the real server of Home Assistant."""
     set.discard(hass.config.components, "http")  # the one of `frontend` does nothing
     assert await async_setup_component(hass, "http", {})
-    hass.http.register_view(IgnoredMailsView())
+    # Before the first client: its server accepts no other address once it runs, when it comes before the one of Home Assistant.
+    entry = await new_entry()
+    assert await async_setup_component(hass, "config", {})
     await ignored_mails(hass).async_note([(mail("Énorme offre", ident="offer"), "subject_unknown")], [], "Gmail")
     anyone = await hass_client_no_auth()
     assert (await anyone.get(ignored.URL)).status == HTTPStatus.UNAUTHORIZED
@@ -175,8 +177,6 @@ async def test_the_link_gives_the_file(
     assert (told["count"], told["mails"][0]["subject"]) == (1, "Énorme offre")
 
     # From the settings: the link alone is enough, without signing in again.
-    entry = await new_entry()
-    assert await async_setup_component(hass, "config", {})
     with patch("custom_components.parcel_butler.config_flow.async_download_link", ignored.async_download_link):
         form = await (await admin.post("/api/config/config_entries/options/flow", json={"handler": entry.entry_id})).json()
     link = re.fullmatch(r'<a href="([^"]+)" target="_blank">', form["description_placeholders"]["link"])[1]
