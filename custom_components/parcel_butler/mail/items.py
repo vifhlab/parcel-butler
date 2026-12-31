@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import re
 
-MAX_LENGTH = 1000  # of all the articles
+MAX_LENGTH = 350  # of all the articles
 MAX_NAME = 250  # of one of them
 _F = re.IGNORECASE
 
@@ -140,6 +140,14 @@ def join(names: list[str]) -> str:
             return f"{text}, …"
         text = longer
     return text
+
+
+def trim(contents: str) -> str:
+    """A list kept by an earlier version, made as short as `join` does. It only has the text: a comma ends an article."""
+    if len(contents) <= MAX_LENGTH:
+        return contents
+    listed, comma, _ = contents[:MAX_LENGTH + 2].rpartition(", ")
+    return f"{listed}, …" if comma else shorten(contents, MAX_NAME)
 
 
 def items_in(text: str, sku: bool = False) -> str:

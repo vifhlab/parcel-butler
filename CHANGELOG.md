@@ -2,6 +2,12 @@
 
 Notable changes of each version. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). While the version starts with 0, behavior can change in a minor version; it is then stated at the top of that version.
 
+## [0.5.0-beta.3] - 2026-12-31
+
+### Changed
+
+- A long list of articles is shorter: beyond 350 characters, instead of 1,000, the last articles are left out and "…" says so. No article is cut in the middle. The parcels already listed get shorter by themselves after the update.
+
 ## [0.5.0-beta.2] - 2026-12-31
 
 ### Fixed
