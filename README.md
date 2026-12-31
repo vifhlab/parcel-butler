@@ -127,6 +127,24 @@ In the card, open a parcel to see its tracking number, its order and its history
 
 The interface and the card follow the language of your Home Assistant: English, French, German, Spanish or Italian, and English for any other. The last three have not been reviewed by native speakers yet: corrections are welcome.
 
+### Photo of the delivery
+
+When the driver took a photo, it shows in the card when you open the parcel, and the image entity "Photo of the last delivery" shows the latest one. It also comes with the notification of the delivery, [on phones](#notifications).
+
+It comes from your [Amazon account](#amazon), for the parcels that Amazon delivers itself, and from the "delivered" mail of:
+
+| Sender | Where the photo is |
+| --- | --- |
+| Colissimo, Evri, Amazon | At an address that the mail gives: Parcel Butler downloads it from there, and the sender may see it |
+| UPS, FedEx, Walmart | In the mail itself: nothing is downloaded |
+
+- No other picture of a mail is ever opened: many only tell the sender that the mail was read.
+- The photo is kept in your Home Assistant, and deleted when the parcel leaves the list. A backup made in between holds a copy, and a notification already received keeps its own.
+- The address does not live long, 10 days at Colissimo. For a parcel already listed, use "Read mails again" on the mailbox.
+- A mail about several parcels gives no photo, as nothing says whose it is.
+
+Only the mails of Colissimo were checked with real ones. The others follow examples that other projects published: if a photo is missed, please open an issue, without the mail nor the photo.
+
 ### Gift mode
 
 So as not to spoil a surprise, turn on **Gift mode** in the settings. What you ordered then shows nowhere: page, card, sensors, calendar, events and actions.
@@ -316,7 +334,7 @@ Many parcels are delivered by Amazon itself. No carrier knows their number: thei
 For these parcels, Parcel Butler also shows what Amazon gives on that page:
 
 - **The stops left before yours**, on the day of the delivery. As long as the driver is near, the page of these parcels is read about every 10 minutes, for 3 of them at most.
-- **The photo of the delivery**, when the driver took one. It shows in the card when you open the parcel, and the image entity "Photo of the last delivery" shows the latest one, for your notifications. It is kept in your Home Assistant, not at Amazon's address, and deleted with the parcel.
+- **The photo of the delivery**, when the driver took one. It shows in the card when you open the parcel, and the image entity "Photo of the last delivery" shows the latest one. [Read more](#photo-of-the-delivery).
 
 These two are read as another project does, and have not been seen on a real parcel here yet.
 
@@ -494,7 +512,7 @@ What to know:
 
 - **A notification comes a little later than the step**, about 2 to 3 minutes. While mails are read, above all with "Read mails again", a parcel can show and then go because its carrier or an account says that it is over. Parcel Butler waits for the end of the reading and for the answer of the carriers about the parcels just found, then only tells what is still true. If they do not answer, it tells what it knows after 30 minutes.
 - A delivery found more than 2 days late, and what you do yourself in Home Assistant, such as "Mark delivered", are not told.
-- On a phone, each parcel has one notification, which the next one replaces, and pressing it opens the page of your parcels. On Android, their sound is set in the "Parcel Butler" channel of the app. The same goes for a group with only phones. For a group of your configuration file (YAML), say so with **The chosen services are groups of phones**, as Home Assistant does not tell who is in it. The other services, and a group that mixes them with phones, only get a title and a message: pressing it then opens the home page. So do two phones with the same name: give each its own name in the app.
+- On a phone, each parcel has one notification, which the next one replaces, and pressing it opens the page of your parcels. The one of a delivery shows its [photo](#photo-of-the-delivery) when there is one: away from home, the phone must be able to reach your Home Assistant. On Android, their sound is set in the "Parcel Butler" channel of the app. The same goes for a group with only phones. For a group of your configuration file (YAML), say so with **The chosen services are groups of phones**, as Home Assistant does not tell who is in it. The other services, and a group that mixes them with phones, only get a title and a message: pressing it then opens the home page. So do two phones with the same name: give each its own name in the app.
 - The [gift mode](#gift-mode) applies.
 - **Send a test**, on the device of the notification, checks that it arrives. If a phone is removed from Home Assistant, a repair tells you.
 
@@ -597,7 +615,9 @@ Actions: `parcel_butler.add_parcel`, `update_parcel`, `remove_parcel`, `mark_del
 
 ## Your data
 
-If you add a [shop account](#shop-accounts), Home Assistant keeps its address and an access token, and for each parcel its number, contents, order number and steps. They are only exchanged with that shop. The photos of deliveries by Amazon are kept as well, as long as their parcel is listed. The same goes for a [carrier account](#carrier-accounts), which is named by your mail address or phone number.
+If you add a [shop account](#shop-accounts), Home Assistant keeps its address and an access token, and for each parcel its number, contents, order number and steps. They are only exchanged with that shop. The same goes for a [carrier account](#carrier-accounts), which is named by your mail address or phone number.
+
+The [photos of the deliveries](#photo-of-the-delivery), from an Amazon account or from the mails, are kept as long as their parcel is listed. No other picture of a mail is opened.
 
 Home Assistant stores passwords and tokens in its configuration, as for any integration: protect your backups. For mails that announce a parcel, only the subject, date, mail identifier, shop, order number, pickup point and tracking details are kept, with fingerprints of the references in the mails of carriers, to recognize an order number later. The tracking number, and the postcode if you give it, are only sent to the tracking sites the engine queries. When a carrier has no answer, the number alone is also sent to the Universal Postal Union, the organization of the world's postal services, unless you turn that setting off. No commercial tracking service is used, except to open the [tracking page of a shop](#links-in-the-mails-of-shops) that is hosted by one. When it starts, the optional browser asks a public service, such as ipify.org, for your public IP address, to set its time zone.
 

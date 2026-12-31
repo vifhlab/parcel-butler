@@ -103,7 +103,7 @@ async def test_told_once_a_little_later(hass, engine, bell, notified) -> None:
     await later(hass, entry, 1)
     assert not bell
     await later(hass, entry)
-    assert said(bell) == [("Shoes", "Out for delivery.")]
+    assert said(bell) == [("Shoes", "Out for delivery")]
     await later(hass, entry, 10)
     assert not bell
 
@@ -114,7 +114,7 @@ async def test_the_timer_of_home_assistant(hass, engine, bell, notified, freezer
     freezer.tick(180)
     async_fire_time_changed(hass, dt_util.utcnow())
     await hass.async_block_till_done(wait_background_tasks=True)
-    assert said(bell) == [("Shoes", "Out for delivery.")]
+    assert said(bell) == [("Shoes", "Out for delivery")]
 
 
 async def test_a_parcel_that_goes_again_is_never_told(hass, engine, bell, notified) -> None:
@@ -131,7 +131,7 @@ async def test_only_where_it_is_in_the_end(hass, engine, bell, notified) -> None
         move(entry, stage)
     move(entry, "delivered", delivered=dt_util.utcnow().isoformat())
     await later(hass, entry)
-    assert said(bell) == [("Shoes", "Delivered.")]
+    assert said(bell) == [("Shoes", "Delivered")]
 
 
 async def test_a_step_taken_back(hass, engine, bell, notified) -> None:
@@ -211,7 +211,7 @@ async def test_what_waits_survives_a_change_of_settings(hass, engine, bell, noti
     hass.config_entries.async_update_entry(entry, options={"gift_mode": True})
     await hass.async_block_till_done(wait_background_tasks=True)
     await later(hass, entry)
-    assert said(bell) == [("Shop", "Out for delivery.")]
+    assert said(bell) == [("Shop", "Out for delivery")]
 
 
 # --- Who, and what ---
@@ -243,7 +243,7 @@ async def test_two_things_in_one_notification(hass, engine, bell, notified) -> N
     entry.runtime_data._event("added", parcel)
     await later(hass, entry)
     assert said(bell) == [("Shoes", (
-        "Duties or fees to pay to get the parcel. Ready to collect. Last day to collect it: today. Bakery, 1 Main Street."
+        "Duties or fees to pay to get the parcel. Ready to collect. Last day to collect it: today. Bakery, 1 Main Street"
     ))]
 
 
@@ -252,18 +252,18 @@ async def test_the_other_steps(hass, engine, bell, notified) -> None:
     tomorrow = (dt_util.now() + timedelta(days=1)).date().isoformat()
     move(entry, "in_transit", status="Left the depot", events=[], expected=tomorrow)
     await later(hass, entry)
-    assert said(bell) == [("Shoes", "Left the depot. Expected: tomorrow.")]
+    assert said(bell) == [("Shoes", "Left the depot. Expected: tomorrow")]
     entry.runtime_data._stage_event(the(entry))
     await later(hass, entry)
     assert not bell  # nothing new
     entry.runtime_data._event("added", the(entry))
     await later(hass, entry)
-    assert said(bell) == [("Shoes", "New parcel to follow. Expected: tomorrow.")]
+    assert said(bell) == [("Shoes", "New parcel to follow. Expected: tomorrow")]
     parcel = the(entry)
     parcel.needs = "postcode"
     entry.runtime_data._event("problem", parcel)
     await later(hass, entry)
-    assert said(bell) == [("Shoes", "The carrier needs something from you to show where this parcel is.")]
+    assert said(bell) == [("Shoes", "The carrier needs something from you to show where this parcel is")]
 
 
 async def test_without_a_number_and_in_gift_mode(hass, engine, bell, inbox, notified) -> None:
@@ -305,11 +305,11 @@ async def test_the_reminder(hass, engine, bell, notified, freezer) -> None:
         await remind(hass, entry, freezer, days, hour)
         assert len(bell) == times, (days, hour)
         if times:
-            assert said(bell) == [("Shoes", "It is still waiting for you. Last day to collect it: tomorrow. Bakery.")]
+            assert said(bell) == [("Shoes", "It is still waiting for you. Last day to collect it: tomorrow. Bakery")]
     # The pickup point keeps it longer.
     the(entry).pickup_until = "2027-01-14T00:00:00"
     await remind(hass, entry, freezer, 0, 11)
-    assert said(bell)[0][1].startswith("It is still waiting for you. Last day to collect it: today.")
+    assert said(bell)[0][1].startswith("It is still waiting for you. Last day to collect it: today")
 
 
 async def test_no_reminder_on_the_day_it_was_told(hass, engine, bell, notified, freezer) -> None:
@@ -318,7 +318,7 @@ async def test_no_reminder_on_the_day_it_was_told(hass, engine, bell, notified, 
     move(entry, "ready_for_pickup", pickup_until=day(1))
     freezer.tick(180)
     await entry.runtime_data.notices.async_tick(dt_util.utcnow())
-    assert said(bell) == [("Shoes", "Ready to collect. Last day to collect it: tomorrow.")]
+    assert said(bell) == [("Shoes", "Ready to collect. Last day to collect it: tomorrow")]
     freezer.tick(60)
     await entry.runtime_data.notices.async_tick(dt_util.utcnow())
     assert not bell
@@ -358,6 +358,27 @@ async def test_a_phone(hass, engine, notified, pixel) -> None:
     first, second = calls
     assert first.data["data"]["tag"] == second.data["data"]["tag"]  # the second takes the place of the first
     assert (first.data["data"]["clickAction"], first.data["data"]["url"]) == (LINK, "/parcel-butler")
+
+
+@pytest.mark.parametrize(("photo", "gift", "more"), [
+    (b"\xff\xd8\xffphoto", False, {"image": True}),
+    (b"\x89PNG\r\n\x1a\nphoto", False, {"image": True, "attachment": {"content-type": "png"}}),
+    (b"RIFF1234WEBPphoto", False, {}),  # iPhones do not know it
+    (b"\xff\xd8\xffphoto", True, {}),
+])
+async def test_the_photo_goes_with_the_delivery(hass, engine, notified, pixel, photo, gift, more) -> None:
+    calls = async_mock_service(hass, "notify", "mobile_app_pixel")
+    entry = await added(hass, notified, wants(to=(f"phone:{pixel.entry_id}",)), gift_mode=gift, gift_hide_shop=gift)
+    move(entry, "out_for_delivery")
+    await later(hass, entry)
+    await entry.runtime_data.photos.async_save(the(entry).id, photo)
+    move(entry, "delivered", delivered=dt_util.utcnow().isoformat(), photo=True)
+    await later(hass, entry)
+    first, second = (c.data["data"] for c in calls)
+    assert "image" not in first
+    if "image" in more:
+        more = {**more, "image": f"/api/parcel_butler/photo/{the(entry).id}"}
+    assert {k: v for k, v in second.items() if k in ("image", "attachment")} == more
 
 
 @pytest.mark.parametrize(("home", "end"), [("Chez Zoé & Léo #2", "?server=Chez%20Zo%C3%A9%20%26%20L%C3%A9o%20%232"), ("", "")])
@@ -475,9 +496,9 @@ async def test_an_entity_and_the_bell_of_home_assistant(hass, engine, notified) 
         move(entry, "out_for_delivery")
         await later(hass, entry)
     assert [(c.data.get("title"), c.data["message"]) for c in calls] == [
-        (None, "Shoes: Out for delivery."), ("Shoes", "Out for delivery."),
+        (None, "Shoes: Out for delivery"), ("Shoes", "Out for delivery"),
     ]
-    assert create.call_args.args[1:3] == ("Out for delivery.", "Shoes")
+    assert create.call_args.args[1:3] == ("Out for delivery", "Shoes")
 
 
 async def test_one_out_of_reach_does_not_stop_the_others(hass, engine, bell, notified) -> None:
@@ -573,7 +594,7 @@ async def test_the_test_button(hass, engine, bell, notified) -> None:
         await hass.services.async_call("button", "press", {"entity_id": button}, blocking=True)
 
     await press()
-    assert said(bell)[0][1].startswith("This is a test")
+    assert said(bell)[0][1] == "This is a test: the notifications about your parcels will arrive here"
     hass.services.async_remove("notify", "bell")
     with pytest.raises(HomeAssistantError):
         await press()

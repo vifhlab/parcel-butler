@@ -13,8 +13,9 @@ from .const import DELIVERED, ORDERED, OUT_FOR_DELIVERY, PENDING, RANK
 from .engine import Detection, ShopLinks
 from .mail.parse import CANCELLED, LABEL, LINK, PATTERN, Candidate, Mail, Reading, is_shared_page
 from .parcels import Parcel, beside, references, same_article, same_order, whole
+from .photos import MAX_BYTES, async_download, image_type
 from .shops.amazon import shipment_in
-from .sources import Found
+from .sources import Found, shop_session
 from .times import day_of, parse
 
 
@@ -119,6 +120,8 @@ class MailFiling:
         numbers = await self._async_numbers(reading)
         words = references(f"{mail.subject} {mail.text[:3000]}") if reading.from_carrier else set()
         said = _Said(mail, reading, mailbox, when, words)
+        if reading.photo:
+            await self._async_mail_photo(said, numbers)
         related = self._related(said, bool(numbers))
         # Delivered before this mail announces the next one: the order comes in several parcels.
         incomplete = [
@@ -140,6 +143,27 @@ class MailFiling:
         if reading.stage is None:
             return self._file_day(said, related)
         return self._file_unnumbered(said, related, later, now)
+
+    async def _async_mail_photo(self, said: _Said, numbers: list[Found]) -> None:
+        """Keep the photo of the delivery, before it is announced. Only when it is surely the one of this parcel."""
+        if len(numbers) > 1:
+            return
+        parcel = self._known(numbers[0].number) if numbers else None
+        if not parcel:
+            if numbers and numbers[0].number in self._ignored:
+                return
+            related = [p for p in self._related(said, bool(numbers)) if not (numbers and p.number)]
+            parcel = related[0] if len(related) == 1 else None
+        if not parcel or parcel.photo:
+            return
+        photo: bytes | str | None = said.reading.photo
+        if isinstance(photo, str):
+            async with shop_session(self.hass) as session:
+                photo = await async_download(session, photo, only_there=True)
+        if photo and len(photo) <= MAX_BYTES and image_type(photo):
+            await self.photos.async_save(parcel.id, photo)
+            parcel.photo = True
+            self._changed()
 
     def _related(self, said: _Said, numbered: bool) -> list[Parcel]:
         """The parcels that this mail may be about, by its order or by the title of the article."""
@@ -339,6 +363,9 @@ class MailFiling:
         """Two entries turn out to be the same parcel: keep the first, with all that is known."""
         self.parcels.pop(other.id, None)
         self._confirmed.add(parcel.id)
+        if other.photo and not parcel.photo:
+            parcel.photo = True
+            self.hass.async_create_task(self.photos.async_move(other.id, parcel.id))
         if parcel.absorb(other, when):
             self._tell(parcel)
 

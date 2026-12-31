@@ -125,6 +125,24 @@ Dans la carte, ouvrir un colis pour voir son numéro de suivi, sa commande et so
 
 L'interface et la carte suivent la langue de Home Assistant : anglais, français, allemand, espagnol ou italien, et anglais pour toute autre langue. Les trois dernières n'ont pas encore été relues par des natifs : les corrections sont bienvenues.
 
+### Photo de la livraison
+
+Quand le livreur a pris une photo, elle s'affiche dans la carte à l'ouverture du colis, et l'entité image « Photo de la dernière livraison » montre la plus récente. Elle accompagne aussi la notification de la livraison, [sur les téléphones](#notifications).
+
+Elle vient du [compte Amazon](#amazon), pour les colis qu'Amazon livre lui-même, et du mail « livré » de :
+
+| Expéditeur | Emplacement de la photo |
+| --- | --- |
+| Colissimo, Evri, Amazon | À une adresse donnée par le mail : Parcel Butler l'y télécharge, et l'expéditeur peut le voir |
+| UPS, FedEx, Walmart | Dans le mail lui-même : rien n'est téléchargé |
+
+- Aucune autre image d'un mail n'est jamais ouverte : beaucoup ne servent qu'à dire à l'expéditeur que le mail a été lu.
+- La photo est gardée dans Home Assistant, et supprimée quand le colis quitte la liste. Une sauvegarde faite entre-temps en contient une copie, et une notification déjà reçue garde la sienne.
+- L'adresse ne reste pas valable longtemps, 10 jours chez Colissimo. Pour un colis déjà dans la liste, utiliser « Relire les mails » sur la boîte mail.
+- Un mail qui parle de plusieurs colis ne donne pas de photo, car rien ne dit duquel il s'agit.
+
+Seuls les mails de Colissimo ont été vérifiés avec de vrais exemplaires. Les autres suivent des exemples publiés par d'autres projets : si une photo manque, ouvrir un ticket, sans le mail ni la photo.
+
 ### Mode cadeau
 
 Pour ne pas gâcher une surprise, activer **Mode cadeau** dans les réglages. Le contenu des commandes n'apparaît alors nulle part : page, carte, capteurs, calendrier, événements et actions.
@@ -314,7 +332,7 @@ Beaucoup de colis sont livrés par Amazon lui-même. Aucun transporteur ne conna
 Pour ces colis, Parcel Butler montre aussi ce qu'Amazon donne sur cette page :
 
 - **Le nombre d'arrêts avant la livraison**, le jour même. Tant que le livreur est proche, la page de ces colis est lue toutes les 10 minutes environ, pour 3 d'entre eux au plus.
-- **La photo de la livraison**, quand le livreur en a pris une. Elle s'affiche dans la carte à l'ouverture du colis, et l'entité image « Photo de la dernière livraison » montre la plus récente, pour les notifications. Elle est gardée dans Home Assistant, et supprimée avec le colis.
+- **La photo de la livraison**, quand le livreur en a pris une. Elle s'affiche dans la carte à l'ouverture du colis, et l'entité image « Photo de la dernière livraison » montre la plus récente. [En savoir plus](#photo-de-la-livraison).
 
 Ces deux informations sont lues comme le fait un autre projet, et n'ont pas encore été vues ici sur un vrai colis.
 
@@ -492,7 +510,7 @@ Sur la page de l'intégration, utiliser **Ajouter une notification**. Aucune aut
 
 - **Une notification arrive un peu après l'étape**, 2 à 3 minutes environ. Pendant la lecture des mails, surtout avec « Relire les mails », un colis peut apparaître puis disparaître parce que son transporteur ou un compte dit que c'est fini. Parcel Butler attend la fin de la lecture et la réponse des transporteurs sur les colis tout juste trouvés, puis ne signale que ce qui est encore vrai. S'ils ne répondent pas, il signale ce qu'il sait au bout de 30 minutes.
 - Une livraison découverte avec plus de 2 jours de retard, et les actions faites à la main dans Home Assistant, comme « Marquer livré », ne sont pas signalés.
-- Sur un téléphone, chaque colis a une seule notification, que la suivante remplace, et appuyer dessus ouvre la page des colis. Sur Android, leur son se règle dans le canal « Parcel Butler » de l'application. C'est pareil pour un groupe qui ne contient que des téléphones. Pour un groupe du fichier de configuration (YAML), l'indiquer avec **Les services choisis sont des groupes de téléphones**, car Home Assistant ne dit pas qui en fait partie. Les autres services, et un groupe qui les mélange avec des téléphones, ne reçoivent qu'un titre et un message : appuyer dessus ouvre alors la page d'accueil. C'est aussi le cas de deux téléphones qui ont le même nom : donner un nom différent à chacun dans l'application.
+- Sur un téléphone, chaque colis a une seule notification, que la suivante remplace, et appuyer dessus ouvre la page des colis. Celle d'une livraison montre sa [photo](#photo-de-la-livraison) quand il y en a une : hors du domicile, le téléphone doit pouvoir joindre Home Assistant. Sur Android, leur son se règle dans le canal « Parcel Butler » de l'application. C'est pareil pour un groupe qui ne contient que des téléphones. Pour un groupe du fichier de configuration (YAML), l'indiquer avec **Les services choisis sont des groupes de téléphones**, car Home Assistant ne dit pas qui en fait partie. Les autres services, et un groupe qui les mélange avec des téléphones, ne reçoivent qu'un titre et un message : appuyer dessus ouvre alors la page d'accueil. C'est aussi le cas de deux téléphones qui ont le même nom : donner un nom différent à chacun dans l'application.
 - Le [mode cadeau](#mode-cadeau) s'applique.
 - **Envoyer un essai**, sur l'appareil de la notification, vérifie qu'elle arrive. Si un téléphone est supprimé de Home Assistant, un message le signale dans les Corrections de Home Assistant.
 
@@ -595,7 +613,9 @@ Actions : `parcel_butler.add_parcel`, `update_parcel`, `remove_parcel`, `mark_de
 
 ## Données personnelles
 
-Quand un [compte marchand](#comptes-marchands) est ajouté, Home Assistant garde son adresse et un jeton d'accès, et pour chaque colis son numéro, son contenu, son numéro de commande et ses étapes. Ils ne sont échangés qu'avec ce marchand. Les photos des livraisons d'Amazon sont gardées aussi, tant que leur colis est dans la liste. Il en va de même pour un [compte de transporteur](#comptes-de-transporteurs), nommé par l'adresse mail ou le numéro de téléphone du titulaire.
+Quand un [compte marchand](#comptes-marchands) est ajouté, Home Assistant garde son adresse et un jeton d'accès, et pour chaque colis son numéro, son contenu, son numéro de commande et ses étapes. Ils ne sont échangés qu'avec ce marchand. Il en va de même pour un [compte de transporteur](#comptes-de-transporteurs), nommé par l'adresse mail ou le numéro de téléphone du titulaire.
+
+Les [photos des livraisons](#photo-de-la-livraison), venues d'un compte Amazon ou des mails, sont gardées tant que leur colis est dans la liste. Aucune autre image d'un mail n'est ouverte.
 
 Home Assistant garde les mots de passe et les jetons dans sa configuration, comme pour toute intégration : les sauvegardes sont donc à protéger. Pour les mails qui annoncent un colis, seuls l'objet, la date, l'identifiant du mail, la boutique, le numéro de commande, le point de retrait et les informations de suivi sont gardés, avec des empreintes des références citées dans les mails des transporteurs, pour reconnaître plus tard un numéro de commande. Le numéro de suivi, et le code postal s'il est renseigné, ne sont envoyés qu'aux sites de suivi que le moteur interroge. Quand un transporteur n'a pas de réponse, le numéro seul est aussi envoyé à l'Union postale universelle, l'organisme des services postaux du monde, sauf si ce réglage est désactivé. Aucun service de suivi commercial n'est utilisé, sauf pour ouvrir la [page de suivi d'une boutique](#liens-dans-les-mails-des-boutiques) hébergée par l'un d'eux. À son démarrage, le navigateur facultatif demande l'adresse IP publique à un service public, comme ipify.org, pour régler son fuseau horaire.
 

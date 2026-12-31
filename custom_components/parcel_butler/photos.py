@@ -33,10 +33,13 @@ def image_type(content: bytes) -> str:
     return "image/webp" if content[:4] == b"RIFF" and content[8:12] == b"WEBP" else ""
 
 
-async def async_download(session: aiohttp.ClientSession, url: str) -> bytes | None:
-    """The photo at this address, which is signed: no cookie goes with it. A failure only means no photo."""
+async def async_download(session: aiohttp.ClientSession, url: str, *, only_there: bool = False) -> bytes | None:
+    """The photo at this address, which is signed: no cookie goes with it. A failure only means no photo.
+
+    `only_there`: do not follow it to another address, for one that comes from a mail.
+    """
     try:
-        async with session.get(url, timeout=TIMEOUT) as response:
+        async with session.get(url, timeout=TIMEOUT, allow_redirects=not only_there) as response:
             if response.status != HTTPStatus.OK or int(response.headers.get("Content-Length") or 0) > MAX_BYTES:
                 return None
             content = b""
@@ -65,6 +68,21 @@ class Photos:
         await asyncio.to_thread(save)
         if self._kept is not None:
             self._kept.add(parcel)
+
+    async def async_move(self, parcel: str, other: str) -> None:
+        """Two parcels were the same one: the photo of the first becomes that of `other`."""
+        if self._kept is not None:
+            # At once, or `async_tidy` could delete it in between.
+            self._kept.discard(parcel)
+            self._kept.add(other)
+
+        def move() -> None:
+            try:
+                (self._folder / parcel).replace(self._folder / other)
+            except OSError as err:
+                _LOGGER.info("The photo of a delivery was lost: %s", type(err).__name__)
+
+        await asyncio.to_thread(move)
 
     async def async_read(self, parcel: str) -> bytes | None:
         try:

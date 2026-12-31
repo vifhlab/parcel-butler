@@ -2,6 +2,22 @@
 
 Notable changes of each version. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). While the version starts with 0, behavior can change in a minor version; it is then stated at the top of that version.
 
+## [0.6.0-beta.2] - 2026-12-31
+
+### Added
+
+- The photo of the delivery is read in the mails of Colissimo, Evri, Amazon, UPS, FedEx and Walmart. It only came from an Amazon account until now, for the parcels that Amazon delivers itself. It is downloaded from the address of the photos of the sender alone, or taken in the mail, and no other picture of a mail is opened. Like the others, it is deleted with the parcel, and hidden when the gift mode hides the shop.
+- On phones, the notification of a delivery shows its photo.
+
+### Changed
+
+- Notifications no longer end with a full stop.
+- The entity "Photo of the last delivery" is also there without an Amazon account, as soon as there is a mailbox.
+
+### Fixed
+
+- When two entries turn out to be the same parcel, the photo of the delivery is no longer lost.
+
 ## [0.6.0-beta.1] - 2026-12-31
 
 After a review of the whole code. **The Parcel Engine app has an update**, that a repair of Home Assistant offers.

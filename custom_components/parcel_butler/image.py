@@ -19,8 +19,8 @@ from .times import parse
 async def async_setup_entry(
     hass: HomeAssistant, entry: ParcelButlerEntry, async_add_entities: AddConfigEntryEntitiesCallback
 ) -> None:
-    # Only Amazon shows one: no empty entity for the others.
-    if any(account.subentry.data[CONF_SHOP] == AMAZON for account in entry.runtime_data.accounts.values()):
+    # Only some mails and Amazon give one: no empty entity for the others.
+    if entry.runtime_data.mailboxes or any(account.subentry.data[CONF_SHOP] == AMAZON for account in entry.runtime_data.accounts.values()):
         async_add_entities([DeliveryPhoto(hass, entry.runtime_data)])
 
 

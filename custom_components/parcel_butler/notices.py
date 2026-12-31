@@ -40,6 +40,7 @@ from .const import (
 )
 from .notice_texts import TEXTS
 from .parcels import Parcel
+from .photos import image_type
 from .times import parse_time
 
 if TYPE_CHECKING:
@@ -135,8 +136,20 @@ def _phones_of(hass: HomeAssistant, entity_id: str) -> list[str]:
     return found if all(target in phones for target in found) else []
 
 
-def _for_phones(hass: HomeAssistant, tag: str) -> dict[str, str]:
-    """What opens the page, and replaces the former notification with the same tag.
+def _picture(parcel: str, content: bytes | None) -> dict[str, Any]:
+    """The photo of the delivery, for a phone. The app signs in to get it, so nobody else can, and it knows two formats."""
+    kind = image_type(content) if content else ""
+    if kind not in ("image/jpeg", "image/png"):
+        return {}
+    # An iPhone takes any picture for a JPEG one, and shows an error in its place when it is not.
+    return {
+        "image": f"/api/{DOMAIN}/photo/{parcel}",
+        **({"attachment": {"content-type": "png"}} if kind == "image/png" else {}),
+    }
+
+
+def _for_phones(hass: HomeAssistant, tag: str, picture: dict[str, Any] | None = None) -> dict[str, Any]:
+    """What opens the page, and replaces the former notification with the same tag. `picture`: see `_picture`.
 
     Android gets a link to the app. With a mere path, the app opens apart from the recent apps, and seems to close as
     soon as another one opens: https://github.com/home-assistant/android/issues/7997. The name of the home is for those
@@ -148,6 +161,7 @@ def _for_phones(hass: HomeAssistant, tag: str) -> dict[str, str]:
         "tag": tag, "group": DOMAIN,
         "clickAction": f"deep-link://homeassistant://navigate{page}{home}", "channel": "Parcel Butler",  # Android
         "url": page,  # iOS
+        **(picture or {}),
     }
 
 
@@ -165,7 +179,10 @@ def _plain(text: str) -> str:
     return re.sub(r"([\\`*_\[\]<>!|~])", r"\\\1", text)
 
 
-async def _async_send(hass: HomeAssistant, target: str, title: str, message: str, tag: str, phones_only: bool = False) -> None:
+async def _async_send(
+    hass: HomeAssistant, target: str, title: str, message: str, tag: str, phones_only: bool = False,
+    picture: dict[str, Any] | None = None,
+) -> None:
     """`tag`: a notification replaces the former one with the same, where this is possible.
 
     `phones_only`: the user says that a service only reaches phones, as a group does not tell its members. Only then does
@@ -182,12 +199,12 @@ async def _async_send(hass: HomeAssistant, target: str, title: str, message: str
             await _async_send_to_entity(hass, found.entity_id, title, message)
             return
         # Not through the group, which only takes a title and a message. One that fails does not stop the others.
-        results = await asyncio.gather(*(_async_send(hass, p, title, message, tag) for p in phones), return_exceptions=True)
+        results = await asyncio.gather(*(_async_send(hass, p, title, message, tag, picture=picture) for p in phones), return_exceptions=True)
         for error in results:
             if isinstance(error, BaseException):
                 raise error
     elif kind == SERVICE:
-        more = {"data": _for_phones(hass, tag)} if phones_only or key.startswith(f"{MOBILE_APP}_") else {}
+        more = {"data": _for_phones(hass, tag, picture)} if phones_only or key.startswith(f"{MOBILE_APP}_") else {}
         await hass.services.async_call(NOTIFY, key, {"title": title, "message": message, **more}, blocking=True)
     else:
         phone = _phones(hass).get(target)
@@ -196,7 +213,7 @@ async def _async_send(hass: HomeAssistant, target: str, title: str, message: str
         if not phone[1]:
             await _async_send_to_entity(hass, _entity_of(hass, key), title, message)
             return
-        data = {"title": title, "message": message, "data": _for_phones(hass, tag)}
+        data = {"title": title, "message": message, "data": _for_phones(hass, tag, picture)}
         await hass.services.async_call(NOTIFY, phone[1], data, blocking=True)
 
 
@@ -235,6 +252,11 @@ def _last_day(texts: dict[str, str], data: dict[str, Any]) -> str:
 
 def _sentence(text: str) -> str:
     return text if not text or text[-1] in ".!?…" else f"{text}."
+
+
+def _ended(text: str) -> str:
+    """Without the full stop at the very end, which a notification does not need."""
+    return text[:-1] if text.endswith(".") and not text.endswith("..") else text
 
 
 def wording(texts: dict[str, str], kind: str, data: dict[str, Any]) -> str:
@@ -399,10 +421,12 @@ class Notices:
         ready = []
         for target, parcel, kinds in messages:
             data = self.manager.summary(parcel)
-            ready.append((target, data["display_name"] or "Parcel Butler", " ".join(wording(texts, k, data) for k in kinds), parcel.id))
-        for target, title, message, key in ready:
+            message = _ended(" ".join(wording(texts, k, data) for k in kinds))
+            photo = await self.manager.async_photo(parcel) if "delivered" in kinds else None
+            ready.append((target, data["display_name"] or "Parcel Butler", message, parcel.id, _picture(parcel.id, photo)))
+        for target, title, message, key, picture in ready:
             try:
-                await _async_send(self.hass, target, title, message, f"{DOMAIN}_{key}", self._phones_only(target))
+                await _async_send(self.hass, target, title, message, f"{DOMAIN}_{key}", self._phones_only(target), picture)
             except Exception as err:  # one phone out of reach must not stop the others
                 _LOGGER.warning("A notification could not be sent to %s: %s", target, type(err).__name__)
                 _LOGGER.debug("The notification failed", exc_info=True)
@@ -441,7 +465,7 @@ class Notices:
         failed = False
         for target in subentry.data[CONF_TARGETS]:
             try:
-                await _async_send(self.hass, target, "Parcel Butler", _texts(self.hass)["test"], f"{DOMAIN}_test", self._phones_only(target))
+                await _async_send(self.hass, target, "Parcel Butler", _ended(_texts(self.hass)["test"]), f"{DOMAIN}_test", self._phones_only(target))
             except Exception as err:
                 _LOGGER.warning("A test could not be sent to %s: %s", target, type(err).__name__)
                 _LOGGER.debug("The test failed", exc_info=True)

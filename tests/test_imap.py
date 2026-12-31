@@ -9,7 +9,7 @@ import pytest
 
 from custom_components.parcel_butler.mail import imap
 
-from .samples import BAD, GOOD, raw
+from .samples import BAD, GOOD, photo_mail, raw
 
 MAILS = {1: raw(*GOOD[3][1:5]), 2: raw(*BAD[0][1:]), 3: raw(*GOOD[4][1:5])}
 ACCOUNT = imap.Account("imap.example.org", 993, ["test@example.org", "test"], "right")
@@ -176,6 +176,14 @@ def test_only_the_start_of_a_large_mail_is_read(server) -> None:
         scan = imap.scan(ACCOUNT, {}, date(2026, 1, 5))["INBOX"]
     assert len(scan.mails) == 2
     assert ("FETCH", "1", "(BODY.PEEK[]<0.100>)") in asked
+
+
+@pytest.mark.parametrize(("most", "kept"), [(100, {}), (10_000, {"deliveryphoto": b"\xff\xd8\xffphoto"})])
+def test_an_attached_photo_is_read_whole_or_not_at_all(server, most, kept) -> None:
+    mail = photo_mail("UPS <mcinfo@ups.com>", "Your UPS Package was delivered", b"\xff\xd8\xffphoto", ident="<deliveryPhoto>")
+    with patch.dict(MAILS, {1: mail}), patch.object(imap, "MAX_SIZE", 100), patch.object(imap, "MAX_SIZE_WITH_PHOTO", most):
+        scan = imap.scan(ACCOUNT, {}, date(2026, 1, 5))["INBOX"]
+    assert next(m for m in scan.mails if "ups.com" in m.sender).attached == kept
 
 
 def test_a_mail_that_the_server_refuses_is_asked_again(server) -> None:
