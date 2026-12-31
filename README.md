@@ -26,7 +26,7 @@
 2. A mail announces the shipment: the order becomes a parcel, with its tracking number. Without a number in the mail, the parcel waits under "To complete", where the number or the link can be pasted.
 3. The Parcel Engine app, installed next to Home Assistant (about 2 GB, on amd64 or aarch64), asks the carrier where the parcel is, until it is delivered.
 
-> Early version. Mails are understood in English, French, German, Spanish and Italian, and the usual ones in Dutch, Portuguese, Polish, Swedish, Danish and Norwegian. Not everything has been tried yet: the [README on GitHub](https://github.com/vifhlab/parcel-butler#what-has-been-tried) says what has. If a mail is missed or misread, please open an issue, without any personal data.
+> Parcel Butler is a young project. Mails are understood in English, French, German, Spanish and Italian, and the usual ones in Dutch, Portuguese, Polish, Swedish, Danish and Norwegian. Not everything has been tried yet: the [README on GitHub](https://github.com/vifhlab/parcel-butler#what-has-been-tried) says what has. If a mail is missed or misread, please open an issue, without any personal data.
 
 <!-- ha-marketplace:exclude-start -->
 ## Install
@@ -37,7 +37,7 @@ You need Home Assistant 2025.12 or newer. With Home Assistant OS, on amd64 or aa
 
 [![Open this repository in the Marketplace of your Home Assistant.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=vifhlab&repository=parcel-butler&category=integration)
 
-This button opens the repository in the Marketplace of your Home Assistant. Install **Parcel Butler**, then restart Home Assistant. Until the first stable version, allow pre-release versions for this repository. Without the button:
+This button opens the repository in the Marketplace of your Home Assistant. Install **Parcel Butler**, then restart Home Assistant. Without the button:
 
 1. Settings, Marketplace, ⋮ menu, Custom repositories.
 2. Add `https://github.com/vifhlab/parcel-butler`, type "Integration".
@@ -465,7 +465,7 @@ Parcel Butler is new, and has run on a few installations only. The rest was trie
 | Installation | Home Assistant OS | Other types of installation, with an engine [without apps](#without-apps) |
 | Mailboxes | Gmail and Outlook, one mailbox each | The other providers |
 | Mails | Real mails that other projects published, mostly German | The other languages, mostly tried on hand-written samples |
-| [Links in the mails of shops](#links-in-the-mails-of-shops) | | Tried with invented links only |
+| [Links in the mails of shops](#links-in-the-mails-of-shops) | One mailbox, where no link has given a number yet | A link of a real mail that gives the number |
 | [Photo of the delivery](#photo-of-the-delivery) | Mails of Colissimo | The other senders, which follow examples of other projects, and the photo of an Amazon account |
 | Carriers | La Poste (Colissimo), Chronopost and Yanwen | The others, which the engine supports |
 | [Carriers that require a browser](#carriers-that-require-a-browser) | Mondial Relay and DHL, one parcel each | The others |

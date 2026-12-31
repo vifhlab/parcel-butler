@@ -2,6 +2,14 @@
 
 Notable changes of each version. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). While the version starts with 0, behavior can change in a minor version; it is then stated at the top of that version.
 
+## [0.6.0] - 2026-12-31
+
+First stable version. The integration and the apps are those of 0.6.0-beta.3: only the version number and the documentation change. The sections of the beta versions below tell how each part came.
+
+### Changed
+
+- The README no longer asks to allow pre-release versions, and says that the links in the mails of shops have been tried on one real mailbox, where none has given a number yet.
+
 ## [0.6.0-beta.3] - 2026-12-31
 
 ### Added
