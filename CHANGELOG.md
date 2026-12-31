@@ -4,12 +4,13 @@ Notable changes of each version. The format follows [Keep a Changelog](https://k
 
 ## [0.6.0] - 2026-12-31
 
-First stable version. The integration and the apps are those of 0.6.0-beta.3: only the version number and the documentation change. The sections of the beta versions below tell how each part came.
+First stable version. The integration and the apps are those of 0.6.0-beta.3: only the version number, the documentation and one count of the diagnostics change. The sections of the beta versions below tell how each part came.
 
 ### Changed
 
 - The link to the French documentation stands out, at the top of the README.
-- The README no longer asks to allow pre-release versions, and says that the links in the mails of shops have been tried on one real mailbox, where none has given a number yet.
+- The README no longer asks to allow pre-release versions. It tells which links in the mails of shops give no number: those to a page that asks to sign in or to type the order number.
+- The diagnostics also count the mails of shops that lead to a tracking page. Until now they only counted those with any link, which looked as if the links had been opened for nothing.
 
 ## [0.6.0-beta.3] - 2026-12-31
 

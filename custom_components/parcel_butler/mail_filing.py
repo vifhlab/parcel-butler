@@ -101,6 +101,8 @@ class MailFiling:
                 carrier = likely[0] if len(likely) == 1 else reading.carrier if not choices else None
             found.setdefault(one.number, Found(one.number, carrier, () if carrier else tuple(choices), one.url))
         self.links["mails"] += 1
+        # Most of these mails only lead to a page that asks to sign in: they have links, and none is to be opened.
+        self.links["mails_with_tracking_page"] += bool(told.opened or found)
         self.links["mails_with_number"] += bool(found)
         self._count_links(told)
         return list(found.values()), told

@@ -164,9 +164,18 @@ async def test_diagnostics_tell_what_the_links_gave(hass, engine, new_entry, inb
     entry = await new_entry(MAILBOX)
     await mails(hass, entry, inbox, shipped())
     data = await async_get_config_entry_diagnostics(hass, entry)
-    assert data["shop_links"] == {"read_by_app": True, "mails": 1, "mails_with_number": 1, "page: redirect resolved": 1}
+    assert data["shop_links"] == {"read_by_app": True, "mails": 1, "mails_with_tracking_page": 1, "mails_with_number": 1, "page: redirect resolved": 1}
     assert REDIRECT not in json.dumps(data) and not data["parcels"][0]["link_to_ask_again"]
     assert entry.runtime_data._data()["links"]["mails"] == 1, "kept after a restart"
+
+
+async def test_diagnostics_tell_mails_without_a_tracking_page(hass, engine, new_entry, inbox) -> None:
+    """A page of the shop that asks to sign in, for instance: no link is opened."""
+    engine.linked = ShopLinks(answered=True)
+    entry = await new_entry(MAILBOX)
+    await mails(hass, entry, inbox, shipped("https://shop.example/account/orders", "Your orders"))
+    links = (await async_get_config_entry_diagnostics(hass, entry))["shop_links"]
+    assert links == {"read_by_app": True, "mails": 1, "mails_with_tracking_page": 0, "mails_with_number": 0}
 
 
 async def test_diagnostics_tell_that_the_app_does_not_answer(hass, engine, new_entry, inbox) -> None:

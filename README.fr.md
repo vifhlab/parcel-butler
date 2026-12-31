@@ -115,6 +115,7 @@ Chaque source complète les autres :
 Certaines boutiques ne donnent pas de numéro dans leur mail, seulement un bouton vers une page de suivi. Quand le mail ne donne rien d'autre, Parcel Butler suit ce lien pour trouver le numéro :
 
 - Les pages d'AfterShip, Narvar, Sendcloud, parcelLab, ShipStation, 17TRACK et Shopify, entre autres, sont comprises, et les liens qui servent aux boutiques à compter les clics sont suivis. **La boutique peut alors voir que son lien a été ouvert**, comme après un clic du destinataire.
+- Une page qui demande de se connecter, comme chez Amazon, ou de saisir le numéro de commande ne donne rien : le numéro vient alors des mails du transporteur, d'un [compte](#comptes-marchands), ou d'un ajout à la main.
 - Au plus 3 liens d'un mail sont ouverts, et seulement des adresses sur Internet, jamais celles du réseau local. Si le numéro n'y est pas encore, Parcel Butler redemande plus tard.
 - Il faut l'application Parcel Engine. Avec un moteur [installé sans application](#sans-applications), seuls les liens qui contiennent le numéro sont compris.
 
@@ -463,7 +464,7 @@ Parcel Butler est récent, et n'a tourné que sur quelques installations. Le res
 | Installation | Home Assistant OS | Les autres types d'installation, avec un moteur [sans applications](#sans-applications) |
 | Boîtes mail | Gmail et Outlook, une boîte chacun | Les autres messageries |
 | Mails | De vrais mails publiés par d'autres projets, surtout allemands | Les autres langues, surtout essayées sur des exemples écrits à la main |
-| [Liens dans les mails des boutiques](#liens-dans-les-mails-des-boutiques) | Une boîte mail, où aucun lien n'a encore donné de numéro | Un lien d'un vrai mail qui donne le numéro |
+| [Liens dans les mails des boutiques](#liens-dans-les-mails-des-boutiques) | Une boîte mail, où aucun mail sans numéro n'avait de lien vers une page lisible : les boutiques demandent de se connecter ou de saisir le numéro de commande | Un lien d'un vrai mail qui donne le numéro |
 | [Photo de la livraison](#photo-de-la-livraison) | Mails de Colissimo | Les autres expéditeurs, qui suivent des exemples d'autres projets, et la photo d'un compte Amazon |
 | Transporteurs | La Poste (Colissimo), Chronopost et Yanwen | Les autres, que le moteur prend en charge |
 | [Transporteurs qui exigent un navigateur](#les-transporteurs-qui-exigent-un-navigateur) | Mondial Relay et DHL, un colis chacun | Les autres |
