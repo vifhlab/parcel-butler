@@ -13,6 +13,7 @@ Notable changes of each version. The format follows [Keep a Changelog](https://k
 ### Fixed
 
 - A notification with "Every other step" now also tells each new passage that the carrier gives while the parcel stays at the same stage, such as its arrival in the country when it was already "in transit". Until now only a change of stage was told. The events for automations do not change.
+- "Read mails again" no longer makes "To complete", "In progress" and the other entities, the calendar and the card move while it is at work. The parcels already listed stay as they were until the end. Those that it finds show at the end, without the ones already over; an old one with a tracking number waits for the answer of its carrier.
 
 ## [0.6.0] - 2026-12-31
 

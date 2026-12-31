@@ -126,6 +126,8 @@ class Parcel:
     """Its carrier was asked for the end of its history, or gave it."""
     quiet: bool = False
     """Found in an old mail, it may have been delivered since: announced once its carrier says that it was not."""
+    unsettled: bool = False
+    """Brought by mails read again, whose later ones may tell that it is over: it only shows once this is known."""
     notified: str = ""
     """Its steps in the last notification, not to tell them twice."""
     notified_day: str = ""
