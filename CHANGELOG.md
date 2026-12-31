@@ -2,6 +2,12 @@
 
 Notable changes of each version. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). While the version starts with 0, behavior can change in a minor version; it is then stated at the top of that version.
 
+## [0.5.0-beta.5] - 2026-12-31
+
+### Fixed
+
+- On Android, pressing a notification opens the app among the recent apps. Until now it opened apart from them, because of a [known defect of the app](https://github.com/home-assistant/android/issues/7997): it then seemed to close as soon as a link, such as "Open the mail", opened another app.
+
 ## [0.5.0-beta.4] - 2026-12-31
 
 ### Changed

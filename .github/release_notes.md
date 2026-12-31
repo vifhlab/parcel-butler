@@ -1,4 +1,6 @@
-<!-- 0.5.0-beta.4 -->
+<!-- 0.5.0-beta.5 -->
+**New in 0.5 beta 5**: on Android, the Home Assistant app no longer seems to close after you pressed a notification of Parcel Butler, then a link such as "Open the mail". This is a way around a [known defect of the app](https://github.com/home-assistant/android/issues/7997). If it still happens after the update, force the app to stop once in the settings of Android, then open it with its icon.
+
 **New in 0.5 beta 4**: your data is better kept, and Parcel Butler no longer relies on internal parts of Home Assistant.
 
 - **To do if a notification goes to a group of phones of your configuration file (YAML)**: open it with "Reconfigure" and turn on **The chosen services are groups of phones**. Until then, pressing the notification opens the home page. Groups made in the interface are not concerned.
