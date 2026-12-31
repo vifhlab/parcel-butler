@@ -5,8 +5,9 @@ Numbers found here are only candidates: the engine then confirms which ones are 
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from dataclasses import dataclass, field
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, time, timedelta
 from email import message_from_bytes, policy
 from email.message import Message
 from email.utils import parseaddr, parsedate_to_datetime
@@ -545,6 +546,8 @@ class Reading:
     """The links of a shop that is sending something, with their words: one may lead to the number."""
     contents: str = ""
     """What is in the parcel, in the words of the shop. It never links two mails."""
+    hours: tuple[time, time] | None = None
+    """Between which hours it comes, on the day `expected`."""
     pickup: str = ""
     """Where to collect it, once it is there: the name of the pickup point, then its address."""
 
@@ -1032,8 +1035,63 @@ def _in_digits(zone: str, sent: date, month_first: bool | None) -> tuple[int, da
     return m.start(), read.pop() if len(read) == 1 else None
 
 
+# "Between 12:05 and 14:05", "entre 12h05 et 14h05", "von 12 bis 14 Uhr", "2 - 4 pm", in every language of the mails.
+_HOUR = r"(\d{1,2})(?: ?([:h.]) ?(\d{2})(?!\d)| ?(h)\b)? ?([ap]\.? ?m\b\.?)?"
+_WINDOW = re.compile(
+    rf"(?<![\d.:/-])(kl\.? ?)?{_HOUR}(?: ?uhr| uur)? ?(?:-|–|—|\b(?:à|a|et|to|and|until|till?|bis|und|y|al?|hasta|e|alle|tot|en|às|do|i|och|og)\b)"
+    rf" ?(?:(?:las?|les?|l'|as|às|kl\.?) ?)?{_HOUR}( ?uhr| uur| ?hrs?\b)?(?! ?[\d€$£%/]|[.:]\d)", _F
+)
+# The hours after these words are those of a shop, a pickup point or a phone line.
+_OPENING = re.compile(
+    r"\b(?:ouvert|horaires? d|open|opening|ge[öo]ffnet|[öo]ffnungszeit|abiert|apertura|apert[oi]|aberto|hor[áa]rio|godziny|otwart|[öo]ppet|[åa]b(?:en|ningst)|"
+    r"t[ée]l[ée]?|phone|appel|call|anruf|contact|kontakt|service client|customer|kundenservice|support)", _F
+)
+_SENTENCE_END = re.compile(rf"[!?]|(?<=[^\W\d]{{4}})\.(?=\s)|(?<=\d)\.(?= [A-ZÀ-Ý])(?! (?i:{_M})\b)")
+
+
+def _hour(value: tuple[str | None, ...], other: tuple[str | None, ...]) -> time | None:
+    hour, minute, half = int(value[0] or 0), int(value[2] or 0), (value[4] or other[4] or "").lower()
+    if half and not 1 <= hour <= 12:
+        return None
+    if half:
+        hour = hour % 12 + (12 if half.startswith("p") else 0)
+    return time(hour, minute) if hour < 24 and minute < 60 else None
+
+
+def _window(zone: str) -> tuple[time, time] | None:
+    """The hours that a sentence gives. Two bare numbers are days, or anything else."""
+    for found in _WINDOW.finditer(zone):
+        before = zone[: found.start()]
+        if _SENTENCE_END.search(before) or _OPENING.search(before):
+            return None
+        first, last = found.groups()[1:6], found.groups()[6:11]
+        dots = "." in (first[1], last[1])
+        said = found[1] or found[12] or first[4] or last[4]
+        if not said and (dots or not (first[1] or first[3] or last[1] or last[3])):
+            continue
+        start, end = _hour(first, last), _hour(last, first)
+        if start and end and not first[4] and last[4] and start >= end:
+            start = _hour((*first[:4], "am"), last)  # "10 - 2 pm"
+        if start and end and start < end:
+            return start, end
+    return None
+
+
+def hours_in(text: str, day: date, sent: date, country: str = "", known: bool = True) -> tuple[time, time] | None:
+    """The hours of the delivery, in a sentence that announces it for this very day."""
+    for start, end, told in _announced(text, sent, country, known):
+        if told == day and (hours := _window(text[start : end + 90])):
+            return hours
+    return None
+
+
 def expected_in(text: str, sent: date, country: str = "", known: bool = True) -> date | None:
-    """The delivery day that a text written on `sent` announces.
+    """The delivery day that a text written on `sent` announces."""
+    return next((day for _, _, day in _announced(text, sent, country, known)), None)
+
+
+def _announced(text: str, sent: date, country: str, known: bool) -> Iterator[tuple[int, int, date]]:
+    """Each announce of a delivery: where its first words start and end, and its day.
 
     `country` tells how it writes 01/05. `known`: it is the one of the sender, not only the one of the reader.
     """
@@ -1052,8 +1110,7 @@ def expected_in(text: str, sent: date, country: str = "", known: bool = True) ->
         if not found and (m := _WEEKDAY.search(zone)):
             found.append((0, sent + timedelta(days=(_WEEKDAYS[m[1].lower()] - sent.weekday()) % 7)))
         if found and (result := min(found, key=lambda f: f[0])[1]):
-            return result
-    return None
+            yield cue.start(), cue.end(), result
 
 
 def _is_carrier_link(url: str) -> bool:
@@ -1171,6 +1228,7 @@ def read_mail(mail: Mail, country: str = "") -> Reading | None:
         shop = shop_name(mail.sender, _VIA.sub("", mail.display))
     sent = mail.when.date() if mail.when else date.today()
     expected = expected_in(whole[:6000], sent, theirs or country, bool(theirs)) if mail.dated else None
+    hours = hours_in(whole[:6000], expected, sent, theirs or country, bool(theirs)) if expected else None
     if stage is None and not sender_carrier and not expected:
         return None  # otherwise, a new day for an order that we may know
     return Reading(
@@ -1182,6 +1240,7 @@ def read_mail(mail: Mail, country: str = "") -> Reading | None:
         shop=shop,
         order=orders[0] if orders else "",
         expected=expected,
+        hours=hours,
         candidates=[] if stage in (ORDERED, CANCELLED) or (stage is None and not sender_carrier) else list(dict.fromkeys(candidates))[:24],
         track_url=track_url,
         order_url="" if sender_carrier else _order_url(mail, orders[0] if orders else ""),

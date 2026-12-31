@@ -63,6 +63,11 @@ class Parcel:
     """When we were told, as the latest word counts."""
     expected_sure: bool = False
     """Told by what follows the parcel, which knows better than a mail or a shop."""
+    hours_said: str = ""
+    """When a mail gave the window. Empty if it comes from elsewhere."""
+    site: str = ""
+    """The last day and window that what follows the parcel gave, and since when: the same again is not news."""
+    site_since: str = ""
     events: list[dict[str, Any]] = field(default_factory=list)
     told_events: list[dict[str, Any]] = field(default_factory=list)
     """The history in an account that does not follow it: the one of its carrier may be shorter, late or missing."""
@@ -189,6 +194,7 @@ class Parcel:
         ):
             self.expected, self.expected_said, self.expected_sure = other.expected, other.expected_said, other.expected_sure
             self.expected_from, self.expected_until = other.expected_from, other.expected_until
+            self.hours_said, self.site, self.site_since = other.hours_said, other.site, other.site_since
         if not self.told_events and not self.told_status:
             self.told_events, self.told_status = other.told_events, other.told_status
             self.told_expected = self.told_expected or other.told_expected
@@ -224,9 +230,39 @@ class Parcel:
         """Take the day that a source gives, and its window: the carrier's while it answers, or else the latest one."""
         if not day or (self.expected_sure and self.expected and not self.error and not sure):
             return
+        if sure:
+            told, news = f"{day}|{start or ''}|{end or ''}", False
+            if told != self.site:
+                self.site, self.site_since, news = told, said.isoformat(), True
+            if self.hours_said and (not news or _within(self.expected_from, self.expected_until, start, end)):
+                # A mail said better, and the site has nothing new to say.
+                self.expected_said, self.expected_sure = said.isoformat(), True
+                return
         if sure or not self.expected or said.isoformat() >= self.expected_said:
+            self.hours_said = ""
             self.expected, self.expected_said, self.expected_sure = day, said.isoformat(), sure
             self.expected_from, self.expected_until = (None, None) if not start or start == end else (start, end or None)
+
+    def hear(self, day: str, said: datetime, hours: tuple[str, str] | None, same: bool, carrier: bool) -> None:
+        """Take the day that a mail gives, and its hours. `same`: it is the day already expected.
+
+        The site of a carrier often gives half a day, when its own mail of the morning gives two hours.
+        """
+        before, before_said = (self.expected_from, self.expected_until), self.hours_said
+        self.expect(day, said)
+        if not same and self.expected != day:
+            return  # what follows the parcel gives another day
+        moment = said.isoformat()
+        if hours and moment >= before_said and (
+            not self.expected_sure or not self.expected_from
+            or (carrier and (moment >= self.site_since or _within(*hours, self.expected_from, self.expected_until)))
+        ) and (self.expected_sure or moment >= self.expected_said):
+            (self.expected_from, self.expected_until), self.hours_said = hours, moment
+            if self.expected and len(self.expected) > 10:
+                self.expected = hours[1]
+        elif same and not self.expected_from:
+            # This mail only repeats the day.
+            (self.expected_from, self.expected_until), self.hours_said = before, before_said
 
     def advance(self, stage: str | None, now: datetime) -> bool:
         """Move the parcel forward from a mail. A mail never moves it backwards."""
@@ -241,6 +277,16 @@ class Parcel:
         if stage == DELIVERED:
             self.delivered = now.isoformat()
         return True
+
+
+def _within(start: str | None, end: str | None, wide_start: str | None, wide_end: str | None) -> bool:
+    """Whether this window is inside the other one. A time without a zone is in the zone of the others."""
+    if not (start and end and wide_start and wide_end) or min(map(len, (start, end, wide_start, wide_end))) <= 10:
+        return False
+    moments = [datetime.fromisoformat(value) for value in (wide_start, start, end, wide_end)]
+    zone = next((m.tzinfo for m in moments if m.tzinfo), None)
+    first, *others = (m if m.tzinfo else m.replace(tzinfo=zone) for m in moments)
+    return first <= others[0] and others[1] <= others[2]
 
 
 def interval(parcel: Parcel, now: datetime) -> timedelta:

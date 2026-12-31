@@ -92,6 +92,7 @@ Chaque source complète les autres :
 - **Étapes** : celles du transporteur, plus celles que ton compte marchand donne avant ou après. Si le transporteur ne répond pas ou ne connaît pas le colis, celles du compte s'affichent à la place.
 - **Jour prévu** : celui du transporteur. S'il n'en donne pas, ou s'il est injoignable, le dernier jour donné par un mail ou un compte.
 - **Livraison** : quand un mail ou un compte annonce la livraison en premier, le transporteur est encore interrogé, pendant un jour, pour ses dernières étapes et l'heure.
+- **Heures de livraison** : celles du transporteur, d'un compte ou d'un mail. Le mail que le transporteur envoie le matin est souvent plus précis que son site : le créneau le plus étroit ou le plus récent s'affiche.
 - **Point de retrait** : son nom et son adresse, donnés par le transporteur, ou sinon par le mail qui annonce l'arrivée du colis. Le dernier jour pour le retirer et les horaires d'ouverture s'affichent quand le transporteur les donne.
 - **Un autre transporteur pour la fin du trajet**, comme pour beaucoup de colis venus de l'étranger : ses étapes rejoignent celles du premier, et la carte nomme les deux. Cela n'est fait que si le premier transporteur donne le numéro chez l'autre.
 - **Ce qui t'est demandé** : des taxes à payer, avec leur montant et la page de paiement quand le transporteur les donne, un numéro fiscal, un document, une adresse ou un rendez-vous. La carte le dit en rouge, comme pour un colis qui repart vers l'expéditeur.

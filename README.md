@@ -94,6 +94,7 @@ Every source completes the others:
 - **Steps**: those of the carrier, plus those that your shop account gives before or after them. If the carrier does not answer or does not know the parcel, those of the account show instead.
 - **Expected day**: the carrier's. When it gives none, or cannot be reached, the latest day given by a mail or an account.
 - **Delivery**: when a mail or an account says first that a parcel was delivered, the carrier is still asked, for a day, for its last steps and the time.
+- **Hours of the delivery**: from the carrier, an account or a mail. The mail that the carrier sends in the morning is often more precise than its site: the narrower or the more recent one shows.
 - **Pickup point**: its name and address, from the carrier, or else from the mail that says that the parcel has arrived there. The last day to collect it and the opening hours show when the carrier gives them.
 - **Another carrier for the last part of the way**, as with many parcels from abroad: its steps join those of the first one, and the card names both. This is only done when the first carrier gives the number at the other one.
 - **What is asked of you**: duties to pay, with their amount and the page to pay when the carrier gives them, a tax number, a document, an address or an appointment. The card says it in red, as it does for a parcel on its way back.

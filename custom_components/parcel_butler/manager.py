@@ -1049,7 +1049,7 @@ class Manager:
                 # Nothing new on where it is, but maybe on when it arrives.
                 self._complete(related[0], reading, words)
                 if reading.expected:
-                    related[0].expect(reading.expected.isoformat(), when)
+                    self._mail_day(related[0], reading.expected, reading, when)
             return
 
         # No number: either a parcel we know, or one to complete by hand.
@@ -1108,7 +1108,7 @@ class Manager:
             parcel = related[0]
             self._complete(parcel, reading, set())
             if reading.expected and not parcel.final:
-                parcel.expect(reading.expected.isoformat(), when)
+                self._mail_day(parcel, reading.expected, reading, when)
             if not parcel.number and parcel.stage in (PENDING, ORDERED):
                 self._mail_link(parcel, mail, reading, mailbox, when)
                 self._mail_stage(parcel, reading, when)
@@ -1201,12 +1201,21 @@ class Manager:
         if latest:
             parcel.shown_date = when.isoformat()
 
+    @staticmethod
+    def _mail_day(parcel: Parcel, day: date, reading: Reading, when: datetime) -> None:
+        """When a mail says that it comes. Its hours are those of the place of delivery, so of the user."""
+        hours = None
+        if reading.hours and reading.expected == day:
+            start, end = (datetime.combine(day, h, dt_util.get_default_time_zone()).isoformat() for h in reading.hours)
+            hours = start, end
+        parcel.hear(day.isoformat(), when, hours, day_of(parcel.expected) == day, reading.from_carrier)
+
     @callback
     def _mail_stage(self, parcel: Parcel, reading: Reading, when: datetime) -> None:
         """A mail moves a parcel its carrier says nothing about, or announces the next step first."""
         day = reading.expected or (dt_util.as_local(when).date() if reading.stage == OUT_FOR_DELIVERY else None)
         if day:
-            parcel.expect(day.isoformat(), when)
+            self._mail_day(parcel, day, reading, when)
         self._confirmed.add(parcel.id)
         known = RANK.get(self._redone[parcel.id][0], 0) if parcel.id in self._redone else -1
         ordered = parcel.stage == ORDERED
@@ -1722,6 +1731,7 @@ class Manager:
         elif result.get("expected_delivery_withdrawn") and parcel.expected_sure:  # its own day, not that of a shop
             parcel.expected, parcel.expected_said, parcel.expected_sure = None, now.isoformat(), False
             parcel.expected_from = parcel.expected_until = None
+            parcel.hours_said = parcel.site = ""
         # A mail newer than the last scan ("out for delivery today") beats a mere "announced".
         if stage not in (PENDING, "registered") or before in (PENDING, SHIPPED, "registered"):
             parcel.stage = SHIPPED if stage in (PENDING, "registered") and before == SHIPPED else stage
@@ -2233,6 +2243,7 @@ class Manager:
         parcel.events, parcel.status, parcel.closed, parcel.more = [], "", False, {}
         if parcel.expected_sure:
             parcel.expected = parcel.expected_from = parcel.expected_until = None
+            parcel.hours_said = parcel.site = ""
         if parcel.pickup_sure:
             parcel.pickup, parcel.pickup_until = "", None
         parcel.expected_sure = parcel.pickup_sure = False
