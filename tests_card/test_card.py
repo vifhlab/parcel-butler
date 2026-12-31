@@ -132,6 +132,14 @@ def test_days(card, known, day) -> None:
     expect(card.page.locator(".day")).to_have_text(day)
 
 
+@pytest.mark.parametrize("status", ["In transit", "At the depot. " * 20])
+def test_the_day_stays_on_the_right(card, status) -> None:
+    card.show(parcel(status=status, expected="2026-12-31T10:30:00", expected_from="2026-12-31T10:30:00", expected_until="2026-12-31T14:30:00"))
+    line, day = card.page.locator(".news").bounding_box(), card.page.locator(".news .day").bounding_box()
+    assert day["x"] + day["width"] == pytest.approx(line["x"] + line["width"], abs=1)
+    assert (day["y"] > line["y"] + 10) == (len(status) > 20)  # below when the news are long
+
+
 @pytest.mark.parametrize("expected", [None, "soon"])
 def test_no_day(card, expected) -> None:
     card.show(parcel(expected=expected))

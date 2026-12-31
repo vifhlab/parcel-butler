@@ -296,6 +296,7 @@ const CSS = `
   }
   .stage.alert { background: color-mix(in srgb, var(--error-color) 85%, black); color: white; }
   .news { display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: 12px; }
+  .news > :nth-child(2) { margin-inline-start: auto; text-align: end; }
   .where { display: flex; gap: 4px; margin-bottom: 2px; font-size: 14px; overflow-wrap: anywhere; }
   .row .where ha-icon { --mdc-icon-size: 18px; flex: none; color: inherit; }
   .day { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; }
