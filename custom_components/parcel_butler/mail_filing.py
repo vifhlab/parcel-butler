@@ -365,6 +365,7 @@ class MailFiling:
         """Two entries turn out to be the same parcel: keep the first, with all that is known."""
         self.parcels.pop(other.id, None)
         self._confirmed.add(parcel.id)
+        parcel.unsettled = parcel.unsettled and other.unsettled
         if other.photo and not parcel.photo:
             parcel.photo = True
             self.hass.async_create_task(self.photos.async_move(other.id, parcel.id))
@@ -375,14 +376,14 @@ class MailFiling:
     def _ignored_key(reading: Reading | Parcel) -> str:
         return f"{reading.shop}|{reading.order}" if reading.order else ""
 
-    @staticmethod
-    def _new(mail: Mail, reading: Reading, mailbox: str, when: datetime) -> Parcel:
+    def _new(self, mail: Mail, reading: Reading, mailbox: str, when: datetime) -> Parcel:
         return Parcel(
             shop=reading.shop, order=reading.order, mailbox=mailbox, subject=mail.subject[:160],
             mail_date=when.isoformat(), added=when.isoformat(), message_id=mail.message_id,
             mail_thread=mail.thread, shown_id=mail.message_id, shown_date=when.isoformat() if reading.stage else "",
             expected=reading.expected.isoformat() if reading.expected else None,
             expected_said=when.isoformat() if reading.expected else "",
+            unsettled=any(box.again and box.subentry.title == mailbox for box in self.mailboxes.values()),
         )
 
     @callback
