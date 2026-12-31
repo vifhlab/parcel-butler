@@ -4,7 +4,7 @@
     "step": {
       "engine": {
         "title": "Installare il motore di tracciamento",
-        "description": "Parcel Butler interroga i corrieri da casa tua, con l'app **Parcel Engine** (circa 2 GB). La installi tu:\n\n1. [Apri la pagina di Parcel Engine]({engine_url}) e accetta di aggiungere il repository.\n2. Premi **Installa**. Possono volerci alcuni minuti.\n3. Premi **Avvia**, poi torna qui e conferma. Se questa finestra si è chiusa, aggiungi di nuovo Parcel Butler.\n\nFacoltativo, ora o più tardi: [Parcel Browser]({browser_url}) (circa 3,5 GB), per i corrieri che richiedono un vero browser, come Mondial Relay o DPD France.\n\nIl motore è un progetto separato, gratuito solo per uso non commerciale."
+        "description": "Parcel Butler interroga i corrieri da casa tua, con l'app **Parcel Engine** (circa 2 GB). La installi tu:\n\n1. [Apri la pagina di Parcel Engine]({engine_url}) e accetta di aggiungere il repository.\n2. Premi **Installa**. Possono volerci alcuni minuti.\n3. Premi **Avvia**, poi torna qui e continua. Se questa finestra si è chiusa, aggiungi di nuovo Parcel Butler.\n\nFacoltativo, ora o più tardi: [Parcel Browser]({browser_url}) (circa 3,5 GB), per i corrieri che richiedono un vero browser, come Mondial Relay o DPD France.\n\nIl motore è un progetto separato, gratuito solo per uso non commerciale."
       },
       "user": {
         "title": "Parcel Butler",

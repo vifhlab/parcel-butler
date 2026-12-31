@@ -4,7 +4,7 @@
     "step": {
       "engine": {
         "title": "Tracking-Engine installieren",
-        "description": "Parcel Butler fragt die Paketdienste von deinem Zuhause aus ab, mit der App **Parcel Engine** (etwa 2 GB). Du installierst sie selbst:\n\n1. [Öffne die Seite von Parcel Engine]({engine_url}) und stimme dem Hinzufügen des Repositorys zu.\n2. Drücke auf **Installieren**. Das kann einige Minuten dauern.\n3. Drücke auf **Starten**, komm hierher zurück und bestätige. Falls dieses Fenster geschlossen wurde, füge Parcel Butler erneut hinzu.\n\nOptional, jetzt oder später: [Parcel Browser]({browser_url}) (etwa 3,5 GB) für Paketdienste, die einen echten Browser verlangen, wie Mondial Relay oder DPD France.\n\nDie Engine ist ein eigenes Projekt und nur für nichtkommerzielle Nutzung kostenlos."
+        "description": "Parcel Butler fragt die Paketdienste von deinem Zuhause aus ab, mit der App **Parcel Engine** (etwa 2 GB). Du installierst sie selbst:\n\n1. [Öffne die Seite von Parcel Engine]({engine_url}) und stimme dem Hinzufügen des Repositorys zu.\n2. Drücke auf **Installieren**. Das kann einige Minuten dauern.\n3. Drücke auf **Starten**, komm hierher zurück und mach weiter. Falls dieses Fenster geschlossen wurde, füge Parcel Butler erneut hinzu.\n\nOptional, jetzt oder später: [Parcel Browser]({browser_url}) (etwa 3,5 GB) für Paketdienste, die einen echten Browser verlangen, wie Mondial Relay oder DPD France.\n\nDie Engine ist ein eigenes Projekt und nur für nichtkommerzielle Nutzung kostenlos."
       },
       "user": {
         "title": "Parcel Butler",
