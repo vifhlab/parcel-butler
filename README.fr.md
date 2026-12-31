@@ -96,7 +96,7 @@ Un mail transféré par quelqu'un d'autre compte aussi, par exemple celui d'une 
 
 Quand une boîte mail refuse la connexion, Home Assistant demande de se reconnecter : ouvrir la demande dans Paramètres, Corrections, ou sur la page de l'intégration. Seul le mot de passe ou la connexion est demandé, pas les autres réglages. Si plusieurs boîtes refusent, elles sont demandées l'une après l'autre. D'ici là, Parcel Butler ne lit plus la boîte, pour ne pas faire bloquer le compte. Le bouton d'actualisation de la carte fait un nouvel essai.
 
-Chaque boîte mail a un bouton **Relire les mails**. La relecture prend quelques minutes quand il y a beaucoup de mails : la carte l'indique jusqu'à la fin, tout comme **Relecture des mails** sur la boîte. Elle remonte sur la durée du dernier réglage, complète ou corrige les colis déjà listés et ajoute ceux qui ont été manqués. Jusqu'à la fin, elle ne fait bouger ni la liste, ni les entités, ni le calendrier : ce qu'elle trouve s'affiche à la fin, sans les colis déjà livrés entre-temps, et un ancien colis avec un numéro de suivi une fois que son transporteur a répondu. Les colis enlevés de la liste ne reviennent pas, sauf un colis qui n'avait pas de numéro de suivi, si un mail suivant le donne. Quand un colis en route est enlevé, les autres colis de sa commande ne s'affichent pas non plus tant qu'ils n'ont pas de numéro ; quand un colis déjà livré est enlevé, ils s'affichent.
+Chaque boîte mail a deux boutons. **Chercher les nouveaux mails** lit tout de suite ceux arrivés depuis la dernière lecture, sans attendre la prochaine. **Relire les anciens mails** reprend aussi ceux déjà lus, par exemple après un changement de réglage ou pour un colis manqué. Cette relecture prend quelques minutes quand il y a beaucoup de mails : la carte l'indique jusqu'à la fin, tout comme **Relecture des mails** sur la boîte. Elle remonte sur la durée du dernier réglage, complète ou corrige les colis déjà listés et ajoute ceux qui ont été manqués. Jusqu'à la fin, elle ne fait bouger ni la liste, ni les entités, ni le calendrier : ce qu'elle trouve s'affiche à la fin, sans les colis déjà livrés entre-temps, et un ancien colis avec un numéro de suivi une fois que son transporteur a répondu. Les colis enlevés de la liste ne reviennent pas, sauf un colis qui n'avait pas de numéro de suivi, si un mail suivant le donne. Quand un colis en route est enlevé, les autres colis de sa commande ne s'affichent pas non plus tant qu'ils n'ont pas de numéro ; quand un colis déjà livré est enlevé, ils s'affichent.
 
 Ce que plusieurs mails disent du même colis est combiné, quel que soit leur ordre d'arrivée et la boîte où ils se trouvent : la boutique, la commande, le numéro, le jour de livraison. Cela n'est fait que s'ils donnent le même numéro de suivi ou le même numéro de commande, pour toutes les boutiques et tous les transporteurs. Un numéro de commande de moins de 8 caractères ne compte que dans la même boutique, car beaucoup utilisent les mêmes. Dans le doute, par exemple quand une commande arrive en plusieurs colis, rien n'est modifié : une boutique qui ne donne jamais de numéro de commande peut alors avoir plusieurs lignes pour le même colis.
 
@@ -142,7 +142,7 @@ Elle vient du [compte Amazon](#amazon), pour les colis qu'Amazon livre lui-même
 
 - Aucune autre image d'un mail n'est jamais ouverte : beaucoup ne servent qu'à dire à l'expéditeur que le mail a été lu.
 - La photo est gardée dans Home Assistant, et supprimée quand le colis quitte la liste. Une sauvegarde faite entre-temps en contient une copie, et une notification déjà reçue garde la sienne.
-- L'adresse ne reste pas valable longtemps, 10 jours chez Colissimo. Pour un colis déjà dans la liste, utiliser « Relire les mails » sur la boîte mail.
+- L'adresse ne reste pas valable longtemps, 10 jours chez Colissimo. Pour un colis déjà dans la liste, utiliser « Relire les anciens mails » sur la boîte mail.
 - Un mail qui parle de plusieurs colis ne donne pas de photo, car rien ne dit duquel il s'agit.
 
 Si une photo manque, ouvrir un ticket, sans le mail ni la photo.
@@ -251,7 +251,7 @@ Sur la page de l'intégration, appuyer sur la roue dentée de la boîte, puis **
 
 ## Comptes marchands
 
-Facultatif. Un compte s'ajoute aux boîtes mail et ne les remplace pas : ce que le marchand et les mails disent d'un colis est combiné, s'ils donnent le même numéro de suivi, de commande ou d'expédition. Sur la page de l'intégration, utiliser **Ajouter un compte marchand**. Il est lu toutes les 30 minutes environ, ou à la demande : **Relire le compte** sur sa page, ou **Actualiser** pour tout. Il est alors interrogé au plus toutes les 5 minutes : en cas de demande trop rapprochée, un message indique quand réessayer.
+Facultatif. Un compte s'ajoute aux boîtes mail et ne les remplace pas : ce que le marchand et les mails disent d'un colis est combiné, s'ils donnent le même numéro de suivi, de commande ou d'expédition. Sur la page de l'intégration, utiliser **Ajouter un compte marchand**. Il est lu toutes les 30 minutes environ, ou à la demande : **Actualiser le compte** sur sa page, ou **Actualiser** pour tout. Il est alors interrogé au plus toutes les 5 minutes : en cas de demande trop rapprochée, un message indique quand réessayer.
 
 Aucun des deux marchands ne propose d'accès officiel pour cela. Parcel Butler lit les pages visibles par le titulaire du compte, donc un changement de leur côté peut l'arrêter jusqu'à une mise à jour. Voir [Ce qui a été essayé](#ce-qui-a-été-essayé).
 
@@ -293,7 +293,7 @@ Pour retirer l'accès, supprimer le compte sur la page de l'intégration : Parce
 
 ## Comptes de transporteurs
 
-Facultatif, et nouveau : **aucun vrai compte n'a encore été essayé**, voir [Ce qui a été essayé](#ce-qui-a-été-essayé). Un compte client chez un transporteur liste les colis envoyés à son titulaire : ils arrivent dans Parcel Butler avec leur numéro, même quand aucun mail ne le donne. Il s'ajoute aux boîtes mail et aux comptes marchands : un même numéro de suivi fait un seul colis. Sur la page de l'intégration, utiliser **Ajouter un compte de transporteur**. Il est lu aussi souvent qu'un compte marchand, et a le même bouton **Relire le compte**.
+Facultatif, et nouveau : **aucun vrai compte n'a encore été essayé**, voir [Ce qui a été essayé](#ce-qui-a-été-essayé). Un compte client chez un transporteur liste les colis envoyés à son titulaire : ils arrivent dans Parcel Butler avec leur numéro, même quand aucun mail ne le donne. Il s'ajoute aux boîtes mail et aux comptes marchands : un même numéro de suivi fait un seul colis. Sur la page de l'intégration, utiliser **Ajouter un compte de transporteur**. Il est lu aussi souvent qu'un compte marchand, et a le même bouton **Actualiser le compte**.
 
 Pour la plupart, la connexion et les vérifications éventuelles se font sur la page du transporteur, dans le navigateur. Le mot de passe n'arrive jamais dans Parcel Butler. Il reste ensuite à copier l'adresse de la dernière page et à la coller. Ne pas partager cette adresse. Airmee et Instabox n'ont pas de mot de passe : ils envoient un code, à saisir dans Parcel Butler.
 
@@ -383,7 +383,7 @@ Elles viennent des mails qui confirment une commande, et du [compte Amazon](#ama
 - **Une commande quitte la liste** si un mail dit qu'elle est annulée, ou 30 jours après son jour prévu, ou après son mail si elle n'en a pas. Si elle est expédiée plus tard, elle revient.
 - **Les courses à retirer en voiture** (Auchan Drive et autres drives), **les repas, billets et téléchargements** sont écartés autant que le mail le permet, même une fois prêts. Les colis de ces mêmes enseignes restent suivis. Si l'un d'eux apparaît quand même, il peut être retiré à la main.
 
-Les mails déjà lus avant l'arrivée de ce réglage ne sont pas relus tout seuls : utiliser **Relire les mails** sur la boîte.
+Les mails déjà lus avant l'arrivée de ce réglage ne sont pas relus tout seuls : utiliser **Relire les anciens mails** sur la boîte.
 
 ### Langues et pays
 
@@ -437,7 +437,7 @@ Pour comprendre pourquoi un colis a été manqué, Parcel Butler peut garder une
 
 - **Pour chaque mail** : sa date, la messagerie, l'expéditeur, l'objet et la raison, jamais son texte. Les chiffres des longs numéros sont remplacés par des zéros, les codes reconnus et les adresses par « … ». Un expéditeur qui n'est ni une boutique ni un transporteur connu est réduit à son domaine. Les 500 derniers mails sont gardés.
 - **Téléchargement** : ouvrir les réglages de l'intégration, le lien est en haut. Il est réservé aux administrateurs et valable dix minutes.
-- **Mails déjà reçus** : une fois le réglage activé, **Relire les mails** sur la boîte ajoute ceux des derniers jours. Un mail compris lors d'une relecture quitte la liste.
+- **Mails déjà reçus** : une fois le réglage activé, **Relire les anciens mails** sur la boîte ajoute ceux des derniers jours. Un mail compris lors d'une relecture quitte la liste.
 - **Effacement** : avec l'action `parcel_butler.ignored_mails` et son option `clear`, réservée elle aussi aux administrateurs. Désactiver le réglage garde les mails déjà notés.
 
 Ce fichier est séparé des diagnostics exprès, car l'objet d'un mail est personnel, et il ne tient pas compte du [mode cadeau](#mode-cadeau). Le relire avant de le partager, et ne pas le joindre tel quel à un ticket GitHub, qui est public : copier seulement les lignes utiles.
@@ -468,7 +468,7 @@ Sur la page de l'intégration, utiliser **Ajouter une notification**. Aucune aut
 
 À savoir :
 
-- **Une notification arrive un peu après l'étape**, 2 à 3 minutes environ. Un colis tout juste trouvé dans les mails peut se révéler terminé, parce que son transporteur ou un compte le dit. Parcel Butler attend la fin de la lecture et la réponse des transporteurs sur les colis tout juste trouvés, puis ne signale que ce qui est encore vrai. S'ils ne répondent pas, il signale ce qu'il sait au bout de 30 minutes. Quand « Relire les mails » ou la première lecture est interrompue, rien n'est signalé avant qu'une lecture suivante aille au bout.
+- **Une notification arrive un peu après l'étape**, 2 à 3 minutes environ. Un colis tout juste trouvé dans les mails peut se révéler terminé, parce que son transporteur ou un compte le dit. Parcel Butler attend la fin de la lecture et la réponse des transporteurs sur les colis tout juste trouvés, puis ne signale que ce qui est encore vrai. S'ils ne répondent pas, il signale ce qu'il sait au bout de 30 minutes. Quand « Relire les anciens mails » ou la première lecture est interrompue, rien n'est signalé avant qu'une lecture suivante aille au bout.
 - Une livraison découverte avec plus de 2 jours de retard, et les actions faites à la main dans Home Assistant, comme « Marquer livré », ne sont pas signalés.
 - Sur un téléphone, chaque colis a une seule notification, que la suivante remplace, et appuyer dessus ouvre la page des colis. Celle d'une livraison montre sa [photo](#photo-de-la-livraison) quand il y en a une : hors du domicile, le téléphone doit pouvoir joindre Home Assistant. Sur Android, leur son se règle dans le canal « Parcel Butler » de l'application. C'est pareil pour un groupe qui ne contient que des téléphones. Pour un groupe du fichier de configuration (YAML), l'indiquer avec **Les services choisis sont des groupes de téléphones**, car Home Assistant ne dit pas qui en fait partie. Les autres services, et un groupe qui les mélange avec des téléphones, ne reçoivent qu'un titre et un message : appuyer dessus ouvre alors la page d'accueil. C'est aussi le cas de deux téléphones qui ont le même nom : donner un nom différent à chacun dans l'application.
 - Le [mode cadeau](#mode-cadeau) s'applique.

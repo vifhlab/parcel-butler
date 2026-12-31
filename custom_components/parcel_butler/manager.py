@@ -505,6 +505,27 @@ class Manager(MailReading, MailFiling, AccountReading, Tracking, Watching, Displ
         if refused:
             self.entry.async_start_reauth(self.hass, {"title_placeholders": {"name": refused[0].label}})
 
+    def _check_read(self, box: Mailbox) -> None:
+        """Tell the user who asked to read a mailbox why it could not be read."""
+        self.async_ask_sign_in()
+        if box.error:
+            raise HomeAssistantError(
+                translation_domain=DOMAIN, translation_placeholders={"account": box.label},
+                translation_key={"auth": "account_auth", "engine": "engine_unreachable"}.get(box.error, "account_unreachable"),
+            )
+
+    async def async_read_new_mails(self, box: Mailbox) -> None:
+        """Read what has arrived in a mailbox since its last reading, now."""
+        if box.rereading:
+            return  # the new mails are read with the old ones
+        async with self._reading:
+            try:
+                await self._async_scan_box(box)
+            finally:
+                async_dispatcher_send(self.hass, self.signal)
+        self._check_read(box)
+        await self.async_track_due()
+
     async def async_reread(self, box: Mailbox) -> None:
         """Read the mails of a mailbox again, as far back as when it was added. Known parcels are only completed."""
         if box.rereading:
@@ -516,12 +537,7 @@ class Manager(MailReading, MailFiling, AccountReading, Tracking, Watching, Displ
                 box.again = True
                 self._cursors.pop(box.subentry.subentry_id, None)
                 await self._async_scan_box(box)
-            self.async_ask_sign_in()
-            if box.error:
-                raise HomeAssistantError(
-                    translation_domain=DOMAIN, translation_placeholders={"account": box.label},
-                    translation_key={"auth": "account_auth", "engine": "engine_unreachable"}.get(box.error, "account_unreachable"),
-                )
+            self._check_read(box)
         finally:
             box.rereading = False
             async_dispatcher_send(self.hass, self.signal)

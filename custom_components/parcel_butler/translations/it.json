@@ -30,7 +30,7 @@
           "gift_mode": "Per non rovinare una sorpresa. Il contenuto degli ordini e l'oggetto delle e-mail non appaiono da nessuna parte: pagina, scheda, sensori, calendario ed eventi. Sono nascosti anche i pulsanti che portano all'e-mail, all'ordine o alla pagina del negozio. Il negozio, il corriere, il tracciamento e i nomi dati a mano restano visibili. Disattivare questa impostazione per rivedere tutto.",
           "gift_hide_shop": "Vale solo se la modalità regalo è attiva. Il pacco prende allora il suo numero di tracciamento o il nome del corriere, e viene nascosto anche il numero d'ordine, che spesso rivela il negozio.",
           "share_mails": "Se è disattivato, solo gli amministratori vedono l'oggetto delle mail e i pulsanti che portano alla mail, all'ordine e alla pagina del negozio. Un link di questo tipo può aprire un ordine senza accedere. I pacchi restano visibili a tutti.",
-          "log_ignored": "Annota in Home Assistant le email che non hanno dato alcun pacco, tra quelle che sembrano annunciarne uno o che provengono da un negozio o corriere noto: data, mittente, oggetto e motivo, mai il testo (500 al massimo, numeri mascherati). L'elenco non viene mai inviato, ma fa parte dei backup. Una volta attivata l'opzione, «Rileggere le email» aggiunge quelle degli ultimi giorni. Per leggere o cancellare l'elenco: l'azione parcel_butler.ignored_mails."
+          "log_ignored": "Annota in Home Assistant le email che non hanno dato alcun pacco, tra quelle che sembrano annunciarne uno o che provengono da un negozio o corriere noto: data, mittente, oggetto e motivo, mai il testo (500 al massimo, numeri mascherati). L'elenco non viene mai inviato, ma fa parte dei backup. Una volta attivata l'opzione, «Rileggere le vecchie email» aggiunge quelle degli ultimi giorni. Per leggere o cancellare l'elenco: l'azione parcel_butler.ignored_mails."
         }
       },
       "manual": {
@@ -60,7 +60,7 @@
           "gift_mode": "Per non rovinare una sorpresa. Il contenuto degli ordini e l'oggetto delle e-mail non appaiono da nessuna parte: pagina, scheda, sensori, calendario ed eventi. Sono nascosti anche i pulsanti che portano all'e-mail, all'ordine o alla pagina del negozio. Il negozio, il corriere, il tracciamento e i nomi dati a mano restano visibili. Disattivare questa impostazione per rivedere tutto.",
           "gift_hide_shop": "Vale solo se la modalità regalo è attiva. Il pacco prende allora il suo numero di tracciamento o il nome del corriere, e viene nascosto anche il numero d'ordine, che spesso rivela il negozio.",
           "share_mails": "Se è disattivato, solo gli amministratori vedono l'oggetto delle mail e i pulsanti che portano alla mail, all'ordine e alla pagina del negozio. Un link di questo tipo può aprire un ordine senza accedere. I pacchi restano visibili a tutti.",
-          "log_ignored": "Annota in Home Assistant le email che non hanno dato alcun pacco, tra quelle che sembrano annunciarne uno o che provengono da un negozio o corriere noto: data, mittente, oggetto e motivo, mai il testo (500 al massimo, numeri mascherati). L'elenco non viene mai inviato, ma fa parte dei backup. Una volta attivata l'opzione, «Rileggere le email» aggiunge quelle degli ultimi giorni. Per leggere o cancellare l'elenco: l'azione parcel_butler.ignored_mails."
+          "log_ignored": "Annota in Home Assistant le email che non hanno dato alcun pacco, tra quelle che sembrano annunciarne uno o che provengono da un negozio o corriere noto: data, mittente, oggetto e motivo, mai il testo (500 al massimo, numeri mascherati). L'elenco non viene mai inviato, ma fa parte dei backup. Una volta attivata l'opzione, «Rileggere le vecchie email» aggiunge quelle degli ultimi giorni. Per leggere o cancellare l'elenco: l'azione parcel_butler.ignored_mails."
         }
       },
       "reconfigure": {
@@ -257,7 +257,7 @@
           "gift_mode": "Per non rovinare una sorpresa. Il contenuto degli ordini e l'oggetto delle e-mail non appaiono da nessuna parte: pagina, scheda, sensori, calendario ed eventi. Sono nascosti anche i pulsanti che portano all'e-mail, all'ordine o alla pagina del negozio. Il negozio, il corriere, il tracciamento e i nomi dati a mano restano visibili. Disattivare questa impostazione per rivedere tutto.",
           "gift_hide_shop": "Vale solo se la modalità regalo è attiva. Il pacco prende allora il suo numero di tracciamento o il nome del corriere, e viene nascosto anche il numero d'ordine, che spesso rivela il negozio.",
           "share_mails": "Se è disattivato, solo gli amministratori vedono l'oggetto delle mail e i pulsanti che portano alla mail, all'ordine e alla pagina del negozio. Un link di questo tipo può aprire un ordine senza accedere. I pacchi restano visibili a tutti.",
-          "log_ignored": "Annota in Home Assistant le email che non hanno dato alcun pacco, tra quelle che sembrano annunciarne uno o che provengono da un negozio o corriere noto: data, mittente, oggetto e motivo, mai il testo (500 al massimo, numeri mascherati). L'elenco non viene mai inviato, ma fa parte dei backup. Una volta attivata l'opzione, «Rileggere le email» aggiunge quelle degli ultimi giorni. Per leggere o cancellare l'elenco: l'azione parcel_butler.ignored_mails."
+          "log_ignored": "Annota in Home Assistant le email che non hanno dato alcun pacco, tra quelle che sembrano annunciarne uno o che provengono da un negozio o corriere noto: data, mittente, oggetto e motivo, mai il testo (500 al massimo, numeri mascherati). L'elenco non viene mai inviato, ma fa parte dei backup. Una volta attivata l'opzione, «Rileggere le vecchie email» aggiunge quelle degli ultimi giorni. Per leggere o cancellare l'elenco: l'azione parcel_butler.ignored_mails."
         }
       },
       "engine": {
@@ -691,11 +691,14 @@
       "refresh": {
         "name": "Aggiorna"
       },
+      "read_new_mails": {
+        "name": "Cercare nuove email"
+      },
       "reread": {
-        "name": "Rileggere le email"
+        "name": "Rileggere le vecchie email"
       },
       "read_account": {
-        "name": "Rileggere l'account"
+        "name": "Aggiornare l'account"
       },
       "test_notification": {
         "name": "Invia una prova"

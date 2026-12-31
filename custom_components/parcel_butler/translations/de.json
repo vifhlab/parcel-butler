@@ -30,7 +30,7 @@
           "gift_mode": "Um keine Überraschung zu verderben. Der Inhalt der Bestellungen und der Betreff der E-Mails erscheinen nirgends: Seite, Karte, Sensoren, Kalender und Ereignisse. Auch die Schaltflächen, die zur E-Mail, zur Bestellung oder zur Seite des Shops führen, werden ausgeblendet. Der Shop, der Paketdienst, die Sendungsverfolgung und die von Hand vergebenen Namen bleiben sichtbar. Diese Einstellung ausschalten, um alles wieder zu sehen.",
           "gift_hide_shop": "Gilt nur, wenn der Geschenkmodus an ist. Das Paket trägt dann seine Sendungsnummer oder den Namen des Paketdienstes. Auch die Bestellnummer wird ausgeblendet, da sie oft den Shop verrät.",
           "share_mails": "Wenn dies ausgeschaltet ist, sehen nur Administratoren den Betreff der Mails und die Schaltflächen, die zur Mail, zur Bestellung und zur Seite des Shops führen. Ein solcher Link kann eine Bestellung ohne Anmeldung öffnen. Die Pakete selbst sind für alle sichtbar.",
-          "log_ignored": "Notiert in Home Assistant die E-Mails, aus denen kein Paket hervorging, sofern sie eines anzukündigen scheinen oder von einem bekannten Shop oder Paketdienst stammen: Datum, Absender, Betreff und Grund, nie ihren Text (höchstens 500, Nummern unkenntlich). Die Liste wird nie gesendet, ist aber Teil der Backups. Nach dem Einschalten ergänzt „E-Mails erneut lesen“ die der letzten Tage. Zum Lesen oder Löschen der Liste: die Aktion parcel_butler.ignored_mails."
+          "log_ignored": "Notiert in Home Assistant die E-Mails, aus denen kein Paket hervorging, sofern sie eines anzukündigen scheinen oder von einem bekannten Shop oder Paketdienst stammen: Datum, Absender, Betreff und Grund, nie ihren Text (höchstens 500, Nummern unkenntlich). Die Liste wird nie gesendet, ist aber Teil der Backups. Nach dem Einschalten ergänzt „Alte E-Mails erneut lesen“ die der letzten Tage. Zum Lesen oder Löschen der Liste: die Aktion parcel_butler.ignored_mails."
         }
       },
       "manual": {
@@ -60,7 +60,7 @@
           "gift_mode": "Um keine Überraschung zu verderben. Der Inhalt der Bestellungen und der Betreff der E-Mails erscheinen nirgends: Seite, Karte, Sensoren, Kalender und Ereignisse. Auch die Schaltflächen, die zur E-Mail, zur Bestellung oder zur Seite des Shops führen, werden ausgeblendet. Der Shop, der Paketdienst, die Sendungsverfolgung und die von Hand vergebenen Namen bleiben sichtbar. Diese Einstellung ausschalten, um alles wieder zu sehen.",
           "gift_hide_shop": "Gilt nur, wenn der Geschenkmodus an ist. Das Paket trägt dann seine Sendungsnummer oder den Namen des Paketdienstes. Auch die Bestellnummer wird ausgeblendet, da sie oft den Shop verrät.",
           "share_mails": "Wenn dies ausgeschaltet ist, sehen nur Administratoren den Betreff der Mails und die Schaltflächen, die zur Mail, zur Bestellung und zur Seite des Shops führen. Ein solcher Link kann eine Bestellung ohne Anmeldung öffnen. Die Pakete selbst sind für alle sichtbar.",
-          "log_ignored": "Notiert in Home Assistant die E-Mails, aus denen kein Paket hervorging, sofern sie eines anzukündigen scheinen oder von einem bekannten Shop oder Paketdienst stammen: Datum, Absender, Betreff und Grund, nie ihren Text (höchstens 500, Nummern unkenntlich). Die Liste wird nie gesendet, ist aber Teil der Backups. Nach dem Einschalten ergänzt „E-Mails erneut lesen“ die der letzten Tage. Zum Lesen oder Löschen der Liste: die Aktion parcel_butler.ignored_mails."
+          "log_ignored": "Notiert in Home Assistant die E-Mails, aus denen kein Paket hervorging, sofern sie eines anzukündigen scheinen oder von einem bekannten Shop oder Paketdienst stammen: Datum, Absender, Betreff und Grund, nie ihren Text (höchstens 500, Nummern unkenntlich). Die Liste wird nie gesendet, ist aber Teil der Backups. Nach dem Einschalten ergänzt „Alte E-Mails erneut lesen“ die der letzten Tage. Zum Lesen oder Löschen der Liste: die Aktion parcel_butler.ignored_mails."
         }
       },
       "reconfigure": {
@@ -257,7 +257,7 @@
           "gift_mode": "Um keine Überraschung zu verderben. Der Inhalt der Bestellungen und der Betreff der E-Mails erscheinen nirgends: Seite, Karte, Sensoren, Kalender und Ereignisse. Auch die Schaltflächen, die zur E-Mail, zur Bestellung oder zur Seite des Shops führen, werden ausgeblendet. Der Shop, der Paketdienst, die Sendungsverfolgung und die von Hand vergebenen Namen bleiben sichtbar. Diese Einstellung ausschalten, um alles wieder zu sehen.",
           "gift_hide_shop": "Gilt nur, wenn der Geschenkmodus an ist. Das Paket trägt dann seine Sendungsnummer oder den Namen des Paketdienstes. Auch die Bestellnummer wird ausgeblendet, da sie oft den Shop verrät.",
           "share_mails": "Wenn dies ausgeschaltet ist, sehen nur Administratoren den Betreff der Mails und die Schaltflächen, die zur Mail, zur Bestellung und zur Seite des Shops führen. Ein solcher Link kann eine Bestellung ohne Anmeldung öffnen. Die Pakete selbst sind für alle sichtbar.",
-          "log_ignored": "Notiert in Home Assistant die E-Mails, aus denen kein Paket hervorging, sofern sie eines anzukündigen scheinen oder von einem bekannten Shop oder Paketdienst stammen: Datum, Absender, Betreff und Grund, nie ihren Text (höchstens 500, Nummern unkenntlich). Die Liste wird nie gesendet, ist aber Teil der Backups. Nach dem Einschalten ergänzt „E-Mails erneut lesen“ die der letzten Tage. Zum Lesen oder Löschen der Liste: die Aktion parcel_butler.ignored_mails."
+          "log_ignored": "Notiert in Home Assistant die E-Mails, aus denen kein Paket hervorging, sofern sie eines anzukündigen scheinen oder von einem bekannten Shop oder Paketdienst stammen: Datum, Absender, Betreff und Grund, nie ihren Text (höchstens 500, Nummern unkenntlich). Die Liste wird nie gesendet, ist aber Teil der Backups. Nach dem Einschalten ergänzt „Alte E-Mails erneut lesen“ die der letzten Tage. Zum Lesen oder Löschen der Liste: die Aktion parcel_butler.ignored_mails."
         }
       },
       "engine": {
@@ -691,8 +691,11 @@
       "refresh": {
         "name": "Aktualisieren"
       },
+      "read_new_mails": {
+        "name": "Neue E-Mails abrufen"
+      },
       "reread": {
-        "name": "E-Mails erneut lesen"
+        "name": "Alte E-Mails erneut lesen"
       },
       "read_account": {
         "name": "Konto jetzt abrufen"

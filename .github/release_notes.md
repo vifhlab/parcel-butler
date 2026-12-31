@@ -9,6 +9,8 @@
 
 There is nothing to do for the mailboxes already added: they keep their folders and their sign-in.
 
+**Two clear buttons on each mailbox.** "Check for new mails" is a quick refresh. "Read old mails again", until now "Read mails again", goes through the mails of the last days once more, which can take a few minutes. Automations that use the former button keep working.
+
 **Reading mails again no longer disturbs the sensors.** "To complete" and "In progress" used to rise, then fall back, while old mails were read. What the reading finds now shows at the end, without the parcels already over.
 
 [Full changelog](https://github.com/vifhlab/parcel-butler/blob/dev/CHANGELOG.md)

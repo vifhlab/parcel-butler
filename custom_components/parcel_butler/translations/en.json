@@ -30,7 +30,7 @@
           "gift_mode": "So as not to spoil a surprise. What you ordered and the subject of the mails show nowhere: page, card, sensors, calendar and events. The buttons that lead to the mail, to the order or to the page of the shop are hidden too. The shop, the carrier, the tracking and the names you give stay. Turn this off to see everything again.",
           "gift_hide_shop": "Only counts when the gift mode is on. The parcel then goes by its tracking number or its carrier, and its order number is hidden too, as it often tells the shop.",
           "share_mails": "When this is off, only administrators see the subject of the mails and the buttons that lead to the mail, to the order and to the page of the shop. Such a link may open an order without signing in. The parcels themselves show to everyone.",
-          "log_ignored": "Notes in Home Assistant the mails that gave no parcel, among those that seem to be about one or come from a known shop or carrier: date, sender, subject and reason, never their text (500 at most, numbers masked). The list is never sent, but is part of the backups. Once this is on, \"Read mails again\" adds the mails of the last days. To read or clear the list: the action parcel_butler.ignored_mails."
+          "log_ignored": "Notes in Home Assistant the mails that gave no parcel, among those that seem to be about one or come from a known shop or carrier: date, sender, subject and reason, never their text (500 at most, numbers masked). The list is never sent, but is part of the backups. Once this is on, \"Read old mails again\" adds the mails of the last days. To read or clear the list: the action parcel_butler.ignored_mails."
         }
       },
       "manual": {
@@ -60,7 +60,7 @@
           "gift_mode": "So as not to spoil a surprise. What you ordered and the subject of the mails show nowhere: page, card, sensors, calendar and events. The buttons that lead to the mail, to the order or to the page of the shop are hidden too. The shop, the carrier, the tracking and the names you give stay. Turn this off to see everything again.",
           "gift_hide_shop": "Only counts when the gift mode is on. The parcel then goes by its tracking number or its carrier, and its order number is hidden too, as it often tells the shop.",
           "share_mails": "When this is off, only administrators see the subject of the mails and the buttons that lead to the mail, to the order and to the page of the shop. Such a link may open an order without signing in. The parcels themselves show to everyone.",
-          "log_ignored": "Notes in Home Assistant the mails that gave no parcel, among those that seem to be about one or come from a known shop or carrier: date, sender, subject and reason, never their text (500 at most, numbers masked). The list is never sent, but is part of the backups. Once this is on, \"Read mails again\" adds the mails of the last days. To read or clear the list: the action parcel_butler.ignored_mails."
+          "log_ignored": "Notes in Home Assistant the mails that gave no parcel, among those that seem to be about one or come from a known shop or carrier: date, sender, subject and reason, never their text (500 at most, numbers masked). The list is never sent, but is part of the backups. Once this is on, \"Read old mails again\" adds the mails of the last days. To read or clear the list: the action parcel_butler.ignored_mails."
         }
       },
       "reconfigure": {
@@ -257,7 +257,7 @@
           "gift_mode": "So as not to spoil a surprise. What you ordered and the subject of the mails show nowhere: page, card, sensors, calendar and events. The buttons that lead to the mail, to the order or to the page of the shop are hidden too. The shop, the carrier, the tracking and the names you give stay. Turn this off to see everything again.",
           "gift_hide_shop": "Only counts when the gift mode is on. The parcel then goes by its tracking number or its carrier, and its order number is hidden too, as it often tells the shop.",
           "share_mails": "When this is off, only administrators see the subject of the mails and the buttons that lead to the mail, to the order and to the page of the shop. Such a link may open an order without signing in. The parcels themselves show to everyone.",
-          "log_ignored": "Notes in Home Assistant the mails that gave no parcel, among those that seem to be about one or come from a known shop or carrier: date, sender, subject and reason, never their text (500 at most, numbers masked). The list is never sent, but is part of the backups. Once this is on, \"Read mails again\" adds the mails of the last days. To read or clear the list: the action parcel_butler.ignored_mails."
+          "log_ignored": "Notes in Home Assistant the mails that gave no parcel, among those that seem to be about one or come from a known shop or carrier: date, sender, subject and reason, never their text (500 at most, numbers masked). The list is never sent, but is part of the backups. Once this is on, \"Read old mails again\" adds the mails of the last days. To read or clear the list: the action parcel_butler.ignored_mails."
         }
       },
       "engine": {
@@ -691,8 +691,11 @@
       "refresh": {
         "name": "Refresh"
       },
+      "read_new_mails": {
+        "name": "Check for new mails"
+      },
       "reread": {
-        "name": "Read mails again"
+        "name": "Read old mails again"
       },
       "read_account": {
         "name": "Read the account now"

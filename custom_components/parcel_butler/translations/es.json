@@ -30,7 +30,7 @@
           "gift_mode": "Para no estropear una sorpresa. El contenido de los pedidos y el asunto de los correos no aparecen en ningún sitio: página, tarjeta, sensores, calendario y eventos. También se ocultan los botones que llevan al correo, al pedido o a la página de la tienda. La tienda, el transportista, el seguimiento y los nombres puestos a mano siguen visibles. Desactivar este ajuste para volver a verlo todo.",
           "gift_hide_shop": "Solo cuenta si el modo regalo está activado. El paquete lleva entonces su número de seguimiento o el nombre de su transportista, y también se oculta su número de pedido, que a menudo delata la tienda.",
           "share_mails": "Si está desactivado, solo los administradores ven el asunto de los correos y los botones que llevan al correo, al pedido y a la página de la tienda. Un enlace así puede abrir un pedido sin iniciar sesión. Los paquetes en sí son visibles para todos.",
-          "log_ignored": "Anota en Home Assistant los correos que no han dado ningún paquete, entre los que parecen anunciar uno o vienen de una tienda o un transportista conocidos: fecha, remitente, asunto y motivo, nunca su texto (500 como máximo, números ocultos). La lista nunca se envía, pero forma parte de las copias de seguridad. Una vez activado, «Releer los correos» añade los de los últimos días. Para leer o borrar la lista: la acción parcel_butler.ignored_mails."
+          "log_ignored": "Anota en Home Assistant los correos que no han dado ningún paquete, entre los que parecen anunciar uno o vienen de una tienda o un transportista conocidos: fecha, remitente, asunto y motivo, nunca su texto (500 como máximo, números ocultos). La lista nunca se envía, pero forma parte de las copias de seguridad. Una vez activado, «Releer los correos antiguos» añade los de los últimos días. Para leer o borrar la lista: la acción parcel_butler.ignored_mails."
         }
       },
       "manual": {
@@ -60,7 +60,7 @@
           "gift_mode": "Para no estropear una sorpresa. El contenido de los pedidos y el asunto de los correos no aparecen en ningún sitio: página, tarjeta, sensores, calendario y eventos. También se ocultan los botones que llevan al correo, al pedido o a la página de la tienda. La tienda, el transportista, el seguimiento y los nombres puestos a mano siguen visibles. Desactivar este ajuste para volver a verlo todo.",
           "gift_hide_shop": "Solo cuenta si el modo regalo está activado. El paquete lleva entonces su número de seguimiento o el nombre de su transportista, y también se oculta su número de pedido, que a menudo delata la tienda.",
           "share_mails": "Si está desactivado, solo los administradores ven el asunto de los correos y los botones que llevan al correo, al pedido y a la página de la tienda. Un enlace así puede abrir un pedido sin iniciar sesión. Los paquetes en sí son visibles para todos.",
-          "log_ignored": "Anota en Home Assistant los correos que no han dado ningún paquete, entre los que parecen anunciar uno o vienen de una tienda o un transportista conocidos: fecha, remitente, asunto y motivo, nunca su texto (500 como máximo, números ocultos). La lista nunca se envía, pero forma parte de las copias de seguridad. Una vez activado, «Releer los correos» añade los de los últimos días. Para leer o borrar la lista: la acción parcel_butler.ignored_mails."
+          "log_ignored": "Anota en Home Assistant los correos que no han dado ningún paquete, entre los que parecen anunciar uno o vienen de una tienda o un transportista conocidos: fecha, remitente, asunto y motivo, nunca su texto (500 como máximo, números ocultos). La lista nunca se envía, pero forma parte de las copias de seguridad. Una vez activado, «Releer los correos antiguos» añade los de los últimos días. Para leer o borrar la lista: la acción parcel_butler.ignored_mails."
         }
       },
       "reconfigure": {
@@ -257,7 +257,7 @@
           "gift_mode": "Para no estropear una sorpresa. El contenido de los pedidos y el asunto de los correos no aparecen en ningún sitio: página, tarjeta, sensores, calendario y eventos. También se ocultan los botones que llevan al correo, al pedido o a la página de la tienda. La tienda, el transportista, el seguimiento y los nombres puestos a mano siguen visibles. Desactivar este ajuste para volver a verlo todo.",
           "gift_hide_shop": "Solo cuenta si el modo regalo está activado. El paquete lleva entonces su número de seguimiento o el nombre de su transportista, y también se oculta su número de pedido, que a menudo delata la tienda.",
           "share_mails": "Si está desactivado, solo los administradores ven el asunto de los correos y los botones que llevan al correo, al pedido y a la página de la tienda. Un enlace así puede abrir un pedido sin iniciar sesión. Los paquetes en sí son visibles para todos.",
-          "log_ignored": "Anota en Home Assistant los correos que no han dado ningún paquete, entre los que parecen anunciar uno o vienen de una tienda o un transportista conocidos: fecha, remitente, asunto y motivo, nunca su texto (500 como máximo, números ocultos). La lista nunca se envía, pero forma parte de las copias de seguridad. Una vez activado, «Releer los correos» añade los de los últimos días. Para leer o borrar la lista: la acción parcel_butler.ignored_mails."
+          "log_ignored": "Anota en Home Assistant los correos que no han dado ningún paquete, entre los que parecen anunciar uno o vienen de una tienda o un transportista conocidos: fecha, remitente, asunto y motivo, nunca su texto (500 como máximo, números ocultos). La lista nunca se envía, pero forma parte de las copias de seguridad. Una vez activado, «Releer los correos antiguos» añade los de los últimos días. Para leer o borrar la lista: la acción parcel_butler.ignored_mails."
         }
       },
       "engine": {
@@ -691,11 +691,14 @@
       "refresh": {
         "name": "Actualizar"
       },
+      "read_new_mails": {
+        "name": "Buscar correos nuevos"
+      },
       "reread": {
-        "name": "Releer los correos"
+        "name": "Releer los correos antiguos"
       },
       "read_account": {
-        "name": "Releer la cuenta"
+        "name": "Actualizar la cuenta"
       },
       "test_notification": {
         "name": "Enviar una prueba"

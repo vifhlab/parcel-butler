@@ -4,15 +4,20 @@ Notable changes of each version. The format follows [Keep a Changelog](https://k
 
 ## [0.6.1-beta.1] - 2026-12-31
 
+### Added
+
+- A button "Check for new mails" on each mailbox. It reads at once what has arrived since the last reading, without waiting for the next one.
+
 ### Changed
 
+- The button "Read mails again" of the mailboxes is now "Read old mails again": it looked like a simple refresh, while it goes through the mails of the last days again. In French, Spanish and Italian, the button of the accounts now says that it refreshes the account, as it only reads what is new. The identifiers of the existing entities do not change, nor do the automations.
 - Adding a mailbox asks for the sign-in first. The folders come next, picked in the list of those of the mailbox, instead of typed by hand with their exact names.
 - Editing a mailbox no longer asks for the password to change the folders. The password, the address or the sign-in are changed apart, and a password left empty stays as it is. With Outlook, changing the folders no longer asks for a new code.
 - The README tells what to know about the folders of each provider in one table, instead of how to write their names.
 
 ### Fixed
 
-- "Read mails again" no longer makes "To complete", "In progress" and the other entities, the calendar and the card move while it is at work. The parcels already listed stay as they were until the end. Those that it finds show at the end, without the ones already over; an old one with a tracking number waits for the answer of its carrier.
+- "Read old mails again" no longer makes "To complete", "In progress" and the other entities, the calendar and the card move while it is at work. The parcels already listed stay as they were until the end. Those that it finds show at the end, without the ones already over; an old one with a tracking number waits for the answer of its carrier.
 
 ## [0.6.0] - 2026-12-31
 
