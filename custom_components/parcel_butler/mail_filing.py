@@ -188,8 +188,9 @@ class MailFiling:
         reading, when = said.reading, said.when
         if found.number in self._ignored:
             if twin:
-                # It was this one all along: finished, or removed by the user.
-                self.parcels.pop(twin.id, None)
+                # It was this one all along: finished, or removed by the user. The mail that brought it has no number,
+                # and would bring it back for good once this one is deleted, or its folder no longer read.
+                self._forget(twin)
             return "removed_or_finished"
         parcel = self._known(found.number)
         if parcel and twin:

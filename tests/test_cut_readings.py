@@ -241,3 +241,24 @@ async def test_marked_as_delivered_while_its_mails_are_read_again(hass, engine, 
     with patch.object(manager, "async_apply", apply):
         await press_reread(hass)
     assert parcel.stage == "delivered"
+
+
+async def test_a_finished_order_whose_numbered_mail_is_gone(hass, engine, inbox, new_entry) -> None:
+    """The mail with the number is deleted, or its folder is no longer read: the first one must not bring the parcel back."""
+    events = async_capture_events(hass, "parcel_butler_event")
+    entry = await new_entry(MAILBOX)
+    manager = entry.runtime_data
+    parcel = await manager.async_add(UPS)
+    manager.async_remove(parcel.id)  # only its number is known
+    inbox.return_value = box(*OLD[1:3])
+    await press_reread(hass)
+    assert not manager.parcels
+    kinds(events)
+    inbox.return_value = box(OLD[1])
+    await press_reread(hass)
+    assert (manager.parcels, kinds(events)) == ({}, [])
+    # The rest of the order leaves later: this is another parcel.
+    rest = mail("Votre commande a été expédiée", "Commande n° 2212345678. Le reste de votre commande est en route.", 1)
+    inbox.return_value = box(OLD[1], rest)
+    await press_reread(hass)
+    assert (len(manager.parcels), kinds(events)) == (1, ["number_missing"])

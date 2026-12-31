@@ -2,6 +2,12 @@
 
 Notable changes of each version. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). While the version starts with 0, behavior can change in a minor version; it is then stated at the top of that version.
 
+## [0.6.1-beta.2] - 2026-12-31
+
+### Fixed
+
+- An order already finished no longer comes back as "Number missing" when the mail that gave its tracking number can no longer be read: deleted, or in a folder that is not read any more. Until now, only the number was remembered as finished, not the earlier mail of the shop that announced the parcel without it.
+
 ## [0.6.1-beta.1] - 2026-12-31
 
 ### Added
