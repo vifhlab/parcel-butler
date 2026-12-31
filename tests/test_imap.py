@@ -183,7 +183,7 @@ def test_an_attached_photo_is_read_whole_or_not_at_all(server, most, kept) -> No
     mail = photo_mail("UPS <mcinfo@ups.com>", "Your UPS Package was delivered", b"\xff\xd8\xffphoto", ident="<deliveryPhoto>")
     with patch.dict(MAILS, {1: mail}), patch.object(imap, "MAX_SIZE", 100), patch.object(imap, "MAX_SIZE_WITH_PHOTO", most):
         scan = imap.scan(ACCOUNT, {}, date(2026, 1, 5))["INBOX"]
-    assert next(m for m in scan.mails if "ups.com" in m.sender).attached == kept
+    assert next(m for m in scan.mails if m.subject == "Your UPS Package was delivered").attached == kept
 
 
 def test_a_mail_that_the_server_refuses_is_asked_again(server) -> None:
