@@ -1,6 +1,5 @@
 // Loaded beside the published engine, in the same process: which parcels do the links in the mail of a shop lead to?
 // The engine's package knows it, but its HTTP API does not offer it. Only its public functions are called here.
-import { createHash, timingSafeEqual } from 'node:crypto';
 import dns from 'node:dns';
 import { lookup } from 'node:dns/promises';
 import { createServer } from 'node:http';
@@ -110,20 +109,11 @@ async function read(request) {
   return body;
 }
 
-const digest = (text) => createHash('sha256').update(text).digest();
-
-/** The engine's own token, when the user set one. */
-function allowed(request) {
-  const token = process.env.SCRAPER_TOKEN;
-  return !token || timingSafeEqual(digest(request.headers.authorization ?? ''), digest(`Bearer ${token}`));
-}
-
 const server = createServer(async (request, response) => {
   const answer = (status, value) => {
     response.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
     response.end(JSON.stringify(value));
   };
-  if (!allowed(request)) return answer(401, { error: 'Unauthorized' });
   if (request.method !== 'POST' || request.url !== '/shop-links') return answer(404, { error: 'Not found' });
   let body;
   try {

@@ -1,9 +1,4 @@
-<!-- 0.6.0-beta.2 -->
-**New in 0.6 beta 2**: an image of the engine for Home Assistant Container.
-
-- **To do**: update the Parcel Engine app, that Home Assistant offers under Settings, Repairs. It is now downloaded ready to use, and no longer built on each machine.
-- **On Home Assistant Container**, without apps: replace the image of the engine with `ghcr.io/vifhlab/parcel-engine`, and open port 8081. Shops that give no number in their mail, only a button to a tracking page, then work there too. [The file for Docker Compose](https://github.com/vifhlab/parcel-butler#without-apps).
-
+<!-- 0.6.0-beta.1 -->
 **New in 0.6 beta 1**: a review of the whole code, for a more reliable tracking.
 
 - **To do**: update the Parcel Engine app, that Home Assistant offers under Settings, Repairs. A link in a malicious mail could have made it send a request to a device of the home network.

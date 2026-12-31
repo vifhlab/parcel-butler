@@ -4,14 +4,12 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import re
-from time import monotonic
 from typing import Any
 
 from aiohttp import ClientError, ClientSession, ClientTimeout
 from yarl import URL
 
 TRACK_SECONDS = 100
-ASK_AGAIN = 3600
 
 
 class EngineError(Exception):
@@ -91,17 +89,12 @@ class ShopLinks:
 class Engine:
     """HTTP client of the engine."""
 
-    def __init__(self, session: ClientSession, url: str, token: str = "", links_port: int = 0, sure: bool = True) -> None:
-        """`links_port`: where our own engine reads the links of shops. The published one does not offer it.
-
-        `sure`: this engine is ours. Or else it is one that the user runs, and it is asked first.
-        """
+    def __init__(self, session: ClientSession, url: str, token: str = "", links_port: int = 0) -> None:
+        """`links_port`: where our own app reads the links of shops. The published engine does not offer it."""
         self._session = session
         self._url = url.rstrip("/")
         self._links_url = str(URL(self._url).with_port(links_port).with_path("/shop-links")) if links_port else ""
         self._headers = {"Authorization": f"Bearer {token}"} if token else {}
-        self._ours = sure
-        self._ask_after = 0.0
 
     async def _request(self, method: str, path: str, body: dict[str, Any] | None = None, seconds: float = 20) -> Any:
         try:
@@ -166,13 +159,11 @@ class Engine:
 
     async def shop_links(self, links: list[tuple[str, str]], session: str = "") -> ShopLinks:
         """Ask our app which parcels these links, with their words, lead to. It never fails: a mail does not wait for it."""
-        if not self._links_url or not links or not await self._is_ours():
+        if not self._links_url or not links:
             return ShopLinks()
         body = {"links": [{"url": url, "words": words} for url, words in links], "session": session}
         try:
-            async with self._session.post(
-                self._links_url, json=body, headers=self._headers, timeout=ClientTimeout(total=45)
-            ) as response:
+            async with self._session.post(self._links_url, json=body, timeout=ClientTimeout(total=45)) as response:
                 if response.status != 200:
                     return ShopLinks()
                 data = await response.json(content_type=None)
@@ -195,19 +186,10 @@ class Engine:
         if not self._links_url:
             return False
         try:
-            async with self._session.post(
-                self._links_url, json={"links": []}, headers=self._headers, timeout=ClientTimeout(total=5)
-            ) as response:
+            async with self._session.post(self._links_url, json={"links": []}, timeout=ClientTimeout(total=5)) as response:
                 return response.status == 200
         except (ClientError, TimeoutError):
             return False
-
-    async def _is_ours(self) -> bool:
-        """The published engine has nothing on that port: it is asked at most every hour, not for each mail."""
-        if not self._ours and monotonic() >= self._ask_after:
-            self._ours = await self.reads_links()
-            self._ask_after = monotonic() + ASK_AGAIN
-        return self._ours
 
     async def recognize(self, number: str) -> tuple[str | None, list[str]]:
         """Ask the possible carriers which one knows this number."""

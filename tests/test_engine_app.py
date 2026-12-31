@@ -332,7 +332,5 @@ def test_the_apps_are_those_of_this_repository(folder, slug, version, image) -> 
     assert slug == f"{hashlib.sha1(ENGINE_REPOSITORY.lower().encode()).hexdigest()[:8]}_{config['slug']}"
     assert config["version"] == version
     assert f"{image}\n" in (root / folder / "Dockerfile").read_text("utf-8")
-    # Without apps, the engine is our own image, and the browser the published one.
-    run = f"{config['image']}:{version}" if "image" in config else image
     for readme in ("README.md", "README.fr.md"):
-        assert f"{run}\n" in (root / readme).read_text("utf-8")
+        assert f"{image}`" in (root / readme).read_text("utf-8")
