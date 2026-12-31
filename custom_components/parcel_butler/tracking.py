@@ -221,7 +221,7 @@ class Tracking:
         """Its carrier was asked, and the parcel is still in the list: it can be announced."""
         if not parcel.quiet:
             return
-        parcel.quiet = False
+        parcel.quiet = parcel.unsettled = False
         if not parcel.final:
             self._event("added", parcel)
         if parcel.stage != before and self.kind(parcel) != "status_changed":

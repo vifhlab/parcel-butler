@@ -152,6 +152,10 @@ class Manager(MailReading, MailFiling, AccountReading, Tracking, Watching, Displ
             box.again = key in data.get("again", [])
         for key, source in (self.mailboxes | self.accounts).items():
             source.held = dict(data.get("held", {}).get(key, {}))
+        waiting = {key for source in (*self.mailboxes.values(), *self.accounts.values()) for key in source.held}
+        for parcel in self.parcels.values():
+            # Its mailbox may have been removed since: nothing would ever settle it.
+            parcel.unsettled = parcel.unsettled and (parcel.quiet or parcel.id in waiting)
         self.notices.load(data.get("notices", {}))
         self.links = Counter(data.get("links", {}))
         self._seen = dict.fromkeys(data.get("seen", []))
@@ -466,6 +470,7 @@ class Manager(MailReading, MailFiling, AccountReading, Tracking, Watching, Displ
     def async_mark_delivered(self, key: str) -> None:
         parcel, now = self.get(key), dt_util.utcnow()
         parcel.needs = "" if parcel.number else parcel.needs
+        self._redone.pop(parcel.id, None)  # whatever its mails, being read again, say
         if parcel.advance(DELIVERED, now):
             self._stage_event(parcel)
         self.notices.drop(parcel)
