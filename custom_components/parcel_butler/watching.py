@@ -57,10 +57,10 @@ class Watching:
         if not health.broken(now) or not (answered or (self._online and now - self._online < ONLINE)):
             return
         if box := self.mailboxes.get(key):
-            kind, title = "mailbox", box.subentry.title
+            kind, title = "mailbox", box.label
             about = box.name
         elif account := self.accounts.get(key):
-            kind, title = "shop", account.subentry.title
+            kind, title = "shop", account.label
             about = account.name
         else:
             kind = "carrier"

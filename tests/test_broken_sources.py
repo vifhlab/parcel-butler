@@ -117,7 +117,7 @@ async def test_account_that_changed(hass, new_shop, told) -> None:
     issue = alerts(hass)[f"shop_broken_{key}"]
     assert issue.translation_key == "shop_broken"
     said = issue.translation_placeholders
-    assert said["source"] == "A shop" and said["reason"] == "the list of orders was not recognized"
+    assert said["source"] == "Amazon (amazon.fr)" and said["reason"] == "the list of orders was not recognized"
     report = parse_qs(urlsplit(said["report"]).query)
     assert report["title"] == ["Amazon (amazon.fr) can no longer be read"] and report["template"] == ["bug.yml"]
     assert "not recognized" in report["problem"][0] and report["version"] and report["homeassistant"]

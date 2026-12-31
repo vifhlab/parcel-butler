@@ -93,6 +93,8 @@ Les transporteurs sont interrogés plus ou moins souvent selon le colis, pour é
 
 Un mail transféré par quelqu'un d'autre compte aussi, par exemple celui d'une commande faite par un proche : son colis porte le nom de la boutique, pas celui de la personne.
 
+Quand une boîte mail refuse la connexion, Home Assistant affiche une correction et Parcel Butler ne la lit plus jusqu'à une nouvelle connexion, pour ne pas faire bloquer le compte. Le bouton d'actualisation de la carte fait un nouvel essai.
+
 Chaque boîte mail a un bouton **Relire les mails**. La relecture prend quelques minutes quand il y a beaucoup de mails : la carte l'indique jusqu'à la fin, tout comme **Relecture des mails** sur la boîte. Elle remonte sur la durée du dernier réglage, complète ou corrige les colis déjà listés et ajoute ceux qui ont été manqués. Les colis enlevés de la liste ne reviennent pas, sauf un colis qui n'avait pas de numéro de suivi, si un mail suivant le donne. Quand un colis en route est enlevé, les autres colis de sa commande ne s'affichent pas non plus tant qu'ils n'ont pas de numéro ; quand un colis déjà livré est enlevé, ils s'affichent.
 
 Ce que plusieurs mails disent du même colis est combiné, quel que soit leur ordre d'arrivée et la boîte où ils se trouvent : la boutique, la commande, le numéro, le jour de livraison. Cela n'est fait que s'ils donnent le même numéro de suivi ou le même numéro de commande, pour toutes les boutiques et tous les transporteurs. Un numéro de commande de moins de 8 caractères ne compte que dans la même boutique, car beaucoup utilisent les mêmes. Dans le doute, par exemple quand une commande arrive en plusieurs colis, rien n'est modifié : une boutique qui ne donne jamais de numéro de commande peut alors avoir plusieurs lignes pour le même colis.
@@ -556,6 +558,7 @@ L'événement porte les détails de son colis en attributs. Les plus utiles :
 | `pickup_point`, `pickup_until` | Où le retirer, et jusqu'à quand |
 | `collected` | Il a été retiré, et non livré à domicile |
 | `number`, `url` | Le numéro de suivi, et la page du transporteur |
+| `mailbox` | La boîte mail qui l'a annoncé, par le nom de sa messagerie : `Gmail`, puis `Gmail 2` pour une deuxième |
 
 L'objet du mail, les liens vers le mail et vers la commande, et la page de la boutique ne sont plus dans les attributs ni dans les événements depuis la version 0.5.0-beta.4 : un tel lien peut ouvrir une commande sans se connecter, et tout utilisateur ou App qui lit les entités l'aurait. L'action `parcel_butler.get_parcels` les donne sur demande, sous les noms `subject`, `mail_url`, `order_url` et `url`.
 
@@ -609,17 +612,17 @@ actions:
       message: Expédié, mais il manque le numéro de suivi
 ```
 
-Actions : `parcel_butler.add_parcel`, `update_parcel`, `remove_parcel`, `mark_delivered`, `refresh`, `get_parcels`, `ignored_mails`.
+Actions : `parcel_butler.add_parcel`, `update_parcel`, `remove_parcel`, `mark_delivered`, `refresh`, `get_parcels`, `ignored_mails`. La dernière, et le champ `tracking_url` de `update_parcel`, sont réservés aux administrateurs.
 
 ## Données personnelles
 
-Quand un [compte marchand](#comptes-marchands) est ajouté, Home Assistant garde son adresse et un jeton d'accès, et pour chaque colis son numéro, son contenu, son numéro de commande et ses étapes. Ils ne sont échangés qu'avec ce marchand. Il en va de même pour un [compte de transporteur](#comptes-de-transporteurs), nommé par l'adresse mail ou le numéro de téléphone du titulaire.
+Quand un [compte marchand](#comptes-marchands) est ajouté, Home Assistant garde son adresse et un jeton d'accès, et pour chaque colis son numéro, son contenu, son numéro de commande et ses étapes. Ils ne sont échangés qu'avec ce marchand. Il en va de même pour un [compte de transporteur](#comptes-de-transporteurs), listé sous l'adresse mail ou le numéro de téléphone du titulaire sur la page de l'intégration.
 
 Les [photos des livraisons](#photo-de-la-livraison), venues d'un compte Amazon ou des mails, sont gardées tant que leur colis est dans la liste. Aucune autre image d'un mail n'est ouverte.
 
 Home Assistant garde les mots de passe et les jetons dans sa configuration, comme pour toute intégration : les sauvegardes sont donc à protéger. Pour les mails qui annoncent un colis, seuls l'objet, la date, l'identifiant du mail, la boutique, le numéro de commande, le point de retrait et les informations de suivi sont gardés, avec des empreintes des références citées dans les mails des transporteurs, pour reconnaître plus tard un numéro de commande. Le numéro de suivi, et le code postal s'il est renseigné, ne sont envoyés qu'aux sites de suivi que le moteur interroge. Quand un transporteur n'a pas de réponse, le numéro seul est aussi envoyé à l'Union postale universelle, l'organisme des services postaux du monde, sauf si ce réglage est désactivé. Aucun service de suivi commercial n'est utilisé, sauf pour ouvrir la [page de suivi d'une boutique](#liens-dans-les-mails-des-boutiques) hébergée par l'un d'eux. À son démarrage, le navigateur facultatif demande l'adresse IP publique à un service public, comme ipify.org, pour régler son fuseau horaire.
 
-Tous les utilisateurs de Home Assistant peuvent voir les colis sur la page et la carte, avec l'objet et les liens de leurs mails. Dans un objet, « … » remplace le code pour retirer un colis quand il est reconnu, ce qui n'est pas toujours le cas. Le journal nomme la messagerie, et non l'adresse.
+Tous les utilisateurs de Home Assistant peuvent voir les colis sur la page et la carte, avec l'objet et les liens de leurs mails. Dans un objet, « … » remplace le code pour retirer un colis quand il est reconnu, ce qui n'est pas toujours le cas. Il en va de même pour les textes des transporteurs. Le journal, les appareils, les attributs et les événements nomment la messagerie, le marchand ou le transporteur, et non l'adresse ni le numéro de téléphone. Les appareils peuvent être renommés.
 
 La [liste des mails ignorés](#mails-ignorés), quand elle est activée, reste dans le dossier `.storage` de Home Assistant, et fait donc partie de ses sauvegardes. Elle n'est jamais envoyée, et est effacée avec l'intégration.
 

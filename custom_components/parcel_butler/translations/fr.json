@@ -651,7 +651,7 @@
         },
         "tracking_url": {
           "name": "Lien de suivi",
-          "description": "Demandé par certains transporteurs."
+          "description": "Demandé par certains transporteurs. Réservé aux administrateurs."
         }
       }
     },
@@ -736,7 +736,7 @@
     },
     "mailbox_auth": {
       "title": "{mailbox} refuse la connexion",
-      "description": "Le mot de passe ou l'autorisation n'est plus accepté. Dans Parcel Butler, modifier cette boîte mail pour se reconnecter."
+      "description": "Le mot de passe ou l'autorisation n'est plus accepté. Dans Parcel Butler, modifier cette boîte mail pour se reconnecter. D'ici là, elle n'est plus lue, sauf en actualisant les colis."
     },
     "mailbox_folder": {
       "title": "{mailbox} : un dossier est introuvable",

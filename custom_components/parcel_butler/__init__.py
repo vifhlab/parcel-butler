@@ -19,6 +19,7 @@ from homeassistant.loader import async_get_integration
 
 from .const import ACCOUNTS, CONF_ENGINE_APP, CONF_TOKEN, DOMAIN, PANEL_URL
 from .ignored import IgnoredMailsView, ignored_mails
+from .late import async_engine_app
 from .manager import Manager, ParcelButlerEntry
 from .photos import Photos, PhotoView
 from .services import async_setup_services
@@ -89,9 +90,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ParcelButlerEntry) -> bo
     entry.async_on_unload(lambda: async_remove_panel(hass, PANEL_URL))
     manager.async_start()
     if entry.data.get(CONF_ENGINE_APP):
-        from .engine_app import Watch  # noqa: PLC0415
-
-        manager.watch = Watch(hass, entry)
+        manager.watch = (await async_engine_app(hass)).Watch(hass, entry)
         entry.async_on_unload(async_track_time_interval(hass, manager.watch.async_check, timedelta(minutes=1)))
         entry.async_create_background_task(hass, manager.watch.async_check(), f"{DOMAIN}_apps")
     return True

@@ -9,7 +9,7 @@ import voluptuous as vol
 from homeassistant.components import websocket_api
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant, ServiceCall, ServiceResponse, SupportsResponse, callback
-from homeassistant.exceptions import HomeAssistantError
+from homeassistant.exceptions import HomeAssistantError, Unauthorized
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.service import async_register_admin_service
 
@@ -67,6 +67,11 @@ def async_setup_services(hass: HomeAssistant) -> None:
         return manager.whole(parcel) if call.return_response else None
 
     async def update(call: ServiceCall) -> ServiceResponse:
+        if call.data.get("tracking_url") and call.context.user_id:
+            # The engine opens this address. That of a parcel to add is only read, to find its number.
+            user = await hass.auth.async_get_user(call.context.user_id)
+            if not user or not user.is_admin:
+                raise Unauthorized(context=call.context)
         manager = _manager(hass)
         parcel = await manager.async_update(
             call.data["parcel"], number=call.data.get("number"), name=call.data.get("name"),

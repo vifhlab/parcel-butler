@@ -24,6 +24,7 @@ const TEXT = {
       number: "Expédié, mais le mail ne donne pas de numéro", carrier: "Quel transporteur ?",
       postcode: "Le transporteur demande le code postal", phoneDigits: "Le transporteur demande la fin du numéro de téléphone",
       houseNumber: "Le transporteur demande le numéro de rue", trackingUrl: "Coller le lien de suivi",
+      trackingUrlAdmin: "Un administrateur doit coller le lien de suivi",
     },
     hint: {
       number: "Numéro ou lien de suivi", carrier: "Nom du transporteur", postcode: "Code postal",
@@ -69,6 +70,7 @@ const TEXT = {
       number: "Shipped, but the mail has no tracking number", carrier: "Which carrier?",
       postcode: "The carrier asks for your postcode", phoneDigits: "The carrier asks for the end of your phone number",
       houseNumber: "The carrier asks for your house number", trackingUrl: "Paste the tracking link",
+      trackingUrlAdmin: "An administrator has to paste the tracking link",
     },
     hint: {
       number: "Tracking number or link", carrier: "Carrier name", postcode: "Postcode",
@@ -114,6 +116,7 @@ const TEXT = {
       number: "Versandt, aber die E-Mail enthält keine Sendungsnummer", carrier: "Welcher Paketdienst?",
       postcode: "Der Paketdienst fragt nach der Postleitzahl", phoneDigits: "Der Paketdienst fragt nach dem Ende der Telefonnummer",
       houseNumber: "Der Paketdienst fragt nach der Hausnummer", trackingUrl: "Tracking-Link einfügen",
+      trackingUrlAdmin: "Ein Administrator muss den Tracking-Link einfügen",
     },
     hint: {
       number: "Sendungsnummer oder Link", carrier: "Name des Paketdienstes", postcode: "Postleitzahl",
@@ -159,6 +162,7 @@ const TEXT = {
       number: "Enviado, pero el correo no indica ningún número", carrier: "¿Qué transportista?",
       postcode: "El transportista pide el código postal", phoneDigits: "El transportista pide el final del número de teléfono",
       houseNumber: "El transportista pide el número de la calle", trackingUrl: "Pegar el enlace de seguimiento",
+      trackingUrlAdmin: "Un administrador debe pegar el enlace de seguimiento",
     },
     hint: {
       number: "Número o enlace de seguimiento", carrier: "Nombre del transportista", postcode: "Código postal",
@@ -204,6 +208,7 @@ const TEXT = {
       number: "Spedito, ma l'email non indica il numero", carrier: "Quale corriere?",
       postcode: "Il corriere chiede il codice postale", phoneDigits: "Il corriere chiede le ultime cifre del numero di telefono",
       houseNumber: "Il corriere chiede il numero civico", trackingUrl: "Incollare il link di tracciamento",
+      trackingUrlAdmin: "Un amministratore deve incollare il link di tracciamento",
     },
     hint: {
       number: "Numero o link di tracciamento", carrier: "Nome del corriere", postcode: "Codice postale",
@@ -645,7 +650,8 @@ class ParcelButlerCard extends HTMLElement {
     const mail = !p.contents && (needs === "number" || p.stage === "ordered") && p.subject !== name && p.subject;
     const number = !named && !p.contents && p.number; // nothing else tells two parcels of a shop apart
     const sub = mail || [...new Set([p.shop, p.carrier_name, p.delivery_carrier_name, number])].filter((text) => text && text !== name).join(", ");
-    const ask = [p.error === "invalid_number" && t.errors.invalid_number, t.needs[needs] || needs].filter(Boolean).join(". ");
+    const theirs = this._forAdmin(p) && "trackingUrlAdmin";
+    const ask = [p.error === "invalid_number" && t.errors.invalid_number, t.needs[needs && (theirs || needs)] || needs].filter(Boolean).join(". ");
     const latest = needs ? ask : (!final && !(p.error === "not_found" && p.status) && t.errors[p.error]) || p.status;
     const asked = !final && [t.action[p.action], p.returning && t.returning].filter(Boolean).join(". ");
     const near = !final && p.stops != null && t.stops[Math.min(p.stops, 2)].replace("{n}", p.stops);
@@ -689,7 +695,7 @@ class ParcelButlerCard extends HTMLElement {
       ),
     );
     more.append(...this._details(p, final));
-    box.append(row, ...(needs ? [this._ask(p)] : []), more);
+    box.append(row, ...(needs && !theirs ? [this._ask(p)] : []), more);
     toggle(this._open.has(p.id));
     return box;
   }
@@ -757,6 +763,11 @@ class ParcelButlerCard extends HTMLElement {
     );
     this._edit = { id: p.id, form, close };
     return [form, name];
+  }
+
+  /** The engine opens this address: Home Assistant only takes it from an administrator. */
+  _forAdmin(p) {
+    return p.needs === "trackingUrl" && !this._hass.user?.is_admin;
   }
 
   /** What is missing to track this parcel. */

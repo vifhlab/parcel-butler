@@ -651,7 +651,7 @@
         },
         "tracking_url": {
           "name": "Tracking-Link",
-          "description": "Von einigen Paketdiensten verlangt."
+          "description": "Von einigen Paketdiensten verlangt. Nur für Administratoren."
         }
       }
     },
@@ -736,7 +736,7 @@
     },
     "mailbox_auth": {
       "title": "{mailbox} lehnt die Anmeldung ab",
-      "description": "Das Passwort oder die Autorisierung wird nicht mehr akzeptiert. Dieses Postfach in Parcel Butler bearbeiten, um sich neu anzumelden."
+      "description": "Das Passwort oder die Autorisierung wird nicht mehr akzeptiert. Dieses Postfach in Parcel Butler bearbeiten, um sich neu anzumelden. Bis dahin wird es nicht mehr gelesen, außer beim Aktualisieren der Pakete."
     },
     "mailbox_folder": {
       "title": "{mailbox}: Ein Ordner fehlt",
