@@ -2,6 +2,12 @@
 
 Notable changes of each version. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). While the version starts with 0, behavior can change in a minor version; it is then stated at the top of that version.
 
+## [0.6.1-beta.3] - 2026-12-31
+
+### Fixed
+
+- "Read old mails again" also completes the articles of a parcel that was first known by the mail of its order. Until now it only completed those announced by the very mail that ships them. The articles that a shop account gives stay as they are.
+
 ## [0.6.1-beta.2] - 2026-12-31
 
 ### Fixed

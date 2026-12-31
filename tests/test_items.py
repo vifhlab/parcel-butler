@@ -2,6 +2,7 @@
 
 import pytest
 
+from custom_components.parcel_butler.mail.imap import Scan
 from custom_components.parcel_butler.mail.items import MAX_LENGTH, items_in, join, shorten, trim
 from custom_components.parcel_butler.mail.parse import open_mail, read_mail
 from custom_components.parcel_butler.parcels import Parcel, whole
@@ -196,16 +197,35 @@ async def test_a_list_cut_before_is_completed(hass, engine, inbox, new_entry) ->
     assert len(event.summary) <= 160 and event.summary.endswith("…") and ", ".join(SOCKS).startswith(event.summary[:-1])
 
 
-async def test_an_article_missed_before_is_found(hass, engine, inbox, new_entry) -> None:
-    """When the mail that ships the parcel is read again, but not with what else the order had."""
+ORDERED = raw("A shop <hello@shop.example>", "Thank you for your purchase!",
+              "Order #2212345678\nShipping address: 1 Example Street\n" + "\n".join(f"{n} × 1" for n in [*SOCKS[:2], "Another article"]))
+
+
+@pytest.mark.parametrize("kept", [True, False], ids=["order mail kept", "order mail in the trash"])
+@pytest.mark.parametrize("ordered", [True, False], ids=["known since the order", "known since it left"])
+async def test_an_article_missed_before_is_found(hass, engine, inbox, new_entry, ordered: bool, kept: bool) -> None:
+    """When the mail that ships the parcel is read again, whichever mail announced the parcel first."""
+    entry = await new_entry(MAILBOX)
+    if ordered:
+        await mails(hass, entry, inbox, ORDERED)
+    two = raw("A shop <hello@shop.example>", "Your order has shipped",
+              f"Order #2212345678\nTracking number: {UPS}\n{SOCKS[0]} × 1\n{SOCKS[1]} × 1")
+    await mails(hass, entry, inbox, two)
+    manager = entry.runtime_data
+    parcel = manager.get(UPS)
+    (box,) = manager.mailboxes.values()
+    parcel.contents = "2 socks"
+    inbox.return_value = {"INBOX": Scan([open_mail(m) for m in ([ORDERED, two] if kept else [two])], {"validity": 1, "uid": 3})}
+    await manager.async_reread(box)
+    assert parcel.contents == f"{SOCKS[0]}, {SOCKS[1]}"
+
+
+async def test_the_account_of_the_shop_knows_better(hass, engine, inbox, new_entry) -> None:
     entry = await new_entry(MAILBOX)
     await mails(hass, entry, inbox, SOCKS_MAIL)
     manager = entry.runtime_data
     parcel = manager.get(UPS)
+    parcel.contents, parcel.account = "3 socks", "an account"
     (box,) = manager.mailboxes.values()
-    parcel.contents = "3 socks"
-    await manager.async_reread(box)
-    assert parcel.contents == ", ".join(SOCKS)
-    parcel.contents, parcel.message_id = "3 socks", "<another@shop.example>"
     await manager.async_reread(box)
     assert parcel.contents == "3 socks"
