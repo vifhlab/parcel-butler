@@ -47,9 +47,10 @@ def test_same_settings_when_adding_and_later(lang: str) -> None:
     settings = TEXTS[lang]["options"]["step"]["init"]
     steps = TEXTS[lang]["config"]["step"]
     for part in ("data", "data_description"):
-        assert steps["user"][part] == settings[part]
+        common = {k: v for k, v in settings[part].items() if k != "postal_union"}
+        assert steps["user"][part] == common
         own = {k: v for k, v in steps["manual"][part].items() if not k.startswith("engine_")}
-        assert own == {k: v for k, v in settings[part].items() if k not in ("browser", "postal_union")}
+        assert own == common
 
 
 def test_card_same_keys() -> None:

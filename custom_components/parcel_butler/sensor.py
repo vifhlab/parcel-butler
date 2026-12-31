@@ -12,7 +12,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.util import dt as dt_util
 
-from .const import CONF_SHOP, DELIVERED, OUT_FOR_DELIVERY, PROBLEMS, READY
+from .const import APP_PAGES, CONF_SHOP, DELIVERED, OUT_FOR_DELIVERY, PROBLEMS, READY
 from .entity import MailboxEntity, ParcelEntity, ShopEntity
 from .manager import Mailbox, Manager, ParcelButlerEntry, ShopAccount, _parse, day_of
 from .parcels import Parcel
@@ -74,12 +74,12 @@ async def async_setup_entry(
 class CountSensor(ParcelEntity, SensorEntity):
     """A number of parcels. The lists are in attributes, which history does not record."""
 
-    _unrecorded_attributes = frozenset({"names", "parcels"})
+    _unrecorded_attributes = frozenset({"missing_apps", "names", "parcels"})
     _attr_state_class = SensorStateClass.MEASUREMENT
 
     def __init__(self, manager: Manager, key: str) -> None:
         super().__init__(manager, key)
-        self._wanted = COUNTS[key]
+        self._key, self._wanted = key, COUNTS[key]
 
     def _parcels(self) -> list[Parcel]:
         return [p for p in self.manager.shown if self._wanted(self.manager, p)]
@@ -91,7 +91,8 @@ class CountSensor(ParcelEntity, SensorEntity):
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
         parcels = sorted(self._parcels(), key=lambda p: _order(self.manager, p))
-        return {"names": self._names(parcels), "parcels": [{**self.manager.summary(p), "events": self.manager.steps(p)[:SHOWN_EVENTS]} for p in parcels]}
+        missing = {"missing_apps": [{"app": key, "url": APP_PAGES[key]} for key in self.manager.missing_apps]} if self._key == "in_progress" else {}
+        return {**missing, "names": self._names(parcels), "parcels": [{**self.manager.summary(p), "events": self.manager.steps(p)[:SHOWN_EVENTS]} for p in parcels]}
 
 
 class NextDeliverySensor(ParcelEntity, SensorEntity):

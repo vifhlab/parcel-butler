@@ -29,8 +29,13 @@ const TEXT = {
       number: "Numéro ou lien de suivi", carrier: "Nom du transporteur", postcode: "Code postal",
       phoneDigits: "Derniers chiffres", houseNumber: "Numéro de rue", trackingUrl: "https://…",
     },
+    apps: {
+      engine: "L'application Parcel Engine n'est pas installée : aucun colis ne peut être suivi.",
+      browser: "Des colis attendent l'application Parcel Browser, qui n'est pas installée : leur transporteur l'exige.",
+      install: "Installer",
+    },
     errors: {
-      browser_needed: "Ce transporteur demande un navigateur, à activer dans les réglages de Parcel Butler",
+      browser_needed: "Ce transporteur demande l'application Parcel Browser, qui n'est pas installée",
       not_found: "Pas encore connu du transporteur", carrier_unavailable: "Transporteur injoignable, nouvel essai prévu",
       invalid_number: "Numéro refusé par ce transporteur",
     },
@@ -69,8 +74,13 @@ const TEXT = {
       number: "Tracking number or link", carrier: "Carrier name", postcode: "Postcode",
       phoneDigits: "Last digits", houseNumber: "House number", trackingUrl: "https://…",
     },
+    apps: {
+      engine: "The Parcel Engine app is not installed: no parcel can be tracked.",
+      browser: "Some parcels wait for the Parcel Browser app, which is not installed: their carrier requires it.",
+      install: "Install",
+    },
     errors: {
-      browser_needed: "This carrier requires a browser: turn it on in the Parcel Butler settings",
+      browser_needed: "This carrier requires the Parcel Browser app, which is not installed",
       not_found: "Not known by the carrier yet", carrier_unavailable: "Carrier unreachable, will retry",
       invalid_number: "Number refused by this carrier",
     },
@@ -109,8 +119,13 @@ const TEXT = {
       number: "Sendungsnummer oder Link", carrier: "Name des Paketdienstes", postcode: "Postleitzahl",
       phoneDigits: "Letzte Ziffern", houseNumber: "Hausnummer", trackingUrl: "https://…",
     },
+    apps: {
+      engine: "Die App Parcel Engine ist nicht installiert: Kein Paket kann verfolgt werden.",
+      browser: "Einige Pakete warten auf die App Parcel Browser, die nicht installiert ist: Ihr Paketdienst verlangt sie.",
+      install: "Installieren",
+    },
     errors: {
-      browser_needed: "Dieser Paketdienst verlangt einen Browser: in den Einstellungen von Parcel Butler aktivieren",
+      browser_needed: "Dieser Paketdienst verlangt die App Parcel Browser, die nicht installiert ist",
       not_found: "Dem Paketdienst noch nicht bekannt", carrier_unavailable: "Paketdienst nicht erreichbar, neuer Versuch folgt",
       invalid_number: "Nummer von diesem Paketdienst abgelehnt",
     },
@@ -149,8 +164,13 @@ const TEXT = {
       number: "Número o enlace de seguimiento", carrier: "Nombre del transportista", postcode: "Código postal",
       phoneDigits: "Últimas cifras", houseNumber: "Número de la calle", trackingUrl: "https://…",
     },
+    apps: {
+      engine: "La aplicación Parcel Engine no está instalada: no se puede seguir ningún paquete.",
+      browser: "Algunos paquetes esperan la aplicación Parcel Browser, que no está instalada: su transportista la exige.",
+      install: "Instalar",
+    },
     errors: {
-      browser_needed: "Este transportista exige un navegador: actívalo en los ajustes de Parcel Butler",
+      browser_needed: "Este transportista exige la aplicación Parcel Browser, que no está instalada",
       not_found: "El transportista aún no lo conoce", carrier_unavailable: "Transportista no disponible, se volverá a intentar",
       invalid_number: "Número rechazado por este transportista",
     },
@@ -189,8 +209,13 @@ const TEXT = {
       number: "Numero o link di tracciamento", carrier: "Nome del corriere", postcode: "Codice postale",
       phoneDigits: "Ultime cifre", houseNumber: "Numero civico", trackingUrl: "https://…",
     },
+    apps: {
+      engine: "L'app Parcel Engine non è installata: nessun pacco può essere seguito.",
+      browser: "Alcuni pacchi aspettano l'app Parcel Browser, che non è installata: il loro corriere la richiede.",
+      install: "Installa",
+    },
     errors: {
-      browser_needed: "Questo corriere richiede un browser: attivalo nelle impostazioni di Parcel Butler",
+      browser_needed: "Questo corriere richiede l'app Parcel Browser, che non è installata",
       not_found: "Non ancora noto al corriere", carrier_unavailable: "Corriere non raggiungibile, nuovo tentativo previsto",
       invalid_number: "Numero rifiutato da questo corriere",
     },
@@ -312,6 +337,9 @@ const CSS = `
   .error { flex: 1 1 100%; color: var(--wrong); font-size: 13px; }
   .empty { padding: 16px 0 8px; color: var(--secondary-text-color); }
   .start { margin: 0 0 12px; }
+  .missing { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 8px 0; padding: 12px; border: 1px solid var(--error-color); border-radius: 12px; }
+  .missing ha-icon { flex: none; color: var(--error-color); }
+  .missing span { flex: 1 1 200px; }
   [hidden] { display: none !important; }
 `;
 
@@ -380,7 +408,8 @@ class ParcelButlerCard extends HTMLElement {
     const told = ["in_progress", "delivered", "problems"].map((key) => this._sensor(key)?.attributes.parcels);
     this._askLinks(JSON.stringify(told));
     const lists = told.map((list) => list?.map((p) => ({ ...p, ...this._links?.[p.id] })));
-    const now = JSON.stringify([lists, this._sources(), this._hass.locale?.language, new Date().toDateString()]);
+    const missing = this._sensor("in_progress")?.attributes.missing_apps || [];
+    const now = JSON.stringify([lists, missing, this._hass.user?.is_admin, this._sources(), this._hass.locale?.language, new Date().toDateString()]);
     if (now === this._shown) return;
     if (this._built !== this._t) this._build(); // the first time, or in another language
     // Never wipe what is being typed: the list updates afterwards.
@@ -390,6 +419,7 @@ class ParcelButlerCard extends HTMLElement {
       return;
     }
     this._shown = now;
+    this._warn(missing);
     this._fill(...lists);
   }
 
@@ -408,6 +438,7 @@ class ParcelButlerCard extends HTMLElement {
     if (this.shadowRoot) this.shadowRoot.replaceChildren();
     else this.attachShadow({ mode: "open" });
     this._list = el("div");
+    this._missing = el("div");
     this._edit = null;
     this._carriers = el("datalist", { id: "carriers" });
     this._error = el("div", { class: "error", role: "alert", hidden: true });
@@ -446,7 +477,7 @@ class ParcelButlerCard extends HTMLElement {
       el(
         "ha-card", {},
         el("div", { class: "head" }, this._title, this._add, refresh),
-        el("div", { class: "body" }, form, this._error, this._list, this._carriers),
+        el("div", { class: "body" }, this._missing, form, this._error, this._list, this._carriers),
       ),
     );
   }
@@ -507,6 +538,17 @@ class ParcelButlerCard extends HTMLElement {
         ...section(t.delivered, done),
       ].filter(Boolean),
     );
+  }
+
+  /** The apps that are needed and not installed. Only an administrator can install them. */
+  _warn(missing) {
+    const t = this._t.apps;
+    this._missing.replaceChildren(...missing.map(({ app, url }) => el(
+      "div", { class: "missing", role: "alert" },
+      el("ha-icon", { icon: "mdi:alert-outline" }),
+      el("span", { text: t[app] }),
+      this._hass.user?.is_admin && el("a", { class: "btn main-btn", href: url, target: "_blank", rel: "noreferrer", text: t.install }),
+    )));
   }
 
   /** Just installed: nothing comes by itself yet. Only an administrator can add a mailbox. */

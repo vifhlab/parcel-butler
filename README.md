@@ -22,7 +22,7 @@ All your parcels in Home Assistant, tracked from your own home, with no account 
 <!-- ha-marketplace:exclude-start -->
 ## Install
 
-You need Home Assistant 2025.12 or newer. With Home Assistant OS, on amd64 or aarch64, the tracking engine is installed for you and takes about 2 GB. The [browser](#carriers-that-require-a-browser), on by default, takes about 3.5 GB more. Elsewhere, see [Without apps](#without-apps).
+You need Home Assistant 2025.12 or newer. With Home Assistant OS, on amd64 or aarch64, the tracking engine is an app to install, which takes about 2 GB. The [browser](#carriers-that-require-a-browser), which is optional, takes about 3.5 GB more. Elsewhere, see [Without apps](#without-apps).
 
 ### From the Marketplace (Home Assistant 2026.11 or newer)
 
@@ -53,9 +53,10 @@ Up to 2026.2, the integration has no icon.
 
 [![Open your Home Assistant and start setting up the integration.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=parcel_butler)
 
-1. Settings, Devices & services, Add integration: **Parcel Butler**. Check the [settings](#settings), then let it install and start its engine, which can take several minutes the first time. The browser, if you leave it on, then installs in the background.
-2. Add your first mailbox in the window that follows. For the others, or if that window does not open (older Home Assistant), use **Add a mailbox** on the integration page.
-3. Open **My parcels** in the sidebar. The page is there as soon as the integration is added: your parcels show up on it, and you add, complete and refresh them there. If it is missing, reload the page.
+1. Install the engine: [open the page of **Parcel Engine**](https://my.home-assistant.io/redirect/supervisor_addon/?addon=7bb59d6c_parcel_engine&repository_url=https%3A%2F%2Fgithub.com%2Fvifhlab%2Fparcel-butler) in your Home Assistant, accept to add the repository, press **Install**, then **Start**. The installation can take several minutes. If you want it, do the same with [**Parcel Browser**](https://my.home-assistant.io/redirect/supervisor_addon/?addon=7bb59d6c_parcel_browser&repository_url=https%3A%2F%2Fgithub.com%2Fvifhlab%2Fparcel-butler), now or later.
+2. Settings, Devices & services, Add integration: **Parcel Butler**. It finds the engine by itself, then shows the [settings](#settings).
+3. Add your first mailbox in the window that follows. For the others, or if that window does not open (older Home Assistant), use **Add a mailbox** on the integration page.
+4. Open **My parcels** in the sidebar. The page is there as soon as the integration is added: your parcels show up on it, and you add, complete and refresh them there. If it is missing, reload the page.
 
 Home Assistant does not let an integration show a card on its own page in the settings, hence this page in the sidebar. To remove it from your sidebar, open your profile and edit the sidebar.
 
@@ -68,7 +69,6 @@ They show when you add the integration, and can be changed later on its page:
 | Setting | Default | What it does |
 | --- | --- | --- |
 | Your postcode | empty | Some carriers need it to show a parcel |
-| Use a browser for carriers that require one | on for a new installation | Installs the Parcel Browser app, for [these carriers](#carriers-that-require-a-browser) |
 | Ask the Universal Postal Union as a last resort | on | Also sends it the number of a parcel that a carrier has no answer for. Useful for international post |
 | Show orders that have not shipped yet | on | See [Orders](#orders-that-have-not-shipped-yet). Off, they are kept aside, without a notification, until they ship |
 | Show parcels without a tracking number | on | Off, those known from a mail that does not give their number are kept aside: page, card, sensors, calendar and events leave them out. They show once a mail with the same order number gives it. Some shops, such as Amazon, rarely give it |
@@ -105,7 +105,7 @@ Some shops give no number in their mail, only a button that leads to a tracking 
 
 - The pages of AfterShip, Narvar, Sendcloud, parcelLab, ShipStation, 17TRACK and Shopify, among others, are understood, and the links that shops use to count clicks are followed. **The shop may then see that its link was opened**, as if you had clicked on it.
 - At most 3 links of a mail are opened, and only addresses on the Internet, never those of your home network. If the number is not there yet, Parcel Butler asks again later.
-- It needs the app that the integration installs. With an engine that you [run yourself](#without-apps), only the links that contain the number are understood.
+- It needs the Parcel Engine app. With an engine that you [run yourself](#without-apps), only the links that contain the number are understood.
 
 It has been tried with invented links so far, not with real mails. If a shop is missed, please open an issue with its name.
 
@@ -129,11 +129,20 @@ So as not to spoil a surprise, turn on **Gift mode** in the settings. What you o
 
 ## The engine
 
-Parcel Butler needs the **Parcel Engine** app, which queries the carriers. You do not have to look after it: the integration adds this repository to your app store, installs the app, starts it again if it was stopped when Home Assistant starts, and updates it when a new version of Parcel Butler needs it. When Home Assistant offers updates for both, update the integration first: once restarted, it updates the app itself. It also turns on the app's watchdog, so that Home Assistant starts the engine again if it crashes: you can turn it off on the app's page. The app stays visible in your app list. Deleting the integration removes the app and the repository.
+Parcel Butler needs the **Parcel Engine** app, which queries the carriers. You install it, and Parcel Butler never changes your apps by itself: when something is needed, Home Assistant tells you in Settings, under Repairs, and you confirm.
+
+| Message | What to do |
+| --- | --- |
+| The app is not installed | Follow the link, then press **Install** and **Start**. The page of the parcels says it too |
+| App stopped | Submit to start it. To have Home Assistant start it again when it crashes, turn on **Watchdog** on its page |
+| App to update | Submit: the version that your version of Parcel Butler needs is installed, after a backup of the app. You can also update from the list of updates |
+| The engine waits for a setting | Submit to connect the browser to it, or to disconnect it, and restart it |
+
+Parcels are still tracked with an older engine, until you update it. If you delete the integration, also uninstall the apps, from their pages.
 
 ### Carriers that require a browser
 
-Some sites refuse anything but a real browser. For them, the setting "Use a browser for carriers that require one" installs a second app, **Parcel Browser**, and removes it when you turn it off. It is on by default when you add the integration, since version 0.4.0-beta.1. If you added it before, it stays as it was: turn it on in the settings if you want it. Expect about 3.5 GB of disk, 200 to 400 MB of memory when idle and up to 1 GB while it reads a page. Its watchdog is turned on too.
+Some sites refuse anything but a real browser. For them, install a second app, **Parcel Browser**: [open its page](https://my.home-assistant.io/redirect/supervisor_addon/?addon=7bb59d6c_parcel_browser&repository_url=https%3A%2F%2Fgithub.com%2Fvifhlab%2Fparcel-butler), press **Install**, then **Start**, and confirm in the repairs that the engine may use it. When a parcel waits for this app, Home Assistant and the page of the parcels tell you. Uninstall it if you no longer want it. Expect about 3.5 GB of disk, 200 to 400 MB of memory when idle and up to 1 GB while it reads a page.
 
 | | Carriers |
 | --- | --- |
@@ -141,7 +150,7 @@ Some sites refuse anything but a real browser. For them, the setting "Use a brow
 | Use it when their site refuses a request | DHL (Germany), UPS, Chronopost, DPD Portugal, and others |
 | Need a browser adapted to them, which this app is not | FedEx, USPS, SF Express, DPD Greece, J&T Express in Brazil and Malaysia, and others |
 
-This list comes from the documentation of the engine. With the app, Mondial Relay and DHL have answered so far, for one parcel each. DHL refuses the questions of the engine, so the browser opens its tracking page and Parcel Butler reads what it shows, without the expected delivery day. The others have not been tried: a site can still refuse it, or change. Getting past such a check may also go against the terms of use of a site: using the browser is your choice, and you can turn it off at any time.
+This list comes from the documentation of the engine. With the app, Mondial Relay and DHL have answered so far, for one parcel each. DHL refuses the questions of the engine, so the browser opens its tracking page and Parcel Butler reads what it shows, without the expected delivery day. The others have not been tried: a site can still refuse it, or change. Getting past such a check may also go against the terms of use of a site: using the browser is your choice, and you can uninstall it at any time.
 
 ### Without apps
 

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Mapping
+import logging
 from typing import Any
 
 import voluptuous as vol
@@ -36,11 +37,10 @@ from homeassistant.helpers.selector import (
 )
 
 from .const import (
-    CONF_BROWSER,
+    APP_PAGES,
     CONF_CLIENT_ID,
     CONF_CLIENT_SECRET,
     CONF_ENGINE_APP,
-    CONF_ENGINE_WATCHDOG,
     CONF_ENGINE_TOKEN,
     CONF_ENGINE_URL,
     CONF_FOLDERS,
@@ -81,6 +81,9 @@ from .microsoft import LINK_SCOPE, SCOPE, Code, Microsoft
 from .notice_flow import NotificationFlow
 from .shop_flow import CarrierFlow, ShopFlow
 from .signin import SignInError
+
+_LOGGER = logging.getLogger(__name__)
+ENGINE_SECONDS = 20  # that an app may take to answer once started, while the user waits
 
 _PASSWORD = TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD))
 _EMAIL = TextSelector(TextSelectorConfig(type=TextSelectorType.EMAIL, autocomplete="email"))
@@ -131,17 +134,15 @@ async def _engine_errors(hass: HomeAssistant, data: Mapping[str, Any]) -> dict[s
 _ENGINE_SCHEMA = {vol.Required(CONF_ENGINE_URL): str, vol.Optional(CONF_ENGINE_TOKEN): _PASSWORD}
 
 
-def _settings_schema(managed: bool, browser: bool) -> dict[vol.Marker, Any]:
+def _settings_schema(app: bool = False) -> dict[vol.Marker, Any]:
     """The settings, the same when adding the integration and later.
 
-    `managed` is for the engine that we install: one run with Docker has its own environment for these. `browser` is
-    the default of that setting. It is on for a new installation only: a browser of 3.5 GB is no surprise for the others.
+    `app` adds that of the engine app, which has to restart: only later, and confirmed. One run with Docker has its own
+    environment for it.
     """
     return {
         vol.Optional(CONF_POSTCODE): str,
-        **({
-            vol.Required(CONF_BROWSER, default=browser): bool, vol.Required(CONF_POSTAL_UNION, default=True): bool,
-        } if managed else {}),
+        **({vol.Required(CONF_POSTAL_UNION, default=True): bool} if app else {}),
         vol.Required(CONF_SHOW_ORDERED, default=DEFAULT_SHOW_ORDERED): bool,
         vol.Required(CONF_SHOW_UNNUMBERED, default=DEFAULT_SHOW_UNNUMBERED): bool,
         vol.Required(CONF_KEEP_UNCONFIRMED, default=DEFAULT_KEEP_UNCONFIRMED): bool,
@@ -175,46 +176,58 @@ class ParcelButlerConfigFlow(ConfigFlow, domain=DOMAIN):
         return {SUBENTRY_MAILBOX: MailboxFlow, SUBENTRY_SHOP: ShopFlow, SUBENTRY_CARRIER: CarrierFlow, SUBENTRY_NOTIFICATION: NotificationFlow}
 
     def __init__(self) -> None:
-        self._options: dict[str, Any] = {}
-        self._installing: asyncio.Task[str] | None = None
-        self._failure = ""
+        self._url = ""
+        """The address of the engine app, once it answered."""
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """With the Supervisor, the engine is installed for the user. Without it, they run it themselves."""
+        """With the Supervisor, the engine is an app that the user installs. Without it, they run it with Docker."""
         if not is_hassio(self.hass):
             return await self.async_step_manual()
-        if user_input is not None:
-            self._options = _settings(user_input)
+        if not self._url and await self._async_engine_problem():
             return await self.async_step_engine()
-        return self.async_show_form(step_id="user", data_schema=vol.Schema(_settings_schema(True, True)))
+        if user_input is not None:
+            return self.async_create_entry(
+                title="Parcel Butler", data={CONF_ENGINE_URL: self._url, CONF_ENGINE_APP: True}, options=_settings(user_input)
+            )
+        return self.async_show_form(step_id="user", data_schema=vol.Schema(_settings_schema()))
 
     async def async_step_engine(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """Install and start the engine: a few minutes the first time."""
-        from .engine_app import async_ensure  # noqa: PLC0415
+        """How to install the engine. Goes on once it answers."""
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            if not (problem := await self._async_engine_problem(ENGINE_SECONDS)):
+                return await (self.async_step_reconfigure() if self.source == SOURCE_RECONFIGURE else self.async_step_user())
+            errors["base"] = problem
+        return self.async_show_form(
+            step_id="engine", data_schema=vol.Schema({}), errors=errors, last_step=False,
+            description_placeholders={"engine_url": APP_PAGES["engine"], "browser_url": APP_PAGES["browser"]},
+        )
 
-        if self._installing is None:
-            postal_union = self._options.get(CONF_POSTAL_UNION, True)
-            watchdog = True
-            # A wanted browser is installed in the background, once the integration is added: it is large, and the
-            # engine works without it.
-            browser = False
-            if self.source == SOURCE_RECONFIGURE:
-                entry = self._get_reconfigure_entry()
-                postal_union = entry.options.get(CONF_POSTAL_UNION, True)
-                browser = entry.options.get(CONF_BROWSER, False)
-                watchdog = not entry.data.get(CONF_ENGINE_WATCHDOG)
-            self._installing = self.hass.async_create_task(
-                async_ensure(self.hass, postal_union, watchdog=watchdog, browser=browser), eager_start=False
-            )
-        if not self._installing.done():
-            return self.async_show_progress(
-                step_id="engine", progress_action="engine", progress_task=self._installing
-            )
-        if err := self._installing.exception():
-            self._failure = str(err)
-            self._installing = None
-            return self.async_show_progress_done(next_step_id="engine_failed")
-        return self.async_show_progress_done(next_step_id="engine_ready")
+    async def _async_engine_problem(self, seconds: float = 0) -> str:
+        """Find the engine app. Empty once it answers, which it may take these seconds to do after it starts."""
+        from homeassistant.components.hassio import AddonError  # noqa: PLC0415
+
+        from .engine_app import async_look  # noqa: PLC0415
+
+        until = self.hass.loop.time() + seconds
+        while True:
+            try:
+                app = (await async_look(self.hass)).get("engine")
+            except AddonError:
+                return "supervisor"
+            if not app:
+                return "engine_missing"
+            if not app.running:
+                return "engine_stopped"
+            try:
+                await Engine(async_get_clientsession(self.hass), app.url).check()
+            except EngineError:
+                if self.hass.loop.time() >= until:
+                    return "engine_starting"
+                await asyncio.sleep(1)
+                continue
+            self._url = app.url
+            return ""
 
     async def async_on_create_entry(self, result: ConfigFlowResult) -> ConfigFlowResult:
         """Go on with the first mailbox: without one, nothing arrives by itself. It can be closed.
@@ -230,28 +243,13 @@ class ParcelButlerConfigFlow(ConfigFlow, domain=DOMAIN):
         result["next_flow"] = (FlowType.CONFIG_SUBENTRIES_FLOW, flow["flow_id"])
         return result
 
-    async def async_step_engine_failed(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """Say why, and offer to try again."""
-        if user_input is not None:
-            return await self.async_step_engine()
-        return self.async_show_form(
-            step_id="engine_failed", data_schema=vol.Schema({}), description_placeholders={"error": self._failure}
-        )
-
-    async def async_step_engine_ready(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        assert self._installing
-        data = {CONF_ENGINE_URL: self._installing.result(), CONF_ENGINE_APP: True, CONF_ENGINE_WATCHDOG: True}
-        if self.source == SOURCE_RECONFIGURE:
-            return self.async_update_and_abort(self._get_reconfigure_entry(), data=data)
-        return self.async_create_entry(title="Parcel Butler", data=data, options=self._options)
-
     async def async_step_manual(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """An engine that the user runs with Docker."""
         errors: dict[str, str] = {}
         if user_input is not None and not (errors := await _engine_errors(self.hass, user_input)):
             engine = {key: user_input.pop(key) for key in (CONF_ENGINE_URL, CONF_ENGINE_TOKEN) if key in user_input}
             return self.async_create_entry(title="Parcel Butler", data=engine, options=_settings(user_input))
-        schema = vol.Schema({**_ENGINE_SCHEMA, **_settings_schema(False, False)})
+        schema = vol.Schema({**_ENGINE_SCHEMA, **_settings_schema()})
         return self.async_show_form(
             step_id="manual", errors=errors,
             data_schema=self.add_suggested_values_to_schema(
@@ -262,7 +260,9 @@ class ParcelButlerConfigFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_reconfigure(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         entry = self._get_reconfigure_entry()
         if entry.data.get(CONF_ENGINE_APP):
-            return await self.async_step_engine()
+            if not self._url and await self._async_engine_problem():
+                return await self.async_step_engine()
+            return self.async_update_and_abort(entry, data={CONF_ENGINE_URL: self._url, CONF_ENGINE_APP: True})
         errors: dict[str, str] = {}
         if user_input is not None and not (errors := await _engine_errors(self.hass, user_input)):
             return self.async_update_and_abort(entry, data=user_input)
@@ -275,14 +275,35 @@ class ParcelButlerConfigFlow(ConfigFlow, domain=DOMAIN):
 class ParcelButlerOptionsFlow(OptionsFlow):
     """The settings."""
 
+    def __init__(self) -> None:
+        self._settings: dict[str, Any] = {}
+
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        app = bool(self.config_entry.data.get(CONF_ENGINE_APP))
         if user_input is not None:
-            return self.async_create_entry(data=_settings(user_input))
-        # Off unless it was turned on: whoever never opened the settings has no browser.
-        schema = vol.Schema(_settings_schema(bool(self.config_entry.data.get(CONF_ENGINE_APP)), False))
+            self._settings = _settings(user_input)
+            before = self.config_entry.options.get(CONF_POSTAL_UNION, True)
+            if app and self._settings[CONF_POSTAL_UNION] != before:
+                return await self.async_step_engine()
+            return self.async_create_entry(data=self._settings)
+        schema = vol.Schema(_settings_schema(app))
         return self.async_show_form(
             step_id="init", data_schema=self.add_suggested_values_to_schema(schema, self.config_entry.options)
         )
+
+    async def async_step_engine(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """The engine only reads this setting when it starts: confirm that it restarts."""
+        if user_input is None:
+            return self.async_show_form(step_id="engine", data_schema=vol.Schema({}))
+        from homeassistant.components.hassio import AddonError  # noqa: PLC0415
+
+        from .engine_app import SETTINGS, async_fix  # noqa: PLC0415
+
+        try:
+            await async_fix(self.hass, SETTINGS, self._settings[CONF_POSTAL_UNION])
+        except AddonError as err:
+            _LOGGER.error("%s", err)  # the settings are saved: a repair then offers to give them to the engine
+        return self.async_create_entry(data=self._settings)
 
 
 class MailboxFlow(ConfigSubentryFlow):

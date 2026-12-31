@@ -30,6 +30,7 @@ window.sources = ["mailbox"];
 window.linksAsked = 0;
 window.linksFail = false;
 window.links = {};
+window.missing = undefined;
 window.give = (parcels, language) => {
   const states = {}, entities = {};
   for (const [key, list] of Object.entries(parcels)) {
@@ -38,7 +39,8 @@ window.give = (parcels, language) => {
       links[rest.id] = {subject, mail_url, mail_trashed, order_url, url};
       return rest;
     });
-    states[`sensor.${key}`] = {state: String(list.length), attributes: {parcels: told}};
+    const apps = key === "in_progress" && missing ? {missing_apps: missing} : {};
+    states[`sensor.${key}`] = {state: String(list.length), attributes: {parcels: told, ...apps}};
     entities[`sensor.${key}`] = {platform: "parcel_butler", translation_key: key};
   }
   for (const key of sources) entities[`sensor.${key}`] = {platform: "parcel_butler", translation_key: key};

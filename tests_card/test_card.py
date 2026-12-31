@@ -154,7 +154,7 @@ def test_no_day(card, expected) -> None:
     ({"status": "Trié à Lyon"}, "Trié à Lyon"),
     ({"error": "not_found"}, "Pas encore connu du transporteur"),
     ({"error": "not_found", "status": "Trié à Lyon"}, "Trié à Lyon"),
-    ({"error": "browser_needed"}, "Ce transporteur demande un navigateur, à activer dans les réglages de Parcel Butler"),
+    ({"error": "browser_needed"}, "Ce transporteur demande l'application Parcel Browser, qui n'est pas installée"),
     ({"needs": "carrier", "error": "invalid_number"}, "Numéro refusé par ce transporteur. Quel transporteur ?"),
     ({"stage": "ready_for_pickup", "pickup_point": "Tabac de la gare"}, "Tabac de la gare"),
 ])
@@ -531,3 +531,22 @@ def test_nothing_overflows(new_page, width) -> None:
     card.show(parcel(title="Un" + "e" * 80, needs="carrier", action="tax_id", choices=[{"id": str(i), "name": "Transporteur"} for i in range(8)]))
     card.open("Une").get_by_role("button", name="Modifier").click()
     assert card.page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
+
+def test_the_apps_that_are_missing(card) -> None:
+    """Above the list, with the way to install them for an administrator."""
+    page = card.page
+    card.show(parcel())
+    assert not page.get_by_role("alert").filter(visible=True).count()
+    page.evaluate("missing = [{app: 'engine', url: 'https://my.test/engine'}, {app: 'browser', url: 'https://my.test/browser'}]")
+    card.show(parcel())
+    engine, browser = page.locator(".missing").all()
+    assert "Parcel Engine n'est pas installée" in engine.inner_text() and "Parcel Browser" in browser.inner_text()
+    links = page.get_by_role("link", name="Installer", exact=True)
+    assert [link.get_attribute("href") for link in links.all()] == ["https://my.test/engine", "https://my.test/browser"]
+    page.evaluate("user = {is_admin: false}")
+    card.show(parcel())
+    assert page.locator(".missing").count() == 2 and not links.count()
+    page.evaluate("missing = []")
+    card.show(parcel())
+    assert not page.locator(".missing").count()

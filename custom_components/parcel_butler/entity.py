@@ -8,7 +8,7 @@ from homeassistant.config_entries import ConfigSubentry
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity import Entity
 
-from .const import BROWSER_VERSION, CONF_BROWSER, CONF_ENGINE_APP, CONF_PROVIDER, CONF_SHOP, DOMAIN, ENGINE_VERSION, MANUFACTURER, PANEL_URL
+from .const import CONF_ENGINE_APP, CONF_PROVIDER, CONF_SHOP, DOMAIN, ENGINE_VERSION, MANUFACTURER, PANEL_URL
 from .mail.providers import PROVIDERS
 from .manager import Mailbox, Manager, ShopAccount
 from .parcels import Parcel
@@ -20,8 +20,7 @@ def _model(manager: Manager) -> str:
     name = "universal-parcel-scraper"
     if not manager.entry.data.get(CONF_ENGINE_APP):
         return name  # run by the user, who chooses its version
-    engine = f"{name} {ENGINE_VERSION}"
-    return f"{engine} + TRAWL {BROWSER_VERSION}" if manager.entry.options.get(CONF_BROWSER) else engine
+    return f"{name} {ENGINE_VERSION}"
 
 
 class ParcelEntity(Entity):

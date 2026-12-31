@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import logging
+from datetime import timedelta
 from pathlib import Path
 from typing import Any
 
@@ -12,16 +12,15 @@ from homeassistant.components.panel_custom import async_register_panel
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import config_validation as cv, issue_registry as ir
+from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.typing import ConfigType
 from homeassistant.loader import async_get_integration
 
-from .const import ACCOUNTS, CONF_BROWSER, CONF_ENGINE_APP, CONF_ENGINE_WATCHDOG, CONF_POSTAL_UNION, CONF_TOKEN, DOMAIN, PANEL_URL
+from .const import ACCOUNTS, CONF_ENGINE_APP, CONF_TOKEN, DOMAIN, PANEL_URL
 from .manager import Manager, ParcelButlerEntry, async_sign_out
 from .photos import Photos, PhotoView
 from .services import async_setup_services
-
-_LOGGER = logging.getLogger(__name__)
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 PLATFORMS = [Platform.BINARY_SENSOR, Platform.BUTTON, Platform.CALENDAR, Platform.EVENT, Platform.IMAGE, Platform.SENSOR]
@@ -52,13 +51,12 @@ def _card_url(version: object) -> str:
 
 
 def _settings(entry: ParcelButlerEntry) -> dict[str, Any]:
-    """What requires a reload when it changes: not the tokens that are renewed, nor the note about the watchdog."""
+    """What requires a reload when it changes: not the tokens that are renewed."""
     boxes = {
         key: {k: v for k, v in sub.data.items() if k != CONF_TOKEN} | {"_signed_in": sub.data.get("signed_in")}
         for key, sub in entry.subentries.items()
     }
-    data = {k: v for k, v in entry.data.items() if k != CONF_ENGINE_WATCHDOG}
-    return {"data": data, "options": dict(entry.options), "boxes": boxes}
+    return {"data": dict(entry.data), "options": dict(entry.options), "boxes": boxes}
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ParcelButlerEntry) -> bool:
@@ -88,30 +86,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: ParcelButlerEntry) -> bo
     entry.async_on_unload(lambda: async_remove_panel(hass, PANEL_URL))
     manager.async_start()
     if entry.data.get(CONF_ENGINE_APP):
-        entry.async_create_background_task(hass, _async_ensure_engine(hass, entry), "parcel_butler_engine")
+        from .engine_app import Watch  # noqa: PLC0415
+
+        manager.watch = Watch(hass, entry)
+        entry.async_on_unload(async_track_time_interval(hass, manager.watch.async_check, timedelta(minutes=1)))
+        entry.async_create_background_task(hass, manager.watch.async_check(), f"{DOMAIN}_apps")
     return True
-
-
-async def _async_ensure_engine(hass: HomeAssistant, entry: ParcelButlerEntry) -> None:
-    """The engine is required: put it back if it was stopped or removed, and up to date."""
-    from homeassistant.components.hassio import AddonError  # noqa: PLC0415
-
-    from .engine_app import async_browser_url, async_ensure  # noqa: PLC0415
-
-    try:
-        await async_ensure(
-            hass, entry.options.get(CONF_POSTAL_UNION, True), watchdog=not entry.data.get(CONF_ENGINE_WATCHDOG),
-            browser=entry.options.get(CONF_BROWSER, False),
-        )
-        if entry.options.get(CONF_BROWSER):
-            entry.runtime_data.browser_url = await async_browser_url(hass)
-    except AddonError as err:
-        _LOGGER.error("%s", err)
-        return
-    if not entry.data.get(CONF_ENGINE_WATCHDOG):
-        hass.config_entries.async_update_entry(entry, data={**entry.data, CONF_ENGINE_WATCHDOG: True})
-    # The engine may have changed, or have its browser now: ask again for what failed, without waiting.
-    await entry.runtime_data.async_retry()
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ParcelButlerEntry) -> bool:
@@ -123,14 +103,10 @@ async def async_unload_entry(hass: HomeAssistant, entry: ParcelButlerEntry) -> b
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: ParcelButlerEntry) -> None:
-    """Delete the parcel list, the repair issues and the engine that was installed for us."""
+    """Delete the parcel list and the repair issues. The apps are the user's: they stay."""
     for sub in entry.subentries.values():
         if sub.subentry_type in ACCOUNTS:
             await async_sign_out(hass, sub.data)
-    if entry.data.get(CONF_ENGINE_APP):
-        from .engine_app import async_remove  # noqa: PLC0415
-
-        await async_remove(hass)
     await Photos(hass, entry.entry_id).async_remove()
     await Store(hass, 1, f"{DOMAIN}.{entry.entry_id}").async_remove()
     for domain, issue in list(ir.async_get(hass).issues):

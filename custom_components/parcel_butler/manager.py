@@ -320,7 +320,15 @@ class Manager:
         self._reading = asyncio.Lock()
         self._ask_again = False
         self.browser_url = ""
-        """The browser app, once it runs."""
+        """The browser app, while it runs and the engine knows it."""
+        self.app_versions: dict[str, str] | None = None
+        """Our apps that are installed. None until the Supervisor has told, and with an engine run by the user."""
+        self.watch: Any = None
+        """Looks at the apps, when there is a Supervisor."""
+        self._linked = False
+        """The engine knows the browser."""
+        self._engine_down = False
+        """The engine app is missing or stopped, which the user is told: that is why it does not answer."""
         self.engine = self._engine()
 
     def _engine(self) -> Engine:
@@ -344,6 +352,7 @@ class Manager:
             if parcel.followed and parcel.followed not in self.accounts and parcel.followed not in NAMES.values():
                 parcel.followed, parcel.next_check = "", None  # by the account of a carrier, removed since
         # Turned on since, they may find what no carrier knew.
+        self._linked = data.get("last_resorts", {}).get(CONF_BROWSER, False)
         self._ask_again = any(self._last_resorts[k] and not v for k, v in data.get("last_resorts", {}).items() if k in self._last_resorts)
         for parcel in self.parcels.values():
             if parcel.told_more and parcel.told_by not in self.accounts:
@@ -383,7 +392,7 @@ class Manager:
     @property
     def _last_resorts(self) -> dict[str, bool]:
         settings = self._settings
-        return {CONF_BROWSER: bool(settings.get(CONF_BROWSER, False)), CONF_POSTAL_UNION: bool(settings.get(CONF_POSTAL_UNION, True))}
+        return {CONF_BROWSER: self._linked, CONF_POSTAL_UNION: bool(settings.get(CONF_POSTAL_UNION, True))}
 
     @callback
     def async_start(self) -> None:
@@ -481,8 +490,9 @@ class Manager:
     def _engine_state(self, ok: bool, err: EngineError | None = None) -> None:
         if ok:
             ir.async_delete_issue(self.hass, DOMAIN, "engine_unreachable")
-        elif self.engine_ok:
-            _LOGGER.warning("The tracking engine does not answer: %s", err)
+        elif not self._engine_down:
+            if self.engine_ok:
+                _LOGGER.warning("The tracking engine does not answer: %s", err)
             ir.async_create_issue(
                 self.hass, DOMAIN, "engine_unreachable", is_fixable=False, severity=ir.IssueSeverity.ERROR,
                 translation_key="engine_unreachable", translation_placeholders={"url": self._settings[CONF_ENGINE_URL]},
@@ -490,6 +500,36 @@ class Manager:
         if ok != self.engine_ok:
             self.engine_ok = ok
             async_dispatcher_send(self.hass, self.signal)
+
+    # --- The apps ---
+
+    @callback
+    def async_set_apps(self, *, versions: dict[str, str], browser_url: str, linked: bool, engine_down: bool) -> None:
+        """What the Supervisor says of our apps."""
+        before = self.missing_apps
+        if linked and not self._linked:
+            self._ask_again = True  # it may find what no carrier knew
+        if linked != self._linked:
+            self.async_save_soon()
+        self.app_versions, self.browser_url, self._linked, self._engine_down = versions, browser_url, linked, engine_down
+        if engine_down:
+            ir.async_delete_issue(self.hass, DOMAIN, "engine_unreachable")  # the reason is told instead
+        if self.missing_apps != before:
+            async_dispatcher_send(self.hass, self.signal)
+
+    @property
+    def missing_apps(self) -> list[str]:
+        """The apps that are needed and not installed: the engine always is, the browser for some parcels."""
+        if self.app_versions is None:
+            return []
+        needed = ["engine", *(["browser"] if self.browser_carriers else [])]
+        return [key for key in needed if key not in self.app_versions]
+
+    @property
+    def browser_carriers(self) -> str:
+        """The carriers of the parcels that wait for a browser."""
+        waiting = {p.carrier for p in self.parcels.values() if p.error == "browser_needed" and not p.final}
+        return ", ".join(sorted(self.carrier_name(carrier) for carrier in waiting))
 
     # --- Sources that break ---
 
@@ -1600,7 +1640,7 @@ class Manager:
         except EngineError as err:
             _LOGGER.debug("Tracking %s: %s", parcel.id, err.reason)
             self._engine_state(True)
-            parcel.error = "browser_needed" if self._lacks_browser(parcel) else "carrier_unavailable"
+            parcel.error = "browser_needed" if self._lacks_browser(parcel, err) else "carrier_unavailable"
             parcel.reason = err.reason if re.fullmatch(r"[a-z_-]{1,40}|browser_[a-z]+: [\w/=.+, -]{1,400}", err.reason) else "other"
             parcel.failures += 1
             if parcel.error == "carrier_unavailable" and err.reason in CHANGED | OUT_OF_REACH:
@@ -1666,12 +1706,11 @@ class Manager:
                 raise
         return await dhl.track(async_get_clientsession(self.hass), self.browser_url, parcel.number, language)
 
-    def _lacks_browser(self, parcel: Parcel) -> bool:
-        """The carrier requires a browser, which the user could turn on."""
+    def _lacks_browser(self, parcel: Parcel, err: EngineError) -> bool:
+        """The carrier requires a browser, which the user could install."""
         return (
-            parcel.carrier in BROWSER_CARRIERS
-            and bool(self._settings.get(CONF_ENGINE_APP))
-            and not self._settings.get(CONF_BROWSER)
+            self.app_versions is not None and "browser" not in self.app_versions
+            and (parcel.carrier in BROWSER_CARRIERS or (parcel.carrier == dhl.CARRIER and err.reason == "challenge"))
         )
 
     async def _async_choose(self, parcel: Parcel) -> bool:

@@ -2,13 +2,15 @@
   "title": "Parcel Butler",
   "config": {
     "step": {
+      "engine": {
+        "title": "Install the tracking engine",
+        "description": "Parcel Butler queries carriers from your home, with the **Parcel Engine** app (about 2 GB). You install it yourself:\n\n1. [Open the page of Parcel Engine]({engine_url}) and accept to add the repository.\n2. Press **Install**. It can take several minutes.\n3. Press **Start**, then come back here and continue. If this window was closed, add Parcel Butler again.\n\nOptional, now or later: [Parcel Browser]({browser_url}) (about 3.5 GB), for carriers that require a real browser, such as Mondial Relay or DPD France.\n\nThe engine is a separate project, free for noncommercial use only."
+      },
       "user": {
         "title": "Parcel Butler",
-        "description": "Parcel Butler installs and starts its tracking engine for you: the \"Parcel Engine\" app, about 2 GB. It queries carriers from your home, and is removed if you delete the integration.\n\nThe engine is a separate project, free for noncommercial use only.\n\nThe settings below can all be changed later. If you leave the browser on, it installs in the background afterwards: allow about 3.5 GB more.",
+        "description": "The tracking engine is ready. The settings below can all be changed later.",
         "data": {
           "postcode": "Your postcode",
-          "browser": "Use a browser for carriers that require one",
-          "postal_union": "Ask the Universal Postal Union as a last resort",
           "show_ordered": "Show orders that have not shipped yet",
           "show_unnumbered": "Show parcels without a tracking number",
           "keep_unconfirmed": "Keep parcels whose delivery is not confirmed",
@@ -20,18 +22,12 @@
         },
         "data_description": {
           "postcode": "Some carriers, such as GLS, PostNL or Mondial Relay, need it to show a parcel. It is only sent to the carrier.",
-          "browser": "Needed by carriers whose sites refuse anything else, such as Mondial Relay, DPD France, Kolay Gelsin or Loggi. Also helps when another one, such as DHL or UPS, refuses a request. Installs the \"Parcel Browser\" app, about 3.5 GB, with up to 1 GB of memory while it reads a page. A site can still refuse it.",
-          "postal_union": "When a carrier has no answer, the parcel number is also sent to the Universal Postal Union, the organization of the world's postal services. Useful for international post.",
           "show_ordered": "From the mails that confirm an order, when they give its number, and from your Amazon account. The order then becomes a parcel once it ships. It leaves the list if a mail says that it was cancelled, or by itself after 30 days without shipping. When this is off, it is kept aside, without a notification, until it ships.",
           "show_unnumbered": "A shop does not always give the number in its mail. When this is off, such a parcel is kept aside, without a notification, and shows as soon as a mail with the same order number gives it.",
           "keep_unconfirmed": "For parcels without a tracking number, when they are shown. Some shops, such as Amazon, may never say that a parcel was delivered. When this is off, it leaves the list some days after its delivery day. It is kept aside for 90 days: turn this back on to see it again. When this is on, it stays until a mail confirms the delivery or you remove it.",
           "gift_mode": "So as not to spoil a surprise. What you ordered and the subject of the mails show nowhere: page, card, sensors, calendar and events. The buttons that lead to the mail, to the order or to the page of the shop are hidden too. The shop, the carrier, the tracking and the names you give stay. Turn this off to see everything again.",
           "gift_hide_shop": "Only counts when the gift mode is on. The parcel then goes by its tracking number or its carrier, and its order number is hidden too, as it often tells the shop."
         }
-      },
-      "engine_failed": {
-        "title": "The engine is not ready",
-        "description": "{error}\n\nSubmit to try again."
       },
       "manual": {
         "title": "Tracking engine",
@@ -70,14 +66,15 @@
     "error": {
       "engine_unreachable": "The engine does not answer at this address. Is it started?",
       "engine_auth": "The engine refuses this token.",
-      "invalid_url": "The address must start with http:// or https://"
+      "invalid_url": "The address must start with http:// or https://",
+      "engine_missing": "Parcel Engine is not installed yet.",
+      "engine_stopped": "Parcel Engine is installed, but not started.",
+      "engine_starting": "Parcel Engine is started, but does not answer yet. Try again in a moment.",
+      "supervisor": "Home Assistant does not give the list of your apps for now. Try again in a moment."
     },
     "abort": {
       "single_instance_allowed": "Parcel Butler is already set up.",
       "reconfigure_successful": "Engine updated."
-    },
-    "progress": {
-      "engine": "Installing and starting the tracking engine. The first time, this can take several minutes."
     }
   },
   "options": {
@@ -86,7 +83,6 @@
         "title": "Settings",
         "data": {
           "postcode": "Your postcode",
-          "browser": "Use a browser for carriers that require one",
           "postal_union": "Ask the Universal Postal Union as a last resort",
           "show_ordered": "Show orders that have not shipped yet",
           "show_unnumbered": "Show parcels without a tracking number",
@@ -99,7 +95,6 @@
         },
         "data_description": {
           "postcode": "Some carriers, such as GLS, PostNL or Mondial Relay, need it to show a parcel. It is only sent to the carrier.",
-          "browser": "Needed by carriers whose sites refuse anything else, such as Mondial Relay, DPD France, Kolay Gelsin or Loggi. Also helps when another one, such as DHL or UPS, refuses a request. Installs the \"Parcel Browser\" app, about 3.5 GB, with up to 1 GB of memory while it reads a page. A site can still refuse it.",
           "postal_union": "When a carrier has no answer, the parcel number is also sent to the Universal Postal Union, the organization of the world's postal services. Useful for international post.",
           "show_ordered": "From the mails that confirm an order, when they give its number, and from your Amazon account. The order then becomes a parcel once it ships. It leaves the list if a mail says that it was cancelled, or by itself after 30 days without shipping. When this is off, it is kept aside, without a notification, until it ships.",
           "show_unnumbered": "A shop does not always give the number in its mail. When this is off, such a parcel is kept aside, without a notification, and shows as soon as a mail with the same order number gives it.",
@@ -107,6 +102,10 @@
           "gift_mode": "So as not to spoil a surprise. What you ordered and the subject of the mails show nowhere: page, card, sensors, calendar and events. The buttons that lead to the mail, to the order or to the page of the shop are hidden too. The shop, the carrier, the tracking and the names you give stay. Turn this off to see everything again.",
           "gift_hide_shop": "Only counts when the gift mode is on. The parcel then goes by its tracking number or its carrier, and its order number is hidden too, as it often tells the shop."
         }
+      },
+      "engine": {
+        "title": "Restart the engine?",
+        "description": "The Parcel Engine app only reads the setting of the Universal Postal Union when it starts. Submit to save it and restart the app. Tracking stops for less than a minute."
       }
     }
   },
@@ -727,9 +726,64 @@
       "title": "{mailbox} needs an app password",
       "description": "Parcel Butler no longer signs in with Google. [Create an app password]({url}), then edit this mailbox in Parcel Butler to enter it. Your parcels are kept."
     },
-    "browser_unavailable": {
-      "title": "The browser could not be installed",
-      "description": "{error}\n\nCarriers that require it, such as Mondial Relay, DPD France, Kolay Gelsin or Loggi, do not work for now. Check the free disk space. It is tried again each time Home Assistant starts. If you do not want it, turn it off in the settings."
+    "engine_missing": {
+      "title": "The Parcel Engine app is not installed",
+      "description": "Without it, no parcel can be tracked.\n\n[Open its page]({url}), accept to add the repository if asked, then press **Install** and **Start**. This message then goes away by itself."
+    },
+    "browser_missing": {
+      "title": "Some parcels wait for the Parcel Browser app",
+      "description": "These carriers require a real browser: {carriers}. Without this app, their parcels cannot be tracked.\n\n[Open its page]({url}), then press **Install** (about 3.5 GB) and **Start**. Home Assistant will then ask you to connect it to the engine. If you do not want it, ignore this message."
+    },
+    "apps_stopped": {
+      "title": "App stopped: {apps}",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "App stopped: {apps}",
+            "description": "{apps} is not running, although Parcel Butler needs it. Submit to start.\n\nTo have Home Assistant start an app again when it crashes, turn on **Watchdog** on its page."
+          }
+        },
+        "progress": {
+          "work": "Starting."
+        },
+        "abort": {
+          "failed": "It did not work:\n\n{error}"
+        }
+      }
+    },
+    "apps_outdated": {
+      "title": "App to update: {apps}",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "App to update: {apps}",
+            "description": "This version of Parcel Butler was made for a newer version of {apps}. Submit to update. A backup of the app is made first. Tracking stops meanwhile."
+          }
+        },
+        "progress": {
+          "work": "Updating. It can take several minutes. You can close this window."
+        },
+        "abort": {
+          "failed": "It did not work:\n\n{error}"
+        }
+      }
+    },
+    "engine_settings": {
+      "title": "Parcel Engine waits for a setting",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Parcel Engine waits for a setting",
+            "description": "Parcel Browser was just installed or removed, or the setting of the Universal Postal Union changed. Submit to give this setting to Parcel Engine and restart it. Tracking stops for less than a minute."
+          }
+        },
+        "progress": {
+          "work": "Restarting the engine."
+        },
+        "abort": {
+          "failed": "It did not work:\n\n{error}"
+        }
+      }
     },
     "shop_auth": {
       "title": "{account} refuses the sign-in",
