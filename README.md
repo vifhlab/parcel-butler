@@ -437,7 +437,7 @@ What to know:
 
 - **A notification comes a little later than the step**, about 2 to 3 minutes. While mails are read, above all with "Read mails again", a parcel can show and then go because its carrier or an account says that it is over. Parcel Butler waits for the end of the reading and for the answer of the carriers about the parcels just found, then only tells what is still true. If they do not answer, it tells what it knows after 30 minutes.
 - A delivery found more than 2 days late, and what you do yourself in Home Assistant, such as "Mark delivered", are not told.
-- On a phone, each parcel has one notification, which the next one replaces, and pressing it opens the page of your parcels. On Android, their sound is set in the "Parcel Butler" channel of the app. The same goes for a group with only phones. The other services, and a group that mixes them with phones, only get a title and a message: pressing it then opens the home page.
+- On a phone, each parcel has one notification, which the next one replaces, and pressing it opens the page of your parcels. On Android, their sound is set in the "Parcel Butler" channel of the app. The same goes for a group with only phones. For a group of your configuration file (YAML), say so with **The chosen services are groups of phones**, as Home Assistant does not tell who is in it. The other services, and a group that mixes them with phones, only get a title and a message: pressing it then opens the home page. So do two phones with the same name: give each its own name in the app.
 - The [gift mode](#gift-mode) applies.
 - **Send a test**, on the device of the notification, checks that it arrives. If a phone is removed from Home Assistant, a repair tells you.
 
@@ -483,6 +483,8 @@ The event has the details of its parcel as attributes. The most useful ones:
 | `pickup_point`, `pickup_until` | Where to collect it, and until when |
 | `collected` | It was collected, not delivered at home |
 | `number`, `url` | The tracking number, and the page of the carrier |
+
+The subject of the mail, the links to the mail and to the order, and the page of the shop are not in the attributes nor in the events, since version 0.5.0-beta.4: such a link may open an order without signing in, and any user or app that reads your entities would get it. The action `parcel_butler.get_parcels` gives them on request, as `subject`, `mail_url`, `order_url` and `url`.
 
 All the sensors but those of the mailboxes and accounts have `names`, the list of the parcels that they are about. The [gift mode](#gift-mode) applies everywhere.
 
@@ -541,6 +543,8 @@ Actions: `parcel_butler.add_parcel`, `update_parcel`, `remove_parcel`, `mark_del
 If you add a [shop account](#shop-accounts), Home Assistant keeps its address and an access token, and for each parcel its number, contents, order number and steps. They are only exchanged with that shop. The photos of deliveries by Amazon are kept as well, as long as their parcel is listed. The same goes for a [carrier account](#carrier-accounts), which is named by your mail address or phone number.
 
 Home Assistant stores passwords and tokens in its configuration, as for any integration: protect your backups. For mails that announce a parcel, only the subject, date, mail identifier, shop, order number, pickup point and tracking details are kept, with fingerprints of the references in the mails of carriers, to recognize an order number later. The tracking number, and the postcode if you give it, are only sent to the tracking sites the engine queries. When a carrier has no answer, the number alone is also sent to the Universal Postal Union, the organization of the world's postal services, unless you turn that setting off. No commercial tracking service is used, except to open the [tracking page of a shop](#links-in-the-mails-of-shops) that is hosted by one. When it starts, the optional browser asks a public service, such as ipify.org, for your public IP address, to set its time zone.
+
+Every user of your Home Assistant can see the parcels on the page and the card, with the subject and the links of their mails. In a subject, "…" replaces the code to collect a parcel when it is recognized, which is not always the case. The logs name your mail provider, and not your address.
 
 The integration itself is downloaded from GitHub, which publicly shows how many times each version was downloaded, without saying by whom.
 

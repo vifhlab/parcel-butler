@@ -217,7 +217,7 @@ def test_details(card) -> None:
 def test_what_changes_the_list_is_apart(card) -> None:
     box = card.show(parcel(url="https://ups.example/1")).open("Une lampe")
     expect(box.locator(".actions")).to_have_text(["Suivre sur le site", "ModifierMarquer livréEnlever de la liste"])
-    card.show(parcel())
+    card.show(parcel(status="Trié à Lyon"))
     expect(card.page.locator(".actions")).to_have_count(1)  # no empty line without any link
 
 
@@ -465,6 +465,37 @@ def test_link_to_the_mail(new_page, agent, url, trashed, link) -> None:
         expect(box.get_by_role("link", name="Ouvrir le mail")).to_have_attribute("href", link)
     else:
         expect(box.get_by_role("link")).to_have_count(0)
+
+
+def test_links_are_asked_when_something_changes(card) -> None:
+    """They are in no state. A mail may also have moved without any change: they are asked again for an open parcel."""
+    page = card.page
+    asked = lambda: page.evaluate("linksAsked")  # noqa: E731
+    lamp = parcel(url="https://shop.example/1")
+    card.show(lamp)
+    assert asked() == 1
+    card.show(lamp)
+    assert asked() == 1
+    page.evaluate("links.p1.url = 'https://shop.example/2'")
+    box = card.open("Une lampe")
+    expect(box.locator("a")).to_have_attribute("href", "https://shop.example/2")
+    assert asked() == 2
+    card.open("Une lampe")
+    expect(box.locator(".more")).to_be_hidden()
+    assert asked() == 2
+
+
+def test_links_that_do_not_come(card) -> None:
+    """The parcels show without them, and they are asked again a little later."""
+    page = card.page
+    page.evaluate("linksFail = true")
+    lamp = parcel(url="https://shop.example/1")
+    box = card.show(lamp).open("Une lampe")
+    expect(box.locator("a")).to_have_count(0)
+    page.evaluate("linksFail = false")
+    page.clock.run_for(31000)
+    card.show(lamp)
+    expect(box.locator("a")).to_have_count(1)
 
 
 # --- The page in the sidebar ---

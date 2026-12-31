@@ -38,11 +38,15 @@ async def async_download(session: aiohttp.ClientSession, url: str) -> bytes | No
         async with session.get(url, timeout=TIMEOUT) as response:
             if response.status != HTTPStatus.OK or int(response.headers.get("Content-Length") or 0) > MAX_BYTES:
                 return None
-            content = await response.read()
+            content = b""
+            async for part in response.content.iter_chunked(64 * 1024):
+                content += part
+                if len(content) > MAX_BYTES:
+                    return None  # its length was not given
     except (aiohttp.ClientError, TimeoutError, ValueError) as err:
         _LOGGER.info("The photo of a delivery could not be read: %s", type(err).__name__)
         return None
-    return content if len(content) <= MAX_BYTES and image_type(content) else None
+    return content if image_type(content) else None
 
 
 class Photos:

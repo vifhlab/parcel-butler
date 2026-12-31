@@ -1,4 +1,10 @@
-<!-- 0.5.0-beta.3 -->
+<!-- 0.5.0-beta.4 -->
+**New in 0.5 beta 4**: your data is better kept, and Parcel Butler no longer relies on internal parts of Home Assistant.
+
+- **To do if a notification goes to a group of phones of your configuration file (YAML)**: open it with "Reconfigure" and turn on **The chosen services are groups of phones**. Until then, pressing the notification opens the home page. Groups made in the interface are not concerned.
+- **The subject of the mails and the links to the mail, the order and the shop** are no longer in the attributes of the sensors nor in the events. The page and the card look the same. If an automation of your own reads them, use the action `parcel_butler.get_parcels`. [Read more](https://github.com/vifhlab/parcel-butler#what-to-say).
+- The code to collect a parcel is hidden in the subject of its mail when it is recognized, and the logs no longer hold your mail address.
+
 **New in 0.5 beta 3**: a long list of articles takes half the room or less in an open parcel. It keeps the first articles, about 350 characters, and "…" says that there are more. The parcels already listed get shorter by themselves.
 
 **New in 0.5 beta 2**: two corrections after trying beta 1 at home.

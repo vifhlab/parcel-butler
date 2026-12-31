@@ -27,10 +27,18 @@ window.carriers = [{id: "ups", name: "UPS"}, {id: "la-poste", name: "La Poste"}]
 window.photo = null;
 window.user = {is_admin: true};
 window.sources = ["mailbox"];
+window.linksAsked = 0;
+window.linksFail = false;
+window.links = {};
 window.give = (parcels, language) => {
   const states = {}, entities = {};
   for (const [key, list] of Object.entries(parcels)) {
-    states[`sensor.${key}`] = {state: String(list.length), attributes: {parcels: list}};
+    // What the mails give is not in the states: the card asks for it.
+    const told = list.map(({subject, mail_url, mail_trashed, order_url, url, ...rest}) => {
+      links[rest.id] = {subject, mail_url, mail_trashed, order_url, url};
+      return rest;
+    });
+    states[`sensor.${key}`] = {state: String(list.length), attributes: {parcels: told}};
     entities[`sensor.${key}`] = {platform: "parcel_butler", translation_key: key};
   }
   for (const key of sources) entities[`sensor.${key}`] = {platform: "parcel_butler", translation_key: key};
@@ -41,7 +49,15 @@ window.give = (parcels, language) => {
       calls.push([`${domain}.${service}`, data]);
       if (refuse) throw refuse;
     },
-    callWS: async (message) => { calls.push([message.type]); return carriers; },
+    callWS: async (message) => {
+      if (message.type === "parcel_butler/links") {
+        linksAsked++;
+        if (linksFail) throw new Error("not connected");
+        return structuredClone(links);
+      }
+      calls.push([message.type]);
+      return carriers;
+    },
     fetchWithAuth: async (url) => { calls.push([url]); return new Response(photo, {status: photo ? 200 : 404}); },
     loadBackendTranslation: async () => (key, values) =>
       key.endsWith(".unknown_carrier.message") ? `Transporteur inconnu : ${values.name}` : "",
@@ -94,7 +110,7 @@ class Card:
 
 
 def parcel(ident: str = "p1", **known: Any) -> dict[str, Any]:
-    """A parcel as the sensors give it (`Manager.summary`)."""
+    """A parcel with what the card asks for (`Manager.whole`)."""
     return {
         "id": ident, "title": "Une lampe", "name": "", "number": "1Z999AA10123456784", "carrier": "ups", "carrier_name": "UPS",
         "shop": "Boutique", "order": "", "contents": "", "stage": "in_transit", "collected": False, "status": "",

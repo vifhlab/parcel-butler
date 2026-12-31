@@ -98,6 +98,7 @@ from .health import ONLINE, Health
 from .mail.imap import Account, MailAuthError, MailError, MailFolderError, Scan, scan, trashed
 from .mail.items import shorten
 from .mail.parse import CANCELLED, LABEL, LINK, PATTERN, SCHEMA, Mail, Reading, carrier_named, is_shared_page, read_mail
+from .mail.codes import without_code
 from .mail.providers import PROVIDERS, mail_url, usernames
 from .microsoft import Microsoft
 from .notices import Notices
@@ -154,6 +155,7 @@ RECENT = timedelta(days=10)  # a parcel with news since then should still be kno
 CHANGED = frozenset({"schema", "challenge"})
 OUT_OF_REACH = frozenset({"transport", "maintenance", "budget"})
 UNAVAILABLE = frozenset({"carrier_unavailable", "browser_needed"})
+FROM_MAILS = frozenset({"subject", "mail_url", "mail_trashed", "order_url"})  # of a summary, only given on request
 MAX_NAME = 160  # a list of articles can be long
 # Chronopost gives its hours after the day: 2027-01-06 08:00–13:00.
 _HOURS = re.compile(r"(\d{4}-\d\d-\d\d)[ T](\d\d:\d\d)\s*[-–]\s*(\d\d:\d\d)")
@@ -177,6 +179,18 @@ class Mailbox:
     """To ask Microsoft for the address of a mail. Empty if the user has not allowed it, None before it is asked."""
     lock: asyncio.Lock = field(default_factory=asyncio.Lock)
 
+    @property
+    def name(self) -> str:
+        """For the logs, which get shared: its title is the address of the user."""
+        return PROVIDERS[self.subentry.data[CONF_PROVIDER]].name
+
+    def told(self, err: Exception) -> str:
+        """What its server says, without the address nor the username."""
+        text, data = str(err), self.subentry.data
+        for own in filter(None, (data[CONF_EMAIL], data.get("username"))):
+            text = re.sub(re.escape(own), "…", text, flags=re.IGNORECASE)
+        return text
+
 
 @dataclass
 class ShopAccount:
@@ -193,6 +207,12 @@ class ShopAccount:
     """On the monotonic clock."""
     last_try: float | None = None
     """The same, for the last time the account was asked, whatever it answered."""
+
+    @property
+    def name(self) -> str:
+        """For the logs and the public reports: its title has the address or the phone number of the user."""
+        name, site = NAMES[self.data[CONF_SHOP]], self.data.get(CONF_SITE)
+        return f"{name} ({site})" if site else name
 
 
 @dataclass(frozen=True)
@@ -502,21 +522,19 @@ class Manager:
             return
         if box := self.mailboxes.get(key):
             kind, title = "mailbox", box.subentry.title
-            about = str(box.subentry.data[CONF_PROVIDER])
+            about = box.name
         elif account := self.accounts.get(key):
             kind, title = "shop", account.subentry.title
-            about = NAMES[account.data[CONF_SHOP]]
-            if site := account.data.get(CONF_SITE):
-                about = f"{about} ({site})"
+            about = account.name
         else:
             kind = "carrier"
             title = about = self.carrier_name(key.removeprefix("carrier_"))
-        # The report is public: neither the address of the mailbox nor the name of the account goes in it.
+        # The report is public, and logs get shared: neither the address of the mailbox nor the name of the account goes there.
         report = {
             "template": "bug.yml", "title": f"{about} can no longer be read", "version": self.version, "homeassistant": HA_VERSION,
             "problem": f"{about} has not been read since {health.since[:10]}: {reason}",
         }
-        _LOGGER.warning("%s has not been read since %s: %s", title, health.since, reason)
+        _LOGGER.warning("%s has not been read since %s: %s", about, health.since, reason)
         ir.async_create_issue(
             self.hass, DOMAIN, self._broken_issue(key), is_fixable=False, severity=ir.IssueSeverity.WARNING,
             translation_key=f"{kind}_broken",
@@ -573,7 +591,7 @@ class Manager:
                 try:
                     await self._async_scan_box(box)
                 except Exception as err:  # one broken mailbox must not stop the others
-                    _LOGGER.exception("Could not read %s", box.subentry.title)
+                    _LOGGER.exception("Could not read %s", box.name)
                     box.error = "unknown"
                     self._failed(box.subentry.subentry_id, type(err).__name__, True)
                 async_dispatcher_send(self.hass, self.signal)
@@ -583,7 +601,7 @@ class Manager:
                 try:
                     await self._async_scan_shop(account, asked)
                 except Exception as err:
-                    _LOGGER.exception("Could not read %s", account.subentry.title)
+                    _LOGGER.exception("Could not read %s", account.name)
                     account.error = "unknown"
                     self._failed(account.subentry.subentry_id, type(err).__name__, True)
                 async_dispatcher_send(self.hass, self.signal)
@@ -606,7 +624,7 @@ class Manager:
                 try:
                     await self._async_scan_shop(account, False, near)
                 except Exception:
-                    _LOGGER.exception("Could not read %s", account.subentry.title)
+                    _LOGGER.exception("Could not read %s", account.name)
                     account.error = "unknown"
 
     @callback
@@ -705,7 +723,7 @@ class Manager:
             except (MailAuthError, SignInAuthError) as err:
                 box.error = "auth"
                 self._set_aside(key)
-                _LOGGER.warning("%s refuses the sign-in: %s", box.subentry.title, err)
+                _LOGGER.warning("%s refuses the sign-in: %s", box.name, box.told(err))
                 ir.async_create_issue(
                     self.hass, DOMAIN, issue, is_fixable=False, severity=ir.IssueSeverity.ERROR,
                     translation_key="google_removed" if CONF_CLIENT_SECRET in box.subentry.data else "mailbox_auth",
@@ -727,7 +745,7 @@ class Manager:
                     # What the server says may name the user.
                     self._failed(key, "the mail server cannot be read", False)
                 box.error = "unreachable"
-                _LOGGER.info("%s could not be read: %s", box.subentry.title, err)
+                _LOGGER.info("%s could not be read: %s", box.name, box.told(err))
                 return
             ir.async_delete_issue(self.hass, DOMAIN, issue)
             ir.async_delete_issue(self.hass, DOMAIN, folder_issue)
@@ -756,7 +774,7 @@ class Manager:
         try:
             found = await self.hass.async_add_executor_job(trashed, account, {p.mail_thread for p in parcels})
         except MailError as err:
-            _LOGGER.debug("The trash of %s could not be read: %s", box.subentry.title, err)
+            _LOGGER.debug("The trash of %s could not be read: %s", box.name, box.told(err))
             return
         if found is None:
             return
@@ -780,7 +798,7 @@ class Manager:
         except SignInAuthError:
             box.link_token = {}  # signed in before this was asked: not again until the next sign-in
         except SignInError as err:
-            _LOGGER.debug("No links to the mails of %s: %s", box.subentry.title, err)
+            _LOGGER.debug("No links to the mails of %s: %s", box.name, err)
         self._changed()
 
     async def _async_read(self, scans: dict[str, Scan], box: Mailbox) -> None:
@@ -1243,7 +1261,7 @@ class Manager:
             account.error = "auth" if isinstance(err, ShopAuthError) else "captcha"
             if account.error == "captcha":
                 account.next_read = clock + SHOP_CAPTCHA
-            _LOGGER.warning("%s could not be read: %s", account.subentry.title, err)
+            _LOGGER.warning("%s could not be read: %s", account.name, err)
             ir.async_create_issue(
                 self.hass, DOMAIN, issues[account.error], is_fixable=False, severity=ir.IssueSeverity.WARNING,
                 translation_key=f"shop_{account.error}", translation_placeholders={"account": account.subentry.title},
@@ -1257,7 +1275,7 @@ class Manager:
         except ShopError as err:
             self._forget_stops(key)
             account.error = "unreachable"
-            _LOGGER.info("%s could not be read: %s", account.subentry.title, err)
+            _LOGGER.info("%s could not be read: %s", account.name, err)
             if near is None and not isinstance(err, ShopAsideError):
                 silent = isinstance(err.__cause__, (aiohttp.ClientError, TimeoutError))
                 self._failed(key, "no answer" if silent else str(err)[:200], not silent)
@@ -1974,8 +1992,12 @@ class Manager:
         return steps[0] == READY if READY in steps else bool(parcel.pickup or parcel.pickup_until)
 
     def summary(self, parcel: Parcel) -> dict[str, Any]:
-        """A parcel as cards and automations see it."""
+        """A parcel as the entities and the events tell it."""
         return self.veiled(self._summary(parcel))
+
+    def whole(self, parcel: Parcel) -> dict[str, Any]:
+        """The same with what its mails give, for whoever asks: the card, and the answers of the actions."""
+        return self._named(self._summary(parcel))
 
     def _summary(self, parcel: Parcel) -> dict[str, Any]:
         """All that is known, whatever the gift mode: only for `veiled`."""
@@ -2048,10 +2070,29 @@ class Manager:
         return [{**e, "text": _unnamed(e["text"], names), "place": _unnamed(e["place"], names)} for e in events]
 
     def veiled(self, data: dict[str, Any]) -> dict[str, Any]:
-        """What may be told of a summary, with one name for the parcel: the user's, or what was bought, or else its shop."""
+        """What may be told of a summary to everyone and everything that reads the states and the events.
+
+        A link in a mail may open an order without signing in, and the subject of a mail may hold a code: they are only
+        given on request, see `whole`. The page of the carrier only needs the tracking number.
+        """
+        told = {k: v for k, v in self._named(data).items() if k not in FROM_MAILS}
+        return {**told, "url": self._own_page(told)}
+
+    def _named(self, data: dict[str, Any]) -> dict[str, Any]:
+        """A summary under the gift mode, with one name for the parcel: the user's, or what was bought, or else its shop."""
         data = self._without_secrets(data)
+        if data.get("title") and data["title"] == data.get("subject"):
+            data["title"] = data.get("carrier_name") or "Parcel Butler"
+        if data.get("subject"):
+            data["subject"] = without_code(data["subject"])
         name = data.get("name") or shorten(data.get("contents") or "", MAX_NAME) or data.get("title") or ""
         return {**data, "display_name": name}
+
+    def _own_page(self, data: dict[str, Any]) -> str:
+        """The page of the carrier itself, the one that brings the parcel first."""
+        return self._carrier_page(data.get("delivery_carrier"), data.get("delivery_number") or "") or self._carrier_page(
+            data.get("carrier"), data.get("number") or ""
+        )
 
     def _without_secrets(self, data: dict[str, Any]) -> dict[str, Any]:
         """A summary, without what tells the contents of the parcel when the gift mode is on, nor its shop if asked.
@@ -2081,12 +2122,9 @@ class Manager:
             data["shop"] = data["order"] = ""
         if unnamed:
             data["title"] = data.get("number") or data.get("carrier_name") or "Parcel Butler"
-        page = self._carrier_page(data.get("delivery_carrier"), data.get("delivery_number") or "") or self._carrier_page(
-            data.get("carrier"), data.get("number") or ""
-        )
         if charges := data.get("charges"):
             data["charges"] = {**charges, "url": ""}
-        return {**data, "contents": "", "subject": "", "mail_url": "", "order_url": "", "url": page}
+        return {**data, "contents": "", "subject": "", "mail_url": "", "order_url": "", "url": self._own_page(data)}
 
     async def async_photo(self, parcel: Parcel) -> bytes | None:
         """The photo of its delivery, unless the gift mode hides it."""

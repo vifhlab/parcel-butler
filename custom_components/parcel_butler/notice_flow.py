@@ -9,8 +9,8 @@ import voluptuous as vol
 from homeassistant.config_entries import SOURCE_RECONFIGURE, ConfigSubentryFlow, SubentryFlowResult
 from homeassistant.helpers.selector import SelectOptionDict, SelectSelector, SelectSelectorConfig, SelectSelectorMode
 
-from .const import CONF_EVENTS, CONF_REMINDER, CONF_TARGETS, DEFAULT_EVENTS, DEFAULT_REMINDER, NOTICE_ORDER
-from .notices import SCREEN, targets
+from .const import CONF_EVENTS, CONF_PHONES_ONLY, CONF_REMINDER, CONF_TARGETS, DEFAULT_EVENTS, DEFAULT_REMINDER, NOTICE_ORDER
+from .notices import SCREEN, SERVICE, targets
 
 
 class NotificationFlow(ConfigSubentryFlow):
@@ -42,10 +42,13 @@ class NotificationFlow(ConfigSubentryFlow):
         options.append(SelectOptionDict(value=SCREEN, label="Home Assistant"))
         if CONF_TARGETS in shown:  # a phone that was removed can no longer be chosen
             shown = {**shown, CONF_TARGETS: [t for t in shown[CONF_TARGETS] if t in names or t == SCREEN]}
+        # Only useful to groups of the configuration file, which are services.
+        groups = any(name.startswith(f"{SERVICE}:") for name in names)
         schema = vol.Schema({
             vol.Required(CONF_TARGETS, default=[]): SelectSelector(SelectSelectorConfig(
                 options=options, multiple=True, mode=SelectSelectorMode.DROPDOWN,
             )),
+            **({vol.Required(CONF_PHONES_ONLY, default=False): bool} if groups else {}),
             vol.Required(CONF_EVENTS, default=list(DEFAULT_EVENTS)): SelectSelector(SelectSelectorConfig(
                 options=list(NOTICE_ORDER), multiple=True, mode=SelectSelectorMode.LIST, translation_key="notification_event",
             )),

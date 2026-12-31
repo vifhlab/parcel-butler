@@ -446,11 +446,13 @@
           "description": "Avisa a alguien sobre los paquetes, sin escribir una automatización. Cada notificación tiene sus propias etapas: añade una por persona.",
           "data": {
             "targets": "Enviar a",
+            "phones_only": "Los servicios elegidos son grupos de teléfonos",
             "events": "Etapas que avisar",
             "reminder": "Recordar antes del último día para recoger un paquete"
           },
           "data_description": {
             "targets": "Los teléfonos con la aplicación de Home Assistant y tus otros servicios de notificación. «Home Assistant» es la campana de la barra lateral.",
+            "phones_only": "Solo para los grupos de tu archivo de configuración (YAML), como «Familia». Home Assistant no dice quién forma parte de ellos. Actívalo si el grupo solo tiene teléfonos con la aplicación de Home Assistant: al pulsar la notificación se abre entonces la página de los paquetes. Déjalo desactivado para cualquier otro servicio.",
             "events": "Una notificación espera unos dos minutos después de la última novedad de un paquete, y más mientras se leen los correos y las cuentas, para no anunciar lo que está a punto de cambiar.",
             "reminder": "El día anterior, a partir de las 9, cuando el transportista indica ese último día."
           }

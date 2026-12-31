@@ -15,7 +15,7 @@ from custom_components.parcel_butler.mail.parse import open_mail
 from .conftest import MAILBOX
 from .samples import UPS, raw
 from .test_all_sources import mails
-from .test_integration import act, parcels
+from .test_integration import act, links, parcels
 
 ORDER = "123-1234567-1234567"
 SECRET = "Surprise lamp"
@@ -50,6 +50,7 @@ async def test_nothing_shows_it(hass, engine, inbox, new_entry) -> None:
     assert (parcel["title"], parcel["shop"], parcel["order"], parcel["needs"]) == ("Amazon", "Amazon", ORDER, "number")
     assert [parcel[k] for k in ("contents", "subject", "mail_url", "order_url", "url")] == [""] * 5
     assert events
+    assert await links(hass) == {parcel["id"]: {"subject": "", "mail_url": "", "order_url": "", "url": "", "mail_trashed": False}}
     shown = [everything(hass), str(parcel), str([e.data for e in events]), await calendar(hass)]
     assert "Amazon" in shown[3]
     assert not any(SECRET in text for text in shown)

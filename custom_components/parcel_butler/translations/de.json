@@ -446,11 +446,13 @@
           "description": "Informiere jemanden über die Pakete, ohne eine Automation zu schreiben. Jede Benachrichtigung hat ihre eigenen Schritte: Füge eine pro Person hinzu.",
           "data": {
             "targets": "Senden an",
+            "phones_only": "Die gewählten Dienste sind Gruppen von Telefonen",
             "events": "Schritte, die gemeldet werden",
             "reminder": "Vor dem letzten Abholtag eines Pakets erinnern"
           },
           "data_description": {
             "targets": "Telefone mit der Home-Assistant-App und deine anderen Benachrichtigungsdienste. „Home Assistant“ ist die Glocke in der Seitenleiste.",
+            "phones_only": "Nur für die Gruppen deiner Konfigurationsdatei (YAML), etwa „Familie“. Home Assistant sagt nicht, wer dazugehört. Schalte dies ein, wenn die Gruppe nur Telefone mit der Home-Assistant-App enthält: Ein Druck auf die Benachrichtigung öffnet dann die Seite der Pakete. Für jeden anderen Dienst ausgeschaltet lassen.",
             "events": "Eine Benachrichtigung wartet etwa zwei Minuten nach der letzten Neuigkeit zu einem Paket, und länger, solange E-Mails und Konten gelesen werden, um nichts zu melden, was sich gleich ändert.",
             "reminder": "Am Tag davor, ab 9 Uhr, wenn der Paketdienst diesen letzten Tag angibt."
           }

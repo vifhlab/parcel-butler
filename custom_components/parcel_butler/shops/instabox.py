@@ -8,7 +8,8 @@ here. See NOTICE.md. The account only lists the parcels: each one is then read w
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, tzinfo
+import re
 from typing import Any
 from urllib.parse import quote
 import uuid
@@ -43,6 +44,7 @@ DOOR = {
     **_BOTH, "OnRouteCollection": _MOVING, "CrossDocked": _MOVING, "OnRouteDelivery": OUT_FOR_DELIVERY,
     "Delivered": DELIVERED, "Miss": FAILED, "Backordered": EXCEPTION,
 }
+_ZONE = dt_util.get_time_zone("Europe/Stockholm") or dt_util.UTC
 _WEEK = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
 
 
@@ -68,8 +70,15 @@ def _hours(raw: dict[str, Any], now: datetime) -> dict[str, Any]:
     return {"read_at": now.isoformat(), "week": week} if any(week) else {}
 
 
-def parcel_from(token: str, raw: dict[str, Any], now: datetime, unknown: set[str]) -> ShopParcel | None:
-    """A parcel, as its tracking page shows it. None: the user sends it."""
+async def _async_zone(raw: dict[str, Any]) -> tzinfo:
+    """The one of the parcel, read outside of the event loop."""
+    name = as_text(raw.get("timeZone"))
+    known = await dt_util.async_get_time_zone(name) if re.fullmatch(r"[A-Za-z][\w+-]*(?:/[\w+-]+){0,2}", name) else None
+    return known or _ZONE
+
+
+def parcel_from(token: str, raw: dict[str, Any], now: datetime, unknown: set[str], zone: tzinfo = _ZONE) -> ShopParcel | None:
+    """A parcel, as its tracking page shows it. None: the user sends it. `zone`: of the last day to collect it."""
     state, plan = raw.get("status"), as_dict(raw.get("consignment"))
     door = isinstance(state, dict)
     code = as_text(as_dict(state).get("state") if door else state)
@@ -78,7 +87,6 @@ def parcel_from(token: str, raw: dict[str, Any], now: datetime, unknown: set[str
     stage = (DOOR if door else LOCKER).get(code)
     if code and stage is None:
         unknown.add(f"{'door' if door else 'locker'} {code[:40]}")
-    zone = dt_util.get_time_zone(as_text(raw.get("timeZone")) or "Europe/Stockholm") or dt_util.UTC
     over, waiting = stage in (DELIVERED, RETURNED), stage == READY
     eta = as_dict(raw.get("eta"))
     exact, start, end = from_iso(eta.get("date")), from_iso(plan.get("start")), from_iso(plan.get("stop"))
@@ -201,7 +209,7 @@ class Instabox:
         found = []
         for token in [t for t in dict.fromkeys(tokens) if t and t not in done][:MAX_DETAILS]:
             raw = await self._async_details(session, token)
-            if raw and (parcel := parcel_from(token, raw, now, self.unknown)):
+            if raw and (parcel := parcel_from(token, raw, now, self.unknown, await _async_zone(raw))):
                 found.append(parcel)
         return found
 

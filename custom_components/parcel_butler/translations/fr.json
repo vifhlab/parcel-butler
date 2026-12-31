@@ -446,11 +446,13 @@
           "description": "Préviens quelqu'un de l'avancée des colis, sans écrire d'automatisation. Chaque notification a ses propres étapes : ajoutes-en une par personne.",
           "data": {
             "targets": "Envoyer à",
+            "phones_only": "Les services choisis sont des groupes de téléphones",
             "events": "Étapes à signaler",
             "reminder": "Rappeler avant le dernier jour pour retirer un colis"
           },
           "data_description": {
             "targets": "Les téléphones avec l'application Home Assistant, et tes autres services de notification. « Home Assistant » correspond à la cloche de la barre latérale.",
+            "phones_only": "Seulement pour les groupes de ton fichier de configuration (YAML), comme « Famille ». Home Assistant ne dit pas qui en fait partie. Active ce réglage si le groupe ne contient que des téléphones avec l'application Home Assistant : appuyer sur la notification ouvre alors la page des colis. Laisse-le désactivé pour tout autre service.",
             "events": "Une notification attend environ deux minutes après la dernière nouvelle d'un colis, et plus longtemps pendant la lecture des mails et des comptes, pour ne pas annoncer ce qui va changer.",
             "reminder": "La veille, à partir de 9 h, quand le transporteur donne ce dernier jour."
           }

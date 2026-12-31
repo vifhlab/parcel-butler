@@ -13,7 +13,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import config_validation as cv
 
 from .const import DOMAIN
-from .manager import Manager
+from .manager import FROM_MAILS, Manager
 
 _TEXT = vol.All(cv.string, vol.Length(max=2000))
 _EXTRA = {"postcode": "postcode", "phone_digits": "phoneDigits", "house_number": "houseNumber", "tracking_url": "trackingUrl"}
@@ -38,16 +38,30 @@ def _carriers(hass: HomeAssistant, connection: websocket_api.ActiveConnection, m
     connection.send_result(msg["id"], sorted(listed, key=lambda c: c["name"].casefold()))
 
 
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/links"})
+@callback
+def _links(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """What the mails give of each parcel, for the card: it is in no state, where anything could read it."""
+    try:
+        manager = _manager(hass)
+    except HomeAssistantError:
+        connection.send_result(msg["id"], {})
+        return
+    told = {p.id: manager.whole(p) for p in manager.shown}
+    connection.send_result(msg["id"], {key: {k: whole[k] for k in (*FROM_MAILS, "url")} for key, whole in told.items()})
+
+
 @callback
 def async_setup_services(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, _carriers)
+    websocket_api.async_register_command(hass, _links)
 
     async def add(call: ServiceCall) -> ServiceResponse:
         manager = _manager(hass)
         parcel = await manager.async_add(
             call.data["number"], call.data.get("name", ""), call.data.get("carrier"), call.data.get("postcode", "")
         )
-        return manager.summary(parcel) if call.return_response else None
+        return manager.whole(parcel) if call.return_response else None
 
     async def update(call: ServiceCall) -> ServiceResponse:
         manager = _manager(hass)
@@ -55,7 +69,7 @@ def async_setup_services(hass: HomeAssistant) -> None:
             call.data["parcel"], number=call.data.get("number"), name=call.data.get("name"),
             carrier=call.data.get("carrier"), extra={v: call.data[k] for k, v in _EXTRA.items() if call.data.get(k)},
         )
-        return manager.summary(parcel) if call.return_response else None
+        return manager.whole(parcel) if call.return_response else None
 
     async def remove(call: ServiceCall) -> None:
         _manager(hass).async_remove(call.data["parcel"])
@@ -68,7 +82,7 @@ def async_setup_services(hass: HomeAssistant) -> None:
 
     async def listing(call: ServiceCall) -> ServiceResponse:
         manager = _manager(hass)
-        return {"parcels": [{**manager.summary(p), "events": manager.steps(p)} for p in manager.shown]}
+        return {"parcels": [{**manager.whole(p), "events": manager.steps(p)} for p in manager.shown]}
 
     one = {vol.Required("parcel"): _TEXT}
     register = hass.services.async_register

@@ -12,6 +12,7 @@ from .const import (
     CONF_GIFT_HIDE_SHOP,
     CONF_GIFT_MODE,
     CONF_KEEP_UNCONFIRMED,
+    CONF_PHONES_ONLY,
     CONF_REMINDER,
     CONF_SHOP,
     CONF_SHOW_ORDERED,
@@ -73,6 +74,7 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: ParcelB
             {
                 "targets": [t.partition(":")[0] for t in s.data[CONF_TARGETS]],  # a phone may have the name of a person
                 "events": s.data[CONF_EVENTS], "reminder": s.data[CONF_REMINDER],
+                "phones_only": s.data.get(CONF_PHONES_ONLY, False),
             }
             for s in manager.notices.subentries.values()
         ],

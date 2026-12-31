@@ -2,7 +2,7 @@
 
 from datetime import timedelta
 import json
-from unittest.mock import AsyncMock, patch
+from unittest.mock import Mock, AsyncMock, patch
 
 import pytest
 from pytest_homeassistant.common import async_capture_events
@@ -41,6 +41,13 @@ async def act(hass, action, **data):
 
 async def parcels(hass) -> list[dict]:
     return (await act(hass, "get_parcels"))["parcels"]
+
+
+async def links(hass) -> dict[str, dict]:
+    """What the card asks for."""
+    connection = Mock()
+    hass.data["websocket_api"]["parcel_butler/links"][0](hass, connection, {"id": 1})
+    return connection.send_result.call_args.args[1]
 
 
 def count(hass, key: str) -> int:

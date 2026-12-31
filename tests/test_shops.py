@@ -17,7 +17,7 @@ from pytest_homeassistant.common import async_capture_events
 from custom_components.parcel_butler.diagnostics import async_get_config_entry_diagnostics
 from custom_components.parcel_butler.engine import EngineError
 from custom_components.parcel_butler.manager import async_sign_out, shop_session
-from custom_components.parcel_butler.photos import PhotoView, async_download
+from custom_components.parcel_butler.photos import MAX_BYTES, PhotoView, async_download
 from custom_components.parcel_butler.shops import ShopAuthError, ShopCaptchaError, ShopError, ShopParcel
 from custom_components.parcel_butler.shops.amazon import Amazon, parse_orders, parse_tracking, shipment_in, site_for
 from custom_components.parcel_butler.shops.amazon_auth import AmazonAuth, SignIn
@@ -906,4 +906,7 @@ async def test_photo_refused(hass, aioclient_mock) -> None:
         assert await async_download(session, PHOTO_URL) is None
         aioclient_mock.clear_requests()
         aioclient_mock.get(PHOTO_URL, status=403)
+        assert await async_download(session, PHOTO_URL) is None
+        aioclient_mock.clear_requests()
+        aioclient_mock.get(PHOTO_URL, content=b"\xff\xd8\xff" + bytes(MAX_BYTES))  # without its length
         assert await async_download(session, PHOTO_URL) is None

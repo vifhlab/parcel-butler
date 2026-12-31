@@ -87,6 +87,7 @@ EVENT_TYPES = [
 # The notifications, in the order of the form, and those that are on unless the user says otherwise.
 CONF_TARGETS = "targets"
 CONF_EVENTS = "events"
+CONF_PHONES_ONLY = "phones_only"  # the services that are told are groups of phones
 CONF_REMINDER = "reminder"  # before the last day to collect a parcel
 DEFAULT_EVENTS = ("out_for_delivery", "ready_for_pickup", "action_needed", "problem", "delivered", "number_missing")
 NOTICE_ORDER = (*DEFAULT_EVENTS, "ordered", "added", "status_changed")
