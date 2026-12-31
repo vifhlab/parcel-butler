@@ -18,7 +18,7 @@ from aiohttp import ClientError, ClientSession, ClientTimeout
 
 from homeassistant.util import dt as dt_util
 
-from .const import DELIVERED, EXCEPTION, FAILED, OUT_FOR_DELIVERY, READY, REGISTERED
+from .const import DELIVERED, EXCEPTION, FAILED, IN_TRANSIT, OUT_FOR_DELIVERY, READY, REGISTERED
 from .engine import EngineError
 
 CARRIER = "dhl"
@@ -73,13 +73,13 @@ _READ_SECONDS = 35  # the page can still be loading: it is given 25 seconds to s
 _STAGES = tuple(
     (re.compile(pattern, re.I), stage)
     for pattern, stage in (
-        (r"will be .*(deliver|pick)|shortly|in kürze|wird .*(zugestellt|vorbereitet)", "in_transit"),
+        (r"will be .*(deliver|pick)|shortly|in kürze|wird .*(zugestellt|vorbereitet)", IN_TRANSIT),
         (r"return(ed)? to (the )?sender|zurück an den absender|an den absender zurück|zurückgesandt", EXCEPTION),
         (r"(not|unable to) be (delivered|found)|(not|unable to) deliver|not possible|unsuccessful"
          r"|nicht (zugestellt|gefunden|möglich)|erfolglos", FAILED),
         (r"(ready|available) for (pick-?up|collection)|can be (picked up|collected)|abholbereit|zur abholung bereit", READY),
         (r"loaded (on|in)to the delivery vehicle|out for delivery|in das zustellfahrzeug geladen|in zustellung", OUT_FOR_DELIVERY),
-        (r"(cleared|released|completed).*customs|customs.*(cleared|released|completed)|verzollung.*abgeschlossen", "in_transit"),
+        (r"(cleared|released|completed).*customs|customs.*(cleared|released|completed)|verzollung.*abgeschlossen", IN_TRANSIT),
         (r"\bcustoms\b|\bzoll\b|verzollung", "customs"),
         (r"electronically|instruction data|elektronisch", REGISTERED),
         # Final, so only what cannot be read otherwise.
@@ -91,7 +91,7 @@ _STAGES = tuple(
 
 
 def _stage(text: str) -> str:
-    return next((stage for pattern, stage in _STAGES if pattern.search(text)), "in_transit")
+    return next((stage for pattern, stage in _STAGES if pattern.search(text)), IN_TRANSIT)
 
 
 def _dict(value: Any) -> dict[str, Any]:

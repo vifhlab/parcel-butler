@@ -16,10 +16,10 @@ import aiohttp
 
 from homeassistant.util import dt as dt_util
 
-from ..const import DELIVERED, EXCEPTION, FAILED, OUT_FOR_DELIVERY, READY, REGISTERED, RETURNED
+from ..const import DELIVERED, EXCEPTION, FAILED, IN_TRANSIT, OUT_FOR_DELIVERY, READY, REGISTERED, RETURNED
 from . import NAMES, POSTNL, ShopAuthError, ShopError, ShopParcel, check_fields
-from .browser import TIMEOUT, Service, SignIn, async_exchange, async_renew, async_revoke, claims_in
-from .web import as_dict as _dict, as_text as _text
+from .browser import Service, SignIn, async_exchange, async_renew, async_revoke, claims_in
+from .web import CarrierAccount, as_dict, as_text, async_json, by_code, in_zone
 
 CARRIER = "spring-gds"  # PostNL's identifier in the engine's catalog
 LIST = "https://jouw.postnl.nl/account/api/graphql"
@@ -37,40 +37,31 @@ SERVICE = Service(
 QUERY = """query { trackedShipments { receiverShipments {
   key title barcode delivered deliveredTimeStamp deliveryWindowFrom deliveryWindowTo detailsUrl
 } } }"""
-MOVING = "in_transit"
 _ZONE = dt_util.get_time_zone("Europe/Amsterdam")
 
 
-def _stages(stage: str, codes: str) -> dict[str, str]:
-    return dict.fromkeys(codes.split(), stage)
-
-
 STAGES = {
-    **_stages(REGISTERED, "A01 A03 M01 M02"),
-    **_stages(
-        MOVING,
+    **by_code(REGISTERED, "A01 A03 M01 M02"),
+    **by_code(
+        IN_TRANSIT,
         "A21 B01 C01 C02 F01 G01 G03 G05 I07 J01 J04 J06 J10 J14 J21 J30 J31 J32 J39 J40 J44 J46 J55 K01 R01 S05 T02 T04"
         " V06 V50 X01 X02 X03 X04 X08 X19",
     ),
-    **_stages(OUT_FOR_DELIVERY, "J05"),
-    **_stages(FAILED, "K70"),
-    **_stages(EXCEPTION, "H04"),  # damaged, on its way back
-    **_stages(READY, "I08 J02 J12 J23"),
-    **_stages(DELIVERED, "A80 I01 I02 I03 I05 I10 I11 I12 Z01"),
+    **by_code(OUT_FOR_DELIVERY, "J05"),
+    **by_code(FAILED, "K70"),
+    **by_code(EXCEPTION, "H04"),  # damaged, on its way back
+    **by_code(READY, "I08 J02 J12 J23"),
+    **by_code(DELIVERED, "A80 I01 I02 I03 I05 I10 I11 I12 Z01"),
 }
 # Notes between the steps, that do not move the parcel. The first ones say nothing to a reader.
 SILENT = frozenset("A04 A18 A19 A44 A95 A96 A98 B03 K33 K50 K90 P02 P06".split())
 NOTES = frozenset("A20 A24 A25 A26 A27 A65 A94 J09 P20 P21 R31".split())
 # When no code is known: the bar of PostNL's own page.
-PHASES = {0: REGISTERED, 1: MOVING, 2: MOVING, 3: MOVING}
+PHASES = {0: REGISTERED, 1: IN_TRANSIT, 2: IN_TRANSIT, 3: IN_TRANSIT}
 
 
 def _time(value: Any) -> datetime | None:
-    try:
-        when = datetime.fromisoformat(value) if isinstance(value, str) else None
-    except ValueError:
-        return None
-    return when.replace(tzinfo=_ZONE) if when and not when.tzinfo else when
+    return in_zone(value, _ZONE)
 
 
 def _iso(when: datetime | None) -> str:
@@ -79,9 +70,9 @@ def _iso(when: datetime | None) -> str:
 
 def _steps(details: dict[str, Any]) -> list[tuple[datetime, str, str]]:
     """Every step as (time, code, text), the oldest first. The short list lacks some of them."""
-    listed = _dict(details.get("analyticsInfo")).get("allObservations") or details.get("observations")
+    listed = as_dict(details.get("analyticsInfo")).get("allObservations") or details.get("observations")
     steps = [
-        (when, _text(e.get("observationCode")).upper(), _text(e.get("description")))
+        (when, as_text(e.get("observationCode")).upper(), as_text(e.get("description")))
         for e in (listed if isinstance(listed, list) else [])
         if isinstance(e, dict) and (when := _time(e.get("observationDate")))
     ]
@@ -90,28 +81,28 @@ def _steps(details: dict[str, Any]) -> list[tuple[datetime, str, str]]:
 
 def _shop(raw: dict[str, Any], details: dict[str, Any]) -> str:
     """The sender. Without one, PostNL puts "0" or the number in the title."""
-    title, names = _text(raw.get("title")), _dict(_dict(details.get("sender")).get("names"))
-    if any(c.isalpha() for c in title) and title.upper() != _text(raw.get("barcode")).upper():
+    title, names = as_text(raw.get("title")), as_dict(as_dict(details.get("sender")).get("names"))
+    if any(c.isalpha() for c in title) and title.upper() != as_text(raw.get("barcode")).upper():
         return title[:80]
-    return (_text(names.get("companyName")) or _text(names.get("personName")))[:80]
+    return (as_text(names.get("companyName")) or as_text(names.get("personName")))[:80]
 
 
 def _point(details: dict[str, Any]) -> str:
     """The PostNL point or the locker, with its address."""
-    place = _dict(details.get("retailDeliveryLocation"))
-    at = _dict(place.get("address"))
-    number, suffix = _text(at.get("houseNumber")), _text(at.get("houseNumberSuffix"))
-    street = f"{_text(at.get('street'))} {number}{f'-{suffix}' if suffix else ''}"
-    town = f"{_text(at.get('postalCode'))} {_text(at.get('town'))}"
-    return ", ".join(filter(None, (_text(place.get("locationName")), street.strip(), town.strip())))[:200]
+    place = as_dict(details.get("retailDeliveryLocation"))
+    at = as_dict(place.get("address"))
+    number, suffix = as_text(at.get("houseNumber")), as_text(at.get("houseNumberSuffix"))
+    street = f"{as_text(at.get('street'))} {number}{f'-{suffix}' if suffix else ''}"
+    town = f"{as_text(at.get('postalCode'))} {as_text(at.get('town'))}"
+    return ", ".join(filter(None, (as_text(place.get("locationName")), street.strip(), town.strip())))[:200]
 
 
 def _expected(raw: dict[str, Any], details: dict[str, Any]) -> tuple[str | None, str, str]:
     """When it arrives, then the start and the end of the window, the most precise that PostNL gives."""
-    route, eta = _dict(details.get("routeInformation")), _dict(details.get("eta"))
+    route, eta = as_dict(details.get("routeInformation")), as_dict(details.get("eta"))
     exact = _time(route.get("expectedDeliveryTime"))
     for name in ("expectedDeliveryTimeWindow", "plannedDeliveryTimeWindow"):
-        window = _dict(route.get(name))
+        window = as_dict(route.get(name))
         start, end = _time(window.get("startDateTime")), _time(window.get("endDateTime"))
         if not start or not end:
             continue
@@ -135,29 +126,35 @@ def _expected(raw: dict[str, Any], details: dict[str, Any]) -> tuple[str | None,
     return _iso(start), _iso(start), _iso(end)
 
 
-def parcel_from(raw: dict[str, Any], details: dict[str, Any] | None, unknown: set[str]) -> ShopParcel | None:
-    """A parcel of the list, with its own page. `details`: empty if PostNL has none, None if it was not read."""
-    number = _text(raw.get("barcode")).upper()
-    if not number:
-        return None
-    page = details or {}
-    steps, stage, returning, ended = _steps(page), None, False, None
+def _stage(
+    raw: dict[str, Any], page: dict[str, Any], steps: list[tuple[datetime, str, str]], unknown: set[str]
+) -> tuple[str, datetime | None]:
+    """Where the parcel is, and since when."""
+    stage, returning, ended = None, False, None
     for when, code, _ in steps:
         if code in STAGES:
             returning = STAGES[code] == EXCEPTION or (returning and STAGES[code] not in (OUT_FOR_DELIVERY, READY))
             stage, ended = STAGES[code], when
         elif code and code not in SILENT and code not in NOTES:
             unknown.add(f"code {code[:20]}")
-    phase = _dict(page.get("statusPhase"))
     if raw.get("delivered") is True or page.get("isDelivered") is True or stage == DELIVERED:
         ended = _time(raw.get("deliveredTimeStamp")) or _time(page.get("deliveryDate")) or ended
-        stage = RETURNED if returning else DELIVERED
-    elif stage is None:
-        index = phase.get("index")
+        return RETURNED if returning else DELIVERED, ended
+    if stage is None:
+        index = as_dict(page.get("statusPhase")).get("index")
         # The bar is already full while the parcel waits at a point.
-        stage = READY if index == 4 and _dict(page.get("retailDeliveryLocation")) else PHASES.get(index, REGISTERED)
-    elif returning:
-        stage = EXCEPTION
+        return READY if index == 4 and as_dict(page.get("retailDeliveryLocation")) else PHASES.get(index, REGISTERED), None
+    return EXCEPTION if returning else stage, ended
+
+
+def parcel_from(raw: dict[str, Any], details: dict[str, Any] | None, unknown: set[str]) -> ShopParcel | None:
+    """A parcel of the list, with its own page. `details`: empty if PostNL has none, None if it was not read."""
+    number = as_text(raw.get("barcode")).upper()
+    if not number:
+        return None
+    page = details or {}
+    steps = _steps(page)
+    stage, ended = _stage(raw, page, steps, unknown)
     over = stage in (DELIVERED, RETURNED)
     expected, start, end = (None, "", "") if over or stage == READY else _expected(raw, page)
     last_day = _time(page.get("expectedReturnDate")) if stage == READY else None
@@ -165,11 +162,11 @@ def parcel_from(raw: dict[str, Any], details: dict[str, Any] | None, unknown: se
         {"time": when.isoformat(), "text": text[:300], "place": "", "stage": STAGES.get(code)}
         for when, code, text in reversed(steps) if text and code not in SILENT
     ]
-    url = _text(raw.get("detailsUrl"))
+    url = as_text(raw.get("detailsUrl"))
     return ShopParcel(
         key=number, number=number, carrier=CARRIER, by_carrier=True, tells_all=details is None or bool(details),
         shop=_shop(raw, page), stage=stage, done=over, ended=_iso(ended) if over else "",
-        status=(_text(phase.get("message")) or (events[0]["text"] if events else ""))[:300],
+        status=(as_text(as_dict(page.get("statusPhase")).get("message")) or (events[0]["text"] if events else ""))[:300],
         expected=expected, expected_from=start, expected_until=end, events=events,
         pickup=_point(page) if not over or page.get("isPickedUpAtRetailLocation") is True else "",
         pickup_until=f"{last_day.astimezone(_ZONE):%Y-%m-%d}" if last_day else "",
@@ -177,17 +174,13 @@ def parcel_from(raw: dict[str, Any], details: dict[str, Any] | None, unknown: se
     )
 
 
-class PostNL:
+class PostNL(CarrierAccount):
     """An account at PostNL. Its refresh token may change: `keep` saves the new one."""
 
     def __init__(self, data: Mapping[str, Any], keep: Callable[[str], None] | None = None) -> None:
-        self.token: str = data.get("token", "")
+        super().__init__(data, keep)
         self.language = "en"
         """The one of Home Assistant. PostNL writes in Dutch and in English."""
-        self._keep = keep
-        self._access = ""
-        self._until: datetime | None = None
-        self.unknown: set[str] = set()
 
     @staticmethod
     def sign_in() -> SignIn:
@@ -202,35 +195,23 @@ class PostNL:
 
     async def _async_renew(self, session: aiohttp.ClientSession) -> None:
         answer = await async_renew(session, SERVICE, self.token)
-        if (token := answer.get("refresh_token")) and token != self.token:
-            self.token = token
-            if self._keep:
-                self._keep(token)
+        self._keep_token(answer.get("refresh_token"))
         lasts = answer.get("expires_in")
         self._access = answer["access_token"]
         self._until = dt_util.utcnow() + timedelta(seconds=(lasts if isinstance(lasts, int) else 3600) - 60)
 
     async def _async_ask(self, session: aiohttp.ClientSession, method: str, url: str, **more: Any) -> dict[str, Any]:
         for _ in range(2):
-            if not self._access or not self._until or dt_util.utcnow() >= self._until:
+            if self._expired:
                 await self._async_renew(session)
-            headers = {"Accept": "application/json", "Authorization": f"Bearer {self._access}"}
-            try:
-                # The access only goes to this address: a redirection is not followed.
-                async with session.request(
-                    method, url, headers=headers, timeout=TIMEOUT, allow_redirects=False, **more
-                ) as response:
-                    status = response.status
-                    answer = await response.json(content_type=None) if status in (200, 401) else None
-            except ValueError:
-                answer = None
-            except (aiohttp.ClientError, TimeoutError) as err:
-                raise ShopError(f"PostNL does not answer: {type(err).__name__}") from err
+            status, answer, _ = await async_json(
+                session, NAMES[POSTNL], method, url, {"Authorization": f"Bearer {self._access}"}, **more
+            )
             # A refused access can also come with HTTP 200.
-            if status == 401 or "access denied" in str(_dict(answer).get("errors") or "").lower():
+            if status == 401 or (status == 200 and "access denied" in str(as_dict(answer).get("errors") or "").lower()):
                 self._access = ""
                 continue
-            if not isinstance(answer, dict):
+            if status != 200 or not isinstance(answer, dict):
                 raise ShopError(f"PostNL answered HTTP {status}, without data")
             return answer
         raise ShopAuthError("PostNL refuses a renewed access")
@@ -241,17 +222,17 @@ class PostNL:
         found = answer.get("colli")
         if not isinstance(found, dict):
             raise ShopError("PostNL answered without a parcel")
-        return _dict(found.get(raw["barcode"]))
+        return as_dict(found.get(raw["barcode"]))
 
     async def async_read(self, session: aiohttp.ClientSession, done: set[str], now: datetime) -> list[ShopParcel]:
         """The parcels to receive, without those in `done`."""
         answer = await self._async_ask(session, "POST", LIST, json={"query": QUERY})
-        listed = _dict(_dict(answer.get("data")).get("trackedShipments")).get("receiverShipments")
+        listed = as_dict(as_dict(answer.get("data")).get("trackedShipments")).get("receiverShipments")
         if not isinstance(listed, list):
             raise ShopError("PostNL answered without a list of parcels")
         listed = [raw for raw in listed if isinstance(raw, dict)]
         check_fields(NAMES[POSTNL], listed, "barcode")
-        raws = {_text(raw.get("barcode")).upper(): raw for raw in listed}
+        raws = {as_text(raw.get("barcode")).upper(): raw for raw in listed}
         found, asked, failed = [], 0, False
         for number, raw in sorted(raws.items(), key=lambda item: item[1].get("delivered") is True):
             if number in done:

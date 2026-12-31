@@ -7,12 +7,14 @@ from unittest.mock import patch
 
 import pytest
 
-from custom_components.parcel_butler.health import Health
-from custom_components.parcel_butler.manager import AT_ONCE, Manager
-from custom_components.parcel_butler.parcels import Parcel, interval
-from custom_components.parcel_butler.times import day_of, parse, parse_time
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.util import dt as dt_util
+
+from custom_components.parcel_butler.health import Health
+from custom_components.parcel_butler.manager import Manager
+from custom_components.parcel_butler.parcels import Parcel, interval
+from custom_components.parcel_butler.times import day_of, parse, parse_time
+from custom_components.parcel_butler.tracking import AT_ONCE
 
 from .conftest import MAILBOX
 from .test_ignored_mails import reasons
@@ -66,7 +68,7 @@ async def test_one_odd_answer_does_not_stop_the_others(hass, engine, new_entry, 
 
 
 async def test_one_odd_mail_does_not_stop_the_others(hass, engine, inbox, new_entry, caplog) -> None:
-    from custom_components.parcel_butler.manager import read_mail
+    from custom_components.parcel_butler.mail_reading import read_mail
 
     entry = await new_entry(MAILBOX, log_ignored=True)
     inbox.return_value = mails("amazon shipped", "cdiscount ups")
@@ -77,7 +79,7 @@ async def test_one_odd_mail_does_not_stop_the_others(hass, engine, inbox, new_en
             raise RuntimeError("odd")
         return read_mail(mail, country)
 
-    with patch("custom_components.parcel_butler.manager.read_mail", side_effect=read):
+    with patch("custom_components.parcel_butler.mail_reading.read_mail", side_effect=read):
         await act(hass, "refresh")
     assert len(await parcels(hass)) == 1
     assert "unreadable" in (await reasons(hass)).values()
@@ -92,7 +94,7 @@ async def test_reading_again_an_odd_mail_leaves_the_parcel_where_it_was(hass, en
     (before,) = await parcels(hass)
     assert not before["number"] and before["stage"] != "pending"
     (box,) = manager.mailboxes.values()
-    with patch("custom_components.parcel_butler.manager.read_mail", side_effect=RuntimeError("odd")):
+    with patch("custom_components.parcel_butler.mail_reading.read_mail", side_effect=RuntimeError("odd")):
         await manager.async_reread(box)
     assert [p["stage"] for p in await parcels(hass)] == [before["stage"]]
     # The same when the reading fails as a whole.
@@ -187,10 +189,10 @@ async def test_nothing_is_written_without_any_news(hass, engine, inbox, new_entr
     manager = (await new_entry(MAILBOX)).runtime_data
     inbox.return_value["INBOX"].mails.clear()
     before = json.dumps(manager._data())
-    with patch.object(manager._store, "async_delay_save") as save, patch("custom_components.parcel_butler.manager.trashed", return_value=set()):
+    with patch.object(manager._store, "async_delay_save") as save, patch("custom_components.parcel_butler.mail_reading.trashed", return_value=set()):
         await manager.async_scan()
         assert not save.called
         assert json.dumps(manager._data()) == before
-    with patch.object(manager._store, "async_delay_save") as save, patch("custom_components.parcel_butler.manager.trashed", return_value={"100"}):
+    with patch.object(manager._store, "async_delay_save") as save, patch("custom_components.parcel_butler.mail_reading.trashed", return_value={"100"}):
         await manager.async_scan()
         assert save.called

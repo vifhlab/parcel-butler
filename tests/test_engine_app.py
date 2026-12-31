@@ -12,6 +12,10 @@ from aiohasupervisor.models import AddonState
 import pytest
 import yaml
 
+from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.helpers import issue_registry as ir
+from homeassistant.setup import async_setup_component
+
 from custom_components.parcel_butler import engine_app
 from custom_components.parcel_butler.const import (
     APP_PAGES,
@@ -23,9 +27,6 @@ from custom_components.parcel_butler.const import (
     ENGINE_VERSION,
 )
 from custom_components.parcel_butler.engine import EngineError, EngineUnreachable
-from homeassistant.data_entry_flow import FlowResultType
-from homeassistant.helpers import issue_registry as ir
-from homeassistant.setup import async_setup_component
 
 from .samples import UPS
 from .test_automations import entity
@@ -210,7 +211,7 @@ async def test_the_browser_is_missing_for_a_parcel(hass, engine, watched, confir
     look = await watched(supervisor)
     assert await look() == {}
     engine.answer = EngineError("indeterminate", 60)
-    with patch("custom_components.parcel_butler.manager.BROWSER_CARRIERS", {"ups"}):
+    with patch("custom_components.parcel_butler.tracking.BROWSER_CARRIERS", {"ups"}):
         await act(hass, "add_parcel", number=UPS)
     assert shown_missing(hass) == ["browser"]
     issue = (await look())["browser_missing"]

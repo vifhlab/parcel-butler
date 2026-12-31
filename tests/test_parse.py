@@ -75,8 +75,9 @@ def test_the_order_in_the_links_to_the_tracking(ids, order):
 
 
 def test_amazon_order_and_date():
-    from .samples import NOW
     from datetime import timedelta
+
+    from .samples import NOW
 
     reading = read_mail(open_mail(raw(*GOOD[0][1:5])))
     assert reading.order == "171-1234567-1234567"

@@ -14,19 +14,20 @@ import aiohttp
 import pytest
 from pytest_homeassistant.common import async_capture_events
 
-from custom_components.parcel_butler.diagnostics import async_get_config_entry_diagnostics
-from custom_components.parcel_butler.engine import EngineError
-from custom_components.parcel_butler.manager import async_sign_out, shop_session
-from custom_components.parcel_butler.photos import MAX_BYTES, PhotoView, async_download
-from custom_components.parcel_butler.shops import ShopAuthError, ShopCaptchaError, ShopError, ShopParcel
-from custom_components.parcel_butler.shops.amazon import Amazon, parse_orders, parse_tracking, shipment_in, site_for
-from custom_components.parcel_butler.shops.amazon_auth import AmazonAuth, SignIn
-from custom_components.parcel_butler.shops.vinted_go import API, VintedGo, parcel_from, token_in
 from homeassistant.components.image import async_get_image
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.util import dt as dt_util
+
+from custom_components.parcel_butler.diagnostics import async_get_config_entry_diagnostics
+from custom_components.parcel_butler.engine import EngineError
+from custom_components.parcel_butler.photos import MAX_BYTES, PhotoView, async_download
+from custom_components.parcel_butler.shops import ShopAuthError, ShopCaptchaError, ShopError, ShopParcel
+from custom_components.parcel_butler.shops.amazon import Amazon, parse_orders, parse_tracking, shipment_in, site_for
+from custom_components.parcel_butler.shops.amazon_auth import AmazonAuth, SignIn
+from custom_components.parcel_butler.shops.vinted_go import API, VintedGo, parcel_from, token_in
+from custom_components.parcel_butler.sources import async_sign_out, shop_session
 
 from .conftest import MAILBOX
 from .samples import UPS, raw
@@ -100,10 +101,12 @@ def new_shop(hass, engine, inbox, new_entry):
     """Adds the integration, then an account at a shop, and reads it."""
 
     async def add(*mails, data=AMAZON, **options):
+        from types import MappingProxyType
+
+        from homeassistant.config_entries import ConfigSubentry
+
         from custom_components.parcel_butler.mail.imap import Scan
         from custom_components.parcel_butler.mail.parse import open_mail
-        from homeassistant.config_entries import ConfigSubentry
-        from types import MappingProxyType
 
         inbox.return_value = {"INBOX": Scan([open_mail(m) for m in mails], {"validity": 1, "uid": 1})}
         entry = await new_entry(MAILBOX, **options)
@@ -198,7 +201,7 @@ def cookies(aioclient_mock) -> None:
 
 
 async def read(hass, client, done=()):
-    from custom_components.parcel_butler.manager import shop_session
+    from custom_components.parcel_butler.sources import shop_session
 
     async with shop_session(hass) as session:
         return await client.async_read(session, set(done), NOW)
@@ -758,7 +761,7 @@ async def test_adding_vinted_go(hass, engine, new_entry, told, aioclient_mock) -
 
 
 async def test_the_code_of_a_sign_in_gives_an_access(hass, aioclient_mock) -> None:
-    from custom_components.parcel_butler.manager import shop_session
+    from custom_components.parcel_butler.sources import shop_session
 
     sign_in = SignIn("de-DE")
     asked = parse_qs(urlsplit(sign_in.url).query)

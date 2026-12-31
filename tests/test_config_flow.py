@@ -7,14 +7,15 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 
+from homeassistant.components.hassio import AddonError
+from homeassistant.config_entries import ConfigFlow
+from homeassistant.data_entry_flow import FlowResultType
+
 from custom_components.parcel_butler.const import APP_PAGES, DOMAIN, ENGINE_VERSION
 from custom_components.parcel_butler.engine import EngineAuthError, EngineUnreachable
 from custom_components.parcel_butler.engine_app import App
 from custom_components.parcel_butler.mail.imap import MailAuthError, MailError, MailFolderError
 from custom_components.parcel_butler.mail.providers import PROVIDERS
-from homeassistant.components.hassio import AddonError
-from homeassistant.config_entries import ConfigFlow
-from homeassistant.data_entry_flow import FlowResultType
 
 from .conftest import MAILBOX, URL
 

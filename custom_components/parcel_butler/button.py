@@ -9,7 +9,8 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .entity import MailboxEntity, NotificationEntity, ParcelEntity, ShopEntity
-from .manager import Mailbox, Manager, ParcelButlerEntry, ShopAccount
+from .manager import Manager, ParcelButlerEntry
+from .sources import Mailbox, ShopAccount
 
 
 async def async_setup_entry(

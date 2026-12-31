@@ -2,8 +2,8 @@
 
 import pytest
 
-from custom_components.parcel_butler.mail.parse import open_mail, read_mail
 from custom_components.parcel_butler.mail.items import MAX_LENGTH, items_in, join, shorten, trim
+from custom_components.parcel_butler.mail.parse import open_mail, read_mail
 from custom_components.parcel_butler.parcels import Parcel, whole
 from custom_components.parcel_butler.shops.amazon import parse_orders
 

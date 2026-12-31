@@ -12,7 +12,7 @@ from custom_components.parcel_butler.mail.parse import open_mail
 from .conftest import MAILBOX
 from .samples import UPS, raw
 from .test_integration import act, count, parcels, press_reread, read
-from .test_shops import amazon_parcel, again, new_shop, shipped_mail, told, vinted_parcel  # noqa: F401
+from .test_shops import again, amazon_parcel, new_shop, shipped_mail, told, vinted_parcel  # noqa: F401
 
 ORDER = "404-1234567-1234567"
 

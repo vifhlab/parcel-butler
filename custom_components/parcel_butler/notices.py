@@ -304,7 +304,7 @@ class Notices:
             return not parcel.final
         if kind == "problem" and parcel.needs not in ("", "number"):
             return not parcel.final
-        if kind != self.manager._kind(parcel):
+        if kind != self.manager.kind(parcel):
             return False
         now = dt_util.utcnow()
         if kind == "out_for_delivery":
@@ -357,6 +357,19 @@ class Notices:
         if any(p.checked is None and self._to_ask(p, now) for p in self.manager.parcels.values()):
             self._asked = now
         wanted = self._wanted()
+        messages, changed = self._news(wanted, now)
+        if any(reminder for _, reminder in wanted.values()):
+            for parcel in self._to_remind(now):
+                parcel.reminded, changed = parcel.pickup_until or "", True
+                messages += [(target, parcel, ["reminder"]) for target, (_, reminder) in wanted.items() if reminder]
+        if changed:
+            self.manager.async_save_soon()
+        await self._async_send_all(messages)
+
+    def _news(
+        self, wanted: dict[str, tuple[set[str], bool]], now: datetime
+    ) -> tuple[list[tuple[str, Parcel, list[str]]], bool]:
+        """What is settled, for each target that wants it, and whether anything is to be saved."""
         messages: list[tuple[str, Parcel, list[str]]] = []
         changed = False
         for key, entry in list(self.waiting.items()):
@@ -365,7 +378,7 @@ class Notices:
                 continue
             del self.waiting[key]
             changed = True
-            if parcel is None or not self.manager._is_shown(parcel):
+            if parcel is None or not self.manager.is_shown(parcel):
                 continue  # it was not a parcel on its way after all
             true = [kind for kind in EVENT_TYPES if kind in entry["kinds"] and self._still(kind, parcel)]
             state = "|".join([*true, parcel.stage, parcel.needs, str(parcel.facts.get("action") or "")])
@@ -378,12 +391,9 @@ class Notices:
                 mine = [k for k in true if k in kinds]
                 if mine := [k for k in URGENT if k in mine] or mine[:1]:
                     messages.append((target, parcel, mine))
-        if any(reminder for _, reminder in wanted.values()):
-            for parcel in self._to_remind(now):
-                parcel.reminded, changed = parcel.pickup_until or "", True
-                messages += [(target, parcel, ["reminder"]) for target, (_, reminder) in wanted.items() if reminder]
-        if changed:
-            self.manager.async_save_soon()
+        return messages, changed
+
+    async def _async_send_all(self, messages: list[tuple[str, Parcel, list[str]]]) -> None:
         texts = _texts(self.hass)
         # Worded before anything is sent, as sending takes time.
         ready = []

@@ -11,6 +11,9 @@ from unittest.mock import patch
 
 import pytest
 
+from homeassistant.exceptions import Unauthorized
+from homeassistant.setup import async_setup_component
+
 from custom_components.parcel_butler import ignored
 from custom_components.parcel_butler.const import DOMAIN, MAX_IGNORED_MAILS
 from custom_components.parcel_butler.diagnostics import async_get_config_entry_diagnostics
@@ -18,8 +21,6 @@ from custom_components.parcel_butler.engine import EngineUnreachable
 from custom_components.parcel_butler.ignored import IgnoredMailsView, ignored_mails
 from custom_components.parcel_butler.mail.imap import Scan, scan
 from custom_components.parcel_butler.mail.parse import open_mail, why_ignored
-from homeassistant.exceptions import Unauthorized
-from homeassistant.setup import async_setup_component
 
 from .conftest import MAILBOX
 from .samples import UPS, raw

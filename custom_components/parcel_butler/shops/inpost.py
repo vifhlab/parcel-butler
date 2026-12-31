@@ -14,10 +14,10 @@ import aiohttp
 
 from homeassistant.util import dt as dt_util
 
-from ..const import DELIVERED, EXCEPTION, FAILED, OUT_FOR_DELIVERY, READY, REGISTERED, RETURNED
+from ..const import DELIVERED, EXCEPTION, FAILED, IN_TRANSIT, OUT_FOR_DELIVERY, READY, REGISTERED, RETURNED
 from . import CONF_MARKET, INPOST, NAMES, ShopAuthError, ShopError, ShopParcel, check_fields
 from .browser import TIMEOUT, Service, SignIn, async_exchange, async_renew, async_revoke, claims_in
-from .web import as_list
+from .web import CarrierAccount, as_dict, as_list, by_code
 
 CARRIER = "inpost"
 MARKETS = {"PL": "pl-PL", "IT": "it-IT"}
@@ -31,33 +31,28 @@ SERVICE = Service(
     revoke=f"{_SITE}/oauth2/revoke", client_id="inpost-mobile", ends_at=f"{_SITE}/callback", scope="openid",
     more={"response_mode": "query"},
 )
-MOVING = "in_transit"
-
-
-def _stages(stage: str, codes: str) -> dict[str, str]:
-    return dict.fromkeys(codes.split(), stage)
 
 
 STAGES = {
-    **_stages(REGISTERED, "created confirmed dispatched_by_sender dispatched_by_sender_to_pok offers_prepared offer_selected"),
-    **_stages(
-        MOVING,
+    **by_code(REGISTERED, "created confirmed dispatched_by_sender dispatched_by_sender_to_pok offers_prepared offer_selected"),
+    **by_code(
+        IN_TRANSIT,
         "taken_by_courier taken_by_courier_from_pok collected_from_sender adopted_at_source_branch sent_from_source_branch"
         " adopted_at_sorting_center sent_from_sorting_center adopted_at_target_branch redirect_to_box"
         " permanently_redirected_to_box_machine permanently_redirected_to_customer_service_point readdressed"
         " canceled_redirect_to_box unstack_from_box_machine unstack_from_customer_service_point",
     ),
-    **_stages(OUT_FOR_DELIVERY, "out_for_delivery out_for_delivery_to_address"),
-    **_stages(
+    **by_code(OUT_FOR_DELIVERY, "out_for_delivery out_for_delivery_to_address"),
+    **by_code(
         READY,
         "ready_to_pickup ready_for_collection ready_to_pickup_from_branch ready_to_pickup_from_pok"
         " ready_to_pickup_from_pok_registered stack_in_box_machine stack_in_customer_service_point pickup_reminder_sent"
         " courier_avizo_in_customer_service_point stack_parcel_in_box_machine_pickup_time_expired",
     ),
-    **_stages(DELIVERED, "delivered collected_by_customer claimed"),
-    **_stages(RETURNED, "returned_to_sender"),
-    **_stages(FAILED, "delivery_attempt_failed pickup_reminder_sent_address"),
-    **_stages(
+    **by_code(DELIVERED, "delivered collected_by_customer claimed"),
+    **by_code(RETURNED, "returned_to_sender"),
+    **by_code(FAILED, "delivery_attempt_failed pickup_reminder_sent_address"),
+    **by_code(
         EXCEPTION,
         "returned_to_source_branch return_pickup_confirmation_to_sender taken_by_courier_from_customer_service_point"
         " delay_in_delivery rejected_by_receiver not_collected missing oversized canceled cancelled pickup_time_expired"
@@ -67,9 +62,9 @@ STAGES = {
     ),
 }
 # When the state itself is not known.
-GROUPS = {"to_send": REGISTERED, "in_delivery": MOVING, "to_pickup": READY, "delivered": DELIVERED}
+GROUPS = {"to_send": REGISTERED, "in_delivery": IN_TRANSIT, "to_pickup": READY, "delivered": DELIVERED}
 STAGES_ITALY = {
-    "at_the_origin": REGISTERED, "in_transit": MOVING, "in_transit_last_mile": OUT_FOR_DELIVERY,
+    "at_the_origin": REGISTERED, "in_transit": IN_TRANSIT, "in_transit_last_mile": OUT_FOR_DELIVERY,
     "awaiting_collection": READY, "delivered": DELIVERED, "not_delivered": EXCEPTION, "exception": EXCEPTION,
     "return": EXCEPTION,
 }
@@ -104,8 +99,7 @@ def _point(place: Any) -> str:
     """The name of the locker, where it stands, and its address."""
     if not isinstance(place, dict):
         return _text(place)
-    at = place.get("addressDetails")
-    at = at if isinstance(at, dict) else {}
+    at = as_dict(place.get("addressDetails"))
     street = f"{_text(at.get('street'))} {_text(at.get('buildingNumber'))}".strip()
     town = f"{_text(at.get('postCode'))} {_text(at.get('city'))}".strip()
     return ", ".join(filter(None, (_text(place.get("name")), _text(place.get("locationDescription")), street, town)))[:200]
@@ -145,24 +139,19 @@ def parcel_from_italy(raw: dict[str, Any], unknown: set[str]) -> ShopParcel | No
     state = events[0]["text"].replace(" ", "_").lower() if events else ""
     if state and state not in STAGES_ITALY:
         unknown.add(state[:60])
-    sender, place = raw.get("sender"), raw.get("pickUp")
-    place = place.get("location") if isinstance(place, dict) else None
-    place = place if isinstance(place, dict) else {}
+    place = as_dict(as_dict(raw.get("pickUp")).get("location"))
     return _parcel(
-        raw.get("primaryParcelNumber"), sender.get("representativeName") if isinstance(sender, dict) else None,
+        raw.get("primaryParcelNumber"), as_dict(raw.get("sender")).get("representativeName"),
         STAGES_ITALY.get(state), events, _point(place.get("point")),
     )
 
 
-class InPost:
+class InPost(CarrierAccount):
     """An account at InPost."""
 
     def __init__(self, data: Mapping[str, Any], keep: Callable[[str], None] | None = None) -> None:
-        self.token: str = data.get("token", "")
+        super().__init__(data, keep)
         self._market: str = data.get(CONF_MARKET, "PL")
-        self._keep = keep
-        self._access = ""
-        self.unknown: set[str] = set()
 
     @staticmethod
     def sign_in(market: str, language: str) -> SignIn:
@@ -183,11 +172,8 @@ class InPost:
         for _ in range(2):
             if not self._access:
                 answer = await async_renew(session, SERVICE, self.token)
-                self._access, token = answer["access_token"], answer.get("refresh_token") or self.token
-                if token != self.token:
-                    self.token = token
-                    if self._keep:
-                        self._keep(token)
+                self._access = answer["access_token"]
+                self._keep_token(answer.get("refresh_token"))
             headers = {"Accept": "application/json", "Authorization": f"Bearer {self._access}"}
             try:
                 async with session.get(url, params=query, headers=headers, timeout=TIMEOUT) as response:

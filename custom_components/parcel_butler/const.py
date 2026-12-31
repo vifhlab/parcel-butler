@@ -110,6 +110,7 @@ PENDING = "pending"
 ORDERED = "ordered"
 SHIPPED = "shipped"
 REGISTERED = "registered"
+IN_TRANSIT = "in_transit"
 OUT_FOR_DELIVERY = "out_for_delivery"
 READY = "ready_for_pickup"
 DELIVERED = "delivered"
@@ -126,7 +127,7 @@ RANK = {
     REGISTERED: 1,
     SHIPPED: 2,
     "accepted": 2,
-    "in_transit": 3,
+    IN_TRANSIT: 3,
     "customs": 3,
     EXCEPTION: 3,
     FAILED: 4,

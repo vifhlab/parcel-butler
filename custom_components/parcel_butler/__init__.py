@@ -19,9 +19,10 @@ from homeassistant.loader import async_get_integration
 
 from .const import ACCOUNTS, CONF_ENGINE_APP, CONF_TOKEN, DOMAIN, PANEL_URL
 from .ignored import IgnoredMailsView, ignored_mails
-from .manager import Manager, ParcelButlerEntry, async_sign_out
+from .manager import Manager, ParcelButlerEntry
 from .photos import Photos, PhotoView
 from .services import async_setup_services
+from .sources import async_sign_out
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 PLATFORMS = [Platform.BINARY_SENSOR, Platform.BUTTON, Platform.CALENDAR, Platform.EVENT, Platform.IMAGE, Platform.SENSOR]

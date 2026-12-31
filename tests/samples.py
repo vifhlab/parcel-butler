@@ -1,8 +1,8 @@
 """Sample mails, written by hand in the style of the shops. They are not real mails."""
 
+from datetime import UTC, datetime
 from email.message import EmailMessage
 from email.utils import format_datetime
-from datetime import datetime, UTC
 
 NOW = datetime.now(UTC).replace(microsecond=0)
 

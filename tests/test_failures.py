@@ -11,18 +11,28 @@ from unittest.mock import AsyncMock, Mock, patch
 import aiohttp
 import pytest
 
+from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
+
 from custom_components.parcel_butler.const import DOMAIN
 from custom_components.parcel_butler.engine import Detection, Engine, EngineUnreachable, ShopLinks
-from custom_components.parcel_butler.manager import shop_client, shop_session
 from custom_components.parcel_butler.shops import (
-    ShopAuthError, ShopCodeError, ShopError, airmee, dhl_account, inpost, instabox, postnl, swiss_post, vinted_go,
+    ShopAuthError,
+    ShopCodeError,
+    ShopError,
+    airmee,
+    dhl_account,
+    inpost,
+    instabox,
+    postnl,
+    swiss_post,
+    vinted_go,
 )
 from custom_components.parcel_butler.shops.amazon import Amazon
 from custom_components.parcel_butler.shops.amazon_auth import AmazonAuth
 from custom_components.parcel_butler.shops.browser import claims_in
-from homeassistant.data_entry_flow import FlowResultType
-from homeassistant.exceptions import HomeAssistantError
-from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from custom_components.parcel_butler.sources import shop_client, shop_session
 
 from .conftest import MAILBOX, URL
 from .samples import UPS

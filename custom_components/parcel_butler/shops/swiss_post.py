@@ -17,10 +17,10 @@ import aiohttp
 
 from homeassistant.util import dt as dt_util
 
-from ..const import DELIVERED, EXCEPTION, READY, REGISTERED, RETURNED
+from ..const import DELIVERED, EXCEPTION, IN_TRANSIT, READY, REGISTERED, RETURNED
 from . import NAMES, SWISS_POST, ShopAsideError, ShopAuthError, ShopError, ShopParcel, check_fields
 from .browser import Service, SignIn, async_exchange, async_revoke, async_tokens, claims_in
-from .web import as_dict, as_list, as_text, async_json, from_epoch
+from .web import CarrierAccount, as_dict, as_list, as_text, async_json, from_epoch
 
 CARRIER = "swiss-post"
 LIST = "https://app.post.ch/mobserv/v1/mailpiece/tracking/overview"
@@ -31,7 +31,7 @@ SERVICE = Service(
     scope="openid profile email address phone", more={"prompt": "login"},
 )
 STAGES = {
-    "NOT_YET_SENT": REGISTERED, "ON_GOING_DELIVERY": "in_transit", "WAITING_FOR_PICKUP": READY, "DELIVERED": DELIVERED,
+    "NOT_YET_SENT": REGISTERED, "ON_GOING_DELIVERY": IN_TRANSIT, "WAITING_FOR_PICKUP": READY, "DELIVERED": DELIVERED,
     "NOT_DELIVERED": EXCEPTION, "RETURNED": RETURNED,
 }
 # Why Swiss Post keeps the list to itself, although it accepts the sign-in.
@@ -72,17 +72,13 @@ def parcel_from(raw: dict[str, Any], unknown: set[str]) -> ShopParcel | None:
     )
 
 
-class SwissPost:
+class SwissPost(CarrierAccount):
     """An account at Swiss Post. Its refresh token changes each time: `keep` saves the new one."""
 
     def __init__(self, data: Mapping[str, Any], keep: Callable[[str], None] | None = None) -> None:
-        self.token: str = data.get("token", "")
+        super().__init__(data, keep)
         self._device: str = data.get("device", "")
-        self._keep = keep
-        self._access = ""
-        self._until: datetime | None = None
         self._profile = ""
-        self.unknown: set[str] = set()
 
     @staticmethod
     def sign_in() -> SignIn:
@@ -100,10 +96,7 @@ class SwissPost:
         answer = await async_tokens(session, SERVICE, {
             "grant_type": "refresh_token", "refresh_token": self.token, "scope": SERVICE.scope,
         })
-        if (token := answer.get("refresh_token")) and token != self.token:
-            self.token = token
-            if self._keep:
-                self._keep(token)
+        self._keep_token(answer.get("refresh_token"))
         # The list wants the token that names the user, not the usual one.
         if not isinstance(access := answer.get("id_token"), str):
             raise ShopError("Swiss Post gives no access to the list")
@@ -113,7 +106,7 @@ class SwissPost:
     async def async_read(self, session: aiohttp.ClientSession, done: set[str], now: datetime) -> list[ShopParcel]:
         """The parcels to receive, without those in `done`."""
         for _ in range(3):  # at most: an access to renew, and a profile to choose
-            if not self._access or not self._until or dt_util.utcnow() >= self._until:
+            if self._expired:
                 await self._async_renew(session)
             headers = {"Authorization": f"Bearer {self._access}", "x-device-id": self._device}
             if self._profile:

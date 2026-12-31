@@ -18,7 +18,18 @@ import re
 from urllib.parse import unquote, urlsplit
 
 from .items import items_in, join
-from .senders import NAMES, brand_of, carrier_at, carrier_of, country_of, domain_of, known_shop, listed_name, settle, shop_name
+from .senders import (
+    NAMES,
+    brand_of,
+    carrier_at,
+    carrier_of,
+    country_of,
+    domain_of,
+    known_shop,
+    listed_name,
+    settle,
+    shop_name,
+)
 
 ORDERED, CANCELLED = "ordered", "cancelled"
 SHIPPED, OUT, READY, DELIVERED = "shipped", "out_for_delivery", "ready_for_pickup", "delivered"
@@ -1188,6 +1199,58 @@ def _order_url(mail: Mail, order: str) -> str:
     return named
 
 
+def _candidates(mail: Mail, whole: str, orders: list[str], from_carrier: bool) -> tuple[list[Candidate], str]:
+    """What may be a tracking number, the surest first, and the link that the mail gives to follow the parcel."""
+    numbers = _CALL.sub(" ", whole)
+    compact_orders = {re.sub(r"[-_/]", "", o) for o in orders}
+    other_numbers = compact_orders | {n.upper() for n in _CUSTOMER.findall(whole) + _ITEM.findall(whole)}
+    linked = [] if from_carrier else _linked(mail)
+    candidates = [Candidate(v.strip(), LINK if v.startswith("http") else SCHEMA) for v in mail.schema[:6]]
+    track_url = ""
+    for url, label in mail.links:
+        if not url.startswith("http") or len(url) > 2000:
+            continue
+        try:
+            carrier_link = _is_carrier_link(url)
+        except ValueError:
+            continue
+        tracks = bool(_TRACK_TEXT.search(label)) or re.sub(r"[ .-]", "", label) in linked
+        if tracks and not track_url:
+            track_url = url
+        if carrier_link and (tracks or _TRACK_PATH.search(url)):
+            candidates.append(Candidate(url, LINK))
+    if not from_carrier and (number := _subject_number(mail)) and number not in other_numbers:
+        candidates.append(Candidate(number, LABEL))
+    candidates += [Candidate(v, LABEL) for v in _labelled(numbers) if v not in compact_orders]
+    candidates += [Candidate(v, LABEL) for v in linked]
+    if from_carrier:
+        grouped = (m.replace(" ", "") for m in _IN_GROUPS.findall(numbers))
+        candidates += [Candidate(v, PATTERN) for v in grouped if 10 <= len(v) <= 30 and not _PHONE.match(v)]
+    known = {c.text for c in candidates}
+    for value in _TOKEN.findall(numbers):
+        if value not in known and value not in other_numbers and _has_digits(value, 6) and not _PHONE.match(value):
+            candidates.append(Candidate(value, PATTERN))
+            known.add(value)
+    return list(dict.fromkeys(candidates))[:24], track_url
+
+
+def _carrier_told(mail: Mail, whole: str, theirs: str, country: str) -> tuple[str | None, tuple[str, ...], str]:
+    """The carrier that a shop names, those of the same brand, and the name as it is written."""
+    via = _VIA.match(mail.display)
+    about = via[1] if via else _ABOUT_RETURNS.sub("", _without(whole, _article(mail)))
+    if known_shop(mail.sender) == "Vinted" and "vinted go" in mail.display.lower():
+        about = mail.display  # its carrier, which writes from the same address
+    # From abroad, the parcel can be with the company of either country.
+    carrier, family = settle(_named(about), "" if theirs and country and theirs != country else theirs or country)
+    return carrier, family, name[0] if family and (name := _CARRIER_NAMES.search(about)) else ""
+
+
+def _sender_in(whole: str) -> str:
+    """The shop that the mail of a carrier names."""
+    senders = (by[1].strip() for pattern in (_SENT_BY, _SENDER) for by in pattern.finditer(whole))
+    return listed_name(next((s for s in senders if not _CARRIER_NAMES.fullmatch(s) and not _has_digits(s)), ""))
+
+
 def read_mail(mail: Mail, country: str = "") -> Reading | None:
     """Read a mail. Returns None if it is not about a parcel on its way to us.
 
@@ -1206,63 +1269,19 @@ def read_mail(mail: Mail, country: str = "") -> Reading | None:
         if stage is None and not orders:
             return None
 
-    numbers = _CALL.sub(" ", whole)
-    compact_orders = {re.sub(r"[-_/]", "", o) for o in orders}
-    other_numbers = compact_orders | {n.upper() for n in _CUSTOMER.findall(whole) + _ITEM.findall(whole)}
-    linked = [] if sender_carrier else _linked(mail)
-    candidates: list[Candidate] = []
-    track_url = ""
-    for value in mail.schema[:6]:
-        candidates.append(Candidate(value.strip(), LINK if value.startswith("http") else SCHEMA))
-    for url, label in mail.links:
-        if not url.startswith("http") or len(url) > 2000:
-            continue
-        try:
-            carrier_link = _is_carrier_link(url)
-        except ValueError:
-            continue
-        tracks = bool(_TRACK_TEXT.search(label)) or re.sub(r"[ .-]", "", label) in linked
-        if tracks and not track_url:
-            track_url = url
-        if carrier_link and (tracks or _TRACK_PATH.search(url)):
-            candidates.append(Candidate(url, LINK))
-    if not sender_carrier and (number := _subject_number(mail)) and number not in other_numbers:
-        candidates.append(Candidate(number, LABEL))
-    candidates += [Candidate(v, LABEL) for v in _labelled(numbers) if v not in compact_orders]
-    candidates += [Candidate(v, LABEL) for v in linked]
-    if sender_carrier:
-        grouped = (m.replace(" ", "") for m in _IN_GROUPS.findall(numbers))
-        candidates += [Candidate(v, PATTERN) for v in grouped if 10 <= len(v) <= 30 and not _PHONE.match(v)]
-    known = {c.text for c in candidates}
-    for value in _TOKEN.findall(numbers):
-        if value not in known and value not in other_numbers and _has_digits(value, 6) and not _PHONE.match(value):
-            candidates.append(Candidate(value, PATTERN))
-            known.add(value)
-
     theirs = country_of(domain_of(mail.sender))
     if sender_carrier:
         carrier, family = settle({sender_carrier}, theirs or country)
-        text = _FAMILY_NAMES.get(sender_carrier, "")
+        text, shop = _FAMILY_NAMES.get(sender_carrier, ""), _sender_in(whole)
     else:
-        via = _VIA.match(mail.display)
-        about = via[1] if via else _ABOUT_RETURNS.sub("", _without(whole, _article(mail)))
-        if known_shop(mail.sender) == "Vinted" and "vinted go" in mail.display.lower():
-            about = mail.display  # its carrier, which writes from the same address
-        # From abroad, the parcel can be with the company of either country.
-        carrier, family = settle(_named(about), "" if theirs and country and theirs != country else theirs or country)
-        text = name[0] if family and (name := _CARRIER_NAMES.search(about)) else ""
-
-    if sender_carrier:
-        senders = (by[1].strip() for pattern in (_SENT_BY, _SENDER) for by in pattern.finditer(whole))
-        shop = next((s for s in senders if not _CARRIER_NAMES.fullmatch(s) and not _has_digits(s)), "")
-        shop = listed_name(shop)
-    else:
+        carrier, family, text = _carrier_told(mail, whole, theirs, country)
         shop = shop_name(mail.sender, _VIA.sub("", mail.display))
     sent = mail.when.date() if mail.when else date.today()
     expected = expected_in(whole[:6000], sent, theirs or country, bool(theirs)) if mail.dated else None
     hours = hours_in(whole[:6000], expected, sent, theirs or country, bool(theirs)) if expected else None
     if stage is None and not sender_carrier and not expected:
         return None  # otherwise, a new day for an order that we may know
+    candidates, track_url = _candidates(mail, whole, orders, bool(sender_carrier))
     return Reading(
         stage=stage,
         carrier=carrier,
@@ -1273,7 +1292,7 @@ def read_mail(mail: Mail, country: str = "") -> Reading | None:
         order=orders[0] if orders else "",
         expected=expected,
         hours=hours,
-        candidates=[] if stage in (ORDERED, CANCELLED) or (stage is None and not sender_carrier) else list(dict.fromkeys(candidates))[:24],
+        candidates=[] if stage in (ORDERED, CANCELLED) or (stage is None and not sender_carrier) else candidates,
         track_url=track_url,
         order_url="" if sender_carrier else _order_url(mail, orders[0] if orders else ""),
         shop_links=_shop_links(mail) if not sender_carrier and stage in (SHIPPED, OUT, READY) else [],
