@@ -4,13 +4,13 @@
     "step": {
       "engine": {
         "title": "Installare il motore di tracciamento",
-        "description": "Parcel Butler interroga i corrieri da casa tua, con l'app **Parcel Engine** (circa 2 GB). La installi tu:\n\n1. [Apri la pagina di Parcel Engine]({engine_url}) e accetta di aggiungere il repository.\n2. Premi **Installa**. Possono volerci alcuni minuti.\n3. Premi **Avvia**, poi torna qui e continua. Se questa finestra si è chiusa, aggiungi di nuovo Parcel Butler.\n\nFacoltativo, ora o più tardi: [Parcel Browser]({browser_url}) (circa 3,5 GB), per i corrieri che richiedono un vero browser, come Mondial Relay o DPD France.\n\nIl motore è un progetto separato, gratuito solo per uso non commerciale."
+        "description": "Parcel Butler interroga i corrieri in locale, con l'app **Parcel Engine** (circa 2 GB). Si installa a mano:\n\n1. [Aprire la pagina di Parcel Engine]({engine_url}) e accettare di aggiungere il repository.\n2. Premere **Installa**. Possono volerci alcuni minuti.\n3. Premere **Avvia**, poi tornare qui e continuare. Se questa finestra si è chiusa, aggiungere di nuovo Parcel Butler.\n\nFacoltativo, ora o più tardi: [Parcel Browser]({browser_url}) (circa 3,5 GB), per i corrieri che richiedono un vero browser, come Mondial Relay o DPD France.\n\nIl motore è un progetto separato, gratuito solo per uso non commerciale."
       },
       "user": {
         "title": "Parcel Butler",
         "description": "Il motore di tracciamento è pronto. Tutte le impostazioni qui sotto si possono cambiare in seguito.",
         "data": {
-          "postcode": "Il tuo codice postale",
+          "postcode": "Codice postale",
           "show_ordered": "Mostrare gli ordini non ancora spediti",
           "show_unnumbered": "Mostrare i pacchi senza numero di tracciamento",
           "keep_unconfirmed": "Conservare i pacchi la cui consegna non è confermata",
@@ -22,20 +22,20 @@
         },
         "data_description": {
           "postcode": "Alcuni corrieri, come GLS, PostNL o Mondial Relay, ne hanno bisogno per mostrare un pacco. Viene inviato solo al corriere.",
-          "show_ordered": "Dalle e-mail che confermano un ordine, quando ne indicano il numero, e dal tuo account Amazon. L'ordine diventa un pacco appena viene spedito. Esce dall'elenco se un'e-mail dice che è stato annullato, o da solo dopo 30 giorni senza spedizione. Se questa impostazione è disattivata, viene tenuto da parte, senza notifica, finché non viene spedito.",
+          "show_ordered": "Dalle e-mail che confermano un ordine, quando ne indicano il numero, e dall'account Amazon. L'ordine diventa un pacco appena viene spedito. Esce dall'elenco se un'e-mail dice che è stato annullato, o da solo dopo 30 giorni senza spedizione. Se questa impostazione è disattivata, viene tenuto da parte, senza notifica, finché non viene spedito.",
           "show_unnumbered": "Un negozio non indica sempre il numero nella sua e-mail. Se questa impostazione è disattivata, il pacco viene tenuto da parte, senza notifica, e appare non appena un'e-mail con lo stesso numero d'ordine lo indica.",
-          "keep_unconfirmed": "Per i pacchi senza numero di tracciamento, quando vengono mostrati. Alcuni negozi, come Amazon, non sempre comunicano la consegna. Se questa impostazione è disattivata, il pacco esce dall'elenco alcuni giorni dopo il giorno di consegna. Viene tenuto da parte per 90 giorni: riattiva questa impostazione per rivederlo. Se è attivata, resta finché un'e-mail conferma la consegna o lo rimuovi.",
-          "gift_mode": "Per non rovinare una sorpresa. Ciò che hai ordinato e l'oggetto delle e-mail non appaiono da nessuna parte: pagina, scheda, sensori, calendario ed eventi. Sono nascosti anche i pulsanti che portano all'e-mail, all'ordine o alla pagina del negozio. Il negozio, il corriere, il tracciamento e i nomi che dai restano visibili. Disattiva questa impostazione per rivedere tutto.",
+          "keep_unconfirmed": "Per i pacchi senza numero di tracciamento, quando vengono mostrati. Alcuni negozi, come Amazon, non sempre comunicano la consegna. Se questa impostazione è disattivata, il pacco esce dall'elenco alcuni giorni dopo il giorno di consegna. Viene tenuto da parte per 90 giorni: riattivare questa impostazione per rivederlo. Se è attivata, resta finché un'e-mail conferma la consegna o viene rimosso.",
+          "gift_mode": "Per non rovinare una sorpresa. Il contenuto degli ordini e l'oggetto delle e-mail non appaiono da nessuna parte: pagina, scheda, sensori, calendario ed eventi. Sono nascosti anche i pulsanti che portano all'e-mail, all'ordine o alla pagina del negozio. Il negozio, il corriere, il tracciamento e i nomi dati a mano restano visibili. Disattivare questa impostazione per rivedere tutto.",
           "gift_hide_shop": "Vale solo se la modalità regalo è attiva. Il pacco prende allora il suo numero di tracciamento o il nome del corriere, e viene nascosto anche il numero d'ordine, che spesso rivela il negozio."
         }
       },
       "manual": {
         "title": "Motore di tracciamento",
-        "description": "Il motore interroga i corrieri da casa tua. Avvialo con Docker come descritto nella documentazione, poi inserisci il suo indirizzo.",
+        "description": "Il motore interroga i corrieri in locale. Avviarlo con Docker come descritto nella documentazione, poi inserire il suo indirizzo.",
         "data": {
           "engine_url": "Indirizzo del motore",
           "engine_token": "Token del motore",
-          "postcode": "Il tuo codice postale",
+          "postcode": "Codice postale",
           "show_ordered": "Mostrare gli ordini non ancora spediti",
           "show_unnumbered": "Mostrare i pacchi senza numero di tracciamento",
           "keep_unconfirmed": "Conservare i pacchi la cui consegna non è confermata",
@@ -46,12 +46,12 @@
           "lookback_days": "Quando si aggiunge o si rilegge una casella, guardare indietro di"
         },
         "data_description": {
-          "engine_token": "Solo se hai protetto il motore con un token.",
+          "engine_token": "Solo se il motore è protetto con un token.",
           "postcode": "Alcuni corrieri, come GLS, PostNL o Mondial Relay, ne hanno bisogno per mostrare un pacco. Viene inviato solo al corriere.",
-          "show_ordered": "Dalle e-mail che confermano un ordine, quando ne indicano il numero, e dal tuo account Amazon. L'ordine diventa un pacco appena viene spedito. Esce dall'elenco se un'e-mail dice che è stato annullato, o da solo dopo 30 giorni senza spedizione. Se questa impostazione è disattivata, viene tenuto da parte, senza notifica, finché non viene spedito.",
+          "show_ordered": "Dalle e-mail che confermano un ordine, quando ne indicano il numero, e dall'account Amazon. L'ordine diventa un pacco appena viene spedito. Esce dall'elenco se un'e-mail dice che è stato annullato, o da solo dopo 30 giorni senza spedizione. Se questa impostazione è disattivata, viene tenuto da parte, senza notifica, finché non viene spedito.",
           "show_unnumbered": "Un negozio non indica sempre il numero nella sua e-mail. Se questa impostazione è disattivata, il pacco viene tenuto da parte, senza notifica, e appare non appena un'e-mail con lo stesso numero d'ordine lo indica.",
-          "keep_unconfirmed": "Per i pacchi senza numero di tracciamento, quando vengono mostrati. Alcuni negozi, come Amazon, non sempre comunicano la consegna. Se questa impostazione è disattivata, il pacco esce dall'elenco alcuni giorni dopo il giorno di consegna. Viene tenuto da parte per 90 giorni: riattiva questa impostazione per rivederlo. Se è attivata, resta finché un'e-mail conferma la consegna o lo rimuovi.",
-          "gift_mode": "Per non rovinare una sorpresa. Ciò che hai ordinato e l'oggetto delle e-mail non appaiono da nessuna parte: pagina, scheda, sensori, calendario ed eventi. Sono nascosti anche i pulsanti che portano all'e-mail, all'ordine o alla pagina del negozio. Il negozio, il corriere, il tracciamento e i nomi che dai restano visibili. Disattiva questa impostazione per rivedere tutto.",
+          "keep_unconfirmed": "Per i pacchi senza numero di tracciamento, quando vengono mostrati. Alcuni negozi, come Amazon, non sempre comunicano la consegna. Se questa impostazione è disattivata, il pacco esce dall'elenco alcuni giorni dopo il giorno di consegna. Viene tenuto da parte per 90 giorni: riattivare questa impostazione per rivederlo. Se è attivata, resta finché un'e-mail conferma la consegna o viene rimosso.",
+          "gift_mode": "Per non rovinare una sorpresa. Il contenuto degli ordini e l'oggetto delle e-mail non appaiono da nessuna parte: pagina, scheda, sensori, calendario ed eventi. Sono nascosti anche i pulsanti che portano all'e-mail, all'ordine o alla pagina del negozio. Il negozio, il corriere, il tracciamento e i nomi dati a mano restano visibili. Disattivare questa impostazione per rivedere tutto.",
           "gift_hide_shop": "Vale solo se la modalità regalo è attiva. Il pacco prende allora il suo numero di tracciamento o il nome del corriere, e viene nascosto anche il numero d'ordine, che spesso rivela il negozio."
         }
       },
@@ -69,8 +69,8 @@
       "invalid_url": "L'indirizzo deve iniziare con http:// o https://",
       "engine_missing": "Parcel Engine non è ancora installato.",
       "engine_stopped": "Parcel Engine è installato, ma non avviato.",
-      "engine_starting": "Parcel Engine è avviato, ma non risponde ancora. Riprova tra un momento.",
-      "supervisor": "Home Assistant non fornisce per ora l'elenco delle tue app. Riprova tra un momento."
+      "engine_starting": "Parcel Engine è avviato, ma non risponde ancora. Riprovare tra un momento.",
+      "supervisor": "Home Assistant non fornisce per ora l'elenco delle app. Riprovare tra un momento."
     },
     "abort": {
       "single_instance_allowed": "Parcel Butler è già configurato.",
@@ -82,7 +82,7 @@
       "init": {
         "title": "Impostazioni",
         "data": {
-          "postcode": "Il tuo codice postale",
+          "postcode": "Codice postale",
           "postal_union": "Chiedere all'Unione postale universale come ultima risorsa",
           "show_ordered": "Mostrare gli ordini non ancora spediti",
           "show_unnumbered": "Mostrare i pacchi senza numero di tracciamento",
@@ -96,16 +96,16 @@
         "data_description": {
           "postcode": "Alcuni corrieri, come GLS, PostNL o Mondial Relay, ne hanno bisogno per mostrare un pacco. Viene inviato solo al corriere.",
           "postal_union": "Quando un corriere non ha risposte, il numero del pacco viene inviato anche all'Unione postale universale, l'organizzazione dei servizi postali del mondo. Utile per le spedizioni internazionali.",
-          "show_ordered": "Dalle e-mail che confermano un ordine, quando ne indicano il numero, e dal tuo account Amazon. L'ordine diventa un pacco appena viene spedito. Esce dall'elenco se un'e-mail dice che è stato annullato, o da solo dopo 30 giorni senza spedizione. Se questa impostazione è disattivata, viene tenuto da parte, senza notifica, finché non viene spedito.",
+          "show_ordered": "Dalle e-mail che confermano un ordine, quando ne indicano il numero, e dall'account Amazon. L'ordine diventa un pacco appena viene spedito. Esce dall'elenco se un'e-mail dice che è stato annullato, o da solo dopo 30 giorni senza spedizione. Se questa impostazione è disattivata, viene tenuto da parte, senza notifica, finché non viene spedito.",
           "show_unnumbered": "Un negozio non indica sempre il numero nella sua e-mail. Se questa impostazione è disattivata, il pacco viene tenuto da parte, senza notifica, e appare non appena un'e-mail con lo stesso numero d'ordine lo indica.",
-          "keep_unconfirmed": "Per i pacchi senza numero di tracciamento, quando vengono mostrati. Alcuni negozi, come Amazon, non sempre comunicano la consegna. Se questa impostazione è disattivata, il pacco esce dall'elenco alcuni giorni dopo il giorno di consegna. Viene tenuto da parte per 90 giorni: riattiva questa impostazione per rivederlo. Se è attivata, resta finché un'e-mail conferma la consegna o lo rimuovi.",
-          "gift_mode": "Per non rovinare una sorpresa. Ciò che hai ordinato e l'oggetto delle e-mail non appaiono da nessuna parte: pagina, scheda, sensori, calendario ed eventi. Sono nascosti anche i pulsanti che portano all'e-mail, all'ordine o alla pagina del negozio. Il negozio, il corriere, il tracciamento e i nomi che dai restano visibili. Disattiva questa impostazione per rivedere tutto.",
+          "keep_unconfirmed": "Per i pacchi senza numero di tracciamento, quando vengono mostrati. Alcuni negozi, come Amazon, non sempre comunicano la consegna. Se questa impostazione è disattivata, il pacco esce dall'elenco alcuni giorni dopo il giorno di consegna. Viene tenuto da parte per 90 giorni: riattivare questa impostazione per rivederlo. Se è attivata, resta finché un'e-mail conferma la consegna o viene rimosso.",
+          "gift_mode": "Per non rovinare una sorpresa. Il contenuto degli ordini e l'oggetto delle e-mail non appaiono da nessuna parte: pagina, scheda, sensori, calendario ed eventi. Sono nascosti anche i pulsanti che portano all'e-mail, all'ordine o alla pagina del negozio. Il negozio, il corriere, il tracciamento e i nomi dati a mano restano visibili. Disattivare questa impostazione per rivedere tutto.",
           "gift_hide_shop": "Vale solo se la modalità regalo è attiva. Il pacco prende allora il suo numero di tracciamento o il nome del corriere, e viene nascosto anche il numero d'ordine, che spesso rivela il negozio."
         }
       },
       "engine": {
         "title": "Riavviare il motore?",
-        "description": "L'app Parcel Engine legge l'impostazione dell'Unione postale universale solo all'avvio. Conferma per salvarla e riavviare l'app. Il tracciamento si ferma per meno di un minuto."
+        "description": "L'app Parcel Engine legge l'impostazione dell'Unione postale universale solo all'avvio. Confermare per salvarla e riavviare l'app. Il tracciamento si ferma per meno di un minuto."
       }
     }
   },
@@ -118,8 +118,8 @@
       "entry_type": "Casella di posta",
       "step": {
         "user": {
-          "title": "Il tuo provider di posta",
-          "description": "Il tuo Home Assistant legge le email in sola lettura: nulla viene modificato, eliminato o segnato come letto.",
+          "title": "Provider di posta",
+          "description": "Home Assistant legge le email in sola lettura: nulla viene modificato, eliminato o segnato come letto.",
           "data": {
             "provider": "Provider"
           }
@@ -133,19 +133,19 @@
             "folders": "Cartelle da leggere"
           },
           "data_description": {
-            "folders": "INBOX è la posta in arrivo e di solito basta. Se le email di spedizione vengono smistate altrove, aggiungi quella cartella con il suo nome esatto: [come scriverlo]({folders_url})."
+            "folders": "INBOX è la posta in arrivo e di solito basta. Se le email di spedizione vengono smistate altrove, aggiungere quella cartella con il suo nome esatto: [come scriverlo]({folders_url})."
           }
         },
         "password": {
           "title": "{provider}",
-          "description": "Se la password abituale viene rifiutata, cerca nelle impostazioni di {provider} l'accesso IMAP o una password per le app.",
+          "description": "Se la password abituale viene rifiutata, cercare nelle impostazioni di {provider} l'accesso IMAP o una password per le app.",
           "data": {
             "email": "Indirizzo email",
             "password": "Password",
             "folders": "Cartelle da leggere"
           },
           "data_description": {
-            "folders": "INBOX è la posta in arrivo e di solito basta. Se le email di spedizione vengono smistate altrove, aggiungi quella cartella con il suo nome esatto: [come scriverlo]({folders_url})."
+            "folders": "INBOX è la posta in arrivo e di solito basta. Se le email di spedizione vengono smistate altrove, aggiungere quella cartella con il suo nome esatto: [come scriverlo]({folders_url})."
           }
         },
         "custom": {
@@ -161,12 +161,12 @@
           },
           "data_description": {
             "username": "Solo se è diverso dall'indirizzo email.",
-            "folders": "INBOX è la posta in arrivo e di solito basta. Se le email di spedizione vengono smistate altrove, aggiungi quella cartella con il suo nome esatto: [come scriverlo]({folders_url})."
+            "folders": "INBOX è la posta in arrivo e di solito basta. Se le email di spedizione vengono smistate altrove, aggiungere quella cartella con il suo nome esatto: [come scriverlo]({folders_url})."
           }
         },
         "microsoft": {
           "title": "Outlook, Hotmail, Live, Microsoft 365",
-          "description": "Microsoft non accetta più le password: serve una tua registrazione dell'app, da fare una sola volta nel [portale Entra]({portal}). Con un account personale bisogna prima aprire una directory Azure. Più semplice: crea in Outlook una regola che reindirizza le email di spedizione a un'altra casella letta qui.\n\n1. Nuova registrazione, account in qualsiasi directory e account personali.\n2. Autenticazione: consenti i flussi client pubblici.\n3. Copia qui l'ID applicazione (client).\n\nLa guida dell'integrazione descrive ogni passaggio.",
+          "description": "Microsoft non accetta più le password: serve una propria registrazione dell'app, da fare una sola volta nel [portale Entra]({portal}). Con un account personale bisogna prima aprire una directory Azure. Più semplice: creare in Outlook una regola che reindirizza le email di spedizione a un'altra casella letta qui.\n\n1. Nuova registrazione, account in qualsiasi directory e account personali.\n2. Autenticazione: consentire i flussi client pubblici.\n3. Copiare qui l'ID applicazione (client).\n\nLa guida dell'integrazione descrive ogni passaggio.",
           "data": {
             "email": "Indirizzo email",
             "client_id": "ID applicazione (client)",
@@ -174,34 +174,34 @@
             "folders": "Cartelle da leggere"
           },
           "data_description": {
-            "tenant": "Lascia \"common\", a meno che la tua registrazione sia limitata alla tua organizzazione.",
-            "folders": "INBOX è la posta in arrivo e di solito basta. Se le email di spedizione vengono smistate altrove, aggiungi quella cartella con il suo nome esatto: [come scriverlo]({folders_url})."
+            "tenant": "Lasciare \"common\", a meno che la registrazione sia limitata a un'organizzazione.",
+            "folders": "INBOX è la posta in arrivo e di solito basta. Se le email di spedizione vengono smistate altrove, aggiungere quella cartella con il suo nome esatto: [come scriverlo]({folders_url})."
           }
         },
         "microsoft_shared": {
           "title": "Outlook, Hotmail, Live, Microsoft 365",
-          "description": "Il passaggio successivo ti dà un codice da inserire nella pagina di Microsoft. Un account aziendale o scolastico può richiedere l'approvazione dell'amministratore.",
+          "description": "Il passaggio successivo dà un codice da inserire nella pagina di Microsoft. Un account aziendale o scolastico può richiedere l'approvazione dell'amministratore.",
           "data": {
             "email": "Indirizzo email",
             "folders": "Cartelle da leggere"
           },
           "data_description": {
-            "folders": "INBOX è la posta in arrivo e di solito basta. Se le email di spedizione vengono smistate altrove, aggiungi quella cartella con il suo nome esatto: [come scriverlo]({folders_url})."
+            "folders": "INBOX è la posta in arrivo e di solito basta. Se le email di spedizione vengono smistate altrove, aggiungere quella cartella con il suo nome esatto: [come scriverlo]({folders_url})."
           }
         },
         "folders": {
           "title": "Cartelle da leggere",
-          "description": "Hai effettuato l'accesso, ma una delle cartelle non è stata trovata. Scegli dall'elenco quelle da leggere. INBOX è la posta in arrivo.",
+          "description": "L'accesso è riuscito, ma una delle cartelle non è stata trovata. Scegliere dall'elenco quelle da leggere. INBOX è la posta in arrivo.",
           "data": {
             "folders": "Cartelle da leggere"
           },
           "data_description": {
-            "folders": "INBOX è la posta in arrivo e di solito basta. Se le email di spedizione vengono smistate altrove, aggiungi quella cartella con il suo nome esatto: [come scriverlo]({folders_url})."
+            "folders": "INBOX è la posta in arrivo e di solito basta. Se le email di spedizione vengono smistate altrove, aggiungere quella cartella con il suo nome esatto: [come scriverlo]({folders_url})."
           }
         },
         "microsoft_links": {
           "title": "Link alle e-mail",
-          "description": "La casella può essere letta. Con un secondo codice, Parcel Butler può anche aprire l'e-mail di un pacco in Outlook. Microsoft gli permette allora di vedere l'elenco delle tue e-mail, senza il loro contenuto.",
+          "description": "La casella può essere letta. Con un secondo codice, Parcel Butler può anche aprire l'e-mail di un pacco in Outlook. Microsoft gli permette allora di vedere l'elenco delle e-mail, senza il loro contenuto.",
           "menu_options": {
             "microsoft_allow_links": "Consentire i link, con un secondo codice",
             "microsoft_no_links": "Terminare senza i link"
@@ -217,25 +217,25 @@
         }
       },
       "progress": {
-        "microsoft_code": "Apri {url} e inserisci il codice **{code}**. Poi questa finestra prosegue da sola.",
-        "microsoft_links_code": "Secondo codice, per i link: apri {url} e inserisci **{code}**, con lo stesso account. Poi questa finestra prosegue da sola."
+        "microsoft_code": "Aprire {url} e inserire il codice **{code}**. Poi questa finestra prosegue da sola.",
+        "microsoft_links_code": "Secondo codice, per i link: aprire {url} e inserire **{code}**, con lo stesso account. Poi questa finestra prosegue da sola."
       },
       "error": {
         "invalid_email": "Questo indirizzo non è valido.",
-        "mail_auth": "Accesso rifiutato. Controlla l'indirizzo e la password, e che l'accesso IMAP sia consentito.",
+        "mail_auth": "Accesso rifiutato. Controllare l'indirizzo e la password, e che l'accesso IMAP sia consentito.",
         "mail_folder": "La cartella \"{folder}\" non esiste. Scegline una dall'elenco: i nomi dipendono dal provider e dalla lingua della casella.",
         "mail_unreachable": "Il server di posta non risponde.",
         "invalid_tenant": "Questa directory non è valida.",
-        "microsoft_refused": "Microsoft rifiuta questo ID applicazione. Controlla che i flussi client pubblici siano consentiti.",
+        "microsoft_refused": "Microsoft rifiuta questo ID applicazione. Controllare che i flussi client pubblici siano consentiti.",
         "microsoft_unreachable": "Microsoft non risponde."
       },
       "abort": {
         "already_configured": "Questa casella viene già letta.",
         "reconfigure_successful": "Casella aggiornata.",
-        "mail_auth": "L'accesso a Microsoft è riuscito, ma la casella rifiuta IMAP. Attivalo nelle impostazioni di Outlook e controlla che l'indirizzo sia quello usato per l'accesso.",
+        "mail_auth": "L'accesso a Microsoft è riuscito, ma la casella rifiuta IMAP. Attivarlo nelle impostazioni di Outlook e controllare che l'indirizzo sia quello usato per l'accesso.",
         "mail_unreachable": "Il server di posta non risponde.",
-        "microsoft_declined": "Hai rifiutato l'accesso a Microsoft.",
-        "microsoft_expired": "Il codice è scaduto prima di essere inserito. Riprova.",
+        "microsoft_declined": "L'accesso è stato rifiutato sulla pagina di Microsoft.",
+        "microsoft_expired": "Il codice è scaduto prima di essere inserito. Riprovare.",
         "microsoft_refused": "Microsoft ha rifiutato l'accesso."
       }
     },
@@ -247,8 +247,8 @@
       "entry_type": "Account di negozio",
       "step": {
         "user": {
-          "title": "Il tuo account di negozio",
-          "description": "L'account si aggiunge alle tue email e fornisce i numeri di tracciamento che mancano. Lo legge il tuo Home Assistant, circa ogni 30 minuti.",
+          "title": "Account di negozio",
+          "description": "L'account si aggiunge alle email e fornisce i numeri di tracciamento che mancano. Lo legge Home Assistant, circa ogni 30 minuti.",
           "menu_options": {
             "amazon": "Amazon",
             "vinted_go": "Vinted Go"
@@ -256,7 +256,7 @@
         },
         "amazon": {
           "title": "Amazon",
-          "description": "Prima di continuare:\n\n- In Home Assistant viene conservato un accesso a **tutto il tuo account Amazon**, non solo ai tuoi ordini.\n- La tua password resta tra te e Amazon: Parcel Butler non la vede mai.\n\nAmazon mostrerà un dispositivo chiamato \"Parcel Butler\" nel tuo account.",
+          "description": "Prima di continuare:\n\n- In Home Assistant viene conservato un accesso a **tutto l'account Amazon**, non solo agli ordini.\n- La password viene inserita su Amazon: Parcel Butler non la vede mai.\n\nAmazon mostrerà un dispositivo chiamato \"Parcel Butler\" in questo account.",
           "data": {
             "site": "Sito Amazon",
             "email": "Indirizzo email"
@@ -267,7 +267,7 @@
         },
         "amazon_link": {
           "title": "Accesso sul sito di Amazon",
-          "description": "1. [Apri la pagina di accesso di Amazon]({url}), meglio da un computer, e accedi come al solito. Amazon può chiederti di dimostrare che non sei un robot.\n2. Alla fine Amazon mostra **una pagina che non esiste**. È normale.\n3. Copia l'indirizzo completo di quella pagina dalla barra degli indirizzi e incollalo qui entro pochi minuti.\n\nSe si apre l'app di Amazon, usa un computer o una finestra privata.",
+          "description": "1. [Aprire la pagina di accesso di Amazon]({url}), meglio da un computer, e accedere come al solito. Amazon può mostrare un controllo anti-robot.\n2. Alla fine Amazon mostra **una pagina che non esiste**. È normale.\n3. Copiare l'indirizzo completo di quella pagina dalla barra degli indirizzi e incollarlo qui entro pochi minuti.\n\nSe si apre l'app di Amazon, usare un computer o una finestra privata.",
           "data": {
             "link": "Indirizzo dell'ultima pagina"
           },
@@ -277,24 +277,24 @@
         },
         "vinted_go": {
           "title": "Vinted Go",
-          "description": "Vinted Go è il corriere di Vinted. Inserisci l'indirizzo del tuo account Vinted: Vinted Go vi invia un link di accesso. Vengono trovati solo i pacchi trasportati da Vinted Go, non quelli degli altri corrieri.",
+          "description": "Vinted Go è il corriere di Vinted. Inserire l'indirizzo dell'account Vinted: Vinted Go vi invia un link di accesso. Vengono trovati solo i pacchi trasportati da Vinted Go, non quelli degli altri corrieri.",
           "data": {
             "email": "Indirizzo email"
           }
         },
         "vinted_go_link": {
           "title": "Link ricevuto via email",
-          "description": "Vinted Go ha inviato un'email a {email}. Non aprire il link: copialo e incollalo qui.",
+          "description": "Vinted Go ha inviato un'email a {email}. Non aprire il link: copiarlo e incollarlo qui.",
           "data": {
             "link": "Link"
           }
         }
       },
       "error": {
-        "amazon_auth": "Amazon ha rifiutato questo accesso: {said}. Ricomincia con il nuovo link qui sopra.",
-        "shop_unreachable": "Il negozio non risponde. Riprova più tardi.",
-        "vinted_go_link": "Questo link è rifiutato o è scaduto. Copialo per intero, oppure ricomincia per riceverne un altro.",
-        "amazon_link": "Questo non è l'indirizzo dell'ultima pagina: deve contenere \"openid.oa2.authorization_code\". Copialo per intero, una volta effettuato l'accesso."
+        "amazon_auth": "Amazon ha rifiutato questo accesso: {said}. Ricominciare con il nuovo link qui sopra.",
+        "shop_unreachable": "Il negozio non risponde. Riprovare più tardi.",
+        "vinted_go_link": "Questo link è rifiutato o è scaduto. Copiarlo per intero, oppure ricominciare per riceverne un altro.",
+        "amazon_link": "Questo non è l'indirizzo dell'ultima pagina: deve contenere \"openid.oa2.authorization_code\". Copiarlo per intero, una volta effettuato l'accesso."
       },
       "abort": {
         "already_configured": "Questo account è già letto.",
@@ -309,8 +309,8 @@
       "entry_type": "Account di corriere",
       "step": {
         "user": {
-          "title": "Il tuo account di corriere",
-          "description": "Il tuo account presso un corriere elenca i pacchi inviati a te: arrivano qui da soli, con il loro numero. Si aggiunge alle tue email e lo legge il tuo Home Assistant, circa ogni 30 minuti.",
+          "title": "Account di corriere",
+          "description": "Un account cliente presso un corriere elenca i pacchi inviati al suo titolare: arrivano qui da soli, con il loro numero. Si aggiunge alle email e lo legge Home Assistant, circa ogni 30 minuti.",
           "menu_options": {
             "dhl": "DHL (Germania)",
             "inpost": "InPost",
@@ -322,11 +322,11 @@
         },
         "dhl": {
           "title": "DHL (Germania)",
-          "description": "Prima di continuare:\n\n- Si tratta di un account cliente di **DHL in Germania** (dhl.de). DHL risponde solo lì: il tuo Home Assistant deve essere connesso a Internet dalla Germania.\n- Ti serve **un computer**. L'ultimo indirizzo dell'accesso non appare nella barra degli indirizzi: lo cercherai negli strumenti del browser.\n- In Home Assistant viene conservato un accesso al tuo account DHL. La tua password resta tra te e DHL.\n- DHL non offre un accesso ufficiale per questo: potrebbe rifiutarlo un giorno."
+          "description": "Prima di continuare:\n\n- Si tratta di un account cliente di **DHL in Germania** (dhl.de). DHL risponde solo lì: Home Assistant deve essere connesso a Internet dalla Germania.\n- Serve **un computer**. L'ultimo indirizzo dell'accesso non appare nella barra degli indirizzi: va cercato negli strumenti del browser.\n- In Home Assistant viene conservato un accesso all'account DHL. La password viene inserita su DHL e non viene mai trasmessa a Parcel Butler.\n- DHL non offre un accesso ufficiale per questo: potrebbe rifiutarlo un giorno."
         },
         "dhl_link": {
           "title": "Accesso sul sito di DHL",
-          "description": "1. Apri una nuova scheda e premi `F12` (su Mac: `Cmd+Option+I`). Scegli **Rete**, poi attiva **Conserva log** (**Log persistenti** in Firefox).\n2. In questa scheda, apri l'indirizzo della [pagina di accesso di DHL]({url}) e accedi come al solito. Poi la pagina sembra fermarsi: è normale.\n3. Nell'elenco, cerca la riga che inizia con `dhllogin:` e copia il suo indirizzo completo (**URL richiesta**). In Firefox, seleziona l'ultima riga e copia l'intestazione di risposta **Location**.\n4. Incollalo qui entro pochi minuti. Non condividerlo.",
+          "description": "1. Aprire una nuova scheda e premere `F12` (su Mac: `Cmd+Option+I`). Scegliere **Rete**, poi attivare **Conserva log** (**Log persistenti** in Firefox).\n2. In questa scheda, aprire l'indirizzo della [pagina di accesso di DHL]({url}) e accedere come al solito. Poi la pagina sembra fermarsi: è normale.\n3. Nell'elenco, cercare la riga che inizia con `dhllogin:` e copiare il suo indirizzo completo (**URL richiesta**). In Firefox, selezionare l'ultima riga e copiare l'intestazione di risposta **Location**.\n4. Incollarlo qui entro pochi minuti. Non condividerlo.",
           "data": {
             "link": "Ultimo indirizzo"
           },
@@ -336,14 +336,14 @@
         },
         "inpost": {
           "title": "InPost",
-          "description": "InPost dà accesso agli account di **Polonia e Italia**. Accedi con il tuo numero di telefono sulla pagina di InPost.\n\nIn Home Assistant viene conservato un accesso al tuo account InPost. InPost non offre un accesso ufficiale per questo: potrebbe rifiutarlo un giorno.",
+          "description": "InPost dà accesso agli account di **Polonia e Italia**. L'accesso avviene con il numero di telefono sulla pagina di InPost.\n\nIn Home Assistant viene conservato un accesso all'account InPost. InPost non offre un accesso ufficiale per questo: potrebbe rifiutarlo un giorno.",
           "data": {
             "market": "Paese dell'account"
           }
         },
         "inpost_link": {
           "title": "Accesso sul sito di InPost",
-          "description": "1. [Apri la pagina di accesso di InPost]({url}), meglio da un computer, e accedi con il tuo numero di telefono. InPost può chiederti di dimostrare che non sei un robot.\n2. Alla fine, la barra degli indirizzi mostra un indirizzo che inizia con `{end}`, qualunque cosa dica la pagina.\n3. Copia questo indirizzo completo e incollalo qui entro pochi minuti. Non condividerlo.\n\nSe si apre l'app di InPost, usa un computer.",
+          "description": "1. [Aprire la pagina di accesso di InPost]({url}), meglio da un computer, e accedere con il numero di telefono. InPost può mostrare un controllo anti-robot.\n2. Alla fine, la barra degli indirizzi mostra un indirizzo che inizia con `{end}`, qualunque cosa dica la pagina.\n3. Copiare questo indirizzo completo e incollarlo qui entro pochi minuti. Non condividerlo.\n\nSe si apre l'app di InPost, usare un computer.",
           "data": {
             "link": "Ultimo indirizzo"
           },
@@ -353,11 +353,11 @@
         },
         "postnl": {
           "title": "PostNL",
-          "description": "Si tratta dell'account di **postnl.nl o postnl.be**. Accedi con il tuo indirizzo email sulla pagina di PostNL.\n\nIn Home Assistant viene conservato un accesso al tuo account PostNL. La tua password resta tra te e PostNL. PostNL non offre un accesso ufficiale per questo: potrebbe rifiutarlo un giorno."
+          "description": "Si tratta dell'account di **postnl.nl o postnl.be**. L'accesso avviene con l'indirizzo email sulla pagina di PostNL.\n\nIn Home Assistant viene conservato un accesso all'account PostNL. La password viene inserita su PostNL e non viene mai trasmessa a Parcel Butler. PostNL non offre un accesso ufficiale per questo: potrebbe rifiutarlo un giorno."
         },
         "postnl_link": {
           "title": "Accesso sul sito di PostNL",
-          "description": "1. [Apri la pagina di accesso di PostNL]({url}) e accedi come al solito.\n2. Alla fine la pagina resta **vuota**: è normale. La barra degli indirizzi mostra un indirizzo che inizia con `{end}`.\n3. Copia questo indirizzo completo e incollalo qui entro pochi minuti. Non condividerlo.",
+          "description": "1. [Aprire la pagina di accesso di PostNL]({url}) e accedere come al solito.\n2. Alla fine la pagina resta **vuota**: è normale. La barra degli indirizzi mostra un indirizzo che inizia con `{end}`.\n3. Copiare questo indirizzo completo e incollarlo qui entro pochi minuti. Non condividerlo.",
           "data": {
             "link": "Ultimo indirizzo"
           },
@@ -367,11 +367,11 @@
         },
         "swiss_post": {
           "title": "Posta svizzera",
-          "description": "Si tratta dell'account **SwissID** che usi per la Posta svizzera (post.ch) o nella sua app.\n\n- Ti serve **un computer**. L'ultimo indirizzo dell'accesso non resta nella barra degli indirizzi: lo cercherai negli strumenti del browser.\n- Un accesso al tuo account viene conservato in Home Assistant. La tua password resta tra te e SwissID.\n- La Posta svizzera non offre un accesso ufficiale per questo: un giorno potrebbe rifiutarlo."
+          "description": "Si tratta dell'account **SwissID** usato per la Posta svizzera (post.ch) o nella sua app.\n\n- Serve **un computer**. L'ultimo indirizzo dell'accesso non resta nella barra degli indirizzi: va cercato negli strumenti del browser.\n- Un accesso all'account viene conservato in Home Assistant. La password viene inserita su SwissID e non viene mai trasmessa a Parcel Butler.\n- La Posta svizzera non offre un accesso ufficiale per questo: un giorno potrebbe rifiutarlo."
         },
         "swiss_post_link": {
           "title": "Accesso sul sito di SwissID",
-          "description": "1. Apri una nuova scheda e premi `F12` (su Mac: `Cmd+Option+I`). Scegli **Rete**, poi attiva **Conserva log** (**Log permanenti** in Firefox).\n2. In questa scheda, apri l'indirizzo della [pagina di accesso di SwissID]({url}) e accedi come al solito. Arrivi su una pagina che presenta l'app Post: è normale.\n3. Scrivi `callback` nel filtro dell'elenco, scegli la riga che inizia con `{end}` e copia il suo indirizzo completo (**URL della richiesta**).\n4. Incollalo qui entro pochi minuti. Non condividerlo.",
+          "description": "1. Aprire una nuova scheda e premere `F12` (su Mac: `Cmd+Option+I`). Scegliere **Rete**, poi attivare **Conserva log** (**Log permanenti** in Firefox).\n2. In questa scheda, aprire l'indirizzo della [pagina di accesso di SwissID]({url}) e accedere come al solito. Appare una pagina che presenta l'app Post: è normale.\n3. Scrivere `callback` nel filtro dell'elenco, scegliere la riga che inizia con `{end}` e copiare il suo indirizzo completo (**URL della richiesta**).\n4. Incollarlo qui entro pochi minuti. Non condividerlo.",
           "data": {
             "link": "Ultimo indirizzo"
           },
@@ -381,17 +381,17 @@
         },
         "airmee": {
           "title": "Airmee",
-          "description": "Per i pacchi che Airmee consegna al tuo numero di telefono, in **Svezia e Danimarca**. Airmee ti invia un codice via SMS.\n\nUn accesso al tuo account viene conservato in Home Assistant. Airmee non offre un accesso ufficiale per questo: un giorno potrebbe rifiutarlo.",
+          "description": "Per i pacchi che Airmee consegna al numero di telefono indicato, in **Svezia e Danimarca**. Airmee invia un codice via SMS.\n\nUn accesso all'account viene conservato in Home Assistant. Airmee non offre un accesso ufficiale per questo: un giorno potrebbe rifiutarlo.",
           "data": {
             "market": "Paese",
             "contact": "Numero di telefono"
           },
           "data_description": {
-            "contact": "Quello che dai ai negozi."
+            "contact": "Quello dato ai negozi."
           }
         },
         "airmee_code": {
-          "title": "Inserisci il codice",
+          "title": "Inserire il codice",
           "description": "Il codice è stato appena inviato a {contact}.",
           "data": {
             "code": "Codice"
@@ -399,17 +399,17 @@
         },
         "instabox": {
           "title": "Instabox",
-          "description": "Per i pacchi del tuo account **Instabox**. Instabox ti invia un codice, via email o SMS.\n\nUn accesso al tuo account viene conservato in Home Assistant. Instabox non offre un accesso ufficiale per questo: un giorno potrebbe rifiutarlo.",
+          "description": "Per i pacchi dell'account **Instabox**. Instabox invia un codice, via email o SMS.\n\nUn accesso all'account viene conservato in Home Assistant. Instabox non offre un accesso ufficiale per questo: un giorno potrebbe rifiutarlo.",
           "data": {
             "market": "Paese dell'account",
             "contact": "Indirizzo email o numero di telefono"
           },
           "data_description": {
-            "contact": "Quello del tuo account Instabox."
+            "contact": "Quello dell'account Instabox."
           }
         },
         "instabox_code": {
-          "title": "Inserisci il codice",
+          "title": "Inserire il codice",
           "description": "Il codice è stato appena inviato a {contact}.",
           "data": {
             "code": "Codice"
@@ -417,16 +417,16 @@
         }
       },
       "error": {
-        "carrier_auth": "Il corriere ha rifiutato questo accesso: {said}. Ricomincia con il nuovo link qui sopra.",
-        "carrier_unreachable": "Il corriere non risponde come previsto: {said}. Ricomincia con il nuovo link qui sopra, ora o più tardi.",
-        "dhl_link": "Questo non è l'ultimo indirizzo di questo accesso: deve iniziare con \"dhllogin://\" e contenere \"code=\". Copialo per intero, dopo aver effettuato l'accesso con il link qui sopra.",
-        "inpost_link": "Questo non è l'ultimo indirizzo di questo accesso: deve iniziare con \"{end}\" e contenere \"code=\". Copialo per intero, dopo aver effettuato l'accesso con il link qui sopra.",
-        "postnl_link": "Questo non è l'ultimo indirizzo di questo accesso: deve iniziare con \"{end}\" e contenere \"code=\". Copialo per intero, dopo aver effettuato l'accesso con il link qui sopra.",
-        "swiss_post_link": "Questo non è l'ultimo indirizzo di questo accesso: deve iniziare con \"{end}\" e contenere \"code=\". Copialo per intero, dopo aver effettuato l'accesso con il link qui sopra.",
+        "carrier_auth": "Il corriere ha rifiutato questo accesso: {said}. Ricominciare con il nuovo link qui sopra.",
+        "carrier_unreachable": "Il corriere non risponde come previsto: {said}. Ricominciare con il nuovo link qui sopra, ora o più tardi.",
+        "dhl_link": "Questo non è l'ultimo indirizzo di questo accesso: deve iniziare con \"dhllogin://\" e contenere \"code=\". Copiarlo per intero, dopo aver effettuato l'accesso con il link qui sopra.",
+        "inpost_link": "Questo non è l'ultimo indirizzo di questo accesso: deve iniziare con \"{end}\" e contenere \"code=\". Copiarlo per intero, dopo aver effettuato l'accesso con il link qui sopra.",
+        "postnl_link": "Questo non è l'ultimo indirizzo di questo accesso: deve iniziare con \"{end}\" e contenere \"code=\". Copiarlo per intero, dopo aver effettuato l'accesso con il link qui sopra.",
+        "swiss_post_link": "Questo non è l'ultimo indirizzo di questo accesso: deve iniziare con \"{end}\" e contenere \"code=\". Copiarlo per intero, dopo aver effettuato l'accesso con il link qui sopra.",
         "airmee_contact": "Airmee non accetta questo numero. Deve essere un numero di questo Paese.",
         "instabox_contact": "Instabox non accetta questo indirizzo o questo numero.",
-        "code": "Questo codice è stato rifiutato. Controllalo, oppure ricomincia per riceverne un altro.",
-        "code_unreachable": "Il corriere non risponde come previsto: {said}. Riprova più tardi."
+        "code": "Questo codice è stato rifiutato. Controllarlo, oppure ricominciare per riceverne un altro.",
+        "code_unreachable": "Il corriere non risponde come previsto: {said}. Riprovare più tardi."
       },
       "abort": {
         "already_configured": "Questo account è già letto.",
@@ -442,7 +442,7 @@
       "step": {
         "notification": {
           "title": "Notifica",
-          "description": "Avvisa qualcuno sui pacchi, senza scrivere un'automazione. Ogni notifica ha le proprie tappe: aggiungine una per persona.",
+          "description": "Avvisare qualcuno sui pacchi, senza scrivere un'automazione. Ogni notifica ha le proprie tappe: aggiungerne una per persona.",
           "data": {
             "targets": "Invia a",
             "phones_only": "I servizi scelti sono gruppi di telefoni",
@@ -450,16 +450,16 @@
             "reminder": "Ricorda prima dell'ultimo giorno per ritirare un pacco"
           },
           "data_description": {
-            "targets": "I telefoni con l'app di Home Assistant e gli altri tuoi servizi di notifica. «Home Assistant» è la campanella della barra laterale.",
-            "phones_only": "Solo per i gruppi del tuo file di configurazione (YAML), come «Famiglia». Home Assistant non dice chi ne fa parte. Attivalo se il gruppo contiene solo telefoni con l'app di Home Assistant: premendo la notifica si apre allora la pagina dei pacchi. Lascialo disattivato per qualsiasi altro servizio.",
+            "targets": "I telefoni con l'app di Home Assistant e gli altri servizi di notifica. «Home Assistant» è la campanella della barra laterale.",
+            "phones_only": "Solo per i gruppi del file di configurazione (YAML), come «Famiglia». Home Assistant non dice chi ne fa parte. Attivarlo se il gruppo contiene solo telefoni con l'app di Home Assistant: premendo la notifica si apre allora la pagina dei pacchi. Lasciarlo disattivato per qualsiasi altro servizio.",
             "events": "Una notifica aspetta circa due minuti dopo l'ultima novità di un pacco, e di più mentre si leggono email e account, per non annunciare ciò che sta per cambiare.",
             "reminder": "Il giorno prima, dalle 9, quando il corriere indica quest'ultimo giorno."
           }
         }
       },
       "error": {
-        "no_target": "Scegli almeno un destinatario.",
-        "no_event": "Scegli almeno una tappa o il promemoria."
+        "no_target": "Scegliere almeno un destinatario.",
+        "no_event": "Scegliere almeno una tappa o il promemoria."
       },
       "abort": {
         "reconfigure_successful": "Notifica aggiornata."
@@ -609,7 +609,7 @@
     },
     "update_parcel": {
       "name": "Completa un pacco",
-      "description": "Indica il numero mancante, il corriere o un altro nome.",
+      "description": "Indicare il numero mancante, il corriere o un altro nome.",
       "fields": {
         "parcel": {
           "name": "Pacco",
@@ -694,16 +694,16 @@
       "message": "Questo pacco è già tracciato."
     },
     "account_too_soon": {
-      "message": "{account} è stato interrogato meno di 5 minuti fa. Riprova tra {minutes} min."
+      "message": "{account} è stato interrogato meno di 5 minuti fa. Riprovare tra {minutes} min."
     },
     "account_captcha": {
       "message": "{account} ha chiesto una verifica contro i robot. Viene lasciato in pace per altri {minutes} min."
     },
     "account_auth": {
-      "message": "{account} rifiuta l'accesso. Accedi di nuovo a questo account in Parcel Butler."
+      "message": "{account} rifiuta l'accesso. Accedere di nuovo a questo account in Parcel Butler."
     },
     "account_unreachable": {
-      "message": "{account} non risponde. Riprova più tardi."
+      "message": "{account} non risponde. Riprovare più tardi."
     },
     "notification_failed": {
       "message": "Non è stato possibile inviare la prova a tutti i destinatari. Il registro indica il motivo."
@@ -712,27 +712,27 @@
   "issues": {
     "engine_unreachable": {
       "title": "Il motore di tracciamento non risponde",
-      "description": "Nessuna risposta da {url}. Controlla che l'app \"Parcel Engine\" sia avviata. Il tracciamento riprenderà da solo."
+      "description": "Nessuna risposta da {url}. Controllare che l'app \"Parcel Engine\" sia avviata. Il tracciamento riprenderà da solo."
     },
     "mailbox_auth": {
       "title": "{mailbox} rifiuta l'accesso",
-      "description": "La password o l'autorizzazione non è più accettata. In Parcel Butler, modifica questa casella per accedere di nuovo."
+      "description": "La password o l'autorizzazione non è più accettata. In Parcel Butler, modificare questa casella per accedere di nuovo."
     },
     "mailbox_folder": {
       "title": "{mailbox}: manca una cartella",
-      "description": "La cartella «{folder}» non esiste più o ha cambiato nome. Nel frattempo non viene letta nessuna email di questa casella. In Parcel Butler, modifica questa casella per scegliere di nuovo le sue cartelle."
+      "description": "La cartella «{folder}» non esiste più o ha cambiato nome. Nel frattempo non viene letta nessuna email di questa casella. In Parcel Butler, modificare questa casella per scegliere di nuovo le sue cartelle."
     },
     "google_removed": {
       "title": "{mailbox} ha bisogno di una password per le app",
-      "description": "Parcel Butler non accede più con Google. [Crea una password per le app]({url}), poi modifica questa casella in Parcel Butler per inserirla. I tuoi pacchi vengono conservati."
+      "description": "Parcel Butler non accede più con Google. [Creare una password per le app]({url}), poi modificare questa casella in Parcel Butler per inserirla. I pacchi vengono conservati."
     },
     "engine_missing": {
       "title": "L'app Parcel Engine non è installata",
-      "description": "Senza di essa, nessun pacco può essere seguito.\n\n[Apri la sua pagina]({url}), accetta di aggiungere il repository se richiesto, poi premi **Installa** e **Avvia**. Questo messaggio sparisce poi da solo."
+      "description": "Senza di essa, nessun pacco può essere seguito.\n\n[Aprire la sua pagina]({url}), accettare di aggiungere il repository se richiesto, poi premere **Installa** e **Avvia**. Questo messaggio sparisce poi da solo."
     },
     "browser_missing": {
       "title": "Alcuni pacchi aspettano l'app Parcel Browser",
-      "description": "Questi corrieri richiedono un vero browser: {carriers}. Senza questa app, i loro pacchi non possono essere seguiti.\n\n[Apri la sua pagina]({url}), poi premi **Installa** (circa 3,5 GB) e **Avvia**. Home Assistant ti chiederà poi di collegarla al motore. Se non la vuoi, ignora questo messaggio."
+      "description": "Questi corrieri richiedono un vero browser: {carriers}. Senza questa app, i loro pacchi non possono essere seguiti.\n\n[Aprire la sua pagina]({url}), poi premere **Installa** (circa 3,5 GB) e **Avvia**. Home Assistant chiederà poi di collegarla al motore. Se non serve, ignorare questo messaggio."
     },
     "apps_stopped": {
       "title": "App ferma: {apps}",
@@ -740,7 +740,7 @@
         "step": {
           "confirm": {
             "title": "App ferma: {apps}",
-            "description": "{apps} non è in esecuzione, anche se Parcel Butler ne ha bisogno. Conferma per avviare.\n\nPerché Home Assistant riavvii un'app che si blocca, attiva **Watchdog** nella sua pagina."
+            "description": "{apps} non è in esecuzione, anche se Parcel Butler ne ha bisogno. Confermare per avviare.\n\nPerché Home Assistant riavvii un'app che si blocca, attivare **Watchdog** nella sua pagina."
           }
         },
         "progress": {
@@ -757,11 +757,11 @@
         "step": {
           "confirm": {
             "title": "App da aggiornare: {apps}",
-            "description": "Questa versione di Parcel Butler è fatta per una versione più recente di {apps}. Conferma per aggiornare. Prima viene fatto un backup dell'app. Il tracciamento si ferma nel frattempo."
+            "description": "Questa versione di Parcel Butler è fatta per una versione più recente di {apps}. Confermare per aggiornare. Prima viene fatto un backup dell'app. Il tracciamento si ferma nel frattempo."
           }
         },
         "progress": {
-          "work": "Aggiornamento in corso. Possono volerci alcuni minuti. Puoi chiudere questa finestra."
+          "work": "Aggiornamento in corso. Possono volerci alcuni minuti. Questa finestra può essere chiusa."
         },
         "abort": {
           "failed": "Non ha funzionato:\n\n{error}"
@@ -774,7 +774,7 @@
         "step": {
           "confirm": {
             "title": "Parcel Engine aspetta un'impostazione",
-            "description": "Parcel Browser è appena stato installato o rimosso, o l'impostazione dell'Unione postale universale è cambiata. Conferma per dare questa impostazione a Parcel Engine e riavviarlo. Il tracciamento si ferma per meno di un minuto."
+            "description": "Parcel Browser è appena stato installato o rimosso, o l'impostazione dell'Unione postale universale è cambiata. Confermare per dare questa impostazione a Parcel Engine e riavviarlo. Il tracciamento si ferma per meno di un minuto."
           }
         },
         "progress": {
@@ -787,27 +787,27 @@
     },
     "shop_auth": {
       "title": "{account} rifiuta l'accesso",
-      "description": "L'accesso non è più accettato. In Parcel Butler, accedi di nuovo a questo account. Le tue email vengono ancora lette."
+      "description": "L'accesso non è più accettato. In Parcel Butler, accedere di nuovo a questo account. Le email vengono ancora lette."
     },
     "shop_captcha": {
       "title": "{account} chiede una verifica",
-      "description": "Il negozio vuole assicurarsi che tu non sia un robot. Parcel Butler non aggira questo controllo: lascia in pace il negozio per 6 ore, poi riprova. Accedere al negozio nel tuo browser può aiutare. Le tue email vengono ancora lette."
+      "description": "Il negozio vuole escludere i robot. Parcel Butler non aggira questo controllo: lascia in pace il negozio per 6 ore, poi riprova. Accedere al negozio in un browser può aiutare. Le email vengono ancora lette."
     },
     "mailbox_broken": {
       "title": "{source} non si può più leggere",
-      "description": "Questa casella non è stata letta dal {since}, anche se prima funzionava: il suo server non risponde, o le sue email non sono leggibili. Per ora i nuovi pacchi non compaiono, e si riprova da solo.\n\nSe riesci a leggere le tue email altrove, guarda se il problema è [già segnalato]({known}) oppure [segnalalo]({report}). La segnalazione è pubblica: non scrivere il tuo indirizzo."
+      "description": "Questa casella non è stata letta dal {since}, anche se prima funzionava: il suo server non risponde, o le sue email non sono leggibili. Per ora i nuovi pacchi non compaiono, e si riprova da solo.\n\nSe le email sono leggibili altrove, guardare se il problema è [già segnalato]({known}) oppure [segnalarlo]({report}). La segnalazione è pubblica: non scrivere l'indirizzo della casella."
     },
     "shop_broken": {
       "title": "{source} non si può più leggere",
-      "description": "In questo account non è stato possibile leggere nulla dal {since}, anche se prima funzionava. Il sito è forse guasto, o è cambiato.\n\nUltima risposta: {reason}\n\nSi riprova da solo, e le tue email vengono ancora lette. Se il sito funziona nel tuo browser, guarda se il problema è [già segnalato]({known}) oppure [segnalalo]({report}), senza dati personali."
+      "description": "In questo account non è stato possibile leggere nulla dal {since}, anche se prima funzionava. Il sito è forse guasto, o è cambiato.\n\nUltima risposta: {reason}\n\nSi riprova da solo, e le email vengono ancora lette. Se il sito funziona in un browser, guardare se il problema è [già segnalato]({known}) oppure [segnalarlo]({report}), senza dati personali."
     },
     "carrier_broken": {
       "title": "{source} non dà più il tracciamento",
-      "description": "I pacchi di questo corriere non sono stati seguiti dal {since}, anche se prima funzionava. Il suo sito è forse guasto, o è cambiato.\n\nUltima risposta: {reason}\n\nSi riprova da solo. Se il suo sito mostra i tuoi pacchi nel tuo browser, guarda se il problema è [già segnalato]({known}) oppure [segnalalo]({report}), senza il tuo numero di tracciamento."
+      "description": "I pacchi di questo corriere non sono stati seguiti dal {since}, anche se prima funzionava. Il suo sito è forse guasto, o è cambiato.\n\nUltima risposta: {reason}\n\nSi riprova da solo. Se il suo sito mostra i pacchi in un browser, guardare se il problema è [già segnalato]({known}) oppure [segnalarlo]({report}), senza il numero di tracciamento."
     },
     "notification_target": {
       "title": "{notification}: un destinatario non esiste più",
-      "description": "Questa notifica non può più raggiungere tutti i destinatari: un telefono o un servizio è stato rimosso. In Parcel Butler, modifica questa notifica per scegliere di nuovo."
+      "description": "Questa notifica non può più raggiungere tutti i destinatari: un telefono o un servizio è stato rimosso. In Parcel Butler, modificare questa notifica per scegliere di nuovo."
     }
   },
   "selector": {

@@ -4,13 +4,13 @@
     "step": {
       "engine": {
         "title": "Installer le moteur de suivi",
-        "description": "Parcel Butler interroge les transporteurs depuis chez toi, avec l'application **Parcel Engine** (environ 2 Go). C'est toi qui l'installes :\n\n1. [Ouvre la page de Parcel Engine]({engine_url}) et accepte d'ajouter le dépôt.\n2. Appuie sur **Installer**. Cela peut prendre plusieurs minutes.\n3. Appuie sur **Démarrer**, puis reviens ici et continue. Si cette fenêtre s'est fermée, ajoute de nouveau Parcel Butler.\n\nFacultatif, maintenant ou plus tard : [Parcel Browser]({browser_url}) (environ 3,5 Go), pour les transporteurs qui exigent un vrai navigateur, comme Mondial Relay ou DPD France.\n\nLe moteur est un projet séparé, gratuit pour un usage non commercial seulement."
+        "description": "Parcel Butler interroge les transporteurs localement, avec l'application **Parcel Engine** (environ 2 Go). Elle s'installe à la main :\n\n1. [Ouvrir la page de Parcel Engine]({engine_url}) et accepter d'ajouter le dépôt.\n2. Appuyer sur **Installer**. Cela peut prendre plusieurs minutes.\n3. Appuyer sur **Démarrer**, puis revenir ici et continuer. Si cette fenêtre s'est fermée, ajouter de nouveau Parcel Butler.\n\nFacultatif, maintenant ou plus tard : [Parcel Browser]({browser_url}) (environ 3,5 Go), pour les transporteurs qui exigent un vrai navigateur, comme Mondial Relay ou DPD France.\n\nLe moteur est un projet séparé, gratuit pour un usage non commercial seulement."
       },
       "user": {
         "title": "Parcel Butler",
         "description": "Le moteur de suivi est prêt. Tous les réglages ci-dessous peuvent être changés plus tard.",
         "data": {
-          "postcode": "Ton code postal",
+          "postcode": "Code postal",
           "show_ordered": "Afficher les commandes pas encore expédiées",
           "show_unnumbered": "Afficher les colis sans numéro de suivi",
           "keep_unconfirmed": "Garder les colis dont la livraison n'est pas confirmée",
@@ -22,20 +22,20 @@
         },
         "data_description": {
           "postcode": "Certains transporteurs, comme GLS, PostNL ou Mondial Relay, le demandent pour montrer un suivi. Il n'est envoyé qu'au transporteur.",
-          "show_ordered": "À partir des mails qui confirment une commande, quand ils donnent son numéro, et de ton compte Amazon. La commande devient ensuite un colis dès qu'elle est expédiée. Elle quitte la liste si un mail dit qu'elle est annulée, ou toute seule après 30 jours sans expédition. Si ce réglage est désactivé, elle est gardée de côté, sans notification, jusqu'à son expédition.",
+          "show_ordered": "À partir des mails qui confirment une commande, quand ils donnent son numéro, et du compte Amazon. La commande devient ensuite un colis dès qu'elle est expédiée. Elle quitte la liste si un mail dit qu'elle est annulée, ou toute seule après 30 jours sans expédition. Si ce réglage est désactivé, elle est gardée de côté, sans notification, jusqu'à son expédition.",
           "show_unnumbered": "Une boutique ne donne pas toujours le numéro dans son mail. Si ce réglage est désactivé, le colis est gardé de côté, sans notification, et apparaît dès qu'un mail avec le même numéro de commande le donne.",
-          "keep_unconfirmed": "Pour les colis sans numéro de suivi, quand ils sont affichés. Certaines boutiques, comme Amazon, ne disent pas toujours qu'un colis est livré. Si ce réglage est désactivé, il quitte la liste quelques jours après son jour de livraison. Il est gardé de côté 90 jours : réactive ce réglage pour le revoir. S'il est activé, il reste jusqu'à ce qu'un mail confirme la livraison ou que tu l'enlèves de la liste.",
-          "gift_mode": "Pour ne pas gâcher une surprise. Ce que tu as commandé et l'objet des mails n'apparaissent nulle part : page, carte, capteurs, calendrier et événements. Les boutons qui mènent au mail, à la commande ou à la page de la boutique sont masqués aussi. La boutique, le transporteur, le suivi et les noms que tu donnes restent visibles. Désactive ce réglage pour tout revoir.",
+          "keep_unconfirmed": "Pour les colis sans numéro de suivi, quand ils sont affichés. Certaines boutiques, comme Amazon, ne disent pas toujours qu'un colis est livré. Si ce réglage est désactivé, il quitte la liste quelques jours après son jour de livraison. Il est gardé de côté 90 jours : réactiver ce réglage pour le revoir. S'il est activé, il reste jusqu'à ce qu'un mail confirme la livraison ou qu'il soit enlevé de la liste.",
+          "gift_mode": "Pour ne pas gâcher une surprise. Le contenu des commandes et l'objet des mails n'apparaissent nulle part : page, carte, capteurs, calendrier et événements. Les boutons qui mènent au mail, à la commande ou à la page de la boutique sont masqués aussi. La boutique, le transporteur, le suivi et les noms donnés à la main restent visibles. Désactiver ce réglage pour tout revoir.",
           "gift_hide_shop": "Ne compte que si le mode cadeau est activé. Le colis porte alors son numéro de suivi ou le nom de son transporteur, et son numéro de commande est masqué aussi, car il trahit souvent la boutique."
         }
       },
       "manual": {
         "title": "Moteur de suivi",
-        "description": "Le moteur interroge les transporteurs depuis chez toi. Lance-le avec Docker comme l'explique la documentation, puis saisis son adresse.",
+        "description": "Le moteur interroge les transporteurs localement. Le lancer avec Docker comme l'explique la documentation, puis saisir son adresse.",
         "data": {
           "engine_url": "Adresse du moteur",
           "engine_token": "Jeton du moteur",
-          "postcode": "Ton code postal",
+          "postcode": "Code postal",
           "show_ordered": "Afficher les commandes pas encore expédiées",
           "show_unnumbered": "Afficher les colis sans numéro de suivi",
           "keep_unconfirmed": "Garder les colis dont la livraison n'est pas confirmée",
@@ -46,12 +46,12 @@
           "lookback_days": "À l'ajout ou à la relecture d'une boîte, remonter sur"
         },
         "data_description": {
-          "engine_token": "Seulement si tu as protégé le moteur par un jeton.",
+          "engine_token": "Seulement si le moteur est protégé par un jeton.",
           "postcode": "Certains transporteurs, comme GLS, PostNL ou Mondial Relay, le demandent pour montrer un suivi. Il n'est envoyé qu'au transporteur.",
-          "show_ordered": "À partir des mails qui confirment une commande, quand ils donnent son numéro, et de ton compte Amazon. La commande devient ensuite un colis dès qu'elle est expédiée. Elle quitte la liste si un mail dit qu'elle est annulée, ou toute seule après 30 jours sans expédition. Si ce réglage est désactivé, elle est gardée de côté, sans notification, jusqu'à son expédition.",
+          "show_ordered": "À partir des mails qui confirment une commande, quand ils donnent son numéro, et du compte Amazon. La commande devient ensuite un colis dès qu'elle est expédiée. Elle quitte la liste si un mail dit qu'elle est annulée, ou toute seule après 30 jours sans expédition. Si ce réglage est désactivé, elle est gardée de côté, sans notification, jusqu'à son expédition.",
           "show_unnumbered": "Une boutique ne donne pas toujours le numéro dans son mail. Si ce réglage est désactivé, le colis est gardé de côté, sans notification, et apparaît dès qu'un mail avec le même numéro de commande le donne.",
-          "keep_unconfirmed": "Pour les colis sans numéro de suivi, quand ils sont affichés. Certaines boutiques, comme Amazon, ne disent pas toujours qu'un colis est livré. Si ce réglage est désactivé, il quitte la liste quelques jours après son jour de livraison. Il est gardé de côté 90 jours : réactive ce réglage pour le revoir. S'il est activé, il reste jusqu'à ce qu'un mail confirme la livraison ou que tu l'enlèves de la liste.",
-          "gift_mode": "Pour ne pas gâcher une surprise. Ce que tu as commandé et l'objet des mails n'apparaissent nulle part : page, carte, capteurs, calendrier et événements. Les boutons qui mènent au mail, à la commande ou à la page de la boutique sont masqués aussi. La boutique, le transporteur, le suivi et les noms que tu donnes restent visibles. Désactive ce réglage pour tout revoir.",
+          "keep_unconfirmed": "Pour les colis sans numéro de suivi, quand ils sont affichés. Certaines boutiques, comme Amazon, ne disent pas toujours qu'un colis est livré. Si ce réglage est désactivé, il quitte la liste quelques jours après son jour de livraison. Il est gardé de côté 90 jours : réactiver ce réglage pour le revoir. S'il est activé, il reste jusqu'à ce qu'un mail confirme la livraison ou qu'il soit enlevé de la liste.",
+          "gift_mode": "Pour ne pas gâcher une surprise. Le contenu des commandes et l'objet des mails n'apparaissent nulle part : page, carte, capteurs, calendrier et événements. Les boutons qui mènent au mail, à la commande ou à la page de la boutique sont masqués aussi. La boutique, le transporteur, le suivi et les noms donnés à la main restent visibles. Désactiver ce réglage pour tout revoir.",
           "gift_hide_shop": "Ne compte que si le mode cadeau est activé. Le colis porte alors son numéro de suivi ou le nom de son transporteur, et son numéro de commande est masqué aussi, car il trahit souvent la boutique."
         }
       },
@@ -69,8 +69,8 @@
       "invalid_url": "L'adresse doit commencer par http:// ou https://",
       "engine_missing": "Parcel Engine n'est pas encore installé.",
       "engine_stopped": "Parcel Engine est installé, mais pas démarré.",
-      "engine_starting": "Parcel Engine est démarré, mais ne répond pas encore. Réessaie dans un instant.",
-      "supervisor": "Home Assistant ne donne pas la liste de tes applications pour l'instant. Réessaie dans un instant."
+      "engine_starting": "Parcel Engine est démarré, mais ne répond pas encore. Réessayer dans un instant.",
+      "supervisor": "Home Assistant ne donne pas la liste des applications pour l'instant. Réessayer dans un instant."
     },
     "abort": {
       "single_instance_allowed": "Parcel Butler est déjà installé.",
@@ -82,7 +82,7 @@
       "init": {
         "title": "Réglages",
         "data": {
-          "postcode": "Ton code postal",
+          "postcode": "Code postal",
           "postal_union": "Interroger l'Union postale universelle en dernier recours",
           "show_ordered": "Afficher les commandes pas encore expédiées",
           "show_unnumbered": "Afficher les colis sans numéro de suivi",
@@ -96,16 +96,16 @@
         "data_description": {
           "postcode": "Certains transporteurs, comme GLS, PostNL ou Mondial Relay, le demandent pour montrer un suivi. Il n'est envoyé qu'au transporteur.",
           "postal_union": "Quand un transporteur n'a pas de réponse, le numéro du colis est aussi envoyé à l'Union postale universelle, l'organisme international des postes. Utile pour les colis postaux étrangers.",
-          "show_ordered": "À partir des mails qui confirment une commande, quand ils donnent son numéro, et de ton compte Amazon. La commande devient ensuite un colis dès qu'elle est expédiée. Elle quitte la liste si un mail dit qu'elle est annulée, ou toute seule après 30 jours sans expédition. Si ce réglage est désactivé, elle est gardée de côté, sans notification, jusqu'à son expédition.",
+          "show_ordered": "À partir des mails qui confirment une commande, quand ils donnent son numéro, et du compte Amazon. La commande devient ensuite un colis dès qu'elle est expédiée. Elle quitte la liste si un mail dit qu'elle est annulée, ou toute seule après 30 jours sans expédition. Si ce réglage est désactivé, elle est gardée de côté, sans notification, jusqu'à son expédition.",
           "show_unnumbered": "Une boutique ne donne pas toujours le numéro dans son mail. Si ce réglage est désactivé, le colis est gardé de côté, sans notification, et apparaît dès qu'un mail avec le même numéro de commande le donne.",
-          "keep_unconfirmed": "Pour les colis sans numéro de suivi, quand ils sont affichés. Certaines boutiques, comme Amazon, ne disent pas toujours qu'un colis est livré. Si ce réglage est désactivé, il quitte la liste quelques jours après son jour de livraison. Il est gardé de côté 90 jours : réactive ce réglage pour le revoir. S'il est activé, il reste jusqu'à ce qu'un mail confirme la livraison ou que tu l'enlèves de la liste.",
-          "gift_mode": "Pour ne pas gâcher une surprise. Ce que tu as commandé et l'objet des mails n'apparaissent nulle part : page, carte, capteurs, calendrier et événements. Les boutons qui mènent au mail, à la commande ou à la page de la boutique sont masqués aussi. La boutique, le transporteur, le suivi et les noms que tu donnes restent visibles. Désactive ce réglage pour tout revoir.",
+          "keep_unconfirmed": "Pour les colis sans numéro de suivi, quand ils sont affichés. Certaines boutiques, comme Amazon, ne disent pas toujours qu'un colis est livré. Si ce réglage est désactivé, il quitte la liste quelques jours après son jour de livraison. Il est gardé de côté 90 jours : réactiver ce réglage pour le revoir. S'il est activé, il reste jusqu'à ce qu'un mail confirme la livraison ou qu'il soit enlevé de la liste.",
+          "gift_mode": "Pour ne pas gâcher une surprise. Le contenu des commandes et l'objet des mails n'apparaissent nulle part : page, carte, capteurs, calendrier et événements. Les boutons qui mènent au mail, à la commande ou à la page de la boutique sont masqués aussi. La boutique, le transporteur, le suivi et les noms donnés à la main restent visibles. Désactiver ce réglage pour tout revoir.",
           "gift_hide_shop": "Ne compte que si le mode cadeau est activé. Le colis porte alors son numéro de suivi ou le nom de son transporteur, et son numéro de commande est masqué aussi, car il trahit souvent la boutique."
         }
       },
       "engine": {
         "title": "Redémarrer le moteur ?",
-        "description": "L'application Parcel Engine ne lit le réglage de l'Union postale universelle qu'à son démarrage. Valide pour l'enregistrer et la redémarrer. Le suivi s'arrête moins d'une minute."
+        "description": "L'application Parcel Engine ne lit le réglage de l'Union postale universelle qu'à son démarrage. Valider pour l'enregistrer et la redémarrer. Le suivi s'arrête moins d'une minute."
       }
     }
   },
@@ -118,34 +118,34 @@
       "entry_type": "Boîte mail",
       "step": {
         "user": {
-          "title": "Ta messagerie",
-          "description": "Les mails sont lus par ton Home Assistant, en lecture seule : rien n'est modifié, supprimé ni marqué comme lu.",
+          "title": "Messagerie",
+          "description": "Les mails sont lus par Home Assistant, en lecture seule : rien n'est modifié, supprimé ni marqué comme lu.",
           "data": {
             "provider": "Fournisseur"
           }
         },
         "app_password": {
           "title": "{provider}",
-          "description": "{provider} demande un mot de passe d'application, différent de ton mot de passe habituel. La validation en deux étapes doit être active. [Créer un mot de passe d'application]({help_url})",
+          "description": "{provider} demande un mot de passe d'application, différent du mot de passe habituel. La validation en deux étapes doit être active. [Créer un mot de passe d'application]({help_url})",
           "data": {
             "email": "Adresse mail",
             "password": "Mot de passe d'application",
             "folders": "Dossiers à lire"
           },
           "data_description": {
-            "folders": "INBOX est la boîte de réception, et suffit le plus souvent. Si tes mails de livraison sont triés ailleurs, ajoute ce dossier avec son nom exact : [comment l'écrire]({folders_url})."
+            "folders": "INBOX est la boîte de réception, et suffit le plus souvent. Si les mails de livraison sont triés ailleurs, ajouter ce dossier avec son nom exact : [comment l'écrire]({folders_url})."
           }
         },
         "password": {
           "title": "{provider}",
-          "description": "Si ton mot de passe habituel est refusé, cherche dans les réglages de {provider} l'activation de l'accès IMAP ou un mot de passe d'application.",
+          "description": "Si le mot de passe habituel est refusé, chercher dans les réglages de {provider} l'activation de l'accès IMAP ou un mot de passe d'application.",
           "data": {
             "email": "Adresse mail",
             "password": "Mot de passe",
             "folders": "Dossiers à lire"
           },
           "data_description": {
-            "folders": "INBOX est la boîte de réception, et suffit le plus souvent. Si tes mails de livraison sont triés ailleurs, ajoute ce dossier avec son nom exact : [comment l'écrire]({folders_url})."
+            "folders": "INBOX est la boîte de réception, et suffit le plus souvent. Si les mails de livraison sont triés ailleurs, ajouter ce dossier avec son nom exact : [comment l'écrire]({folders_url})."
           }
         },
         "custom": {
@@ -161,12 +161,12 @@
           },
           "data_description": {
             "username": "Seulement s'il diffère de l'adresse mail.",
-            "folders": "INBOX est la boîte de réception, et suffit le plus souvent. Si tes mails de livraison sont triés ailleurs, ajoute ce dossier avec son nom exact : [comment l'écrire]({folders_url})."
+            "folders": "INBOX est la boîte de réception, et suffit le plus souvent. Si les mails de livraison sont triés ailleurs, ajouter ce dossier avec son nom exact : [comment l'écrire]({folders_url})."
           }
         },
         "microsoft": {
           "title": "Outlook, Hotmail, Live, Microsoft 365",
-          "description": "Microsoft n'accepte plus les mots de passe : il faut ta propre inscription d'application, à faire une seule fois dans le [portail Entra]({portal}). Un compte personnel doit pour cela ouvrir d'abord un annuaire Azure. Plus simple : crée dans Outlook une règle qui redirige tes mails de livraison vers une autre boîte suivie ici.\n\n1. Nouvelle inscription, comptes de n'importe quel annuaire et comptes personnels.\n2. Authentification : autorise les flux de clients publics.\n3. Copie ici l'ID d'application (client).\n\nLe guide fourni avec l'intégration détaille chaque étape.",
+          "description": "Microsoft n'accepte plus les mots de passe : il faut une inscription d'application, à faire une seule fois dans le [portail Entra]({portal}). Un compte personnel doit pour cela ouvrir d'abord un annuaire Azure. Plus simple : créer dans Outlook une règle qui redirige les mails de livraison vers une autre boîte suivie ici.\n\n1. Nouvelle inscription, comptes de n'importe quel annuaire et comptes personnels.\n2. Authentification : autoriser les flux de clients publics.\n3. Copier ici l'ID d'application (client).\n\nLe guide fourni avec l'intégration détaille chaque étape.",
           "data": {
             "email": "Adresse mail",
             "client_id": "ID d'application (client)",
@@ -174,34 +174,34 @@
             "folders": "Dossiers à lire"
           },
           "data_description": {
-            "tenant": "Laisse « common », sauf si ton inscription est réservée à ton organisation.",
-            "folders": "INBOX est la boîte de réception, et suffit le plus souvent. Si tes mails de livraison sont triés ailleurs, ajoute ce dossier avec son nom exact : [comment l'écrire]({folders_url})."
+            "tenant": "Laisser « common », sauf si l'inscription est réservée à une organisation.",
+            "folders": "INBOX est la boîte de réception, et suffit le plus souvent. Si les mails de livraison sont triés ailleurs, ajouter ce dossier avec son nom exact : [comment l'écrire]({folders_url})."
           }
         },
         "microsoft_shared": {
           "title": "Outlook, Hotmail, Live, Microsoft 365",
-          "description": "L'étape suivante te donne un code à saisir sur la page de Microsoft. Un compte professionnel ou scolaire peut demander l'accord de son administrateur.",
+          "description": "L'étape suivante donne un code à saisir sur la page de Microsoft. Un compte professionnel ou scolaire peut demander l'accord de son administrateur.",
           "data": {
             "email": "Adresse mail",
             "folders": "Dossiers à lire"
           },
           "data_description": {
-            "folders": "INBOX est la boîte de réception, et suffit le plus souvent. Si tes mails de livraison sont triés ailleurs, ajoute ce dossier avec son nom exact : [comment l'écrire]({folders_url})."
+            "folders": "INBOX est la boîte de réception, et suffit le plus souvent. Si les mails de livraison sont triés ailleurs, ajouter ce dossier avec son nom exact : [comment l'écrire]({folders_url})."
           }
         },
         "folders": {
           "title": "Dossiers à lire",
-          "description": "Tu es connecté, mais un des dossiers est introuvable. Choisis dans la liste ceux à lire. INBOX est la boîte de réception.",
+          "description": "La connexion a réussi, mais un des dossiers est introuvable. Choisir dans la liste ceux à lire. INBOX est la boîte de réception.",
           "data": {
             "folders": "Dossiers à lire"
           },
           "data_description": {
-            "folders": "INBOX est la boîte de réception, et suffit le plus souvent. Si tes mails de livraison sont triés ailleurs, ajoute ce dossier avec son nom exact : [comment l'écrire]({folders_url})."
+            "folders": "INBOX est la boîte de réception, et suffit le plus souvent. Si les mails de livraison sont triés ailleurs, ajouter ce dossier avec son nom exact : [comment l'écrire]({folders_url})."
           }
         },
         "microsoft_links": {
           "title": "Liens vers les mails",
-          "description": "La boîte peut être lue. Avec un deuxième code, Parcel Butler peut aussi ouvrir le mail d'un colis dans Outlook. Microsoft lui laisse alors voir la liste de tes mails, sans leur contenu.",
+          "description": "La boîte peut être lue. Avec un deuxième code, Parcel Butler peut aussi ouvrir le mail d'un colis dans Outlook. Microsoft lui laisse alors voir la liste des mails, sans leur contenu.",
           "menu_options": {
             "microsoft_allow_links": "Autoriser les liens, avec un deuxième code",
             "microsoft_no_links": "Terminer sans les liens"
@@ -217,25 +217,25 @@
         }
       },
       "progress": {
-        "microsoft_code": "Ouvre {url} et saisis le code **{code}**. Cette fenêtre avance toute seule ensuite.",
-        "microsoft_links_code": "Deuxième code, pour les liens : ouvre {url} et saisis **{code}**, avec le même compte. Cette fenêtre avance toute seule ensuite."
+        "microsoft_code": "Ouvrir {url} et saisir le code **{code}**. Cette fenêtre avance toute seule ensuite.",
+        "microsoft_links_code": "Deuxième code, pour les liens : ouvrir {url} et saisir **{code}**, avec le même compte. Cette fenêtre avance toute seule ensuite."
       },
       "error": {
         "invalid_email": "Cette adresse n'est pas valable.",
-        "mail_auth": "Connexion refusée. Vérifie l'adresse et le mot de passe, et que l'accès IMAP est autorisé.",
-        "mail_folder": "Le dossier « {folder} » n'existe pas. Choisis-en un dans la liste : les noms dépendent du fournisseur et de la langue de la boîte mail.",
+        "mail_auth": "Connexion refusée. Vérifier l'adresse et le mot de passe, et que l'accès IMAP est autorisé.",
+        "mail_folder": "Le dossier « {folder} » n'existe pas. En choisir un dans la liste : les noms dépendent du fournisseur et de la langue de la boîte mail.",
         "mail_unreachable": "Le serveur de messagerie ne répond pas.",
         "invalid_tenant": "Cet annuaire n'est pas valable.",
-        "microsoft_refused": "Microsoft refuse cet ID d'application. Vérifie que les flux de clients publics sont autorisés.",
+        "microsoft_refused": "Microsoft refuse cet ID d'application. Vérifier que les flux de clients publics sont autorisés.",
         "microsoft_unreachable": "Microsoft ne répond pas."
       },
       "abort": {
         "already_configured": "Cette boîte est déjà suivie.",
         "reconfigure_successful": "Boîte mise à jour.",
-        "mail_auth": "Microsoft t'a bien connecté, mais la boîte refuse l'accès IMAP. Active-le dans les réglages d'Outlook, et vérifie que l'adresse est celle du compte connecté.",
+        "mail_auth": "La connexion à Microsoft a réussi, mais la boîte refuse l'accès IMAP. L'activer dans les réglages d'Outlook, et vérifier que l'adresse est celle du compte connecté.",
         "mail_unreachable": "Le serveur de messagerie ne répond pas.",
-        "microsoft_declined": "Tu as refusé la connexion chez Microsoft.",
-        "microsoft_expired": "Le code a expiré avant d'être saisi. Recommence.",
+        "microsoft_declined": "La connexion a été refusée sur la page de Microsoft.",
+        "microsoft_expired": "Le code a expiré avant d'être saisi. Recommencer.",
         "microsoft_refused": "Microsoft a refusé la connexion."
       }
     },
@@ -247,8 +247,8 @@
       "entry_type": "Compte marchand",
       "step": {
         "user": {
-          "title": "Ton compte marchand",
-          "description": "Le compte s'ajoute à tes mails, et donne les numéros de suivi qui leur manquent. Il est lu par ton Home Assistant, toutes les 30 minutes environ.",
+          "title": "Compte marchand",
+          "description": "Le compte s'ajoute aux mails, et donne les numéros de suivi qui leur manquent. Il est lu par Home Assistant, toutes les 30 minutes environ.",
           "menu_options": {
             "amazon": "Amazon",
             "vinted_go": "Vinted Go"
@@ -256,7 +256,7 @@
         },
         "amazon": {
           "title": "Amazon",
-          "description": "Avant de continuer :\n\n- Un accès à **tout ton compte Amazon** est gardé dans Home Assistant, pas seulement à tes commandes.\n- Ton mot de passe reste entre toi et Amazon : Parcel Butler ne le voit jamais.\n\nAmazon affichera un appareil nommé « Parcel Butler » dans ton compte.",
+          "description": "Avant de continuer :\n\n- Un accès à **tout le compte Amazon** est gardé dans Home Assistant, pas seulement aux commandes.\n- Le mot de passe est saisi chez Amazon : Parcel Butler ne le voit jamais.\n\nAmazon affichera un appareil nommé « Parcel Butler » dans ce compte.",
           "data": {
             "site": "Site Amazon",
             "email": "Adresse mail"
@@ -267,7 +267,7 @@
         },
         "amazon_link": {
           "title": "Connexion sur le site d'Amazon",
-          "description": "1. [Ouvre la page de connexion d'Amazon]({url}), de préférence sur un ordinateur, et connecte-toi comme d'habitude. Amazon peut te demander de prouver que tu n'es pas un robot.\n2. À la fin, Amazon affiche **une page introuvable**. C'est normal.\n3. Copie l'adresse entière de cette page dans la barre d'adresse et colle-la ici dans les minutes qui suivent.\n\nSi l'application Amazon s'ouvre à la place, utilise un ordinateur ou une fenêtre privée.",
+          "description": "1. [Ouvrir la page de connexion d'Amazon]({url}), de préférence sur un ordinateur, et se connecter comme d'habitude. Amazon peut afficher un contrôle anti-robot.\n2. À la fin, Amazon affiche **une page introuvable**. C'est normal.\n3. Copier l'adresse entière de cette page dans la barre d'adresse et la coller ici dans les minutes qui suivent.\n\nSi l'application Amazon s'ouvre à la place, utiliser un ordinateur ou une fenêtre privée.",
           "data": {
             "link": "Adresse de la dernière page"
           },
@@ -277,24 +277,24 @@
         },
         "vinted_go": {
           "title": "Vinted Go",
-          "description": "Vinted Go est le transporteur de Vinted. Saisis l'adresse de ton compte Vinted : Vinted Go y envoie un lien de connexion. Seuls les colis transportés par Vinted Go sont trouvés, pas ceux des autres transporteurs.",
+          "description": "Vinted Go est le transporteur de Vinted. Saisir l'adresse du compte Vinted : Vinted Go y envoie un lien de connexion. Seuls les colis transportés par Vinted Go sont trouvés, pas ceux des autres transporteurs.",
           "data": {
             "email": "Adresse mail"
           }
         },
         "vinted_go_link": {
           "title": "Lien reçu par mail",
-          "description": "Vinted Go a envoyé un mail à {email}. N'ouvre pas son lien : copie-le et colle-le ici.",
+          "description": "Vinted Go a envoyé un mail à {email}. Ne pas ouvrir son lien : le copier et le coller ici.",
           "data": {
             "link": "Lien"
           }
         }
       },
       "error": {
-        "amazon_auth": "Amazon a refusé cette connexion : {said}. Recommence avec le nouveau lien ci-dessus.",
-        "shop_unreachable": "Le marchand ne répond pas. Réessaie plus tard.",
-        "vinted_go_link": "Ce lien est refusé ou a expiré. Copie-le en entier, ou recommence pour en recevoir un autre.",
-        "amazon_link": "Ce n'est pas l'adresse de la dernière page : elle doit contenir « openid.oa2.authorization_code ». Copie-la en entier, une fois la connexion faite."
+        "amazon_auth": "Amazon a refusé cette connexion : {said}. Recommencer avec le nouveau lien ci-dessus.",
+        "shop_unreachable": "Le marchand ne répond pas. Réessayer plus tard.",
+        "vinted_go_link": "Ce lien est refusé ou a expiré. Le copier en entier, ou recommencer pour en recevoir un autre.",
+        "amazon_link": "Ce n'est pas l'adresse de la dernière page : elle doit contenir « openid.oa2.authorization_code ». La copier en entier, une fois la connexion faite."
       },
       "abort": {
         "already_configured": "Ce compte est déjà suivi.",
@@ -309,8 +309,8 @@
       "entry_type": "Compte de transporteur",
       "step": {
         "user": {
-          "title": "Ton compte de transporteur",
-          "description": "Ton propre compte chez un transporteur liste les colis qui te sont envoyés : ils arrivent ici tout seuls, avec leur numéro. Il s'ajoute à tes mails, et il est lu par ton Home Assistant toutes les 30 minutes environ.",
+          "title": "Compte de transporteur",
+          "description": "Un compte client chez un transporteur liste les colis envoyés à son titulaire : ils arrivent ici tout seuls, avec leur numéro. Il s'ajoute aux mails, et il est lu par Home Assistant toutes les 30 minutes environ.",
           "menu_options": {
             "dhl": "DHL (Allemagne)",
             "inpost": "InPost",
@@ -322,11 +322,11 @@
         },
         "dhl": {
           "title": "DHL (Allemagne)",
-          "description": "Avant de continuer :\n\n- Il s'agit d'un compte client de **DHL en Allemagne** (dhl.de). DHL ne répond que là-bas : ton Home Assistant doit être connecté à Internet depuis l'Allemagne.\n- Il te faut **un ordinateur**. La dernière adresse de la connexion ne s'affiche pas dans la barre d'adresse : tu la chercheras dans les outils du navigateur.\n- Un accès à ton compte DHL est gardé dans Home Assistant. Ton mot de passe reste entre toi et DHL.\n- DHL ne propose pas d'accès officiel pour cela : il pourrait le refuser un jour."
+          "description": "Avant de continuer :\n\n- Il s'agit d'un compte client de **DHL en Allemagne** (dhl.de). DHL ne répond que là-bas : Home Assistant doit être connecté à Internet depuis l'Allemagne.\n- Il faut **un ordinateur**. La dernière adresse de la connexion ne s'affiche pas dans la barre d'adresse : elle est à chercher dans les outils du navigateur.\n- Un accès au compte DHL est gardé dans Home Assistant. Le mot de passe est saisi chez DHL et n'est jamais transmis à Parcel Butler.\n- DHL ne propose pas d'accès officiel pour cela : il pourrait le refuser un jour."
         },
         "dhl_link": {
           "title": "Connexion sur le site de DHL",
-          "description": "1. Ouvre un nouvel onglet et appuie sur `F12` (sur un Mac : `Cmd+Option+I`). Choisis **Réseau**, puis active **Conserver le journal** (**Conserver les journaux** dans Firefox).\n2. Dans cet onglet, ouvre l'adresse de [la page de connexion de DHL]({url}) et connecte-toi comme d'habitude. La page semble ensuite s'arrêter : c'est normal.\n3. Dans la liste, cherche la ligne qui commence par `dhllogin:` et copie son adresse entière (**URL de requête**). Dans Firefox, sélectionne la dernière ligne et copie l'en-tête de réponse **Location**.\n4. Colle-la ici dans les minutes qui suivent. Ne la partage pas.",
+          "description": "1. Ouvrir un nouvel onglet et appuyer sur `F12` (sur un Mac : `Cmd+Option+I`). Choisir **Réseau**, puis activer **Conserver le journal** (**Conserver les journaux** dans Firefox).\n2. Dans cet onglet, ouvrir l'adresse de [la page de connexion de DHL]({url}) et se connecter comme d'habitude. La page semble ensuite s'arrêter : c'est normal.\n3. Dans la liste, chercher la ligne qui commence par `dhllogin:` et copier son adresse entière (**URL de requête**). Dans Firefox, sélectionner la dernière ligne et copier l'en-tête de réponse **Location**.\n4. La coller ici dans les minutes qui suivent. Ne pas la partager.",
           "data": {
             "link": "Dernière adresse"
           },
@@ -336,14 +336,14 @@
         },
         "inpost": {
           "title": "InPost",
-          "description": "InPost donne accès aux comptes de **Pologne et d'Italie**. Tu te connectes avec ton numéro de téléphone sur la page d'InPost.\n\nUn accès à ton compte InPost est gardé dans Home Assistant. InPost ne propose pas d'accès officiel pour cela : il pourrait le refuser un jour.",
+          "description": "InPost donne accès aux comptes de **Pologne et d'Italie**. La connexion se fait avec le numéro de téléphone, sur la page d'InPost.\n\nUn accès au compte InPost est gardé dans Home Assistant. InPost ne propose pas d'accès officiel pour cela : il pourrait le refuser un jour.",
           "data": {
             "market": "Pays du compte"
           }
         },
         "inpost_link": {
           "title": "Connexion sur le site de InPost",
-          "description": "1. [Ouvre la page de connexion d'InPost]({url}), de préférence sur un ordinateur, et connecte-toi avec ton numéro de téléphone. InPost peut te demander de prouver que tu n'es pas un robot.\n2. À la fin, la barre d'adresse montre une adresse qui commence par `{end}`, quoi que dise la page elle-même.\n3. Copie cette adresse entière et colle-la ici dans les minutes qui suivent. Ne la partage pas.\n\nSi l'application InPost s'ouvre à la place, utilise un ordinateur.",
+          "description": "1. [Ouvrir la page de connexion d'InPost]({url}), de préférence sur un ordinateur, et se connecter avec le numéro de téléphone. InPost peut afficher un contrôle anti-robot.\n2. À la fin, la barre d'adresse montre une adresse qui commence par `{end}`, quoi que dise la page elle-même.\n3. Copier cette adresse entière et la coller ici dans les minutes qui suivent. Ne pas la partager.\n\nSi l'application InPost s'ouvre à la place, utiliser un ordinateur.",
           "data": {
             "link": "Dernière adresse"
           },
@@ -353,11 +353,11 @@
         },
         "postnl": {
           "title": "PostNL",
-          "description": "Il s'agit du compte de **postnl.nl ou postnl.be**. Tu te connectes avec ton adresse mail sur la page de PostNL.\n\nUn accès à ton compte PostNL est gardé dans Home Assistant. Ton mot de passe reste entre toi et PostNL. PostNL ne propose pas d'accès officiel pour cela : il pourrait le refuser un jour."
+          "description": "Il s'agit du compte de **postnl.nl ou postnl.be**. La connexion se fait avec l'adresse mail, sur la page de PostNL.\n\nUn accès au compte PostNL est gardé dans Home Assistant. Le mot de passe est saisi chez PostNL et n'est jamais transmis à Parcel Butler. PostNL ne propose pas d'accès officiel pour cela : il pourrait le refuser un jour."
         },
         "postnl_link": {
           "title": "Connexion sur le site de PostNL",
-          "description": "1. [Ouvre la page de connexion de PostNL]({url}) et connecte-toi comme d'habitude.\n2. À la fin, la page reste **vide** : c'est normal. La barre d'adresse montre une adresse qui commence par `{end}`.\n3. Copie cette adresse entière et colle-la ici dans les minutes qui suivent. Ne la partage pas.",
+          "description": "1. [Ouvrir la page de connexion de PostNL]({url}) et se connecter comme d'habitude.\n2. À la fin, la page reste **vide** : c'est normal. La barre d'adresse montre une adresse qui commence par `{end}`.\n3. Copier cette adresse entière et la coller ici dans les minutes qui suivent. Ne pas la partager.",
           "data": {
             "link": "Dernière adresse"
           },
@@ -367,11 +367,11 @@
         },
         "swiss_post": {
           "title": "La Poste suisse",
-          "description": "Il s'agit du compte **SwissID** que tu utilises à La Poste suisse (post.ch) ou dans son application.\n\n- Il te faut **un ordinateur**. La dernière adresse de la connexion ne reste pas dans la barre d'adresse : tu la chercheras dans les outils du navigateur.\n- Un accès à ton compte est gardé dans Home Assistant. Ton mot de passe reste entre toi et SwissID.\n- La Poste suisse ne propose pas d'accès officiel pour cela : elle pourrait le refuser un jour."
+          "description": "Il s'agit du compte **SwissID** utilisé à La Poste suisse (post.ch) ou dans son application.\n\n- Il faut **un ordinateur**. La dernière adresse de la connexion ne reste pas dans la barre d'adresse : elle est à chercher dans les outils du navigateur.\n- Un accès au compte est gardé dans Home Assistant. Le mot de passe est saisi chez SwissID et n'est jamais transmis à Parcel Butler.\n- La Poste suisse ne propose pas d'accès officiel pour cela : elle pourrait le refuser un jour."
         },
         "swiss_post_link": {
           "title": "Connexion sur le site de SwissID",
-          "description": "1. Ouvre un nouvel onglet et appuie sur `F12` (sur Mac : `Cmd+Option+I`). Choisis **Réseau**, puis coche **Conserver le journal** (**Conserver les journaux** dans Firefox).\n2. Dans cet onglet, ouvre l'adresse de la [page de connexion SwissID]({url}) et connecte-toi comme d'habitude. Tu arrives sur une page qui présente l'application Post : c'est normal.\n3. Écris `callback` dans le filtre de la liste, choisis la ligne qui commence par `{end}` et copie son adresse entière (**URL de la requête**).\n4. Colle-la ici dans les minutes qui suivent. Ne la partage pas.",
+          "description": "1. Ouvrir un nouvel onglet et appuyer sur `F12` (sur Mac : `Cmd+Option+I`). Choisir **Réseau**, puis cocher **Conserver le journal** (**Conserver les journaux** dans Firefox).\n2. Dans cet onglet, ouvrir l'adresse de la [page de connexion SwissID]({url}) et se connecter comme d'habitude. La page d'arrivée présente l'application Post : c'est normal.\n3. Écrire `callback` dans le filtre de la liste, choisir la ligne qui commence par `{end}` et copier son adresse entière (**URL de la requête**).\n4. La coller ici dans les minutes qui suivent. Ne pas la partager.",
           "data": {
             "link": "Dernière adresse"
           },
@@ -381,13 +381,13 @@
         },
         "airmee": {
           "title": "Airmee",
-          "description": "Pour les colis qu'Airmee livre à ton numéro de téléphone, en **Suède et au Danemark**. Airmee t'envoie un code par SMS.\n\nUn accès à ton compte est gardé dans Home Assistant. Airmee ne propose pas d'accès officiel pour cela : il pourrait le refuser un jour.",
+          "description": "Pour les colis qu'Airmee livre au numéro de téléphone indiqué, en **Suède et au Danemark**. Airmee envoie un code par SMS.\n\nUn accès au compte est gardé dans Home Assistant. Airmee ne propose pas d'accès officiel pour cela : il pourrait le refuser un jour.",
           "data": {
             "market": "Pays",
             "contact": "Numéro de téléphone"
           },
           "data_description": {
-            "contact": "Celui que tu donnes aux boutiques."
+            "contact": "Celui donné aux boutiques."
           }
         },
         "airmee_code": {
@@ -399,13 +399,13 @@
         },
         "instabox": {
           "title": "Instabox",
-          "description": "Pour les colis de ton compte **Instabox**. Instabox t'envoie un code, par mail ou par SMS.\n\nUn accès à ton compte est gardé dans Home Assistant. Instabox ne propose pas d'accès officiel pour cela : il pourrait le refuser un jour.",
+          "description": "Pour les colis du compte **Instabox**. Instabox envoie un code, par mail ou par SMS.\n\nUn accès au compte est gardé dans Home Assistant. Instabox ne propose pas d'accès officiel pour cela : il pourrait le refuser un jour.",
           "data": {
             "market": "Pays du compte",
             "contact": "Adresse mail ou numéro de téléphone"
           },
           "data_description": {
-            "contact": "Celui de ton compte Instabox."
+            "contact": "Celui du compte Instabox."
           }
         },
         "instabox_code": {
@@ -417,16 +417,16 @@
         }
       },
       "error": {
-        "carrier_auth": "Le transporteur a refusé cette connexion : {said}. Recommence avec le nouveau lien ci-dessus.",
-        "carrier_unreachable": "Le transporteur ne répond pas comme prévu : {said}. Recommence avec le nouveau lien ci-dessus, maintenant ou plus tard.",
-        "dhl_link": "Ce n'est pas la dernière adresse de cette connexion : elle doit commencer par « dhllogin:// » et contenir « code= ». Copie-la en entier, après t'être connecté avec le lien ci-dessus.",
-        "inpost_link": "Ce n'est pas la dernière adresse de cette connexion : elle doit commencer par « {end} » et contenir « code= ». Copie-la en entier, après t'être connecté avec le lien ci-dessus.",
-        "postnl_link": "Ce n'est pas la dernière adresse de cette connexion : elle doit commencer par « {end} » et contenir « code= ». Copie-la en entier, après t'être connecté avec le lien ci-dessus.",
-        "swiss_post_link": "Ce n'est pas la dernière adresse de cette connexion : elle doit commencer par « {end} » et contenir « code= ». Copie-la en entier, après t'être connecté avec le lien ci-dessus.",
+        "carrier_auth": "Le transporteur a refusé cette connexion : {said}. Recommencer avec le nouveau lien ci-dessus.",
+        "carrier_unreachable": "Le transporteur ne répond pas comme prévu : {said}. Recommencer avec le nouveau lien ci-dessus, maintenant ou plus tard.",
+        "dhl_link": "Ce n'est pas la dernière adresse de cette connexion : elle doit commencer par « dhllogin:// » et contenir « code= ». La copier en entier, après la connexion avec le lien ci-dessus.",
+        "inpost_link": "Ce n'est pas la dernière adresse de cette connexion : elle doit commencer par « {end} » et contenir « code= ». La copier en entier, après la connexion avec le lien ci-dessus.",
+        "postnl_link": "Ce n'est pas la dernière adresse de cette connexion : elle doit commencer par « {end} » et contenir « code= ». La copier en entier, après la connexion avec le lien ci-dessus.",
+        "swiss_post_link": "Ce n'est pas la dernière adresse de cette connexion : elle doit commencer par « {end} » et contenir « code= ». La copier en entier, après la connexion avec le lien ci-dessus.",
         "airmee_contact": "Airmee n'accepte pas ce numéro. Il doit s'agir d'un numéro de ce pays.",
         "instabox_contact": "Instabox n'accepte pas cette adresse ou ce numéro.",
-        "code": "Ce code est refusé. Vérifie-le, ou recommence pour en recevoir un autre.",
-        "code_unreachable": "Le transporteur ne répond pas comme prévu : {said}. Réessaie plus tard."
+        "code": "Ce code est refusé. Le vérifier, ou recommencer pour en recevoir un autre.",
+        "code_unreachable": "Le transporteur ne répond pas comme prévu : {said}. Réessayer plus tard."
       },
       "abort": {
         "already_configured": "Ce compte est déjà suivi.",
@@ -442,7 +442,7 @@
       "step": {
         "notification": {
           "title": "Notification",
-          "description": "Préviens quelqu'un de l'avancée des colis, sans écrire d'automatisation. Chaque notification a ses propres étapes : ajoutes-en une par personne.",
+          "description": "Prévenir quelqu'un de l'avancée des colis, sans écrire d'automatisation. Chaque notification a ses propres étapes : en ajouter une par personne.",
           "data": {
             "targets": "Envoyer à",
             "phones_only": "Les services choisis sont des groupes de téléphones",
@@ -450,16 +450,16 @@
             "reminder": "Rappeler avant le dernier jour pour retirer un colis"
           },
           "data_description": {
-            "targets": "Les téléphones avec l'application Home Assistant, et tes autres services de notification. « Home Assistant » correspond à la cloche de la barre latérale.",
-            "phones_only": "Seulement pour les groupes de ton fichier de configuration (YAML), comme « Famille ». Home Assistant ne dit pas qui en fait partie. Active ce réglage si le groupe ne contient que des téléphones avec l'application Home Assistant : appuyer sur la notification ouvre alors la page des colis. Laisse-le désactivé pour tout autre service.",
+            "targets": "Les téléphones avec l'application Home Assistant, et les autres services de notification. « Home Assistant » correspond à la cloche de la barre latérale.",
+            "phones_only": "Seulement pour les groupes du fichier de configuration (YAML), comme « Famille ». Home Assistant ne dit pas qui en fait partie. Activer ce réglage si le groupe ne contient que des téléphones avec l'application Home Assistant : appuyer sur la notification ouvre alors la page des colis. Le laisser désactivé pour tout autre service.",
             "events": "Une notification attend environ deux minutes après la dernière nouvelle d'un colis, et plus longtemps pendant la lecture des mails et des comptes, pour ne pas annoncer ce qui va changer.",
             "reminder": "La veille, à partir de 9 h, quand le transporteur donne ce dernier jour."
           }
         }
       },
       "error": {
-        "no_target": "Choisis au moins un destinataire.",
-        "no_event": "Choisis au moins une étape, ou le rappel."
+        "no_target": "Choisir au moins un destinataire.",
+        "no_event": "Choisir au moins une étape, ou le rappel."
       },
       "abort": {
         "reconfigure_successful": "Notification mise à jour."
@@ -609,7 +609,7 @@
     },
     "update_parcel": {
       "name": "Compléter un colis",
-      "description": "Donne le numéro manquant, le transporteur ou un autre nom.",
+      "description": "Donner le numéro manquant, le transporteur ou un autre nom.",
       "fields": {
         "parcel": {
           "name": "Colis",
@@ -694,16 +694,16 @@
       "message": "Ce colis est déjà suivi."
     },
     "account_too_soon": {
-      "message": "{account} a été interrogé il y a moins de 5 minutes. Réessaie dans {minutes} min."
+      "message": "{account} a été interrogé il y a moins de 5 minutes. Réessayer dans {minutes} min."
     },
     "account_captcha": {
       "message": "{account} a demandé une vérification anti-robots. Il est laissé tranquille encore {minutes} min."
     },
     "account_auth": {
-      "message": "{account} refuse la connexion. Reconnecte-toi à ce compte dans Parcel Butler."
+      "message": "{account} refuse la connexion. Se reconnecter à ce compte dans Parcel Butler."
     },
     "account_unreachable": {
-      "message": "{account} ne répond pas. Réessaie plus tard."
+      "message": "{account} ne répond pas. Réessayer plus tard."
     },
     "notification_failed": {
       "message": "L'essai n'a pas pu être envoyé à tous les destinataires. Le journal dit pourquoi."
@@ -712,27 +712,27 @@
   "issues": {
     "engine_unreachable": {
       "title": "Le moteur de suivi ne répond pas",
-      "description": "Aucune réponse à {url}. Vérifie que l'application « Parcel Engine » est démarrée. Les colis reprendront tout seuls ensuite."
+      "description": "Aucune réponse à {url}. Vérifier que l'application « Parcel Engine » est démarrée. Les colis reprendront tout seuls ensuite."
     },
     "mailbox_auth": {
       "title": "{mailbox} refuse la connexion",
-      "description": "Le mot de passe ou l'autorisation n'est plus accepté. Dans Parcel Butler, modifie cette boîte mail pour te reconnecter."
+      "description": "Le mot de passe ou l'autorisation n'est plus accepté. Dans Parcel Butler, modifier cette boîte mail pour se reconnecter."
     },
     "mailbox_folder": {
       "title": "{mailbox} : un dossier est introuvable",
-      "description": "Le dossier « {folder} » n'existe plus, ou a changé de nom. En attendant, aucun mail de cette boîte n'est lu. Dans Parcel Butler, modifie cette boîte mail pour choisir de nouveau ses dossiers."
+      "description": "Le dossier « {folder} » n'existe plus, ou a changé de nom. En attendant, aucun mail de cette boîte n'est lu. Dans Parcel Butler, modifier cette boîte mail pour choisir de nouveau ses dossiers."
     },
     "google_removed": {
       "title": "{mailbox} a besoin d'un mot de passe d'application",
-      "description": "Parcel Butler ne se connecte plus avec Google. [Crée un mot de passe d'application]({url}), puis modifie cette boîte mail dans Parcel Butler pour le saisir. Tes colis sont conservés."
+      "description": "Parcel Butler ne se connecte plus avec Google. [Créer un mot de passe d'application]({url}), puis modifier cette boîte mail dans Parcel Butler pour le saisir. Les colis sont conservés."
     },
     "engine_missing": {
       "title": "L'application Parcel Engine n'est pas installée",
-      "description": "Sans elle, aucun colis ne peut être suivi.\n\n[Ouvre sa page]({url}), accepte d'ajouter le dépôt si c'est demandé, puis appuie sur **Installer** et **Démarrer**. Ce message disparaît tout seul ensuite."
+      "description": "Sans elle, aucun colis ne peut être suivi.\n\n[Ouvrir sa page]({url}), accepter d'ajouter le dépôt si c'est demandé, puis appuyer sur **Installer** et **Démarrer**. Ce message disparaît tout seul ensuite."
     },
     "browser_missing": {
       "title": "Des colis attendent l'application Parcel Browser",
-      "description": "Ces transporteurs exigent un vrai navigateur : {carriers}. Sans cette application, leurs colis ne peuvent pas être suivis.\n\n[Ouvre sa page]({url}), puis appuie sur **Installer** (environ 3,5 Go) et **Démarrer**. Home Assistant te demandera ensuite de la relier au moteur. Si tu n'en veux pas, ignore ce message."
+      "description": "Ces transporteurs exigent un vrai navigateur : {carriers}. Sans cette application, leurs colis ne peuvent pas être suivis.\n\n[Ouvrir sa page]({url}), puis appuyer sur **Installer** (environ 3,5 Go) et **Démarrer**. Home Assistant demandera ensuite de la relier au moteur. Sans besoin de cette application, ignorer ce message."
     },
     "apps_stopped": {
       "title": "Application arrêtée : {apps}",
@@ -740,7 +740,7 @@
         "step": {
           "confirm": {
             "title": "Application arrêtée : {apps}",
-            "description": "{apps} ne tourne pas, alors que Parcel Butler en a besoin. Valide pour démarrer.\n\nPour que Home Assistant relance une application qui plante, active **Chien de garde** sur sa page."
+            "description": "{apps} ne tourne pas, alors que Parcel Butler en a besoin. Valider pour démarrer.\n\nPour que Home Assistant relance une application qui plante, activer **Chien de garde** sur sa page."
           }
         },
         "progress": {
@@ -757,11 +757,11 @@
         "step": {
           "confirm": {
             "title": "Application à mettre à jour : {apps}",
-            "description": "Cette version de Parcel Butler est faite pour une version plus récente de {apps}. Valide pour la mettre à jour. Une sauvegarde de l'application est faite avant. Le suivi s'arrête pendant ce temps."
+            "description": "Cette version de Parcel Butler est faite pour une version plus récente de {apps}. Valider pour la mettre à jour. Une sauvegarde de l'application est faite avant. Le suivi s'arrête pendant ce temps."
           }
         },
         "progress": {
-          "work": "Mise à jour en cours. Cela peut prendre plusieurs minutes. Tu peux fermer cette fenêtre."
+          "work": "Mise à jour en cours. Cela peut prendre plusieurs minutes. Cette fenêtre peut être fermée."
         },
         "abort": {
           "failed": "Cela n'a pas marché :\n\n{error}"
@@ -774,7 +774,7 @@
         "step": {
           "confirm": {
             "title": "Parcel Engine attend un réglage",
-            "description": "Parcel Browser vient d'être installé ou retiré, ou le réglage de l'Union postale universelle a changé. Valide pour donner ce réglage à Parcel Engine et le redémarrer. Le suivi s'arrête moins d'une minute."
+            "description": "Parcel Browser vient d'être installé ou retiré, ou le réglage de l'Union postale universelle a changé. Valider pour donner ce réglage à Parcel Engine et le redémarrer. Le suivi s'arrête moins d'une minute."
           }
         },
         "progress": {
@@ -787,27 +787,27 @@
     },
     "shop_auth": {
       "title": "{account} refuse la connexion",
-      "description": "L'accès n'est plus accepté. Dans Parcel Butler, reconnecte-toi à ce compte. Tes mails sont toujours lus."
+      "description": "L'accès n'est plus accepté. Dans Parcel Butler, se reconnecter à ce compte. Les mails sont toujours lus."
     },
     "shop_captcha": {
       "title": "{account} demande une vérification",
-      "description": "Le marchand veut s'assurer que tu n'es pas un robot. Parcel Butler ne contourne pas ce contrôle : il laisse le marchand tranquille pendant 6 heures, puis réessaie. Te connecter au marchand dans ton navigateur peut aider. Tes mails sont toujours lus."
+      "description": "Le marchand veut écarter les robots. Parcel Butler ne contourne pas ce contrôle : il laisse le marchand tranquille pendant 6 heures, puis réessaie. Se connecter au marchand dans un navigateur peut aider. Les mails sont toujours lus."
     },
     "mailbox_broken": {
       "title": "{source} ne peut plus être lue",
-      "description": "Cette boîte mail n'a pas pu être lue depuis le {since}, alors qu'elle fonctionnait avant : son serveur ne répond pas, ou ses mails sont illisibles. Les nouveaux colis ne s'affichent pas pour l'instant, et un nouvel essai se fait tout seul.\n\nSi tu peux lire tes mails ailleurs, regarde si le problème est [déjà signalé]({known}), ou [signale-le]({report}). Le signalement est public : n'y mets pas ton adresse."
+      "description": "Cette boîte mail n'a pas pu être lue depuis le {since}, alors qu'elle fonctionnait avant : son serveur ne répond pas, ou ses mails sont illisibles. Les nouveaux colis ne s'affichent pas pour l'instant, et un nouvel essai se fait tout seul.\n\nSi les mails se lisent ailleurs, regarder si le problème est [déjà signalé]({known}), ou [le signaler]({report}). Le signalement est public : ne pas y mettre l'adresse de la boîte."
     },
     "shop_broken": {
       "title": "{source} ne peut plus être lu",
-      "description": "Rien n'a pu être lu dans ce compte depuis le {since}, alors qu'il fonctionnait avant. Le site est peut-être en panne, ou a peut-être changé.\n\nDernière réponse : {reason}\n\nUn nouvel essai se fait tout seul, et tes mails sont toujours lus. Si le site fonctionne dans ton navigateur, regarde si le problème est [déjà signalé]({known}), ou [signale-le]({report}), sans donnée personnelle."
+      "description": "Rien n'a pu être lu dans ce compte depuis le {since}, alors qu'il fonctionnait avant. Le site est peut-être en panne, ou a peut-être changé.\n\nDernière réponse : {reason}\n\nUn nouvel essai se fait tout seul, et les mails sont toujours lus. Si le site fonctionne dans un navigateur, regarder si le problème est [déjà signalé]({known}), ou [le signaler]({report}), sans donnée personnelle."
     },
     "carrier_broken": {
       "title": "{source} ne donne plus le suivi",
-      "description": "Les colis de ce transporteur n'ont pas pu être suivis depuis le {since}, alors que cela fonctionnait avant. Son site est peut-être en panne, ou a peut-être changé.\n\nDernière réponse : {reason}\n\nUn nouvel essai se fait tout seul. Si son site affiche tes colis dans ton navigateur, regarde si le problème est [déjà signalé]({known}), ou [signale-le]({report}), sans ton numéro de suivi."
+      "description": "Les colis de ce transporteur n'ont pas pu être suivis depuis le {since}, alors que cela fonctionnait avant. Son site est peut-être en panne, ou a peut-être changé.\n\nDernière réponse : {reason}\n\nUn nouvel essai se fait tout seul. Si son site affiche les colis dans un navigateur, regarder si le problème est [déjà signalé]({known}), ou [le signaler]({report}), sans numéro de suivi."
     },
     "notification_target": {
       "title": "{notification} : un destinataire n'existe plus",
-      "description": "Cette notification ne peut plus joindre tous ses destinataires : un téléphone ou un service a été supprimé. Dans Parcel Butler, modifie cette notification pour choisir à nouveau."
+      "description": "Cette notification ne peut plus joindre tous ses destinataires : un téléphone ou un service a été supprimé. Dans Parcel Butler, modifier cette notification pour choisir à nouveau."
     }
   },
   "selector": {

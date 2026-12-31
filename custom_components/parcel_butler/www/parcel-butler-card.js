@@ -3,7 +3,7 @@
 const TEXT = {
   fr: {
     title: "Mes colis", add: "Ajouter un colis", number: "Numéro ou lien de suivi", name: "Nom (facultatif)",
-    ok: "Ajouter", edit: "Modifier", cancel: "Annuler", givenName: "Nom", carrier: "Transporteur", save: "Valider", none: "Aucun colis en cours", start: "Ajoute une boîte mail : tes colis arriveront ici tout seuls. Tu peux aussi en ajouter un à la main avec le bouton +.", addMailbox: "Ajouter une boîte mail", missing: "Intégration Parcel Butler introuvable",
+    ok: "Ajouter", edit: "Modifier", cancel: "Annuler", givenName: "Nom", carrier: "Transporteur", save: "Valider", none: "Aucun colis en cours", start: "Ajouter une boîte mail pour que les colis arrivent ici tout seuls. Le bouton + permet aussi d'en ajouter un à la main.", addMailbox: "Ajouter une boîte mail", missing: "Intégration Parcel Butler introuvable",
     complete: "À compléter", active: "En cours", delivered: "Livrés récemment", today: "aujourd'hui", yesterday: "hier", tomorrow: "demain", expected: "Prévu",
     openMail: "Ouvrir le mail", openOrder: "Voir la commande",
     open: "Suivre sur le site", done: "Marquer livré", remove: "Enlever de la liste", sure: "Confirmer ?", refresh: "Actualiser",
@@ -12,18 +12,18 @@ const TEXT = {
     by: "Livré par", charges: "Taxes et frais", toPay: "à payer", paid: "payé", pay: "Payer les taxes",
     hours: "Horaires", closed: "fermé", note: "Précision",
     signature: "Signature demandée à la livraison", returning: "Retour à l'expéditeur en cours",
-    stops: ["Tu es le prochain arrêt", "1 arrêt avant toi", "{n} arrêts avant toi"], photo: "Photo de la livraison",
+    stops: ["Prochain arrêt du livreur", "1 arrêt avant la livraison", "{n} arrêts avant la livraison"], photo: "Photo de la livraison",
     action: {
       duties: "Taxes ou frais à payer pour recevoir le colis",
-      tax_id: "Le transporteur demande ton numéro fiscal",
+      tax_id: "Le transporteur demande un numéro fiscal",
       documents: "Le transporteur demande des documents",
       address: "Le transporteur signale un problème d'adresse",
       appointment: "Rendez-vous de livraison à prendre",
     },
     needs: {
       number: "Expédié, mais le mail ne donne pas de numéro", carrier: "Quel transporteur ?",
-      postcode: "Le transporteur demande ton code postal", phoneDigits: "Le transporteur demande la fin de ton téléphone",
-      houseNumber: "Le transporteur demande ton numéro de rue", trackingUrl: "Colle le lien de suivi",
+      postcode: "Le transporteur demande le code postal", phoneDigits: "Le transporteur demande la fin du numéro de téléphone",
+      houseNumber: "Le transporteur demande le numéro de rue", trackingUrl: "Coller le lien de suivi",
     },
     hint: {
       number: "Numéro ou lien de suivi", carrier: "Nom du transporteur", postcode: "Code postal",
@@ -93,7 +93,7 @@ const TEXT = {
   },
   de: {
     title: "Meine Pakete", add: "Paket hinzufügen", number: "Sendungsnummer oder Link", name: "Name (optional)",
-    ok: "Hinzufügen", edit: "Bearbeiten", cancel: "Abbrechen", givenName: "Name", carrier: "Paketdienst", save: "Speichern", none: "Kein Paket unterwegs", start: "Füge ein Postfach hinzu, dann erscheinen deine Pakete hier von selbst. Mit der Schaltfläche + kannst du auch eines von Hand hinzufügen.", addMailbox: "Postfach hinzufügen", missing: "Integration Parcel Butler nicht gefunden",
+    ok: "Hinzufügen", edit: "Bearbeiten", cancel: "Abbrechen", givenName: "Name", carrier: "Paketdienst", save: "Speichern", none: "Kein Paket unterwegs", start: "Ein Postfach hinzufügen, dann erscheinen die Pakete hier von selbst. Mit der Schaltfläche + lässt sich auch eines von Hand hinzufügen.", addMailbox: "Postfach hinzufügen", missing: "Integration Parcel Butler nicht gefunden",
     complete: "Zu ergänzen", active: "Unterwegs", delivered: "Kürzlich zugestellt", today: "heute", yesterday: "gestern", tomorrow: "morgen", expected: "Erwartet",
     openMail: "E-Mail öffnen", openOrder: "Bestellung ansehen",
     open: "Auf der Website verfolgen", done: "Als zugestellt markieren", remove: "Entfernen", sure: "Bestätigen?", refresh: "Aktualisieren",
@@ -102,18 +102,18 @@ const TEXT = {
     by: "Zugestellt durch", charges: "Zoll und Gebühren", toPay: "zu zahlen", paid: "bezahlt", pay: "Zoll bezahlen",
     hours: "Öffnungszeiten", closed: "geschlossen", note: "Hinweis",
     signature: "Unterschrift bei Zustellung nötig", returning: "Auf dem Rückweg zum Absender",
-    stops: ["Du bist der nächste Stopp", "Noch 1 Stopp vor dir", "Noch {n} Stopps vor dir"], photo: "Foto der Zustellung",
+    stops: ["Nächster Stopp des Zustellers", "Noch 1 Stopp bis zur Zustellung", "Noch {n} Stopps bis zur Zustellung"], photo: "Foto der Zustellung",
     action: {
       duties: "Zoll oder Gebühren zu zahlen, um das Paket zu erhalten",
-      tax_id: "Der Paketdienst fragt nach deiner Steuernummer",
+      tax_id: "Der Paketdienst fragt nach der Steuernummer",
       documents: "Der Paketdienst fragt nach Unterlagen",
       address: "Der Paketdienst meldet ein Problem mit der Adresse",
       appointment: "Zustelltermin zu vereinbaren",
     },
     needs: {
       number: "Versandt, aber die E-Mail enthält keine Sendungsnummer", carrier: "Welcher Paketdienst?",
-      postcode: "Der Paketdienst fragt nach deiner Postleitzahl", phoneDigits: "Der Paketdienst fragt nach dem Ende deiner Telefonnummer",
-      houseNumber: "Der Paketdienst fragt nach deiner Hausnummer", trackingUrl: "Füge den Tracking-Link ein",
+      postcode: "Der Paketdienst fragt nach der Postleitzahl", phoneDigits: "Der Paketdienst fragt nach dem Ende der Telefonnummer",
+      houseNumber: "Der Paketdienst fragt nach der Hausnummer", trackingUrl: "Tracking-Link einfügen",
     },
     hint: {
       number: "Sendungsnummer oder Link", carrier: "Name des Paketdienstes", postcode: "Postleitzahl",
@@ -138,7 +138,7 @@ const TEXT = {
   },
   es: {
     title: "Mis paquetes", add: "Añadir un paquete", number: "Número o enlace de seguimiento", name: "Nombre (opcional)",
-    ok: "Añadir", edit: "Modificar", cancel: "Cancelar", givenName: "Nombre", carrier: "Transportista", save: "Guardar", none: "Ningún paquete en camino", start: "Añade un buzón y tus paquetes aparecerán aquí solos. También puedes añadir uno a mano con el botón +.", addMailbox: "Añadir un buzón", missing: "No se encuentra la integración Parcel Butler",
+    ok: "Añadir", edit: "Modificar", cancel: "Cancelar", givenName: "Nombre", carrier: "Transportista", save: "Guardar", none: "Ningún paquete en camino", start: "Añadir un buzón para que los paquetes aparezcan aquí solos. El botón + permite también añadir uno a mano.", addMailbox: "Añadir un buzón", missing: "No se encuentra la integración Parcel Butler",
     complete: "Por completar", active: "En curso", delivered: "Entregados recientemente", today: "hoy", yesterday: "ayer", tomorrow: "mañana", expected: "Previsto",
     openMail: "Abrir el correo", openOrder: "Ver el pedido",
     open: "Seguir en la web", done: "Marcar como entregado", remove: "Quitar", sure: "¿Confirmar?", refresh: "Actualizar",
@@ -147,18 +147,18 @@ const TEXT = {
     by: "Entregado por", charges: "Impuestos y gastos", toPay: "por pagar", paid: "pagado", pay: "Pagar los impuestos",
     hours: "Horario", closed: "cerrado", note: "Detalle",
     signature: "Se pide una firma en la entrega", returning: "En camino de vuelta al remitente",
-    stops: ["Eres la próxima parada", "1 parada antes de la tuya", "{n} paradas antes de la tuya"], photo: "Foto de la entrega",
+    stops: ["Próxima parada del repartidor", "1 parada antes de la entrega", "{n} paradas antes de la entrega"], photo: "Foto de la entrega",
     action: {
       duties: "Impuestos o gastos por pagar para recibir el paquete",
-      tax_id: "El transportista pide tu número fiscal",
+      tax_id: "El transportista pide un número fiscal",
       documents: "El transportista pide documentos",
       address: "El transportista indica un problema con la dirección",
       appointment: "Hay que concertar la entrega",
     },
     needs: {
       number: "Enviado, pero el correo no indica ningún número", carrier: "¿Qué transportista?",
-      postcode: "El transportista pide tu código postal", phoneDigits: "El transportista pide el final de tu teléfono",
-      houseNumber: "El transportista pide el número de tu calle", trackingUrl: "Pega el enlace de seguimiento",
+      postcode: "El transportista pide el código postal", phoneDigits: "El transportista pide el final del número de teléfono",
+      houseNumber: "El transportista pide el número de la calle", trackingUrl: "Pegar el enlace de seguimiento",
     },
     hint: {
       number: "Número o enlace de seguimiento", carrier: "Nombre del transportista", postcode: "Código postal",
@@ -183,7 +183,7 @@ const TEXT = {
   },
   it: {
     title: "I miei pacchi", add: "Aggiungi un pacco", number: "Numero o link di tracciamento", name: "Nome (facoltativo)",
-    ok: "Aggiungi", edit: "Modifica", cancel: "Annulla", givenName: "Nome", carrier: "Corriere", save: "Salva", none: "Nessun pacco in arrivo", start: "Aggiungi una casella e i tuoi pacchi compariranno qui da soli. Puoi anche aggiungerne uno a mano con il pulsante +.", addMailbox: "Aggiungi una casella", missing: "Integrazione Parcel Butler non trovata",
+    ok: "Aggiungi", edit: "Modifica", cancel: "Annulla", givenName: "Nome", carrier: "Corriere", save: "Salva", none: "Nessun pacco in arrivo", start: "Aggiungere una casella per far comparire qui i pacchi da soli. Il pulsante + permette anche di aggiungerne uno a mano.", addMailbox: "Aggiungi una casella", missing: "Integrazione Parcel Butler non trovata",
     complete: "Da completare", active: "In corso", delivered: "Consegnati di recente", today: "oggi", yesterday: "ieri", tomorrow: "domani", expected: "Previsto",
     openMail: "Apri l'email", openOrder: "Vedi l'ordine",
     open: "Traccia sul sito", done: "Segna come consegnato", remove: "Rimuovi", sure: "Confermi?", refresh: "Aggiorna",
@@ -192,18 +192,18 @@ const TEXT = {
     by: "Consegnato da", charges: "Dazi e spese", toPay: "da pagare", paid: "pagato", pay: "Paga i dazi",
     hours: "Orari", closed: "chiuso", note: "Dettaglio",
     signature: "Firma richiesta alla consegna", returning: "In viaggio di ritorno al mittente",
-    stops: ["Sei la prossima fermata", "1 fermata prima di te", "{n} fermate prima di te"], photo: "Foto della consegna",
+    stops: ["Prossima fermata del corriere", "1 fermata prima della consegna", "{n} fermate prima della consegna"], photo: "Foto della consegna",
     action: {
       duties: "Dazi o spese da pagare per ricevere il pacco",
-      tax_id: "Il corriere chiede il tuo codice fiscale",
+      tax_id: "Il corriere chiede un codice fiscale",
       documents: "Il corriere chiede dei documenti",
       address: "Il corriere segnala un problema con l'indirizzo",
       appointment: "Consegna da concordare",
     },
     needs: {
       number: "Spedito, ma l'email non indica il numero", carrier: "Quale corriere?",
-      postcode: "Il corriere chiede il tuo codice postale", phoneDigits: "Il corriere chiede le ultime cifre del tuo telefono",
-      houseNumber: "Il corriere chiede il tuo numero civico", trackingUrl: "Incolla il link di tracciamento",
+      postcode: "Il corriere chiede il codice postale", phoneDigits: "Il corriere chiede le ultime cifre del numero di telefono",
+      houseNumber: "Il corriere chiede il numero civico", trackingUrl: "Incollare il link di tracciamento",
     },
     hint: {
       number: "Numero o link di tracciamento", carrier: "Nome del corriere", postcode: "Codice postale",

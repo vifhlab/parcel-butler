@@ -66,7 +66,7 @@ Ils s'affichent à l'ajout de l'intégration, et se changent ensuite sur sa page
 
 | Réglage | Par défaut | Effet |
 | --- | --- | --- |
-| Ton code postal | vide | Certains transporteurs le demandent pour montrer un colis |
+| Code postal | vide | Certains transporteurs le demandent pour montrer un colis |
 | Interroger l'Union postale universelle en dernier recours | activé | Lui envoie aussi le numéro d'un colis pour lequel un transporteur n'a pas de réponse. Utile pour le courrier international |
 | Afficher les commandes pas encore expédiées | activé | Voir [Commandes](#commandes-pas-encore-expédiées). Désactivé, elles sont gardées de côté, sans notification, jusqu'à leur expédition |
 | Afficher les colis sans numéro de suivi | activé | Désactivé, ceux connus par un mail qui ne donne pas leur numéro sont gardés de côté : ils n'apparaissent ni sur la page, ni dans la carte, les capteurs, le calendrier et les événements. Ils s'affichent quand un mail avec le même numéro de commande le donne. Certaines boutiques, comme Amazon, le donnent rarement |
