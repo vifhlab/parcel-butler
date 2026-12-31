@@ -20,7 +20,7 @@
 
 The [full table](https://github.com/vifhlab/parcel-butler#what-has-been-tried) is in the README. Please [tell what works and what does not](https://github.com/vifhlab/parcel-butler/issues), without personal data.
 
-**If you come from 0.6.0-beta.3**, nothing changes but the version number and the documentation, and there is nothing to do. You can stop allowing pre-release versions for this repository.
+**If you come from 0.6.0-beta.3**, almost nothing changes but the version number and the documentation, and there is nothing to do. You can stop allowing pre-release versions for this repository.
 
 **If you come from an older beta**, three things to check:
 

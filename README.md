@@ -117,6 +117,7 @@ Every source completes the others:
 Some shops give no number in their mail, only a button that leads to a tracking page. When the mail gives nothing else, Parcel Butler follows this link to find the number:
 
 - The pages of AfterShip, Narvar, Sendcloud, parcelLab, ShipStation, 17TRACK and Shopify, among others, are understood, and the links that shops use to count clicks are followed. **The shop may then see that its link was opened**, as if you had clicked on it.
+- A page that asks to sign in, as at Amazon, or to type the order number gives nothing: the number then comes from the mails of the carrier, from an [account](#shop-accounts), or by hand.
 - At most 3 links of a mail are opened, and only addresses on the Internet, never those of the local network. If the number is not there yet, Parcel Butler asks again later.
 - It needs the Parcel Engine app. With an engine that you [run yourself](#without-apps), only the links that contain the number are understood.
 
@@ -465,7 +466,7 @@ Parcel Butler is new, and has run on a few installations only. The rest was trie
 | Installation | Home Assistant OS | Other types of installation, with an engine [without apps](#without-apps) |
 | Mailboxes | Gmail and Outlook, one mailbox each | The other providers |
 | Mails | Real mails that other projects published, mostly German | The other languages, mostly tried on hand-written samples |
-| [Links in the mails of shops](#links-in-the-mails-of-shops) | One mailbox, where no link has given a number yet | A link of a real mail that gives the number |
+| [Links in the mails of shops](#links-in-the-mails-of-shops) | One mailbox, where no mail without a number had a link to a page that can be read: the shops ask to sign in or to type the order number | A link of a real mail that gives the number |
 | [Photo of the delivery](#photo-of-the-delivery) | Mails of Colissimo | The other senders, which follow examples of other projects, and the photo of an Amazon account |
 | Carriers | La Poste (Colissimo), Chronopost and Yanwen | The others, which the engine supports |
 | [Carriers that require a browser](#carriers-that-require-a-browser) | Mondial Relay and DHL, one parcel each | The others |
