@@ -208,7 +208,7 @@ class MailFiling:
             return "" if twin else "already_delivered"
         else:
             parcel = self._numbered(said, found, twin)
-        self._complete(parcel, reading, said.words)
+        self._complete(parcel, reading, said.words, said.mail)
         parcel.url = parcel.url or found.url
         self._follow_mail(parcel, said)
         return ""
@@ -235,7 +235,7 @@ class MailFiling:
         """A mail that says nothing new on where the parcel is, but maybe on when it arrives."""
         if len(related) != 1 or related[0].final:
             return "no_parcel_for_it"
-        self._complete(related[0], said.reading, said.words)
+        self._complete(related[0], said.reading, said.words, said.mail)
         if said.reading.expected:
             self._mail_day(related[0], said.reading.expected, said.reading, said.when)
         return ""
@@ -258,7 +258,7 @@ class MailFiling:
                 parcel.contents = reading.contents or parcel.contents
             if not parcel.number:
                 parcel.carrier, parcel.url = parcel.carrier or reading.carrier, parcel.url or reading.track_url
-            self._complete(parcel, reading, said.words)
+            self._complete(parcel, reading, said.words, said.mail)
             self._ask_later(parcel, later)
             self._follow_mail(parcel, said)
             return ""
@@ -271,7 +271,7 @@ class MailFiling:
             return "too_old"
         parcel.carrier, parcel.needs = reading.carrier, "number"
         parcel.url = reading.track_url
-        self._complete(parcel, reading, said.words)
+        self._complete(parcel, reading, said.words, said.mail)
         self._ask_later(parcel, later)
         self._mail_stage(parcel, reading, when)
         self.parcels[parcel.id] = parcel
@@ -307,7 +307,7 @@ class MailFiling:
             return "several_parcels"
         if related:
             parcel = related[0]
-            self._complete(parcel, reading, set())
+            self._complete(parcel, reading, set(), mail)
             if reading.expected and not parcel.final:
                 self._mail_day(parcel, reading.expected, reading, when)
             if not parcel.number and parcel.stage in (PENDING, ORDERED):
@@ -321,7 +321,7 @@ class MailFiling:
             return "removed_or_finished"
         if self._overdue(replace(parcel, stage=ORDERED), now):
             return "too_old"
-        self._complete(parcel, reading, set())
+        self._complete(parcel, reading, set(), mail)
         self._mail_stage(parcel, reading, when)
         self.parcels[parcel.id] = parcel
         self._tell(parcel, new=True)
@@ -334,12 +334,19 @@ class MailFiling:
             parcel.next_check = (dt_util.utcnow() + timedelta(hours=6)).isoformat()
 
     @staticmethod
-    def _complete(parcel: Parcel, reading: Reading, words: set[str]) -> None:
+    def _complete(parcel: Parcel, reading: Reading, words: set[str], mail: Mail) -> None:
         """Whatever a mail adds, to be found by the next one."""
         parcel.shop = parcel.shop or reading.shop
         parcel.carrier_text = parcel.carrier_text or reading.carrier_text
         parcel.order = parcel.order or reading.order
-        parcel.contents = whole(parcel.contents, reading.article or reading.contents)
+        told = reading.article or reading.contents
+        if (
+            mail.message_id and mail.message_id == parcel.message_id and not parcel.account and len(told) > len(parcel.contents)
+            and (reading.stage != ORDERED or parcel.stage == ORDERED)  # the order can have more than this parcel
+        ):
+            # The mail this parcel comes from, read again: an earlier version may have missed an article.
+            parcel.contents = told
+        parcel.contents = whole(parcel.contents, told)
         if reading.pickup and not parcel.pickup_sure:
             parcel.pickup = reading.pickup
         if parcel.order == reading.order:

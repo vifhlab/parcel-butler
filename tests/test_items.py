@@ -42,7 +42,19 @@ def contents(sender: str, subject: str, text: str = "", html: str = "") -> str:
     # In pieces, or with the price
     ("Marque Peinture murale mate 5 l informations sur le produit 1 pcs 5,00 €", "Marque Peinture murale mate 5 l"),
     ("Graines de tournesol pour jardin\nNuméro de l'article 111111.1\n3x 10,00 EUR 30,00 EUR", "Graines de tournesol pour jardin"),
+    # How much of it, or what it is again, between its name and its number
+    ("Produit\nMontant TTC\nPlumeau de jeu pour chat\n1 plumeau de jeu\nNuméro de l'article 11111.1\n1 x 0,50 EUR\n0,50 EUR\n"
+     "Croquettes Exemple Adult 1+ Poulet\n7 kg\nNuméro de l'article 222222.2\n1 x 50,00 EUR\n50,00 EUR\nValeur du colis TTC",
+     "Plumeau de jeu pour chat, Croquettes Exemple Adult 1+ Poulet"),
+    ("Beispiel Katzenfutter\n12 x 85 g Beutel\nArtikelnummer: 111111.1\n2 x 10,00 EUR", "Beispiel Katzenfutter"),
+    ("Example cat food\n2.5kg\nQty: 1", "Example cat food"),
+    ("Coussin pour chien\nL 60 x l 40 x H 10 cm\nQuantité : 1", "Coussin pour chien"),
+    ("Pâtée pour chat\nLot de 3\nQuantité : 1", "Pâtée pour chat"),
+    ("Pienso de ejemplo\n2 x 7 kg Cantidad: 1", "Pienso de ejemplo"),
+    ("T-shirt bleu\nXL\nQty: 1", "T-shirt bleu"),
+    ("Products\n7 Example Wonders\nQty: 1", "7 Example Wonders"),  # its own name
     # Nothing sure
+    ("A lamp\nx1\n7 kg\nTotal\n7 kg\nQty: 1", "A lamp"),
     ("Livraison x1\nSous-total 2,00 €\nQuantité : 1", ""),
     ("Voir les détails\nQty: 1", ""),
     ("Menge: 1", ""),
@@ -182,3 +194,18 @@ async def test_a_list_cut_before_is_completed(hass, engine, inbox, new_entry) ->
     await act(hass, "mark_delivered", parcel=UPS)
     (event,) = hass.data["calendar"].get_entity(hass.states.async_entity_ids("calendar")[0])._events()
     assert len(event.summary) <= 160 and event.summary.endswith("…") and ", ".join(SOCKS).startswith(event.summary[:-1])
+
+
+async def test_an_article_missed_before_is_found(hass, engine, inbox, new_entry) -> None:
+    """When the mail that ships the parcel is read again, but not with what else the order had."""
+    entry = await new_entry(MAILBOX)
+    await mails(hass, entry, inbox, SOCKS_MAIL)
+    manager = entry.runtime_data
+    parcel = manager.get(UPS)
+    (box,) = manager.mailboxes.values()
+    parcel.contents = "3 socks"
+    await manager.async_reread(box)
+    assert parcel.contents == ", ".join(SOCKS)
+    parcel.contents, parcel.message_id = "3 socks", "<another@shop.example>"
+    await manager.async_reread(box)
+    assert parcel.contents == "3 socks"

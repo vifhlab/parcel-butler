@@ -47,6 +47,16 @@ _ABOUT = re.compile(
     r"pos\. ?\d+|(?:more |plus d'|weitere )?(?:infos?|informations?|informationen|details?|d[ée]tails)\b.*|"
     r"ebay[- ].*|\$item\..*|[\W\d_]*)$", _F
 )
+# The words that tell how much of it there is, below its name: "7 kg", "12 x 85 g sachets", "Lot de 3", "60 x 40 cm".
+_SIZE_WORD = re.compile(
+    r"[a-z]|kg|gr|mg|[mcd]l|[mc]m|oz|lbs?|kilos?|gramm?e?s?|lit(?:re|er|ro)s?|"
+    r"lots?|packs?|set|paquetes?|confezion[ei]|par|of|von|de|da|di|van|po|"
+    r"sachets?|bo[iî]tes?|pi[èe]ces?|barquettes?|sacs?|bags?|pouch(?:es)?|cans?|tins?|pieces?|trays?|"
+    r"beutel|dosen?|schalen?|s[äa]cke?|st[üu]ck|bolsas?|latas?|sobres?|unidades|buste|bustine|lattine|scatolette|pezzi|"
+    r"blikjes?|blikken|zakjes?|zakken|stuks?|puszek|puszki|saszetek|saszetki|sztuk[ai]?", _F
+)
+# "1 feather duster", below "Feather duster for cats".
+_COUNT_FIRST = re.compile(r"^\d{1,3} (?![x×] )(.+)$", _F)
 # The same words, stuck to the end of the article in a table.
 _LINK_AFTER = re.compile(r" (?:informations? sur (?:le|l')\s?(?:produit|article)|product (?:information|details)|produktinformationen)$", _F)
 
@@ -77,25 +87,44 @@ _ADVERT = re.compile(
 )
 
 
+def _is_size(text: str) -> bool:
+    """Whether it only tells how much, or a size such as "XL": never an article on its own."""
+    if _ALONE.match(text) or _ABOVE.match(text):
+        return False  # the quantity of another article
+    words = re.findall(r"[^\W\d_]+", text)
+    if not any(c.isdigit() for c in text):
+        return len(words) == 1 and len(words[0]) <= 2
+    return all(_SIZE_WORD.fullmatch(word) for word in words)
+
+
 def _article(text: str) -> str:
     """The name of an article, or nothing if the text cannot be one."""
     text = _LINK_AFTER.sub("", text.strip(" \t-–—•*|·,;[]")).strip()
     if not 3 <= len(text) <= 250 or sum(c.isalpha() for c in text) < 3 or text.endswith((":", "?", "!")):
         return ""
-    if _ABOUT.match(text) or _PRICE.match(text) or _NOT_ONE.search(text) or _BUTTON.search(text):
+    if _ABOUT.match(text) or _PRICE.match(text) or _NOT_ONE.search(text) or _BUTTON.search(text) or _is_size(text):
         return ""
     if text.endswith(".") and not text.endswith("..") and len(text.split()) > 6:
         return ""  # a sentence
     return text
 
 
+def _says_again(line: str, title: str) -> bool:
+    """Whether a line only counts what the title above it names: "1 feather duster", below "Feather duster for cats"."""
+    counted = _COUNT_FIRST.match(line)
+    return bool(counted) and set(re.findall(r"\w+", counted[1].casefold())) <= set(re.findall(r"\w+", title.casefold()))
+
+
 def _above(lines: list[str], index: int) -> str:
     """The article whose quantity or number is on this line: just above, but for its price, size, seller..."""
-    for line in reversed(lines[max(0, index - 6):index]):
-        line = line.strip(" \t-–—•*|·")
-        if not line or _ABOUT.match(line) or _PRICE.match(line):
+    near = [line.strip(" \t-–—•*|·") for line in lines[max(0, index - 6):index]]
+    while near:
+        line = near.pop()
+        if not line or _ABOUT.match(line) or _PRICE.match(line) or _is_size(line):
             continue
-        return _article(line)
+        name = _article(line)
+        title = _article(near[-1]) if near else ""
+        return title if title and _says_again(name, title) else name
     return ""
 
 
@@ -115,7 +144,7 @@ def _of_line(lines: list[str], index: int, sku: bool) -> str:
         return _above(lines, index)
     for pattern in (_LABELLED, _COUNTED):
         if found := pattern.match(line):
-            return _article(found[1]) or (_above(lines, index) if not found[1] or _ABOUT.match(found[1]) else "")
+            return _article(found[1]) or (_above(lines, index) if not found[1] or _ABOUT.match(found[1]) or _is_size(found[1]) else "")
     if found := _AFTER.match(line) or _BEFORE.match(line):
         return _article(found[1])
     return ""
