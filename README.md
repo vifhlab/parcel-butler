@@ -526,7 +526,7 @@ This file is apart from the diagnostics on purpose, as subjects of mails are per
 On the integration page, use **Add a notification**. No automation to write: choose who is told, and of what. Add one per person if they do not want the same.
 
 - **Send to**: the phones with the Home Assistant app, your other notification services, or the bell in the sidebar of Home Assistant.
-- **Steps to tell**: out for delivery, ready to collect, action needed, problem, delivered and tracking number missing are on. Order confirmed, new parcel and every other step are off, as they come often.
+- **Steps to tell**: out for delivery, ready to collect, action needed, problem, delivered and tracking number missing are on. Order confirmed, new parcel and every other step are off, as they come often. Every other step includes each new passage that the carrier gives, such as an arrival in another country or in a sorting centre, even when the parcel stays "in transit".
 - **The reminder before the last day to collect a parcel**, on by default: the day before, from 9 am, or on the last day if it is only known then. It needs a carrier that gives this day, and several do not.
 
 What to know:

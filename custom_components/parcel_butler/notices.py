@@ -51,6 +51,7 @@ _LOGGER = logging.getLogger(__name__)
 CALM = timedelta(minutes=2)  # without any news of the parcel, once everything was asked
 PATIENCE = timedelta(minutes=30)  # then it is told as it is known, for example when the engine does not answer
 OLD_DELIVERY = timedelta(days=2)  # found later than this, a delivery is no news
+OLD_STEP = timedelta(days=2)  # nor is one more step of the same stage
 REMIND_FROM, REMIND_UNTIL = 9, 21  # the hours of the day for a reminder
 
 # Told together when several are true. The others only count when none of these does.
@@ -315,6 +316,29 @@ class Notices:
     def drop(self, parcel: Parcel) -> None:
         """What the user just did in Home Assistant is no news."""
         self.waiting.pop(parcel.id, None)
+        parcel.step = ""
+
+    def _note_steps(self, now: datetime) -> bool:
+        """A carrier may give several steps of one stage, such as "in transit": they are told too, but are no event.
+
+        Returns whether anything is to be saved.
+        """
+        if self.manager.busy:
+            return False
+        sources = (*self.manager.mailboxes.values(), *self.manager.accounts.values())
+        changed = False
+        for parcel in self.manager.shown:
+            if parcel.quiet or any(parcel.id in source.held for source in sources):
+                continue  # not sure yet
+            step, _ = self.manager.latest_step(parcel, now)
+            if step <= parcel.step:
+                continue
+            first, parcel.step, changed = not parcel.step, step, True
+            if first or self.manager.kind(parcel) != "status_changed" or now - datetime.fromisoformat(step) > OLD_STEP:
+                continue
+            self.note("status_changed", parcel)
+            self.waiting[parcel.id]["step"] = True
+        return changed
 
     def _still(self, kind: str, parcel: Parcel) -> bool:
         """Is this step still where the parcel is?"""
@@ -379,20 +403,25 @@ class Notices:
         if any(p.checked is None and self._to_ask(p, now) for p in self.manager.parcels.values()):
             self._asked = now
         wanted = self._wanted()
+        stepped = self._note_steps(now)
         messages, changed = self._news(wanted, now)
+        changed = changed or stepped
         if any(reminder for _, reminder in wanted.values()):
             for parcel in self._to_remind(now):
                 parcel.reminded, changed = parcel.pickup_until or "", True
-                messages += [(target, parcel, ["reminder"]) for target, (_, reminder) in wanted.items() if reminder]
+                messages += [(target, parcel, ["reminder"], "") for target, (_, reminder) in wanted.items() if reminder]
         if changed:
             self.manager.async_save_soon()
         await self._async_send_all(messages)
 
     def _news(
         self, wanted: dict[str, tuple[set[str], bool]], now: datetime
-    ) -> tuple[list[tuple[str, Parcel, list[str]]], bool]:
-        """What is settled, for each target that wants it, and whether anything is to be saved."""
-        messages: list[tuple[str, Parcel, list[str]]] = []
+    ) -> tuple[list[tuple[str, Parcel, list[str], str]], bool]:
+        """What is settled, for each target that wants it, and whether anything is to be saved.
+
+        The last text is the one of the latest step, when it is what there is to tell.
+        """
+        messages: list[tuple[str, Parcel, list[str], str]] = []
         changed = False
         for key, entry in list(self.waiting.items()):
             parcel = self.manager.parcels.get(key)
@@ -405,22 +434,25 @@ class Notices:
             true = [kind for kind in EVENT_TYPES if kind in entry["kinds"] and self._still(kind, parcel)]
             state = "|".join([*true, parcel.stage, parcel.needs, str(parcel.facts.get("action") or "")])
             if "status_changed" in true:
-                state += f"|{self.manager.history(parcel)[1]}"
+                # Two steps may have the same words, for example in two sorting centres.
+                state += f"|{self.manager.history(parcel)[1]}" + (f"|{parcel.step}" if entry.get("step") else "")
             if not true or state == parcel.notified:
                 continue
             parcel.notified, parcel.notified_day = state, dt_util.as_local(now).date().isoformat()
+            step = self.manager.latest_step(parcel, now)[1] if entry.get("step") else ""
             for target, (kinds, _) in wanted.items():
                 mine = [k for k in true if k in kinds]
                 if mine := [k for k in URGENT if k in mine] or mine[:1]:
-                    messages.append((target, parcel, mine))
+                    messages.append((target, parcel, mine, step))
         return messages, changed
 
-    async def _async_send_all(self, messages: list[tuple[str, Parcel, list[str]]]) -> None:
+    async def _async_send_all(self, messages: list[tuple[str, Parcel, list[str], str]]) -> None:
         texts = _texts(self.hass)
         # Worded before anything is sent, as sending takes time.
         ready = []
-        for target, parcel, kinds in messages:
+        for target, parcel, kinds, step in messages:
             data = self.manager.summary(parcel)
+            data["status"] = step or data["status"]
             message = _ended(" ".join(wording(texts, k, data) for k in kinds))
             photo = await self.manager.async_photo(parcel) if "delivered" in kinds else None
             ready.append((target, data["display_name"] or "Parcel Butler", message, parcel.id, _picture(parcel.id, photo)))

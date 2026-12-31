@@ -524,7 +524,7 @@ Ce fichier est séparé des diagnostics exprès, car l'objet d'un mail est perso
 Sur la page de l'intégration, utiliser **Ajouter une notification**. Aucune automatisation à écrire : il suffit de choisir qui est prévenu, et de quoi. En ajouter une par personne si les besoins diffèrent.
 
 - **Envoyer à** : les téléphones avec l'application Home Assistant, les autres services de notification, ou la cloche de la barre latérale de Home Assistant.
-- **Étapes à signaler** : en livraison, à retirer, action demandée, problème, livré et numéro de suivi manquant sont cochés. Commande confirmée, nouveau colis et toutes les autres étapes ne le sont pas, car elles sont fréquentes.
+- **Étapes à signaler** : en livraison, à retirer, action demandée, problème, livré et numéro de suivi manquant sont cochés. Commande confirmée, nouveau colis et toutes les autres étapes ne le sont pas, car elles sont fréquentes. Toutes les autres étapes comprennent chaque nouveau passage donné par le transporteur, comme l'arrivée dans un autre pays ou dans un centre de tri, même quand le colis reste « en transit ».
 - **Le rappel avant le dernier jour pour retirer un colis**, activé par défaut : la veille, à partir de 9 h, ou le dernier jour s'il n'est connu qu'à ce moment-là. Il faut que le transporteur donne ce jour, et plusieurs ne le font pas.
 
 À savoir :

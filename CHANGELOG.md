@@ -2,6 +2,12 @@
 
 Notable changes of each version. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). While the version starts with 0, behavior can change in a minor version; it is then stated at the top of that version.
 
+## [Unreleased]
+
+### Fixed
+
+- A notification with "Every other step" now also tells each new passage that the carrier gives while the parcel stays at the same stage, such as its arrival in the country when it was already "in transit". Until now only a change of stage was told. The events for automations do not change.
+
 ## [0.6.0] - 2026-12-31
 
 First stable version. The integration and the apps are those of 0.6.0-beta.3: only the version number, the documentation and one count of the diagnostics change. The sections of the beta versions below tell how each part came.
