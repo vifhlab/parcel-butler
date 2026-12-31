@@ -7,6 +7,8 @@
 - **Change the folders without the password.** Press the gear of the mailbox on the integration page, then "Choose the folders to read". With Outlook, there is no new code to enter either.
 - **The password can still be changed**, from the same place, as well as the address. Left empty, the password stays as it is.
 
+**Also fixed**: a notification with "Every other step" now tells each new passage that the carrier gives, such as an arrival in the country, even when the parcel was already "in transit".
+
 There is nothing to do for the mailboxes already added: they keep their folders and their sign-in.
 
 **Two clear buttons on each mailbox.** "Check for new mails" is a quick refresh. "Read old mails again", until now "Read mails again", goes through the mails of the last days once more, which can take a few minutes. Automations that use the former button keep working.

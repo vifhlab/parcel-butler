@@ -556,6 +556,88 @@ async def test_the_bell_shows_text_only(hass, engine, notified) -> None:
     assert r"\!\[x\](https://example.org/x.png) \*now\* \<b\>" in shown["message"]
 
 
+# --- Several steps at one stage ---
+
+
+def passage(hours: float, text: str, stage: str | None = "in_transit") -> dict[str, Any]:
+    return {"time": (dt_util.utcnow() - timedelta(hours=hours)).isoformat(), "text": text, "place": "", "stage": stage}
+
+
+async def on_its_way(hass, notified, bell, *events: str) -> tuple[Any, Parcel]:
+    """In transit, which was told, with one step."""
+    entry = await added(hass, notified, wants(*events or ("status_changed",)))
+    parcel = move(entry, "in_transit", status="Left the warehouse", events=[passage(9, "Left the warehouse")])
+    await later(hass, entry)
+    bell.clear()
+    return entry, parcel
+
+
+async def test_every_step_of_a_stage_is_told(hass, engine, bell, notified) -> None:
+    entry, parcel = await on_its_way(hass, notified, bell)
+    events: list = []
+    hass.bus.async_listen("parcel_butler_parcel", events.append)
+    parcel.events, parcel.status = [passage(1, "Arrived in the country"), *parcel.events], "Arrived in the country"
+    await later(hass, entry, 0)
+    assert not bell
+    await later(hass, entry)
+    assert said(bell) == [("Shoes", "Arrived in the country")]
+    await later(hass, entry, 10)
+    assert not bell and not events
+    # The carrier sums it up in the same words: the step itself tells more.
+    parcel.events = [passage(0.5, "Handled in Troyes"), *parcel.events]
+    await later(hass, entry, 0)
+    await later(hass, entry)
+    assert said(bell) == [("Shoes", "Handled in Troyes")]
+
+
+async def test_the_steps_already_there_are_no_news(hass, engine, bell, notified) -> None:
+    """After an update, or once a notification was added."""
+    entry, parcel = await on_its_way(hass, notified, bell)
+    parcel.step = ""
+    await later(hass, entry, 0)
+    await later(hass, entry)
+    assert not bell and parcel.step
+
+
+@pytest.mark.parametrize("step", [
+    passage(72, "Found late"), passage(-48, "Expected"), passage(1, "Being prepared", "registered"), {**passage(1, "No time"), "time": None},
+])
+async def test_a_step_that_is_no_news(hass, engine, bell, notified, step) -> None:
+    entry, parcel = await on_its_way(hass, notified, bell)
+    parcel.events = [step]
+    parcel.step = "2020-01-01T00:00:00+00:00"
+    await later(hass, entry, 0)
+    await later(hass, entry)
+    assert not bell
+
+
+async def test_a_step_waits_for_a_reading_cut_halfway(hass, engine, bell, inbox, notified) -> None:
+    entry = await notified(wants("status_changed"), box=True)
+    await act(hass, "add_parcel", number=UPS, name="Shoes")
+    parcel = move(entry, "in_transit", events=[passage(9, "Left the warehouse")])
+    await later(hass, entry)
+    bell.clear()
+    (box,) = entry.runtime_data.mailboxes.values()
+    box.held = {parcel.id: []}
+    parcel.events = [passage(1, "Arrived in the country"), *parcel.events]
+    async with entry.runtime_data._reading:
+        await later(hass, entry, 0)
+    await later(hass, entry, 0)
+    await later(hass, entry)
+    assert not bell
+    box.held = {}
+    await later(hass, entry, 0)
+    await later(hass, entry)
+    assert said(bell) == [("Shoes", "Arrived in the country")]
+
+
+async def test_a_step_is_only_for_who_wants_it(hass, engine, bell, notified) -> None:
+    entry, parcel = await on_its_way(hass, notified, bell, "delivered")
+    parcel.events = [passage(1, "Arrived in the country"), *parcel.events]
+    await later(hass, entry, 0)
+    await later(hass, entry)
+    assert not bell
+
 # --- The form, the button, the diagnostics ---
 
 

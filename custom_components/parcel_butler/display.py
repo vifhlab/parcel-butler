@@ -273,6 +273,14 @@ class Display:
         names = (parcel.shop, parcel.sender)
         return [{**e, "text": _unnamed(e["text"], names), "place": _unnamed(e["place"], names)} for e in events]
 
+    def latest_step(self, parcel: Parcel, now: datetime) -> tuple[str, str]:
+        """The moment and the words of the latest step at the stage of the parcel. One of another stage is late, or not sure."""
+        found = [
+            (when.isoformat(), e["text"]) for e in self.steps(parcel)
+            if e["stage"] in (None, parcel.stage) and (when := parse(str(e["time"] or ""))) and when <= now
+        ]
+        return max(found, key=lambda step: step[0], default=("", ""))
+
     def veiled(self, data: dict[str, Any]) -> dict[str, Any]:
         """What may be told of a summary to everyone and everything that reads the states and the events.
 

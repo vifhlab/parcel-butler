@@ -131,6 +131,8 @@ class Parcel:
     notified: str = ""
     """Its steps in the last notification, not to tell them twice."""
     notified_day: str = ""
+    step: str = ""
+    """The moment of its latest step that the notifications know, told or not. Empty: none yet, so the next one is no news."""
     reminded: str = ""
     """The last day to collect it that was reminded: another one is reminded again."""
     checked: str | None = None
@@ -188,6 +190,7 @@ class Parcel:
         self.name = self.name or other.name
         self.shop, self.order = other.shop or self.shop, other.order or self.order
         self.sender = self.sender or other.sender
+        self.step = max(self.step, other.step)
         self.carrier = self.carrier or other.carrier
         self.contents, self.shipment = whole(self.contents, other.contents), self.shipment or other.shipment
         self.carrier_text, self.account = self.carrier_text or other.carrier_text, self.account or other.account
