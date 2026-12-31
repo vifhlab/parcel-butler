@@ -172,17 +172,19 @@ On Home Assistant Container, run `ghcr.io/plhery/universal-parcel-scraper:0.1941
 | --- | --- |
 | Gmail | [app password](#gmail) |
 | iCloud, Yahoo, AOL, Fastmail | app password |
-| Outlook, Hotmail, Live, Microsoft 365 | Microsoft sign-in, see below |
+| Outlook, Hotmail, Live, Microsoft 365 | [Microsoft sign-in](#outlook-hotmail-and-live) |
 | Anywhere: GMX, mail.com, Zoho, IONOS, OVHcloud, Gandi | password or app password, depending on the provider |
-| Austria, Germany, Switzerland: A1, Bluewin, GMX, Infomaniak, IONOS, Posteo, STRATO, T-Online, Vodafone, WEB.DE | the same |
-| Belgium, Netherlands: KPN, Proximus, Ziggo | the same |
-| France: Bouygues, Free, La Poste, Orange, SFR | the same |
-| Ireland, United Kingdom: BT, Sky, Virgin Media | the same |
-| Italy, Portugal: Libero, SAPO, Tiscali, Virgilio | the same |
-| Czechia, Poland, Russia: Mail.ru, o2.pl, Onet, Seznam, WP, Yandex | the same |
-| Americas: AT&T, Bell, BOL, UOL | the same |
-| Asia, Oceania: Daum, Naver, NetEase, QQ, Telstra, Xtra | the same |
+| Austria, Germany, Switzerland: A1, Bluewin, GMX, Infomaniak, IONOS, Posteo, STRATO, T-Online, Vodafone, WEB.DE | password or app password, depending on the provider |
+| Belgium, Netherlands: KPN, Proximus, Ziggo | password or app password, depending on the provider |
+| France: Bouygues, Free, La Poste, Orange, SFR | password or app password, depending on the provider |
+| Ireland, United Kingdom: BT, Sky, Virgin Media | password or app password, depending on the provider |
+| Italy, Portugal: Libero, SAPO, Tiscali, Virgilio | password or app password, depending on the provider |
+| Czechia, Poland, Russia: Mail.ru, o2.pl, Onet, Seznam, WP, Yandex | password or app password, depending on the provider |
+| Americas: AT&T, Bell, BOL, UOL | password or app password, depending on the provider |
+| Asia, Oceania: Daum, Naver, NetEase, QQ, Telstra, Xtra | password or app password, depending on the provider |
 | Any other IMAP provider | "Other", with the address of its server |
+
+An app password is a separate password, created in the security settings of the mail account, for one app only. When the provider offers one, use it: the usual password is then often refused.
 
 The list starts with the largest ones, then those of the country set in your Home Assistant. Some require turning IMAP on in their settings. Yahoo has the same server for all its addresses, such as yahoo.co.uk or yahoo.de, except in Japan. Most of these providers have never been tried: their servers come from [Thunderbird's database](https://github.com/thunderbird/autoconfig) or their documentation.
 

@@ -170,17 +170,19 @@ Avec Home Assistant Container, lancer `ghcr.io/plhery/universal-parcel-scraper:0
 | --- | --- |
 | Gmail | [mot de passe d'application](#gmail) |
 | iCloud, Yahoo, AOL, Fastmail | mot de passe d'application |
-| Outlook, Hotmail, Live, Microsoft 365 | connexion Microsoft, voir plus bas |
+| Outlook, Hotmail, Live, Microsoft 365 | [connexion Microsoft](#outlook-hotmail-et-live) |
 | Partout : GMX, mail.com, Zoho, IONOS, OVHcloud, Gandi | mot de passe ou mot de passe d'application, selon la messagerie |
-| Allemagne, Autriche, Suisse : A1, Bluewin, GMX, Infomaniak, IONOS, Posteo, STRATO, T-Online, Vodafone, WEB.DE | de même |
-| Belgique, Pays-Bas : KPN, Proximus, Ziggo | de même |
-| France : Bouygues, Free, La Poste, Orange, SFR | de même |
-| Irlande, Royaume-Uni : BT, Sky, Virgin Media | de même |
-| Italie, Portugal : Libero, SAPO, Tiscali, Virgilio | de même |
-| Pologne, Russie, Tchéquie : Mail.ru, o2.pl, Onet, Seznam, WP, Yandex | de même |
-| Amérique : AT&T, Bell, BOL, UOL | de même |
-| Asie, Océanie : Daum, Naver, NetEase, QQ, Telstra, Xtra | de même |
+| Allemagne, Autriche, Suisse : A1, Bluewin, GMX, Infomaniak, IONOS, Posteo, STRATO, T-Online, Vodafone, WEB.DE | mot de passe ou mot de passe d'application, selon la messagerie |
+| Belgique, Pays-Bas : KPN, Proximus, Ziggo | mot de passe ou mot de passe d'application, selon la messagerie |
+| France : Bouygues, Free, La Poste, Orange, SFR | mot de passe ou mot de passe d'application, selon la messagerie |
+| Irlande, Royaume-Uni : BT, Sky, Virgin Media | mot de passe ou mot de passe d'application, selon la messagerie |
+| Italie, Portugal : Libero, SAPO, Tiscali, Virgilio | mot de passe ou mot de passe d'application, selon la messagerie |
+| Pologne, Russie, Tchéquie : Mail.ru, o2.pl, Onet, Seznam, WP, Yandex | mot de passe ou mot de passe d'application, selon la messagerie |
+| Amérique : AT&T, Bell, BOL, UOL | mot de passe ou mot de passe d'application, selon la messagerie |
+| Asie, Océanie : Daum, Naver, NetEase, QQ, Telstra, Xtra | mot de passe ou mot de passe d'application, selon la messagerie |
 | Toute autre messagerie IMAP | « Autre », avec l'adresse de son serveur |
+
+Un mot de passe d'application est un mot de passe à part, créé dans les réglages de sécurité du compte mail, pour une seule application. Si la messagerie en propose un, l'utiliser : le mot de passe habituel est alors souvent refusé.
 
 La liste commence par les plus grandes, puis celles du pays réglé dans Home Assistant. Certaines demandent d'activer l'IMAP dans leurs réglages. Yahoo a le même serveur pour toutes ses adresses, comme yahoo.fr ou yahoo.de, sauf au Japon. La plupart de ces messageries n'ont jamais été essayées : leurs serveurs viennent de [la base de Thunderbird](https://github.com/thunderbird/autoconfig) ou de leur documentation.
 
