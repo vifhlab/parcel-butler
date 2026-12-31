@@ -20,6 +20,8 @@ Notable changes of each version. The format follows [Keep a Changelog](https://k
 - The codes to collect a parcel are also hidden in the texts of the carriers, when they are recognized.
 - The part that looks after the apps is no longer loaded in a way that could hold Home Assistant up for a moment.
 - Pressing "Read mails again" twice no longer reads everything twice.
+- Old orders are no longer announced when "Read mails again", or the first reading of a mailbox or an account, is cut halfway. The later mails, which tell what became of these orders, were not read yet. What was found is now announced once everything is read, and only if it is still true. A restart of Home Assistant no longer leaves such a reading unfinished.
+- Many mails read in a short time no longer make the engine pass for stopped, with a repair: Parcel Butler waits for the minute that the engine asks for, then goes on.
 
 ## [0.6.0-beta.2] - 2026-12-31
 

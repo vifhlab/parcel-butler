@@ -50,6 +50,9 @@ class Outdated(Exception):
     """The carrier's answer is about what the parcel no longer is."""
 
 
+NEW = "new"
+
+
 @dataclass
 class Mailbox:
     """The state of a mailbox."""
@@ -62,6 +65,8 @@ class Mailbox:
     """Read the mails again, even those already read."""
     rereading: bool = False
     """The user asked for it, and it is not over: this takes minutes, and has to show."""
+    held: dict[str, list[str]] = field(default_factory=dict)
+    """The parcels to announce once a reading gets to the end, with what else to say of each: `NEW`, or an event."""
     label: str = ""
     """What everyone may read: its title is the address of the user. See `label`."""
     link_token: dict[str, Any] | None = None
@@ -98,6 +103,8 @@ class ShopAccount:
     """On the monotonic clock."""
     last_try: float | None = None
     """The same, for the last time the account was asked, whatever it answered."""
+    held: dict[str, list[str]] = field(default_factory=dict)
+    """As for a mailbox."""
 
     @property
     def name(self) -> str:

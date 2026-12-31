@@ -1,5 +1,7 @@
 """The engine's answers, as documented by its API, become results or precise errors."""
 
+from unittest.mock import patch
+
 import pytest
 
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
@@ -7,6 +9,7 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from custom_components.parcel_butler.engine import (
     Engine,
     EngineAuthError,
+    EngineBusy,
     EngineError,
     EngineUnreachable,
     InputRequired,
@@ -48,6 +51,44 @@ async def test_errors(client, aioclient_mock, status, answer, error) -> None:
     assert type(caught.value) is error
     if status == 502 and error is EngineError:
         assert (caught.value.reason, caught.value.retry) == ("challenge", 60)
+
+
+async def test_too_many_requests_only_make_it_wait(hass) -> None:
+    """The engine takes so many requests in a minute, then says when to come back: it is not down."""
+    limit = (429, {"error": "Rate limit exceeded"}, {"Retry-After": "60"})
+    answers = [limit, limit, (200, {"trackingNumber": "1Z1"}, {})]
+
+    class Answer:
+        def __init__(self, status, data, headers) -> None:
+            self.status, self.data, self.headers = status, data, headers
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *_) -> None:
+            pass
+
+        async def json(self, content_type=None):
+            return self.data
+
+    class Session:
+        def request(self, *_, **__):
+            return Answer(*(answers.pop(0) if len(answers) > 1 else answers[0]))
+
+    engine = Engine(Session(), URL)
+    with patch("custom_components.parcel_butler.engine.asyncio.sleep") as sleep:
+        assert (await engine.detect("1Z1")).number == "1Z1"
+        assert [call.args for call in sleep.await_args_list] == [(60,), (60,)]
+        # Not for ever, and not when it is a carrier that limits the engine.
+        answers[:] = [limit]
+        with pytest.raises(EngineBusy):
+            await engine.detect("1Z1")
+        sleep.reset_mock()
+        answers[:] = [(429, {"error": "x", "hint": {"kind": "rate_limited"}}, {"Retry-After": "900"})]
+        with pytest.raises(EngineError) as caught:
+            await engine.track("1Z1", "ups", "en", {})
+        assert (caught.value.reason, caught.value.retry) == ("rate_limited", 900)
+        sleep.assert_not_called()
 
 
 async def test_unreachable(client, aioclient_mock) -> None:

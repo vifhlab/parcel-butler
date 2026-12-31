@@ -1,6 +1,9 @@
 <!-- 0.6.0-beta.3 -->
 **New in 0.6 beta 3**: "Read mails again" shows that it is at work. It can take a few minutes, and nothing told it. The card now says so until it is over, and so does the new entity "Reading mails again" of the mailbox.
 
+- **Old orders are no longer announced** when this reading is cut halfway: notifications wait until every mail is read.
+- When many mails are read at once, the engine may ask to slow down. Parcel Butler now waits a minute and goes on, instead of saying that the engine does not answer.
+
 Also in beta 3, your data is better kept:
 
 - **Your mail address and phone number no longer name the devices**, nor show in the attributes and the events, which every user of Home Assistant can read: a mailbox is now "Gmail", then "Gmail 2" for a second one. The names that you gave and the identifiers of your entities stay. **To check** if an automation of yours reads the attribute `mailbox`: it no longer has the address.
