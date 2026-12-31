@@ -21,7 +21,7 @@ from .test_integration import act, links, parcels
 
 ORDER_PAGE = "https://shop.example/orders/A-12345?key=opens-without-signing-in"
 SHOP_PAGE = "https://shop.example/track/opens-too"
-SUBJECT = "Your order A-12345 has shipped, pickup code 4821"
+SUBJECT = "Your order A-12345 has shipped, pickup code 48210739"  # long enough not to be in the time of a state
 
 
 async def test_only_on_request(hass, engine, inbox, new_entry) -> None:
@@ -35,7 +35,7 @@ async def test_only_on_request(hass, engine, inbox, new_entry) -> None:
     await hass.async_block_till_done()
     told = everything(hass) + json_dumps([e.data for e in events])
     assert events and "Example Shop" in told
-    for secret in (ORDER_PAGE, SHOP_PAGE, "has shipped", "4821", "mail.google.com", "order_url", "mail_trashed"):
+    for secret in (ORDER_PAGE, SHOP_PAGE, "has shipped", "48210739", "mail.google.com", "order_url", "mail_trashed"):
         assert secret not in told
     (asked,) = (await links(hass)).values()
     (listed,) = await parcels(hass)

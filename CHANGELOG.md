@@ -2,6 +2,14 @@
 
 Notable changes of each version. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). While the version starts with 0, behavior can change in a minor version; it is then stated at the top of that version.
 
+## [0.5.0-beta.9] - 2026-12-31
+
+### Fixed
+
+- The shipping mails of shops whose subject only says "Confirmation d'envoi", such as Alternate in France, were ignored. The parcel showed later, with the first mail of the carrier. "Read mails again" on the mailbox finds those already received.
+- A mail that says that a parcel will soon be handed to the carrier, with its order and its number, was ignored. It now shows as "Ordered" until it leaves.
+- A delivery put off "sous 48h" gives a new expected day.
+
 ## [0.5.0-beta.8] - 2026-12-31
 
 ### Added
