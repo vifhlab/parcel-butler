@@ -90,12 +90,12 @@
       },
       "folders": {
         "title": "Dossiers à lire",
-        "description": "La connexion a réussi, mais un des dossiers est introuvable. Choisir dans la liste ceux à lire. INBOX est la boîte de réception.",
+        "description": "La boîte peut être lue. Choisir les dossiers à lire : INBOX est la boîte de réception, et suffit le plus souvent.",
         "data": {
           "folders": "Dossiers à lire"
         },
         "data_description": {
-          "folders": "INBOX est la boîte de réception, et suffit le plus souvent. Si les mails de livraison sont triés ailleurs, ajouter ce dossier avec son nom exact : [comment l'écrire]({folders_url})."
+          "folders": "Ajouter un dossier seulement si une règle ou un filtre y range des mails de livraison. Un dossier rangé dans un autre est à ajouter lui aussi. [En savoir plus]({folders_url})"
         }
       },
       "microsoft_links": {
@@ -281,16 +281,31 @@
             "provider": "Fournisseur"
           }
         },
+        "reconfigure": {
+          "title": "Modifier la boîte mail",
+          "description": "Le mot de passe ou la connexion déjà enregistrés sont réutilisés. Ils ne sont demandés que pour les changer.",
+          "menu_options": {
+            "choose_folders": "Choisir les dossiers à lire",
+            "change_sign_in": "Changer l'adresse, le mot de passe ou la connexion"
+          }
+        },
         "app_password": {
           "title": "{provider}",
           "description": "{provider} demande un mot de passe d'application, différent du mot de passe habituel. La validation en deux étapes doit être active. [Créer un mot de passe d'application]({help_url})",
           "data": {
             "email": "Adresse mail",
-            "password": "Mot de passe d'application",
-            "folders": "Dossiers à lire"
+            "password": "Mot de passe d'application"
+          }
+        },
+        "edit_app_password": {
+          "title": "{provider}",
+          "description": "{provider} demande un mot de passe d'application, différent du mot de passe habituel. La validation en deux étapes doit être active. [Créer un mot de passe d'application]({help_url})",
+          "data": {
+            "email": "Adresse mail",
+            "password": "Mot de passe d'application"
           },
           "data_description": {
-            "folders": "INBOX est la boîte de réception, et suffit le plus souvent. Si les mails de livraison sont triés ailleurs, ajouter ce dossier avec son nom exact : [comment l'écrire]({folders_url})."
+            "password": "Laisser vide pour garder le mot de passe actuel."
           }
         },
         "password": {
@@ -298,11 +313,18 @@
           "description": "Si le mot de passe habituel est refusé, chercher dans les réglages de {provider} l'activation de l'accès IMAP ou un mot de passe d'application.",
           "data": {
             "email": "Adresse mail",
-            "password": "Mot de passe",
-            "folders": "Dossiers à lire"
+            "password": "Mot de passe"
+          }
+        },
+        "edit_password": {
+          "title": "{provider}",
+          "description": "Si le mot de passe habituel est refusé, chercher dans les réglages de {provider} l'activation de l'accès IMAP ou un mot de passe d'application.",
+          "data": {
+            "email": "Adresse mail",
+            "password": "Mot de passe"
           },
           "data_description": {
-            "folders": "INBOX est la boîte de réception, et suffit le plus souvent. Si les mails de livraison sont triés ailleurs, ajouter ce dossier avec son nom exact : [comment l'écrire]({folders_url})."
+            "password": "Laisser vide pour garder le mot de passe actuel."
           }
         },
         "custom": {
@@ -313,12 +335,25 @@
             "server": "Serveur IMAP",
             "port": "Port",
             "username": "Identifiant",
-            "password": "Mot de passe",
-            "folders": "Dossiers à lire"
+            "password": "Mot de passe"
+          },
+          "data_description": {
+            "username": "Seulement s'il diffère de l'adresse mail."
+          }
+        },
+        "edit_custom": {
+          "title": "Autre messagerie",
+          "description": "Il faut un serveur IMAP avec connexion chiffrée (SSL/TLS).",
+          "data": {
+            "email": "Adresse mail",
+            "server": "Serveur IMAP",
+            "port": "Port",
+            "username": "Identifiant",
+            "password": "Mot de passe"
           },
           "data_description": {
             "username": "Seulement s'il diffère de l'adresse mail.",
-            "folders": "INBOX est la boîte de réception, et suffit le plus souvent. Si les mails de livraison sont triés ailleurs, ajouter ce dossier avec son nom exact : [comment l'écrire]({folders_url})."
+            "password": "Laisser vide pour garder le mot de passe actuel."
           }
         },
         "microsoft": {
@@ -327,33 +362,27 @@
           "data": {
             "email": "Adresse mail",
             "client_id": "ID d'application (client)",
-            "tenant": "Annuaire",
-            "folders": "Dossiers à lire"
+            "tenant": "Annuaire"
           },
           "data_description": {
-            "tenant": "Laisser « common », sauf si l'inscription est réservée à une organisation.",
-            "folders": "INBOX est la boîte de réception, et suffit le plus souvent. Si les mails de livraison sont triés ailleurs, ajouter ce dossier avec son nom exact : [comment l'écrire]({folders_url})."
+            "tenant": "Laisser « common », sauf si l'inscription est réservée à une organisation."
           }
         },
         "microsoft_shared": {
           "title": "Outlook, Hotmail, Live, Microsoft 365",
           "description": "L'étape suivante donne un code à saisir sur la page de Microsoft. Un compte professionnel ou scolaire peut demander l'accord de son administrateur.",
           "data": {
-            "email": "Adresse mail",
-            "folders": "Dossiers à lire"
-          },
-          "data_description": {
-            "folders": "INBOX est la boîte de réception, et suffit le plus souvent. Si les mails de livraison sont triés ailleurs, ajouter ce dossier avec son nom exact : [comment l'écrire]({folders_url})."
+            "email": "Adresse mail"
           }
         },
         "folders": {
           "title": "Dossiers à lire",
-          "description": "La connexion a réussi, mais un des dossiers est introuvable. Choisir dans la liste ceux à lire. INBOX est la boîte de réception.",
+          "description": "La boîte peut être lue. Choisir les dossiers à lire : INBOX est la boîte de réception, et suffit le plus souvent.",
           "data": {
             "folders": "Dossiers à lire"
           },
           "data_description": {
-            "folders": "INBOX est la boîte de réception, et suffit le plus souvent. Si les mails de livraison sont triés ailleurs, ajouter ce dossier avec son nom exact : [comment l'écrire]({folders_url})."
+            "folders": "Ajouter un dossier seulement si une règle ou un filtre y range des mails de livraison. Un dossier rangé dans un autre est à ajouter lui aussi. [En savoir plus]({folders_url})"
           }
         },
         "microsoft_links": {
@@ -393,7 +422,8 @@
         "mail_unreachable": "Le serveur de messagerie ne répond pas.",
         "microsoft_declined": "La connexion a été refusée sur la page de Microsoft.",
         "microsoft_expired": "Le code a expiré avant d'être saisi. Recommencer.",
-        "microsoft_refused": "Microsoft a refusé la connexion."
+        "microsoft_refused": "Microsoft a refusé la connexion.",
+        "microsoft_unreachable": "Microsoft ne répond pas."
       }
     },
     "shop": {

@@ -222,93 +222,32 @@ Microsoft n'accepte plus les mots de passe en IMAP : la connexion se fait sur sa
 
 1. Dans Parcel Butler, choisir Outlook et saisir l'adresse de la boîte.
 2. Ouvrir la page affichée, saisir le code et se connecter. Microsoft demande si Parcel Butler peut lire les mails en IMAP, et peut dire que son éditeur n'est pas vérifié.
-3. Pour le bouton « Ouvrir le mail », autoriser les liens et saisir un deuxième code, avec le même compte. Microsoft laisse alors Parcel Butler voir la liste des mails, sans leur contenu. Il est aussi possible de terminer sans les liens.
-4. Si la boîte refuse l'accès, activer l'IMAP dans les réglages d'Outlook.com, dans Courrier, Transfert et IMAP.
+3. Choisir les [dossiers à lire](#dossiers-à-lire).
+4. Pour le bouton « Ouvrir le mail », autoriser les liens et saisir un deuxième code, avec le même compte. Microsoft laisse alors Parcel Butler voir la liste des mails, sans leur contenu. Il est aussi possible de terminer sans les liens.
+5. Si la boîte refuse l'accès, activer l'IMAP dans les réglages d'Outlook.com, dans Courrier, Transfert et IMAP.
 
 Home Assistant communique directement avec Microsoft, et l'accès reste stocké localement. Il peut être retiré dans le [compte Microsoft](https://account.live.com/consent/Manage). Un compte professionnel ou scolaire peut demander l'accord de son administrateur. S'il est refusé, créer dans Outlook une règle qui **redirige** les mails de livraison vers une autre boîte lue ici. La préférer à « transférer », qui remplace l'expéditeur d'origine : un mail transféré est lu aussi, mais sa boutique n'est alors connue que par les lignes que la messagerie recopie au-dessus du texte.
 
 ### Dossiers à lire
 
-`INBOX` est la boîte de réception. C'est le seul dossier lu au départ, et il suffit, sauf si une règle ou un filtre range les mails de livraison dans un autre dossier. Dans ce cas, ajouter ce dossier :
+Une fois la boîte connectée, Parcel Butler affiche la liste de ses dossiers : choisir ceux à lire. `INBOX` est la boîte de réception, déjà choisie. Elle suffit, sauf si une règle ou un filtre range les mails de livraison dans un autre dossier. Les dossiers rangés dans un autre, `INBOX` compris, ne sont pas lus avec lui : ajouter chacun d'eux.
 
-- un nom par ligne, sans guillemets ;
-- avec les mêmes majuscules, espaces et accents que dans la boîte ;
-- pour un dossier rangé dans un autre, le chemin complet, par exemple `Achats/Colis`. Le signe entre les deux dépend de la messagerie ;
-- les dossiers rangés dans `INBOX` ne sont pas lus avec lui : ajouter chacun d'eux.
+Pour changer les dossiers plus tard, appuyer sur la roue dentée de la boîte, sur la page de l'intégration, puis **Choisir les dossiers à lire**. Le mot de passe n'est pas redemandé.
 
-**Si le nom exact n'est pas connu**, saisir un nom qui n'existe pas, par exemple `x`, et continuer. Parcel Butler affiche alors la liste des vrais dossiers de la boîte, où faire son choix. Avec une connexion Microsoft, la liste vient après la connexion.
+Les noms sont ceux que donne le serveur de mail, et peuvent différer de ceux que le logiciel de messagerie affiche :
 
-#### Dossiers avec Gmail
-
-Gmail a des libellés à la place des dossiers. Utiliser le nom du libellé :
-
-| Dans Gmail | À saisir |
+| Messagerie | À savoir |
 | --- | --- |
-| Boîte de réception, avec ses onglets Promotions, Réseaux sociaux et Notifications | `INBOX` |
-| Libellé « Colis » | `Colis` |
-| Libellé « Colis » dans « Achats » | `Achats/Colis` |
-| Tous les messages, y compris archivés | `[Gmail]/Tous les messages` |
-| Corbeille, si elle reçoit les mails de livraison | `[Gmail]/Corbeille` |
+| Gmail | Les libellés remplacent les dossiers. `INBOX` comprend les onglets Promotions, Réseaux sociaux et Notifications. Les noms qui commencent par `[Gmail]/` suivent la langue de Gmail : `[Gmail]/Tous les messages` contient aussi les mails archivés. Si un libellé manque dans la liste, ouvrir Gmail sur un ordinateur, puis les paramètres, **Voir tous les paramètres**, **Libellés**, et cocher **Afficher dans IMAP** à côté de lui. |
+| Outlook | `INBOX` comprend les onglets Prioritaire et Autres. Les catégories ne sont pas des dossiers et ne peuvent pas être lues à part. |
+| iCloud | Certains noms sont en anglais, comme `Deleted Messages` pour la corbeille. Les boîtes « Sur mon Mac » ne sont pas chez iCloud et ne peuvent pas être lues. |
+| OVHcloud et quelques autres | Les dossiers sont souvent rangés dans `INBOX`, avec un point entre les deux : `INBOX.Colis`. |
 
-Les noms qui commencent par `[Gmail]/` suivent la langue de Gmail : `[Gmail]/All Mail` en anglais, par exemple. Si un libellé est introuvable, ouvrir Gmail sur un ordinateur, puis les paramètres, **Voir tous les paramètres**, **Libellés**, et cocher **Afficher dans IMAP** à côté de lui.
+Si un dossier manque malgré tout dans la liste, son nom exact peut aussi être saisi.
 
-#### Dossiers avec Outlook
+### Changer le mot de passe ou l'adresse
 
-| Dans Outlook | À saisir |
-| --- | --- |
-| Boîte de réception, avec ses onglets Prioritaire et Autres | `INBOX` |
-| Dossier « Colis », au même niveau que la boîte de réception | `Colis` |
-| Dossier « Colis » dans la boîte de réception | `INBOX/Colis` |
-| Dossier « Colis » dans « Achats » | `Achats/Colis` |
-
-Les dossiers créés par Outlook suivent la langue de la boîte : `Archive`, `Courrier indésirable`. Les catégories ne sont pas des dossiers et ne peuvent pas être lues à part.
-
-#### Dossiers avec iCloud
-
-| Dans Mail | À saisir |
-| --- | --- |
-| Boîte de réception | `INBOX` |
-| Boîte « Colis » | `Colis` |
-| Boîte « Colis » dans « Achats » | `Achats/Colis` |
-| Archive | `Archive` |
-
-Certains noms diffèrent de ceux que Mail affiche, comme `Deleted Messages` pour la corbeille. Les boîtes « Sur mon Mac » ne sont pas chez iCloud et ne peuvent pas être lues.
-
-#### Dossiers avec Yahoo et AOL
-
-| Dans Yahoo ou AOL | À saisir |
-| --- | --- |
-| Boîte de réception | `INBOX` |
-| Dossier « Colis » | `Colis` |
-| Dossier « Colis » dans « Achats » | `Achats/Colis` |
-| Archives | `Archive` |
-
-#### Dossiers avec Fastmail
-
-| Dans Fastmail | À saisir |
-| --- | --- |
-| Boîte de réception | `INBOX` |
-| Dossier « Colis » | `Colis` |
-| Dossier « Colis » dans la boîte de réception | `INBOX/Colis` |
-| Archive | `Archive` |
-
-#### Dossiers avec OVHcloud
-
-Les dossiers sont le plus souvent rangés dans `INBOX`, avec un point entre les deux :
-
-| Dans le webmail | À saisir |
-| --- | --- |
-| Boîte de réception | `INBOX` |
-| Dossier « Colis » | `INBOX.Colis` |
-| Dossier « Colis » dans « Achats » | `INBOX.Achats.Colis` |
-
-Si le nom est refusé, choisir dans la liste que Parcel Butler affiche alors.
-
-#### Dossiers avec une autre messagerie
-
-Un dossier s'écrit en général de l'une de ces deux façons : `Achats/Colis`, ou `INBOX.Achats.Colis`. Cela dépend du serveur de mail, donc le plus sûr est la liste : saisir un nom qui n'existe pas, par exemple `x`, et choisir parmi les dossiers que Parcel Butler affiche alors.
-
-Ces exemples viennent de la documentation des messageries et d'autres utilisateurs. Seule la liste montre ce que la boîte utilise réellement.
+Sur la page de l'intégration, appuyer sur la roue dentée de la boîte, puis **Changer l'adresse, le mot de passe ou la connexion**. Un mot de passe laissé vide reste inchangé. Avec Outlook, cela refait la connexion à Microsoft, ce qui permet aussi d'autoriser les liens vers les mails s'ils avaient été refusés la première fois.
 
 ## Comptes marchands
 
