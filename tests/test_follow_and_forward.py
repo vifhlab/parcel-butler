@@ -54,6 +54,24 @@ def test_the_mail_that_confirms_the_sending() -> None:
     assert read("Confirmation d'envoi", "<p>Bonjour</p>", sender="info@alternate.fr").stage == "shipped"
 
 
+@pytest.mark.parametrize("subject", [
+    "Votre colis Boutique va être remis à Chronopost", "Your order will soon be handed over to UPS", "Ihre Bestellung wird in Kürze an DHL übergeben",
+])
+def test_a_parcel_that_the_carrier_does_not_have_yet(subject) -> None:
+    """With an order and a number, it is an order that has not left. The number comes with the next mail."""
+    said = f"Votre commande a été préparée avec soin.\nNº de colis : {NUMBER}\nNº de commande : {ORDER}"
+    reading = read(subject, text=said)
+    assert (reading.stage, reading.order, reading.candidates) == ("ordered", ORDER, [])
+    assert read(subject, text="Votre commande est prête.") is None
+    assert read(subject, text=said + "\nImprimez votre étiquette") is None
+
+
+def test_a_delivery_put_off_by_two_days() -> None:
+    said = f"Numéro de commande {ORDER}\nElle ne pourra pas être livrée demain comme prévu : la livraison est reprogrammée sous 48h."
+    reading = read("Votre commande prend un peu plus de temps", text=said, sender="noreply@service.decathlon.com")
+    assert (reading.stage, reading.order, reading.expected) == (None, ORDER, date(2027, 1, 1))
+
+
 def test_a_message_that_was_sent_is_not_a_parcel() -> None:
     for subject in ("Confirmation d'envoi", "Confirmation d'envoi de votre message"):
         assert read(subject, "<p>Votre message a bien été envoyé. Une réponse suivra sous 48 heures.</p>") is None

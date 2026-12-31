@@ -207,6 +207,13 @@ _ORDERED = re.compile(
     r"bedankt voor (?:je|uw) bestelling|obrigad[oa] pel[ao] (?:tua|sua|seu) (?:encomenda|compra|pedido)",
     _F,
 )
+# The parcel is packed and has its number, but the carrier does not have it yet.
+_HANDED_SOON = re.compile(
+    r"va (?:bient[ôo]t )?[êe]tre (?:remise?|confi[ée]e?) [àa]|pr[êe]te? [àa] (?:[êe]tre exp[ée]di|partir)|"
+    r"will (?:soon |shortly )?be handed (?:over )?to|(?:about|ready) to (?:be )?ship|"
+    r"wird (?:(?:in k[üu]rze|bald|demn[äa]chst) )?an [^.!?\n]{2,30} [üu]bergeben|versandbereit|bereit (?:f[üu]r den|zum) versand|"
+    r"va a ser entregad[oa] a|list[oa] para (?:ser enviad|el env[íi]o)|sar[àa] affidat[oa] a|pront[oa] per (?:la spedizione|essere spedit)", _F
+)
 _ORDER_NOUN = r"(?:commande|order|bestellung|pedido|ordine|bestelling|encomenda|zam[óo]wienie)"
 # The order will not come. Conditions say that it can be cancelled, so the text has to say that it was.
 _CANCELLED_SUBJECT = re.compile(
@@ -458,7 +465,7 @@ _ETA_ENGLISH = (
 )
 _ETA_CUE = re.compile(
     rf"\b(?:({_ETA_ENGLISH})|"
-    r"livraison (?:est )?(?:pr[ée]vue|estim[ée]e)|date de livraison|arriv(?:e|era|ée pr[ée]vue)|sera livr[ée]e?|livr[ée]e? (?:le|entre)|"
+    r"livraison (?:est |a [ée]t[ée] )?(?:(?:re)?pr[ée]vue|estim[ée]e|re(?:programm|port)[ée]e)|date de livraison|arriv(?:e|era|ée pr[ée]vue)|sera livr[ée]e?|livr[ée]e? (?:le|entre)|"
     r"voraussichtliche (?:zustell|liefer)zeit|lieferung ca\b|(?:liefer|zustell)(?:termin|datum|tag|zeitraum)|(?:voraussichtliche|gesch[äa]tzte|erwartete|geplante)[rs]? (?:lieferung|zustellung|ankunft)|"
     r"(?:lieferung|zustellung|ankunft|kommt|trifft)(?=:| (?:voraussichtlich|am|bis|zwischen|heute|morgen|[üu]bermorgen)\b)|"
     r"(?:wird|werden)(?= [^!?\n]{0,60}(?:zugestellt|geliefert|ankommen|eintreffen))|"
@@ -483,7 +490,8 @@ _NUMERIC = re.compile(
 _IN_DAYS = re.compile(
     r"\b(?:(apr[èe]s-demain|day after tomorrow|[üu]bermorgen|pasado ma[ñn]ana|dopodomani|overmorgen|depois de amanh[ãa]|pojutrze)|"
     r"(aujourd'hui|ce jour|today|tonight|heute|hoy|oggi|vandaag|hoje|dzisiaj|dzi[śs]|i ?dag)|"
-    r"(demain|tomorrow|morgen|(?<!la )(?<!de )ma[ñn]ana|domani|amanh[ãa]|jutro|i ?morgon|i morgen))\b", _F
+    r"(demain|tomorrow|morgen|(?<!la )(?<!de )ma[ñn]ana|domani|amanh[ãa]|jutro|i ?morgon|i morgen)|"
+    r"(?:sous|d'ici|within|innerhalb von|entro|binnen) (24|48|72) ?(?:h|heures|hours|stunden|ore|uur))\b", _F
 )
 
 
@@ -946,6 +954,8 @@ def _order_stage(mail: Mail, stage: str | None, orders: list[str]) -> str | None
         return stage
     if not linked or _ORDER_TO_SEND.search(subject) or _DOWNLOAD.search(f"{subject} {mail.text}"):
         return None
+    if _HANDED_SOON.search(subject) and _labelled(_CALL.sub(" ", mail.text)) and not _LABEL_TO_PRINT.search(f"{mail.subject}\n{mail.text}"):
+        return ORDERED
     # "Order: 123" starts the subject of a confirmation, but the text of any mail.
     if not _ORDERED.search(subject) and not _ORDERED.search(f"x {text}"):
         return None
@@ -1119,7 +1129,7 @@ def _announced(text: str, sent: date, country: str, known: bool) -> Iterator[tup
         unsure = country in ("", "CA") or not (american or known) if cue[1] else american
         found: list[tuple[int, date | None]] = []
         if m := _IN_DAYS.search(zone):
-            found.append((m.start(), sent + timedelta(days=2 if m[1] else 0 if m[2] else 1)))
+            found.append((m.start(), sent + timedelta(days=int(m[4]) // 24 if m[4] else 2 if m[1] else 0 if m[2] else 1)))
         if day := written_day(zone):
             found.append((day[0], _near(*day[1:], sent)))
         if digits := _in_digits(zone, sent, None if unsure else american):

@@ -1,5 +1,5 @@
 <!-- 0.5.0-beta.9 -->
-**New in 0.5 beta 9**: shipping mails in French whose subject only says "Confirmation d'envoi", such as those of Alternate, are now read. They were ignored, and the parcel only showed with the first mail of the carrier. For the mails already received, use "Read mails again" on the mailbox.
+**New in 0.5 beta 9**: shipping mails in French whose subject only says "Confirmation d'envoi", such as those of Alternate, are now read. They were ignored, and the parcel only showed with the first mail of the carrier. A parcel that "will soon be handed to the carrier" now shows as "Ordered", and a delivery put off by 48 hours gives a new expected day. For the mails already received, use "Read mails again" on the mailbox.
 
 **New in 0.5 beta 8**: more complete diagnostics, to find the cause of a problem faster. They now hold every setting, why the engine does not answer, and whether each parcel is shown or kept aside. Still no tracking number, address nor mail subject. [What they hold](https://github.com/vifhlab/parcel-butler#diagnostics).
 
