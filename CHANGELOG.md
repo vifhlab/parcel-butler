@@ -2,6 +2,19 @@
 
 Notable changes of each version. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). While the version starts with 0, behavior can change in a minor version; it is then stated at the top of that version.
 
+## [0.6.0-beta.2] - 2026-12-31
+
+**The Parcel Engine app has an update**, that a repair of Home Assistant offers.
+
+### Added
+
+- An image of the engine for [Home Assistant Container](https://github.com/vifhlab/parcel-butler#without-apps), `ghcr.io/vifhlab/parcel-engine`: the same as in the Parcel Engine app. The links in the mails of shops that give no number are now followed there too, on port 8081. The README gives a file for Docker Compose, with the settings of the browser.
+
+### Changed
+
+- The Parcel Engine app is downloaded ready to use, and no longer built on each machine.
+- With an engine protected by a token, the token is also asked to read the links of shops.
+
 ## [0.6.0-beta.1] - 2026-12-31
 
 After a review of the whole code. **The Parcel Engine app has an update**, that a repair of Home Assistant offers.

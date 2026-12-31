@@ -3,6 +3,8 @@
 from dataclasses import replace
 import json
 import pathlib
+from time import monotonic
+from unittest.mock import patch
 
 import pytest
 
@@ -151,6 +153,25 @@ async def test_an_engine_without_it(hass, aioclient_mock, answer) -> None:
     assert not await Engine(session, "http://engine:8080").reads_links()
     assert await Engine(session, "http://engine:8080").shop_links([(REDIRECT, "Track")]) == ShopLinks()
     assert len(aioclient_mock.mock_calls) == calls
+
+
+async def test_an_engine_that_the_user_runs(hass, aioclient_mock) -> None:
+    """Is it our image? The published one is not asked for each mail."""
+    url = f"http://engine:{SHOP_LINKS_PORT}/shop-links"
+    client = Engine(async_get_clientsession(hass), "http://engine:8080", "secret", SHOP_LINKS_PORT, sure=False)
+    aioclient_mock.post(url, exc=TimeoutError())
+    for _ in range(3):
+        assert await client.shop_links([(REDIRECT, "Track")]) == ShopLinks()
+    assert len(aioclient_mock.mock_calls) == 1
+
+    # Replaced by ours, it is found later, then no longer asked first.
+    aioclient_mock.clear_requests()
+    aioclient_mock.post(url, json={"parcels": [{"number": UPS, "carrier": "ups", "sure": True}]})
+    with patch("custom_components.parcel_butler.engine.monotonic", return_value=monotonic() + 3601):
+        for _ in range(2):
+            assert (await client.shop_links([(REDIRECT, "Track")])).parcels[0].number == UPS
+    assert [call[2]["links"] for call in aioclient_mock.mock_calls] == [[], *[[{"url": REDIRECT, "words": "Track"}]] * 2]
+    assert all(call[3] == {"Authorization": "Bearer secret"} for call in aioclient_mock.mock_calls)
 
 
 def test_same_port_in_the_app() -> None:
