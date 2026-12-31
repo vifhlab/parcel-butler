@@ -10,6 +10,10 @@ Notable changes of each version. The format follows [Keep a Changelog](https://k
 - Editing a mailbox no longer asks for the password to change the folders. The password, the address or the sign-in are changed apart, and a password left empty stays as it is. With Outlook, changing the folders no longer asks for a new code.
 - The README tells what to know about the folders of each provider in one table, instead of how to write their names.
 
+### Fixed
+
+- "Read mails again" no longer makes "To complete", "In progress" and the other entities, the calendar and the card move while it is at work. The parcels already listed stay as they were until the end. Those that it finds show at the end, without the ones already over; an old one with a tracking number waits for the answer of its carrier.
+
 ## [0.6.0] - 2026-12-31
 
 First stable version. The integration and the apps are those of 0.6.0-beta.3: only the version number, the documentation and one count of the diagnostics change. The sections of the beta versions below tell how each part came.
