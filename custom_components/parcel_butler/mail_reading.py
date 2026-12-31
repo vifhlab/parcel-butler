@@ -296,7 +296,7 @@ class MailReading:
         parcel.shop_link = parcel.shop_session = ""
         first, *others = told.parcels
         if first.number in self._ignored:
-            self.parcels.pop(parcel.id, None)  # it was this one all along: finished, or removed by the user
+            self._forget(parcel)  # it was this one all along: finished, or removed by the user
         elif twin := self._known(first.number):
             self._combine(twin, parcel, now)
         else:
