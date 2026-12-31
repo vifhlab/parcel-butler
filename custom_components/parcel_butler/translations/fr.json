@@ -172,14 +172,14 @@
         }
       },
       "airmee_code": {
-        "title": "Entre le code",
+        "title": "Saisir le code",
         "description": "Le code vient d'être envoyé à {contact}.",
         "data": {
           "code": "Code"
         }
       },
       "instabox_code": {
-        "title": "Entre le code",
+        "title": "Saisir le code",
         "description": "Le code vient d'être envoyé à {contact}.",
         "data": {
           "code": "Code"
@@ -578,7 +578,7 @@
           }
         },
         "airmee_code": {
-          "title": "Entre le code",
+          "title": "Saisir le code",
           "description": "Le code vient d'être envoyé à {contact}.",
           "data": {
             "code": "Code"
@@ -596,7 +596,7 @@
           }
         },
         "instabox_code": {
-          "title": "Entre le code",
+          "title": "Saisir le code",
           "description": "Le code vient d'être envoyé à {contact}.",
           "data": {
             "code": "Code"

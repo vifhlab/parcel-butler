@@ -304,6 +304,7 @@ const CSS = `
   .stage.alert { background: color-mix(in srgb, var(--error-color) 85%, black); color: white; }
   .news { display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: 12px; }
   .news > :nth-child(2) { margin-inline-start: auto; text-align: end; }
+  .news > .sub:empty { display: none; }
   .where { display: flex; gap: 4px; margin-bottom: 2px; font-size: 14px; overflow-wrap: anywhere; }
   .row .where ha-icon { --mdc-icon-size: 18px; flex: none; color: inherit; }
   .day { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; }
@@ -351,6 +352,36 @@ const CSS = `
   .missing { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 8px 0; padding: 12px; border: 1px solid var(--error-color); border-radius: 12px; }
   .missing ha-icon { flex: none; color: var(--error-color); }
   .missing span { flex: 1 1 200px; }
+  /* The room that the card itself has, whatever the screen: half a column of a dashboard, a phone, a whole page. */
+  ha-card { container-type: inline-size; }
+  @container (max-width: 330px) {
+    /* The stage under the name, which needs the whole line. */
+    .row { grid-template-columns: 24px minmax(0, 1fr) 20px; }
+    .stage { grid-area: 2 / 2; justify-self: start; max-width: 100%; margin-bottom: 4px; }
+    .chevron { grid-area: 1 / 3; }
+    .news { justify-content: flex-start; }
+    .news > :nth-child(2) { margin-inline-start: 0; text-align: start; }
+    .day { align-items: flex-start; }
+  }
+  @container (max-width: 260px) {
+    .head { padding-inline-start: 12px; }
+    .head h2 { font-size: 18px; }
+    .body { padding: 0 8px 8px; }
+    .row { padding: 8px; column-gap: 8px; }
+    .name { -webkit-line-clamp: 3; }
+    .stage { grid-column: 1 / -1; }
+    .under { grid-column: 1 / -1; }
+    .open .ask, .ask, .more, .edit { padding: 8px; }
+    .manage { margin-inline: 0; }
+    dl { grid-template-columns: minmax(0, 1fr); gap: 0; }
+    dd { margin-bottom: 6px; }
+  }
+  @container (min-width: 860px) {
+    .list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 12px; align-items: start; }
+    .list > :not(.parcel) { grid-column: 1 / -1; justify-self: start; }
+    .parcel.open { margin: 8px 0 0; }
+  }
+  @media (pointer: coarse) { .btn, input { min-height: 44px; } }
   [hidden] { display: none !important; }
 `;
 
@@ -469,7 +500,7 @@ class ParcelButlerCard extends HTMLElement {
     const t = this._built = this._t;
     if (this.shadowRoot) this.shadowRoot.replaceChildren();
     else this.attachShadow({ mode: "open" });
-    this._list = el("div");
+    this._list = el("div", { class: "list" });
     this._missing = el("div");
     this._reading = el("div", { class: "reading", role: "status", hidden: true }, el("ha-icon", { icon: "mdi:sync" }), el("span", { text: t.rereading }));
     this._edit = null;
@@ -919,12 +950,19 @@ class ParcelButlerPanel extends HTMLElement {
     this.shadowRoot.append(
       el("style", { text: `
         :host { display: block; min-height: 100%; box-sizing: border-box; background: var(--primary-background-color); }
-        header { display: flex; align-items: center; gap: 8px; box-sizing: border-box; min-height: var(--header-height, 56px);
-                 padding: env(safe-area-inset-top) 12px 0; background: var(--app-header-background-color);
+        /* Always at hand, below the clock of a phone and beside its camera. The apps of Home Assistant tell them their own way. */
+        header { position: sticky; top: 0; z-index: 4; display: flex; align-items: center; gap: 8px; box-sizing: border-box;
+                 min-height: calc(var(--header-height, 56px) + var(--safe-area-inset-top, env(safe-area-inset-top, 0px)));
+                 padding: var(--safe-area-inset-top, env(safe-area-inset-top, 0px)) calc(12px + var(--safe-area-inset-right, env(safe-area-inset-right, 0px))) 0
+                          calc(12px + var(--safe-area-inset-left, env(safe-area-inset-left, 0px)));
+                 background: var(--app-header-background-color); border-bottom: var(--app-header-border-bottom, none);
                  color: var(--app-header-text-color); font-size: 20px; }
         button { width: 44px; height: 44px; color: inherit; background: none; border: 0; cursor: pointer; }
         [hidden] { display: none; }
-        main { max-width: 640px; margin: 0 auto; padding: 16px 8px calc(16px + env(safe-area-inset-bottom)); }` }),
+        main { box-sizing: border-box; max-width: 1200px; margin: 0 auto;
+               padding: 16px calc(8px + var(--safe-area-inset-right, env(safe-area-inset-right, 0px)))
+                        calc(16px + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)))
+                        calc(8px + var(--safe-area-inset-left, env(safe-area-inset-left, 0px))); }` }),
       el("header", {}, this._menu, el("div", { text: "Parcel Butler" })),
       el("main", {}, this._card),
     );
