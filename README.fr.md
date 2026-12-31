@@ -1,11 +1,11 @@
 # Parcel Butler
 
+[![Read the documentation in English](https://img.shields.io/badge/Documentation-Read_in_English-0055A4?style=for-the-badge)](https://github.com/vifhlab/parcel-butler/blob/main/README.md)
+
 [![Tests](https://github.com/vifhlab/parcel-butler/actions/workflows/tests.yml/badge.svg)](https://github.com/vifhlab/parcel-butler/actions/workflows/tests.yml)
 [![Validation](https://github.com/vifhlab/parcel-butler/actions/workflows/validate.yml/badge.svg)](https://github.com/vifhlab/parcel-butler/actions/workflows/validate.yml)
 [![Licence MIT](https://img.shields.io/badge/licence-MIT-blue.svg)](LICENSE)
 [![Soutenir sur Ko-fi](https://img.shields.io/badge/Ko--fi-soutenir-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/vifhlab)
-
-[English](README.md) | **Français**
 
 **Tous les colis dans Home Assistant : trouvés dans les mails, suivis auprès des transporteurs, sans compte de suivi ni serveur intermédiaire.**
 
@@ -26,7 +26,7 @@
 2. Un mail annonce l'expédition : la commande devient un colis, avec son numéro de suivi. Sans numéro dans le mail, le colis attend dans « À compléter », où coller le numéro ou le lien.
 3. L'application Parcel Engine, installée à côté de Home Assistant (environ 2 Go, sur amd64 ou aarch64), demande au transporteur où en est le colis, jusqu'à la livraison.
 
-> Version de test. Les mails sont compris en français, anglais, allemand, espagnol et italien, et les plus courants en néerlandais, portugais, polonais, suédois, danois et norvégien. Tout n'a pas encore été essayé : voir [Ce qui a été essayé](#ce-qui-a-été-essayé). Si un mail est ignoré ou mal lu, ouvrir un ticket, sans aucune donnée personnelle.
+> Parcel Butler est un projet récent. Les mails sont compris en français, anglais, allemand, espagnol et italien, et les plus courants en néerlandais, portugais, polonais, suédois, danois et norvégien. Tout n'a pas encore été essayé : voir [Ce qui a été essayé](#ce-qui-a-été-essayé). Si un mail est ignoré ou mal lu, ouvrir un ticket, sans aucune donnée personnelle.
 
 ## Installer
 
@@ -36,7 +36,7 @@ Il faut Home Assistant 2025.12 ou plus récent. Avec Home Assistant OS, sur amd6
 
 [![Ouvrir ce dépôt dans le Marketplace de Home Assistant.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=vifhlab&repository=parcel-butler&category=integration)
 
-Ce bouton ouvre le dépôt dans le Marketplace de Home Assistant. Installer **Parcel Butler**, puis redémarrer Home Assistant. Jusqu'à la première version stable, autoriser les préversions pour ce dépôt. Sans le bouton :
+Ce bouton ouvre le dépôt dans le Marketplace de Home Assistant. Installer **Parcel Butler**, puis redémarrer Home Assistant. Sans le bouton :
 
 1. Paramètres, Marketplace, menu ⋮, Dépôts personnalisés.
 2. Ajouter `https://github.com/vifhlab/parcel-butler`, type « Intégration ».
@@ -463,7 +463,7 @@ Parcel Butler est récent, et n'a tourné que sur quelques installations. Le res
 | Installation | Home Assistant OS | Les autres types d'installation, avec un moteur [sans applications](#sans-applications) |
 | Boîtes mail | Gmail et Outlook, une boîte chacun | Les autres messageries |
 | Mails | De vrais mails publiés par d'autres projets, surtout allemands | Les autres langues, surtout essayées sur des exemples écrits à la main |
-| [Liens dans les mails des boutiques](#liens-dans-les-mails-des-boutiques) | | Essayés seulement avec des liens inventés |
+| [Liens dans les mails des boutiques](#liens-dans-les-mails-des-boutiques) | Une boîte mail, où aucun lien n'a encore donné de numéro | Un lien d'un vrai mail qui donne le numéro |
 | [Photo de la livraison](#photo-de-la-livraison) | Mails de Colissimo | Les autres expéditeurs, qui suivent des exemples d'autres projets, et la photo d'un compte Amazon |
 | Transporteurs | La Poste (Colissimo), Chronopost et Yanwen | Les autres, que le moteur prend en charge |
 | [Transporteurs qui exigent un navigateur](#les-transporteurs-qui-exigent-un-navigateur) | Mondial Relay et DHL, un colis chacun | Les autres |
