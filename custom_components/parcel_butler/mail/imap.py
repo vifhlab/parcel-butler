@@ -183,11 +183,13 @@ def _listed(client: imaplib.IMAP4_SSL) -> list[tuple[str, bytes]]:
 
 
 def _folders(client: imaplib.IMAP4_SSL) -> list[str]:
-    return sorted((name for name, _ in _listed(client)), key=lambda name: (name.upper() != "INBOX", name.casefold()))
+    """INBOX first: every server has it (RFC 3501), whatever its case and even when it is not listed."""
+    others = {name for name, _ in _listed(client) if name.upper() != "INBOX"}
+    return ["INBOX", *sorted(others, key=lambda name: (name.casefold(), name))]
 
 
-def check(account: Account) -> None:
-    """Check the connection and the folders."""
+def check(account: Account) -> list[str]:
+    """Check the connection and the folders to read. Returns all those of the mailbox."""
     client = _login(account)
     try:
         for folder in account.folders:
@@ -195,6 +197,7 @@ def check(account: Account) -> None:
                 _select(client, folder)
             except MailFolderError:
                 raise MailFolderError(folder, _folders(client)) from None
+        return _folders(client)
     except (OSError, imaplib.IMAP4.error) as err:
         raise MailError(str(err)) from err
     finally:

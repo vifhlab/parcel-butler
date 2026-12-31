@@ -86,7 +86,7 @@ async def test_the_same_password_is_tried_again(hass, engine, inbox, new_entry, 
     inbox.side_effect = MailAuthError("no")
     entry = await new_entry(box)
     calls, inbox.side_effect = inbox.call_count, None
-    with patch(f"{FLOW}.check"):
+    with patch(f"{FLOW}.check", return_value=["INBOX"]):
         if way == "reauth":
             result = await opened(hass, entry)
             assert result["step_id"] == "reauth_password"
@@ -94,9 +94,10 @@ async def test_the_same_password_is_tried_again(hass, engine, inbox, new_entry, 
         else:
             (key,) = entry.subentries
             result = await entry.start_subentry_reconfigure_flow(hass, key)
-            result = await hass.config_entries.subentries.async_configure(
-                result["flow_id"], {k: box[k] for k in ("email", "password", "folders")}
-            )
+            for answer in (
+                {"next_step_id": "change_sign_in"}, {k: box[k] for k in ("email", "password")}, {"folders": box["folders"]}
+            ):
+                result = await hass.config_entries.subentries.async_configure(result["flow_id"], answer)
     assert result["reason"] == f"{way}_successful"
     await hass.async_block_till_done(wait_background_tasks=True)
     assert inbox.call_count > calls and not asked_again(entry)

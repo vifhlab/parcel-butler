@@ -14,8 +14,7 @@ from homeassistant.data_entry_flow import FlowResultType
 from custom_components.parcel_butler.const import APP_PAGES, DOMAIN, ENGINE_VERSION
 from custom_components.parcel_butler.engine import EngineAuthError, EngineUnreachable
 from custom_components.parcel_butler.engine_app import App
-from custom_components.parcel_butler.mail.imap import MailAuthError, MailError, MailFolderError
-from custom_components.parcel_butler.mail.providers import PROVIDERS
+from custom_components.parcel_butler.mail.imap import MailAuthError, MailError
 
 from .conftest import MAILBOX, URL
 
@@ -187,39 +186,26 @@ async def test_add_a_mailbox(hass, engine, inbox, new_entry) -> None:
     entry = await new_entry()
     result = await add_mailbox(hass, entry, "gmail")
     assert result["step_id"] == "app_password"
-    answer = {"email": "Test@Example.org", "password": "abcd efgh ijkl mnop", "folders": ["INBOX"]}
+    answer = {"email": "Test@Example.org", "password": "abcd efgh ijkl mnop"}
     with patch(f"{FLOW}.check") as check:
         for failure, errors in (
             (MailAuthError(), {"base": "mail_auth"}),
-            (MailFolderError("TRASH"), {"folders": "mail_folder"}),
             (MailError(), {"base": "mail_unreachable"}),
         ):
             check.side_effect = failure
             result = await hass.config_entries.subentries.async_configure(result["flow_id"], dict(answer))
             assert result["errors"] == errors
         check.side_effect = None
+        check.return_value = ["INBOX", "Parcels"]
         result = await hass.config_entries.subentries.async_configure(result["flow_id"], dict(answer))
+        assert (result["step_id"], result["errors"]) == ("folders", {})
+        (field,) = result["data_schema"].schema
+        assert field.description == {"suggested_value": ["INBOX"]}
+        assert result["data_schema"].schema[field].config["options"] == ["INBOX", "Parcels"]
+        result = await hass.config_entries.subentries.async_configure(result["flow_id"], {"folders": ["Parcels"]})
     assert result["type"] is FlowResultType.CREATE_ENTRY
     (box,) = entry.subentries.values()
-    assert (box.title, box.data["password"]) == ("test@example.org", "abcdefghijklmnop")
-    await hass.async_block_till_done(wait_background_tasks=True)
-
-
-async def test_a_missing_folder_is_replaced_from_a_list(hass, engine, inbox, new_entry) -> None:
-    entry = await new_entry()
-    result = await add_mailbox(hass, entry, "gmail")
-    answer = {"email": "test@example.org", "password": "x", "folders": ["INBOX", "TRASH"]}
-    with patch(f"{FLOW}.check", side_effect=MailFolderError("TRASH", ["INBOX", "[Gmail]/Corbeille"])):
-        result = await hass.config_entries.subentries.async_configure(result["flow_id"], dict(answer))
-    assert result["description_placeholders"]["folder"] == "TRASH"
-    field = next(key for key in result["data_schema"].schema if key == "folders")
-    assert field.description == {"suggested_value": ["INBOX"]}
-    assert result["data_schema"].schema[field].config["options"] == ["INBOX", "[Gmail]/Corbeille"]
-    answer["folders"] = ["INBOX", "[Gmail]/Corbeille"]
-    with patch(f"{FLOW}.check"):
-        result = await hass.config_entries.subentries.async_configure(result["flow_id"], answer)
-    assert result["type"] is FlowResultType.CREATE_ENTRY
-    assert next(iter(entry.subentries.values())).data["folders"] == answer["folders"]
+    assert (box.title, box.data["password"], box.data["folders"]) == ("test@example.org", "abcdefghijklmnop", ["Parcels"])
     await hass.async_block_till_done(wait_background_tasks=True)
 
 
@@ -230,17 +216,17 @@ def sections(name: str) -> set[str]:
 
 
 @pytest.mark.parametrize(("language", "page"), [("en", "README.md"), ("fr", "README.fr.md"), ("de", "README.md")])
-async def test_every_provider_leads_to_its_part_of_the_guide(hass, engine, inbox, new_entry, language, page) -> None:
+async def test_the_folders_lead_to_the_guide(hass, engine, inbox, new_entry, language, page) -> None:
     entry = await new_entry()
     hass.config.language = language
-    seen = {}
-    for provider in PROVIDERS:
-        result = await add_mailbox(hass, entry, provider)
-        guide, section = result["description_placeholders"]["folders_url"].split("#")
-        assert guide.endswith(f"/blob/main/{page}")
-        assert section in sections(page)
-        seen[provider] = section
-    assert len({seen[key] for key in ("gmail", "outlook", "icloud", "yahoo", "fastmail", "ovh", "custom")}) == 7
+    result = await add_mailbox(hass, entry, "gmail")
+    with patch(f"{FLOW}.check", return_value=["INBOX"]):
+        result = await hass.config_entries.subentries.async_configure(
+            result["flow_id"], {"email": "test@example.org", "password": "x"}
+        )
+    guide, section = result["description_placeholders"]["folders_url"].split("#")
+    assert guide.endswith(f"/blob/main/{page}")
+    assert section in sections(page)
 
 
 async def test_the_same_mailbox_twice(hass, engine, inbox, new_entry) -> None:
