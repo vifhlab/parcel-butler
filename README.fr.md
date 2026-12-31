@@ -1,11 +1,11 @@
 # Parcel Butler
 
+[![Read the documentation in English](https://img.shields.io/badge/Documentation-Read_in_English-0055A4?style=for-the-badge)](https://github.com/vifhlab/parcel-butler/blob/main/README.md)
+
 [![Tests](https://github.com/vifhlab/parcel-butler/actions/workflows/tests.yml/badge.svg)](https://github.com/vifhlab/parcel-butler/actions/workflows/tests.yml)
 [![Validation](https://github.com/vifhlab/parcel-butler/actions/workflows/validate.yml/badge.svg)](https://github.com/vifhlab/parcel-butler/actions/workflows/validate.yml)
 [![Licence MIT](https://img.shields.io/badge/licence-MIT-blue.svg)](LICENSE)
 [![Soutenir sur Ko-fi](https://img.shields.io/badge/Ko--fi-soutenir-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/vifhlab)
-
-[English](README.md) | **Français**
 
 **Tous les colis dans Home Assistant : trouvés dans les mails, suivis auprès des transporteurs, sans compte de suivi ni serveur intermédiaire.**
 

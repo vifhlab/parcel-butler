@@ -8,6 +8,7 @@ First stable version. The integration and the apps are those of 0.6.0-beta.3: on
 
 ### Changed
 
+- The link to the French documentation stands out, at the top of the README.
 - The README no longer asks to allow pre-release versions, and says that the links in the mails of shops have been tried on one real mailbox, where none has given a number yet.
 
 ## [0.6.0-beta.3] - 2026-12-31

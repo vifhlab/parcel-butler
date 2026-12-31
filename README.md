@@ -1,11 +1,11 @@
 # Parcel Butler
 
+[![Lire la documentation en français](https://img.shields.io/badge/Documentation-Lire_en_fran%C3%A7ais-0055A4?style=for-the-badge)](https://github.com/vifhlab/parcel-butler/blob/main/README.fr.md)
+
 [![Tests](https://github.com/vifhlab/parcel-butler/actions/workflows/tests.yml/badge.svg)](https://github.com/vifhlab/parcel-butler/actions/workflows/tests.yml)
 [![Validation](https://github.com/vifhlab/parcel-butler/actions/workflows/validate.yml/badge.svg)](https://github.com/vifhlab/parcel-butler/actions/workflows/validate.yml)
 [![MIT license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Support on Ko-fi](https://img.shields.io/badge/Ko--fi-support-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/vifhlab)
-
-**English** | [Français](README.fr.md)
 
 **Every parcel in Home Assistant: found in the mails, followed at the carriers, with no tracking account and no server in between.**
 

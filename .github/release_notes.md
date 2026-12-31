@@ -1,4 +1,6 @@
 <!-- 0.6.0 -->
+**En français** : [lire la documentation complète](https://github.com/vifhlab/parcel-butler/blob/main/README.fr.md).
+
 **First stable version of Parcel Butler**: all your parcels in Home Assistant, found in your mails and tracked at the carriers, without a tracking account nor a server in between.
 
 - **A list that fills itself**: orders and tracking numbers are read in the mails of shops and carriers, in Gmail, Outlook, iCloud, Yahoo or any IMAP mailbox. Mails are only ever read.
