@@ -2,13 +2,15 @@
   "title": "Parcel Butler",
   "config": {
     "step": {
+      "engine": {
+        "title": "Installer le moteur de suivi",
+        "description": "Parcel Butler interroge les transporteurs depuis chez toi, avec l'application **Parcel Engine** (environ 2 Go). C'est toi qui l'installes :\n\n1. [Ouvre la page de Parcel Engine]({engine_url}) et accepte d'ajouter le dépôt.\n2. Appuie sur **Installer**. Cela peut prendre plusieurs minutes.\n3. Appuie sur **Démarrer**, puis reviens ici et valide. Si cette fenêtre s'est fermée, ajoute de nouveau Parcel Butler.\n\nFacultatif, maintenant ou plus tard : [Parcel Browser]({browser_url}) (environ 3,5 Go), pour les transporteurs qui exigent un vrai navigateur, comme Mondial Relay ou DPD France.\n\nLe moteur est un projet séparé, gratuit pour un usage non commercial seulement."
+      },
       "user": {
         "title": "Parcel Butler",
-        "description": "Parcel Butler installe et démarre son moteur de suivi pour toi : l'application « Parcel Engine », environ 2 Go. Il interroge les transporteurs depuis chez toi, et il est retiré si tu supprimes l'intégration.\n\nLe moteur est un projet séparé, gratuit pour un usage non commercial seulement.\n\nTous les réglages ci-dessous peuvent être changés plus tard. Si tu laisses le navigateur activé, il s'installe ensuite en arrière-plan : prévois environ 3,5 Go de plus.",
+        "description": "Le moteur de suivi est prêt. Tous les réglages ci-dessous peuvent être changés plus tard.",
         "data": {
           "postcode": "Ton code postal",
-          "browser": "Utiliser un navigateur pour les transporteurs qui l'exigent",
-          "postal_union": "Interroger l'Union postale universelle en dernier recours",
           "show_ordered": "Afficher les commandes pas encore expédiées",
           "show_unnumbered": "Afficher les colis sans numéro de suivi",
           "keep_unconfirmed": "Garder les colis dont la livraison n'est pas confirmée",
@@ -20,18 +22,12 @@
         },
         "data_description": {
           "postcode": "Certains transporteurs, comme GLS, PostNL ou Mondial Relay, le demandent pour montrer un suivi. Il n'est envoyé qu'au transporteur.",
-          "browser": "Nécessaire pour les transporteurs dont les sites refusent tout le reste, comme Mondial Relay, DPD France, Kolay Gelsin ou Loggi. Aide aussi quand un autre, comme DHL ou UPS, refuse une demande. Installe l'application « Parcel Browser », environ 3,5 Go, avec jusqu'à 1 Go de mémoire pendant la lecture d'une page. Un site peut quand même la refuser.",
-          "postal_union": "Quand un transporteur n'a pas de réponse, le numéro du colis est aussi envoyé à l'Union postale universelle, l'organisme international des postes. Utile pour les colis postaux étrangers.",
           "show_ordered": "À partir des mails qui confirment une commande, quand ils donnent son numéro, et de ton compte Amazon. La commande devient ensuite un colis dès qu'elle est expédiée. Elle quitte la liste si un mail dit qu'elle est annulée, ou toute seule après 30 jours sans expédition. Si ce réglage est désactivé, elle est gardée de côté, sans notification, jusqu'à son expédition.",
           "show_unnumbered": "Une boutique ne donne pas toujours le numéro dans son mail. Si ce réglage est désactivé, le colis est gardé de côté, sans notification, et apparaît dès qu'un mail avec le même numéro de commande le donne.",
           "keep_unconfirmed": "Pour les colis sans numéro de suivi, quand ils sont affichés. Certaines boutiques, comme Amazon, ne disent pas toujours qu'un colis est livré. Si ce réglage est désactivé, il quitte la liste quelques jours après son jour de livraison. Il est gardé de côté 90 jours : réactive ce réglage pour le revoir. S'il est activé, il reste jusqu'à ce qu'un mail confirme la livraison ou que tu l'enlèves de la liste.",
           "gift_mode": "Pour ne pas gâcher une surprise. Ce que tu as commandé et l'objet des mails n'apparaissent nulle part : page, carte, capteurs, calendrier et événements. Les boutons qui mènent au mail, à la commande ou à la page de la boutique sont masqués aussi. La boutique, le transporteur, le suivi et les noms que tu donnes restent visibles. Désactive ce réglage pour tout revoir.",
           "gift_hide_shop": "Ne compte que si le mode cadeau est activé. Le colis porte alors son numéro de suivi ou le nom de son transporteur, et son numéro de commande est masqué aussi, car il trahit souvent la boutique."
         }
-      },
-      "engine_failed": {
-        "title": "Le moteur n'est pas prêt",
-        "description": "{error}\n\nValide pour réessayer."
       },
       "manual": {
         "title": "Moteur de suivi",
@@ -70,14 +66,15 @@
     "error": {
       "engine_unreachable": "Le moteur ne répond pas à cette adresse. Est-il démarré ?",
       "engine_auth": "Le moteur refuse ce jeton.",
-      "invalid_url": "L'adresse doit commencer par http:// ou https://"
+      "invalid_url": "L'adresse doit commencer par http:// ou https://",
+      "engine_missing": "Parcel Engine n'est pas encore installé.",
+      "engine_stopped": "Parcel Engine est installé, mais pas démarré.",
+      "engine_starting": "Parcel Engine est démarré, mais ne répond pas encore. Réessaie dans un instant.",
+      "supervisor": "Home Assistant ne donne pas la liste de tes applications pour l'instant. Réessaie dans un instant."
     },
     "abort": {
       "single_instance_allowed": "Parcel Butler est déjà installé.",
       "reconfigure_successful": "Moteur mis à jour."
-    },
-    "progress": {
-      "engine": "Installation et démarrage du moteur de suivi. La première fois, cela peut prendre plusieurs minutes."
     }
   },
   "options": {
@@ -86,7 +83,6 @@
         "title": "Réglages",
         "data": {
           "postcode": "Ton code postal",
-          "browser": "Utiliser un navigateur pour les transporteurs qui l'exigent",
           "postal_union": "Interroger l'Union postale universelle en dernier recours",
           "show_ordered": "Afficher les commandes pas encore expédiées",
           "show_unnumbered": "Afficher les colis sans numéro de suivi",
@@ -99,7 +95,6 @@
         },
         "data_description": {
           "postcode": "Certains transporteurs, comme GLS, PostNL ou Mondial Relay, le demandent pour montrer un suivi. Il n'est envoyé qu'au transporteur.",
-          "browser": "Nécessaire pour les transporteurs dont les sites refusent tout le reste, comme Mondial Relay, DPD France, Kolay Gelsin ou Loggi. Aide aussi quand un autre, comme DHL ou UPS, refuse une demande. Installe l'application « Parcel Browser », environ 3,5 Go, avec jusqu'à 1 Go de mémoire pendant la lecture d'une page. Un site peut quand même la refuser.",
           "postal_union": "Quand un transporteur n'a pas de réponse, le numéro du colis est aussi envoyé à l'Union postale universelle, l'organisme international des postes. Utile pour les colis postaux étrangers.",
           "show_ordered": "À partir des mails qui confirment une commande, quand ils donnent son numéro, et de ton compte Amazon. La commande devient ensuite un colis dès qu'elle est expédiée. Elle quitte la liste si un mail dit qu'elle est annulée, ou toute seule après 30 jours sans expédition. Si ce réglage est désactivé, elle est gardée de côté, sans notification, jusqu'à son expédition.",
           "show_unnumbered": "Une boutique ne donne pas toujours le numéro dans son mail. Si ce réglage est désactivé, le colis est gardé de côté, sans notification, et apparaît dès qu'un mail avec le même numéro de commande le donne.",
@@ -107,6 +102,10 @@
           "gift_mode": "Pour ne pas gâcher une surprise. Ce que tu as commandé et l'objet des mails n'apparaissent nulle part : page, carte, capteurs, calendrier et événements. Les boutons qui mènent au mail, à la commande ou à la page de la boutique sont masqués aussi. La boutique, le transporteur, le suivi et les noms que tu donnes restent visibles. Désactive ce réglage pour tout revoir.",
           "gift_hide_shop": "Ne compte que si le mode cadeau est activé. Le colis porte alors son numéro de suivi ou le nom de son transporteur, et son numéro de commande est masqué aussi, car il trahit souvent la boutique."
         }
+      },
+      "engine": {
+        "title": "Redémarrer le moteur ?",
+        "description": "L'application Parcel Engine ne lit le réglage de l'Union postale universelle qu'à son démarrage. Valide pour l'enregistrer et la redémarrer. Le suivi s'arrête moins d'une minute."
       }
     }
   },
@@ -727,9 +726,64 @@
       "title": "{mailbox} a besoin d'un mot de passe d'application",
       "description": "Parcel Butler ne se connecte plus avec Google. [Crée un mot de passe d'application]({url}), puis modifie cette boîte mail dans Parcel Butler pour le saisir. Tes colis sont conservés."
     },
-    "browser_unavailable": {
-      "title": "Le navigateur n'a pas pu être installé",
-      "description": "{error}\n\nLes transporteurs qui l'exigent, comme Mondial Relay, DPD France, Kolay Gelsin ou Loggi, ne marchent pas pour l'instant. Vérifie l'espace disque libre. Un nouvel essai a lieu à chaque démarrage de Home Assistant. Si tu n'en veux pas, désactive-le dans les réglages."
+    "engine_missing": {
+      "title": "L'application Parcel Engine n'est pas installée",
+      "description": "Sans elle, aucun colis ne peut être suivi.\n\n[Ouvre sa page]({url}), accepte d'ajouter le dépôt si c'est demandé, puis appuie sur **Installer** et **Démarrer**. Ce message disparaît tout seul ensuite."
+    },
+    "browser_missing": {
+      "title": "Des colis attendent l'application Parcel Browser",
+      "description": "Ces transporteurs exigent un vrai navigateur : {carriers}. Sans cette application, leurs colis ne peuvent pas être suivis.\n\n[Ouvre sa page]({url}), puis appuie sur **Installer** (environ 3,5 Go) et **Démarrer**. Home Assistant te demandera ensuite de la relier au moteur. Si tu n'en veux pas, ignore ce message."
+    },
+    "apps_stopped": {
+      "title": "Application arrêtée : {apps}",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Application arrêtée : {apps}",
+            "description": "{apps} ne tourne pas, alors que Parcel Butler en a besoin. Valide pour démarrer.\n\nPour que Home Assistant relance une application qui plante, active **Chien de garde** sur sa page."
+          }
+        },
+        "progress": {
+          "work": "Démarrage en cours."
+        },
+        "abort": {
+          "failed": "Cela n'a pas marché :\n\n{error}"
+        }
+      }
+    },
+    "apps_outdated": {
+      "title": "Application à mettre à jour : {apps}",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Application à mettre à jour : {apps}",
+            "description": "Cette version de Parcel Butler est faite pour une version plus récente de {apps}. Valide pour la mettre à jour. Une sauvegarde de l'application est faite avant. Le suivi s'arrête pendant ce temps."
+          }
+        },
+        "progress": {
+          "work": "Mise à jour en cours. Cela peut prendre plusieurs minutes. Tu peux fermer cette fenêtre."
+        },
+        "abort": {
+          "failed": "Cela n'a pas marché :\n\n{error}"
+        }
+      }
+    },
+    "engine_settings": {
+      "title": "Parcel Engine attend un réglage",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Parcel Engine attend un réglage",
+            "description": "Parcel Browser vient d'être installé ou retiré, ou le réglage de l'Union postale universelle a changé. Valide pour donner ce réglage à Parcel Engine et le redémarrer. Le suivi s'arrête moins d'une minute."
+          }
+        },
+        "progress": {
+          "work": "Redémarrage du moteur en cours."
+        },
+        "abort": {
+          "failed": "Cela n'a pas marché :\n\n{error}"
+        }
+      }
     },
     "shop_auth": {
       "title": "{account} refuse la connexion",

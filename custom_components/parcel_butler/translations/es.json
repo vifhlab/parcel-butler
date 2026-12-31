@@ -2,13 +2,15 @@
   "title": "Parcel Butler",
   "config": {
     "step": {
+      "engine": {
+        "title": "Instalar el motor de seguimiento",
+        "description": "Parcel Butler consulta a los transportistas desde tu casa, con la aplicación **Parcel Engine** (unos 2 GB). La instalas tú:\n\n1. [Abre la página de Parcel Engine]({engine_url}) y acepta añadir el repositorio.\n2. Pulsa **Instalar**. Puede tardar varios minutos.\n3. Pulsa **Iniciar**, vuelve aquí y valida. Si esta ventana se ha cerrado, añade de nuevo Parcel Butler.\n\nOpcional, ahora o más tarde: [Parcel Browser]({browser_url}) (unos 3,5 GB), para los transportistas que exigen un navegador de verdad, como Mondial Relay o DPD France.\n\nEl motor es un proyecto aparte, gratuito solo para uso no comercial."
+      },
       "user": {
         "title": "Parcel Butler",
-        "description": "Parcel Butler instala e inicia por ti su motor de seguimiento: la aplicación «Parcel Engine», de unos 2 GB. Consulta a los transportistas desde tu casa y se elimina si borras la integración.\n\nEl motor es un proyecto aparte, gratuito solo para uso no comercial.\n\nTodos los ajustes de abajo se pueden cambiar más tarde. Si dejas activado el navegador, se instala después en segundo plano: cuenta con unos 3,5 GB más.",
+        "description": "El motor de seguimiento está listo. Todos los ajustes de abajo se pueden cambiar más tarde.",
         "data": {
           "postcode": "Tu código postal",
-          "browser": "Usar un navegador para los transportistas que lo exigen",
-          "postal_union": "Consultar a la Unión Postal Universal como último recurso",
           "show_ordered": "Mostrar los pedidos aún no enviados",
           "show_unnumbered": "Mostrar los paquetes sin número de seguimiento",
           "keep_unconfirmed": "Conservar los paquetes cuya entrega no está confirmada",
@@ -20,18 +22,12 @@
         },
         "data_description": {
           "postcode": "Algunos transportistas, como GLS, PostNL o Mondial Relay, lo necesitan para mostrar un paquete. Solo se envía al transportista.",
-          "browser": "Necesario para los transportistas cuyas webs rechazan todo lo demás, como Mondial Relay, DPD Francia, Kolay Gelsin o Loggi. También ayuda cuando otro, como DHL o UPS, rechaza una consulta. Instala la aplicación «Parcel Browser», de unos 3,5 GB, con hasta 1 GB de memoria mientras lee una página. Una web puede rechazarlo de todos modos.",
-          "postal_union": "Cuando un transportista no tiene respuesta, el número del paquete también se envía a la Unión Postal Universal, la organización de los servicios postales del mundo. Útil para los envíos internacionales.",
           "show_ordered": "A partir de los correos que confirman un pedido, cuando indican su número, y de tu cuenta de Amazon. El pedido se convierte en paquete en cuanto se envía. Sale de la lista si un correo dice que se ha cancelado, o por sí solo tras 30 días sin envío. Si este ajuste está desactivado, se guarda aparte, sin notificación, hasta que se envíe.",
           "show_unnumbered": "Una tienda no siempre indica el número en su correo. Si este ajuste está desactivado, el paquete se guarda aparte, sin notificación, y aparece en cuanto un correo con el mismo número de pedido lo indica.",
           "keep_unconfirmed": "Para los paquetes sin número de seguimiento, cuando se muestran. Algunas tiendas, como Amazon, no siempre avisan de la entrega. Si este ajuste está desactivado, el paquete sale de la lista unos días después de su día de entrega. Se guarda aparte durante 90 días: vuelve a activar este ajuste para verlo. Si está activado, permanece hasta que un correo confirme la entrega o lo quites.",
           "gift_mode": "Para no estropear una sorpresa. Lo que has pedido y el asunto de los correos no aparecen en ningún sitio: página, tarjeta, sensores, calendario y eventos. También se ocultan los botones que llevan al correo, al pedido o a la página de la tienda. La tienda, el transportista, el seguimiento y los nombres que pones siguen visibles. Desactiva este ajuste para volver a verlo todo.",
           "gift_hide_shop": "Solo cuenta si el modo regalo está activado. El paquete lleva entonces su número de seguimiento o el nombre de su transportista, y también se oculta su número de pedido, que a menudo delata la tienda."
         }
-      },
-      "engine_failed": {
-        "title": "El motor no está listo",
-        "description": "{error}\n\nEnvía el formulario para volver a intentarlo."
       },
       "manual": {
         "title": "Motor de seguimiento",
@@ -70,14 +66,15 @@
     "error": {
       "engine_unreachable": "El motor no responde en esta dirección. ¿Está iniciado?",
       "engine_auth": "El motor rechaza este token.",
-      "invalid_url": "La dirección debe empezar por http:// o https://"
+      "invalid_url": "La dirección debe empezar por http:// o https://",
+      "engine_missing": "Parcel Engine aún no está instalado.",
+      "engine_stopped": "Parcel Engine está instalado, pero no iniciado.",
+      "engine_starting": "Parcel Engine está iniciado, pero aún no responde. Vuelve a intentarlo en un momento.",
+      "supervisor": "Home Assistant no da la lista de tus aplicaciones por ahora. Vuelve a intentarlo en un momento."
     },
     "abort": {
       "single_instance_allowed": "Parcel Butler ya está configurado.",
       "reconfigure_successful": "Motor actualizado."
-    },
-    "progress": {
-      "engine": "Instalando e iniciando el motor de seguimiento. La primera vez puede tardar varios minutos."
     }
   },
   "options": {
@@ -86,7 +83,6 @@
         "title": "Ajustes",
         "data": {
           "postcode": "Tu código postal",
-          "browser": "Usar un navegador para los transportistas que lo exigen",
           "postal_union": "Consultar a la Unión Postal Universal como último recurso",
           "show_ordered": "Mostrar los pedidos aún no enviados",
           "show_unnumbered": "Mostrar los paquetes sin número de seguimiento",
@@ -99,7 +95,6 @@
         },
         "data_description": {
           "postcode": "Algunos transportistas, como GLS, PostNL o Mondial Relay, lo necesitan para mostrar un paquete. Solo se envía al transportista.",
-          "browser": "Necesario para los transportistas cuyas webs rechazan todo lo demás, como Mondial Relay, DPD Francia, Kolay Gelsin o Loggi. También ayuda cuando otro, como DHL o UPS, rechaza una consulta. Instala la aplicación «Parcel Browser», de unos 3,5 GB, con hasta 1 GB de memoria mientras lee una página. Una web puede rechazarlo de todos modos.",
           "postal_union": "Cuando un transportista no tiene respuesta, el número del paquete también se envía a la Unión Postal Universal, la organización de los servicios postales del mundo. Útil para los envíos internacionales.",
           "show_ordered": "A partir de los correos que confirman un pedido, cuando indican su número, y de tu cuenta de Amazon. El pedido se convierte en paquete en cuanto se envía. Sale de la lista si un correo dice que se ha cancelado, o por sí solo tras 30 días sin envío. Si este ajuste está desactivado, se guarda aparte, sin notificación, hasta que se envíe.",
           "show_unnumbered": "Una tienda no siempre indica el número en su correo. Si este ajuste está desactivado, el paquete se guarda aparte, sin notificación, y aparece en cuanto un correo con el mismo número de pedido lo indica.",
@@ -107,6 +102,10 @@
           "gift_mode": "Para no estropear una sorpresa. Lo que has pedido y el asunto de los correos no aparecen en ningún sitio: página, tarjeta, sensores, calendario y eventos. También se ocultan los botones que llevan al correo, al pedido o a la página de la tienda. La tienda, el transportista, el seguimiento y los nombres que pones siguen visibles. Desactiva este ajuste para volver a verlo todo.",
           "gift_hide_shop": "Solo cuenta si el modo regalo está activado. El paquete lleva entonces su número de seguimiento o el nombre de su transportista, y también se oculta su número de pedido, que a menudo delata la tienda."
         }
+      },
+      "engine": {
+        "title": "¿Reiniciar el motor?",
+        "description": "La aplicación Parcel Engine solo lee el ajuste de la Unión Postal Universal al iniciarse. Valida para guardarlo y reiniciarla. El seguimiento se detiene menos de un minuto."
       }
     }
   },
@@ -727,9 +726,64 @@
       "title": "{mailbox} necesita una contraseña de aplicación",
       "description": "Parcel Butler ya no inicia sesión con Google. [Crea una contraseña de aplicación]({url}) y edita este buzón en Parcel Butler para introducirla. Tus paquetes se conservan."
     },
-    "browser_unavailable": {
-      "title": "No se pudo instalar el navegador",
-      "description": "{error}\n\nLos transportistas que lo exigen, como Mondial Relay, DPD Francia, Kolay Gelsin o Loggi, no funcionan por ahora. Comprueba el espacio libre en disco. Se vuelve a intentar cada vez que se inicia Home Assistant. Si no lo quieres, desactívalo en los ajustes."
+    "engine_missing": {
+      "title": "La aplicación Parcel Engine no está instalada",
+      "description": "Sin ella, no se puede seguir ningún paquete.\n\n[Abre su página]({url}), acepta añadir el repositorio si se te pide y pulsa **Instalar** e **Iniciar**. Este mensaje desaparece solo después."
+    },
+    "browser_missing": {
+      "title": "Hay paquetes que esperan la aplicación Parcel Browser",
+      "description": "Estos transportistas exigen un navegador de verdad: {carriers}. Sin esta aplicación, sus paquetes no se pueden seguir.\n\n[Abre su página]({url}) y pulsa **Instalar** (unos 3,5 GB) e **Iniciar**. Home Assistant te pedirá después que la conectes al motor. Si no la quieres, ignora este mensaje."
+    },
+    "apps_stopped": {
+      "title": "Aplicación detenida: {apps}",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Aplicación detenida: {apps}",
+            "description": "{apps} no está en marcha, aunque Parcel Butler la necesita. Valida para iniciar.\n\nPara que Home Assistant reinicie una aplicación que falla, activa **Watchdog** en su página."
+          }
+        },
+        "progress": {
+          "work": "Iniciando."
+        },
+        "abort": {
+          "failed": "No ha funcionado:\n\n{error}"
+        }
+      }
+    },
+    "apps_outdated": {
+      "title": "Aplicación por actualizar: {apps}",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Aplicación por actualizar: {apps}",
+            "description": "Esta versión de Parcel Butler está hecha para una versión más reciente de {apps}. Valida para actualizar. Antes se hace una copia de seguridad de la aplicación. El seguimiento se detiene mientras tanto."
+          }
+        },
+        "progress": {
+          "work": "Actualizando. Puede tardar varios minutos. Puedes cerrar esta ventana."
+        },
+        "abort": {
+          "failed": "No ha funcionado:\n\n{error}"
+        }
+      }
+    },
+    "engine_settings": {
+      "title": "Parcel Engine espera un ajuste",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Parcel Engine espera un ajuste",
+            "description": "Parcel Browser se acaba de instalar o quitar, o el ajuste de la Unión Postal Universal ha cambiado. Valida para dar este ajuste a Parcel Engine y reiniciarlo. El seguimiento se detiene menos de un minuto."
+          }
+        },
+        "progress": {
+          "work": "Reiniciando el motor."
+        },
+        "abort": {
+          "failed": "No ha funcionado:\n\n{error}"
+        }
+      }
     },
     "shop_auth": {
       "title": "{account} rechaza el inicio de sesión",

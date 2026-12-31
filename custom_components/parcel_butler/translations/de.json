@@ -2,13 +2,15 @@
   "title": "Parcel Butler",
   "config": {
     "step": {
+      "engine": {
+        "title": "Tracking-Engine installieren",
+        "description": "Parcel Butler fragt die Paketdienste von deinem Zuhause aus ab, mit der App **Parcel Engine** (etwa 2 GB). Du installierst sie selbst:\n\n1. [Öffne die Seite von Parcel Engine]({engine_url}) und stimme dem Hinzufügen des Repositorys zu.\n2. Drücke auf **Installieren**. Das kann einige Minuten dauern.\n3. Drücke auf **Starten**, komm hierher zurück und bestätige. Falls dieses Fenster geschlossen wurde, füge Parcel Butler erneut hinzu.\n\nOptional, jetzt oder später: [Parcel Browser]({browser_url}) (etwa 3,5 GB) für Paketdienste, die einen echten Browser verlangen, wie Mondial Relay oder DPD France.\n\nDie Engine ist ein eigenes Projekt und nur für nichtkommerzielle Nutzung kostenlos."
+      },
       "user": {
         "title": "Parcel Butler",
-        "description": "Parcel Butler installiert und startet die Tracking-Engine für dich: die App „Parcel Engine“, etwa 2 GB. Sie fragt die Paketdienste von deinem Zuhause aus ab und wird entfernt, wenn du die Integration löschst.\n\nDie Engine ist ein eigenes Projekt und nur für nichtkommerzielle Nutzung kostenlos.\n\nAlle Einstellungen unten lassen sich später ändern. Wenn du den Browser aktiviert lässt, wird er danach im Hintergrund installiert: Rechne mit etwa 3,5 GB zusätzlich.",
+        "description": "Die Tracking-Engine ist bereit. Alle Einstellungen unten lassen sich später ändern.",
         "data": {
           "postcode": "Deine Postleitzahl",
-          "browser": "Einen Browser für Paketdienste verwenden, die ihn verlangen",
-          "postal_union": "Den Weltpostverein als letzte Möglichkeit fragen",
           "show_ordered": "Noch nicht versandte Bestellungen anzeigen",
           "show_unnumbered": "Pakete ohne Sendungsnummer anzeigen",
           "keep_unconfirmed": "Pakete ohne bestätigte Zustellung behalten",
@@ -20,18 +22,12 @@
         },
         "data_description": {
           "postcode": "Einige Paketdienste wie GLS, PostNL oder Mondial Relay brauchen sie, um ein Paket anzuzeigen. Sie wird nur an den Paketdienst gesendet.",
-          "browser": "Nötig für Paketdienste, deren Websites alles andere ablehnen, wie Mondial Relay, DPD Frankreich, Kolay Gelsin oder Loggi. Hilft auch, wenn ein anderer, wie DHL oder UPS, eine Anfrage ablehnt. Installiert die App „Parcel Browser“, etwa 3,5 GB, mit bis zu 1 GB Arbeitsspeicher beim Lesen einer Seite. Eine Website kann ihn trotzdem ablehnen.",
-          "postal_union": "Wenn ein Paketdienst keine Antwort hat, wird die Paketnummer auch an den Weltpostverein gesendet, die Organisation der Postdienste der Welt. Nützlich für internationale Sendungen.",
           "show_ordered": "Aus den E-Mails, die eine Bestellung bestätigen, wenn sie die Bestellnummer nennen, und aus deinem Amazon-Konto. Die Bestellung wird zum Paket, sobald sie versandt ist. Sie verschwindet aus der Liste, wenn eine E-Mail ihre Stornierung meldet, oder von selbst nach 30 Tagen ohne Versand. Ist diese Einstellung aus, wird sie ohne Benachrichtigung zurückgestellt, bis sie versandt wird.",
           "show_unnumbered": "Ein Shop nennt die Nummer nicht immer in seiner E-Mail. Ist diese Einstellung aus, wird ein solches Paket ohne Benachrichtigung zurückgestellt und erscheint, sobald eine E-Mail mit derselben Bestellnummer sie nennt.",
           "keep_unconfirmed": "Für Pakete ohne Sendungsnummer, wenn sie angezeigt werden. Manche Shops, etwa Amazon, melden die Zustellung nicht immer. Ist diese Einstellung aus, verschwindet ein solches Paket einige Tage nach seinem Liefertag aus der Liste. Es wird 90 Tage zurückgestellt: Schalte die Einstellung wieder ein, um es zu sehen. Ist sie an, bleibt es, bis eine E-Mail die Zustellung bestätigt oder du es entfernst.",
           "gift_mode": "Um keine Überraschung zu verderben. Was du bestellt hast und der Betreff der E-Mails erscheinen nirgends: Seite, Karte, Sensoren, Kalender und Ereignisse. Auch die Schaltflächen, die zur E-Mail, zur Bestellung oder zur Seite des Shops führen, werden ausgeblendet. Der Shop, der Paketdienst, die Sendungsverfolgung und die von dir vergebenen Namen bleiben sichtbar. Schalte diese Einstellung aus, um alles wieder zu sehen.",
           "gift_hide_shop": "Gilt nur, wenn der Geschenkmodus an ist. Das Paket trägt dann seine Sendungsnummer oder den Namen des Paketdienstes. Auch die Bestellnummer wird ausgeblendet, da sie oft den Shop verrät."
         }
-      },
-      "engine_failed": {
-        "title": "Die Engine ist nicht bereit",
-        "description": "{error}\n\nSende das Formular ab, um es erneut zu versuchen."
       },
       "manual": {
         "title": "Tracking-Engine",
@@ -70,14 +66,15 @@
     "error": {
       "engine_unreachable": "Die Engine antwortet unter dieser Adresse nicht. Ist sie gestartet?",
       "engine_auth": "Die Engine lehnt dieses Token ab.",
-      "invalid_url": "Die Adresse muss mit http:// oder https:// beginnen"
+      "invalid_url": "Die Adresse muss mit http:// oder https:// beginnen",
+      "engine_missing": "Parcel Engine ist noch nicht installiert.",
+      "engine_stopped": "Parcel Engine ist installiert, aber nicht gestartet.",
+      "engine_starting": "Parcel Engine ist gestartet, antwortet aber noch nicht. Versuche es gleich noch einmal.",
+      "supervisor": "Home Assistant gibt die Liste deiner Apps gerade nicht heraus. Versuche es gleich noch einmal."
     },
     "abort": {
       "single_instance_allowed": "Parcel Butler ist bereits eingerichtet.",
       "reconfigure_successful": "Engine aktualisiert."
-    },
-    "progress": {
-      "engine": "Die Tracking-Engine wird installiert und gestartet. Beim ersten Mal kann das mehrere Minuten dauern."
     }
   },
   "options": {
@@ -86,7 +83,6 @@
         "title": "Einstellungen",
         "data": {
           "postcode": "Deine Postleitzahl",
-          "browser": "Einen Browser für Paketdienste verwenden, die ihn verlangen",
           "postal_union": "Den Weltpostverein als letzte Möglichkeit fragen",
           "show_ordered": "Noch nicht versandte Bestellungen anzeigen",
           "show_unnumbered": "Pakete ohne Sendungsnummer anzeigen",
@@ -99,7 +95,6 @@
         },
         "data_description": {
           "postcode": "Einige Paketdienste wie GLS, PostNL oder Mondial Relay brauchen sie, um ein Paket anzuzeigen. Sie wird nur an den Paketdienst gesendet.",
-          "browser": "Nötig für Paketdienste, deren Websites alles andere ablehnen, wie Mondial Relay, DPD Frankreich, Kolay Gelsin oder Loggi. Hilft auch, wenn ein anderer, wie DHL oder UPS, eine Anfrage ablehnt. Installiert die App „Parcel Browser“, etwa 3,5 GB, mit bis zu 1 GB Arbeitsspeicher beim Lesen einer Seite. Eine Website kann ihn trotzdem ablehnen.",
           "postal_union": "Wenn ein Paketdienst keine Antwort hat, wird die Paketnummer auch an den Weltpostverein gesendet, die Organisation der Postdienste der Welt. Nützlich für internationale Sendungen.",
           "show_ordered": "Aus den E-Mails, die eine Bestellung bestätigen, wenn sie die Bestellnummer nennen, und aus deinem Amazon-Konto. Die Bestellung wird zum Paket, sobald sie versandt ist. Sie verschwindet aus der Liste, wenn eine E-Mail ihre Stornierung meldet, oder von selbst nach 30 Tagen ohne Versand. Ist diese Einstellung aus, wird sie ohne Benachrichtigung zurückgestellt, bis sie versandt wird.",
           "show_unnumbered": "Ein Shop nennt die Nummer nicht immer in seiner E-Mail. Ist diese Einstellung aus, wird ein solches Paket ohne Benachrichtigung zurückgestellt und erscheint, sobald eine E-Mail mit derselben Bestellnummer sie nennt.",
@@ -107,6 +102,10 @@
           "gift_mode": "Um keine Überraschung zu verderben. Was du bestellt hast und der Betreff der E-Mails erscheinen nirgends: Seite, Karte, Sensoren, Kalender und Ereignisse. Auch die Schaltflächen, die zur E-Mail, zur Bestellung oder zur Seite des Shops führen, werden ausgeblendet. Der Shop, der Paketdienst, die Sendungsverfolgung und die von dir vergebenen Namen bleiben sichtbar. Schalte diese Einstellung aus, um alles wieder zu sehen.",
           "gift_hide_shop": "Gilt nur, wenn der Geschenkmodus an ist. Das Paket trägt dann seine Sendungsnummer oder den Namen des Paketdienstes. Auch die Bestellnummer wird ausgeblendet, da sie oft den Shop verrät."
         }
+      },
+      "engine": {
+        "title": "Engine neu starten?",
+        "description": "Die App Parcel Engine liest die Einstellung zum Weltpostverein nur beim Start. Bestätige, um sie zu speichern und die App neu zu starten. Die Verfolgung pausiert weniger als eine Minute."
       }
     }
   },
@@ -727,9 +726,64 @@
       "title": "{mailbox} braucht ein App-Passwort",
       "description": "Parcel Butler meldet sich nicht mehr mit Google an. [Erstelle ein App-Passwort]({url}) und bearbeite dann dieses Postfach in Parcel Butler, um es einzugeben. Deine Pakete bleiben erhalten."
     },
-    "browser_unavailable": {
-      "title": "Der Browser konnte nicht installiert werden",
-      "description": "{error}\n\nPaketdienste, die ihn verlangen, wie Mondial Relay, DPD Frankreich, Kolay Gelsin oder Loggi, funktionieren vorerst nicht. Prüfe den freien Speicherplatz. Bei jedem Start von Home Assistant wird es erneut versucht. Wenn du ihn nicht möchtest, deaktiviere ihn in den Einstellungen."
+    "engine_missing": {
+      "title": "Die App Parcel Engine ist nicht installiert",
+      "description": "Ohne sie kann kein Paket verfolgt werden.\n\n[Öffne ihre Seite]({url}), stimme dem Hinzufügen des Repositorys zu, falls gefragt, und drücke dann auf **Installieren** und **Starten**. Diese Meldung verschwindet danach von selbst."
+    },
+    "browser_missing": {
+      "title": "Pakete warten auf die App Parcel Browser",
+      "description": "Diese Paketdienste verlangen einen echten Browser: {carriers}. Ohne diese App können ihre Pakete nicht verfolgt werden.\n\n[Öffne ihre Seite]({url}) und drücke dann auf **Installieren** (etwa 3,5 GB) und **Starten**. Home Assistant bittet dich danach, sie mit der Engine zu verbinden. Wenn du sie nicht möchtest, ignoriere diese Meldung."
+    },
+    "apps_stopped": {
+      "title": "App gestoppt: {apps}",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "App gestoppt: {apps}",
+            "description": "{apps} läuft nicht, obwohl Parcel Butler darauf angewiesen ist. Bestätige, um zu starten.\n\nDamit Home Assistant eine abgestürzte App wieder startet, aktiviere **Watchdog** auf ihrer Seite."
+          }
+        },
+        "progress": {
+          "work": "Wird gestartet."
+        },
+        "abort": {
+          "failed": "Das hat nicht geklappt:\n\n{error}"
+        }
+      }
+    },
+    "apps_outdated": {
+      "title": "App zu aktualisieren: {apps}",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "App zu aktualisieren: {apps}",
+            "description": "Diese Version von Parcel Butler ist für eine neuere Version von {apps} gemacht. Bestätige, um zu aktualisieren. Vorher wird die App gesichert. Die Verfolgung pausiert solange."
+          }
+        },
+        "progress": {
+          "work": "Wird aktualisiert. Das kann einige Minuten dauern. Du kannst dieses Fenster schließen."
+        },
+        "abort": {
+          "failed": "Das hat nicht geklappt:\n\n{error}"
+        }
+      }
+    },
+    "engine_settings": {
+      "title": "Parcel Engine wartet auf eine Einstellung",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Parcel Engine wartet auf eine Einstellung",
+            "description": "Parcel Browser wurde gerade installiert oder entfernt, oder die Einstellung zum Weltpostverein hat sich geändert. Bestätige, um sie an Parcel Engine zu geben und die App neu zu starten. Die Verfolgung pausiert weniger als eine Minute."
+          }
+        },
+        "progress": {
+          "work": "Die Engine wird neu gestartet."
+        },
+        "abort": {
+          "failed": "Das hat nicht geklappt:\n\n{error}"
+        }
+      }
     },
     "shop_auth": {
       "title": "{account} lehnt die Anmeldung ab",

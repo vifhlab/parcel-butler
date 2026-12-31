@@ -14,6 +14,7 @@ import subprocess
 import sys
 import time
 from typing import Any
+from urllib.parse import quote
 
 import aiohttp
 from playwright.async_api import Page, async_playwright
@@ -223,63 +224,105 @@ async def tour(ha: HA, page: Page, context: Any) -> None:
     await page.wait_for_timeout(5000)
     await shot(page, "01-ask")
     await press(page, "OK", "Ok", "Oui", "Ajouter")
-    await page.get_by_text("Parcel Butler installe et démarre").wait_for(timeout=60000)
+    await page.get_by_text("Parcel Engine").first.wait_for(timeout=60000)
+    await shot(page, "02-how-to-install")
+    check(not await ha.apps(), "nothing is installed without the user")
+
+    # 2. The engine, from the link that this screen gives. In another tab, as a new user would.
+    const = (TEMP / "pb/parcel_butler/const.py").read_text("utf-8")
+    known = dict(re.findall(r'^(ENGINE_REPOSITORY|ENGINE_REPOSITORY_SLUG|ENGINE_VERSION|BROWSER_VERSION) = "(.+)"', const, re.M))
+    slugs = {key: f"{known['ENGINE_REPOSITORY_SLUG']}_{key}" for key in ("parcel_engine", "parcel_browser")}
+    store = await context.new_page()
+    await store.goto(f"{URL}/_my_redirect/supervisor_addon?addon={slugs['parcel_engine']}&repository_url={quote(known['ENGINE_REPOSITORY'], safe='')}")
+    await store.get_by_role("button", name="Ajouter", exact=True).last.click(timeout=60000)
+    await store.get_by_role("button", name="Installer", exact=True).wait_for(timeout=180000)
+    await shot(store, "03-app-page")
+
+    async def install(slug: str) -> None:
+        """What the buttons Install and Start of the page of an app do."""
+        began = time.monotonic()
+        try:
+            await ha.ws("supervisor/api", endpoint=f"/store/addons/{slug}/install", method="post", timeout=None)
+        except (RuntimeError, TimeoutError) as err:
+            say("Installation:", type(err).__name__, err)  # it can outlast the question
+
+        async def there() -> bool:
+            return any(app["slug"] == slug for app in (await ha.apps()).values())
+        await until(f"{slug} is installed", 1500, there, 10)
+        say(f"{slug}: {time.monotonic() - began:.0f} s")
+        await ha.ws("supervisor/api", endpoint=f"/addons/{slug}/start", method="post", timeout=None)
+
+    await press(page, "Suivant", "Valider")
+    await page.get_by_text("n'est pas encore installé").wait_for(timeout=30000)
+    await install(slugs["parcel_engine"])
+    await page.wait_for_timeout(5000)
+    await press(page, "Suivant", "Valider")
+    await page.get_by_text("Le moteur de suivi est prêt").wait_for(timeout=60000)
     await page.wait_for_timeout(2000)
-    await shot(page, "02-form-top")
+    await shot(page, "04-form")
     fields = await page.evaluate(FIELDS)
     say("Form:", json.dumps(fields, ensure_ascii=False))
     (OUT / "form.json").write_text(json.dumps(fields, ensure_ascii=False, indent=1))
-    await page.locator("ha-selector-number").last.evaluate("e => e.scrollIntoView()")
-    await shot(page, "03-form-bottom")
-    began = time.monotonic()
     await press(page, "Valider", "Soumettre", "Envoyer")
-    await page.wait_for_timeout(5000)
-    await shot(page, "04-progress")
 
-    # 2. The engine.
     async def entry() -> Any:
         return await ha.ws("config_entries/get", domain="parcel_butler")
-    entries = await until("the integration is added", 1200, entry)
-    say(f"From the form to the integration: {time.monotonic() - began:.0f} s")
+    entries = await until("the integration is added", 120, entry)
     await shot(page, "05-added")
     entry_id = entries[0]["entry_id"]
     say(json.dumps(entries[0]))
     check(entries[0]["state"] == "loaded", "the integration is loaded")
 
-    # 3. The browser, in the background, while the card already works.
+    # 3. The browser, once a parcel needs it.
     await page.goto(f"{URL}/parcel-butler")
     say("Page:", page.url, "Panels:", [k for k in await ha.ws("get_panels") if "parcel" in k])
     await page.wait_for_timeout(3000)
     await shot(page, "06-page-empty")
 
-    async def installed() -> bool:
-        return (await ha.apps()).get("parcel_browser", {}).get("state") == "started"
-    await until("the browser runs", 1200, installed, 10)
-    settled: list[bool] = []
+    async def repairs() -> dict[str, Any]:
+        return {i["issue_id"]: i for i in (await ha.ws("repairs/list_issues"))["issues"] if i["domain"] == "parcel_butler"}
 
-    async def known() -> bool:
-        engine = (await ha.apps())["parcel_engine"]
-        info = await ha.supervisor(f"/addons/{engine['slug']}/info")
-        # Its address is written just before the engine restarts: only a state that lasts counts.
-        settled.append(info["state"] == "started" and bool(info["options"].get("browser_url")))
-        return len(settled) > 2 and all(settled[-3:])
-    await until("the engine knows its browser, and has restarted", 180, known)
-    wanted = dict(re.findall(r'^(ENGINE|BROWSER)_VERSION = "(.+)"', (TEMP / "pb/parcel_butler/const.py").read_text("utf-8"), re.M))
+    async def fix(issue: str) -> None:
+        """Submit a repair, and wait for its end."""
+        flow = await ha.rest("POST", "/api/repairs/issues/fix", {"handler": "parcel_butler", "issue_id": issue})
+        step = await ha.rest("POST", f"/api/repairs/issues/fix/{flow['flow_id']}", {})
+
+        async def over() -> bool:
+            return issue not in await repairs()
+        await until(f"{issue} is fixed ({step['type']})", 300, over)
+
+    check(not await repairs(), f"no repair: {await repairs()}")
+    await ha.act("add_parcel", number="12345678", name="Point relais", carrier="mondial-relay", postcode="75001")
+
+    async def told() -> bool:
+        return "browser_missing" in await repairs()
+    await until("the missing browser is told", 300, told)
+    await page.reload()
+    await page.locator(".missing").wait_for(timeout=60000)
+    await shot(page, "06b-browser-missing")
+    await install(slugs["parcel_browser"])
+
+    async def waits() -> bool:
+        return "engine_settings" in await repairs()
+    await until("the browser waits to be connected", 180, waits)
+    await page.goto(f"{URL}/config/repairs")
+    await shot(page, "06c-repairs")
+    await fix("engine_settings")
     for slug, name in (("parcel_engine", "ENGINE"), ("parcel_browser", "BROWSER")):
-        app = (await ha.apps()).get(slug)
-        info = await ha.supervisor(f"/addons/{app['slug']}/info") if app else {}
+        info = await ha.supervisor(f"/addons/{slugs[slug]}/info")
         kept = {k: info.get(k) for k in ("version", "version_latest", "state", "watchdog", "boot", "options", "apparmor", "rating")}
         say(slug, json.dumps(kept))
-        check(info.get("state") == "started" and info.get("watchdog"), f"{slug} runs, with its watchdog")
-        check(info.get("version") == wanted[name], f"{slug} is at version {wanted[name]}")
+        check(info.get("version") == known[f"{name}_VERSION"], f"{slug} is at version {known[f'{name}_VERSION']}")
 
-    ours = [i for i in (await ha.ws("repairs/list_issues"))["issues"] if i["domain"] == "parcel_butler"]
-    check(not ours, f"no repair: {ours}")
+    async def quiet() -> bool:
+        return not await repairs()
+    await until("no repair is left", 180, quiet)
+    await page.goto(f"{URL}/parcel-butler")
 
     # 4. The card: add, then the button "Modifier".
     await ha.act("add_parcel", number="RB123456785FR", name="Colis d'essai", carrier="la-poste")
     await page.reload()
-    row = page.locator("button.row").first
+    row = page.locator("button.row", has_text="Colis d'essai")
     await row.wait_for(timeout=60000)
     await shot(page, "07-page-parcel")
     await row.click()
@@ -305,11 +348,9 @@ async def tour(ha: HA, page: Page, context: Any) -> None:
     check(await page.get_by_text("Cadeau de Léa").count(), "the card shows the new name")
 
     # A carrier that requires the browser.
-    await ha.act("add_parcel", number="12345678", name="Point relais", carrier="mondial-relay", postcode="75001")
-
     async def asked() -> Any:
         found = next((q for q in await ha.parcels() if q["name"] == "Point relais"), {})
-        return found if found.get("error") or found.get("events") or found.get("needs") else None
+        return found if found.get("error") not in ("", None, "browser_needed") or found.get("events") or found.get("needs") else None
     relay = await until("Mondial Relay answers", 180, asked)
     say(json.dumps(relay, ensure_ascii=False))
     check(relay and relay["error"] != "browser_needed", "the browser is used")
@@ -333,27 +374,28 @@ async def tour(ha: HA, page: Page, context: Any) -> None:
     states = {k: v["state"] for k, v in (await ha.apps()).items()}
     check(states == {"parcel_engine": "started", "parcel_browser": "started"}, f"the apps after a restart: {states}")
 
-    # 7. The browser can be turned off, and all leaves with the integration.
+    # 7. An app that is stopped, or uninstalled, is told. Deleting the integration leaves the apps.
     await page.goto(f"{URL}/config/integrations/integration/parcel_butler")
     await page.wait_for_timeout(4000)
     await shot(page, "12-integration")
-    flow = await ha.rest("POST", "/api/config/config_entries/options/flow", {"handler": entry_id})
-    shown = {f["name"]: (f.get("description") or {}).get("suggested_value", f.get("default")) for f in flow["data_schema"]}
-    say("Settings:", json.dumps(shown))
-    check(shown["browser"] is True, "the settings show the browser on")
-    answer = {k: v for k, v in shown.items() if v not in (None, "")} | {"browser": False}
-    await ha.rest("POST", f"/api/config/config_entries/options/flow/{flow['flow_id']}", answer)
+    await ha.ws("supervisor/api", endpoint=f"/addons/{slugs['parcel_browser']}/stop", method="post", timeout=None)
 
-    async def removed() -> bool:
-        return "parcel_browser" not in await ha.apps()
-    await until("the browser is removed", 300, removed)
+    async def stopped() -> bool:
+        return "apps_stopped" in await repairs()
+    await until("the stopped browser is told", 300, stopped)
+    await fix("apps_stopped")
+    check((await ha.apps())["parcel_browser"]["state"] == "started", "the browser runs again")
+    await ha.ws("supervisor/api", endpoint=f"/addons/{slugs['parcel_engine']}/uninstall", method="post", timeout=None)
+
+    async def missing() -> bool:
+        return "engine_missing" in await repairs()
+    await until("the missing engine is told", 180, missing)
+    await page.goto(f"{URL}/parcel-butler")
+    await page.locator(".missing").first.wait_for(timeout=60000)
+    await shot(page, "13-engine-missing")
     await ha.rest("DELETE", f"/api/config/config_entries/entry/{entry_id}")
-
-    async def gone() -> bool:
-        return not await ha.apps()
-    await until("the apps leave with the integration", 300, gone)
-    repositories = [r["source"] for r in await ha.supervisor("/store/repositories")]
-    check(not any("parcel" in r for r in repositories), f"the repository is removed: {repositories}")
+    check(not await repairs(), "the repairs leave with the integration")
+    check("parcel_browser" in await ha.apps(), "the apps stay")
 
 
 asyncio.run(main())

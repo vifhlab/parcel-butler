@@ -10,6 +10,7 @@ from pytest_homeassistant.common import async_capture_events
 from custom_components.parcel_butler.const import DOMAIN
 from custom_components.parcel_butler.diagnostics import async_get_config_entry_diagnostics
 from custom_components.parcel_butler.engine import Detection, EngineError, EngineUnreachable, InputRequired, NotFound
+from custom_components.parcel_butler.engine_app import App
 from custom_components.parcel_butler.mail.imap import MailAuthError, MailError, Scan
 from custom_components.parcel_butler.mail.parse import open_mail
 from custom_components.parcel_butler.parcels import beside
@@ -547,7 +548,7 @@ async def test_no_link_when_the_provider_has_none(hass, engine, inbox, new_entry
 
 
 async def test_service_information(hass, engine, inbox, new_entry) -> None:
-    entry = await new_entry(MAILBOX, data={"engine_app": False}, browser=True)
+    entry = await new_entry(MAILBOX, data={"engine_app": False})
     devices = dr.async_entries_for_config_entry(dr.async_get(hass), entry.entry_id)
     main, box = sorted(devices, key=lambda d: d.name != "Parcel Butler")
     assert main.configuration_url == "homeassistant://parcel-butler"
@@ -571,11 +572,9 @@ async def test_a_better_engine_is_asked_at_once(hass, engine, new_entry) -> None
     [(True, False, "browser_needed"), (True, True, "carrier_unavailable"), (False, False, "carrier_unavailable")],
 )
 async def test_a_carrier_that_requires_the_browser(hass, engine, new_entry, app, browser, error) -> None:
-    with (
-        patch("custom_components.parcel_butler.engine_app.async_ensure"),
-        patch("custom_components.parcel_butler.engine_app.async_browser_url", return_value="http://browser"),
-    ):
-        await new_entry(data={"engine_app": app}, browser=browser)
+    look = {key: App(key, "9", True, f"http://{key}", {}) for key in ("engine", *(["browser"] if browser else []))}
+    with patch("custom_components.parcel_butler.engine_app.async_look", return_value=look):
+        await new_entry(data={"engine_app": app})
     engine.answer = EngineError("indeterminate", 60)
     with patch("custom_components.parcel_butler.manager.BROWSER_CARRIERS", {"ups"}):
         await act(hass, "add_parcel", number=UPS)

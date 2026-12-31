@@ -9,6 +9,7 @@ import pytest
 from custom_components.parcel_butler import dhl
 from custom_components.parcel_butler.diagnostics import async_get_config_entry_diagnostics
 from custom_components.parcel_butler.engine import EngineError
+from custom_components.parcel_butler.engine_app import App
 
 from .test_integration import act, parcels
 
@@ -117,11 +118,12 @@ def test_no_tracking(page, reason) -> None:
 @pytest.fixture
 async def refused(hass, engine, aioclient_mock, new_entry):
     """DHL refused the engine, and the browser app runs."""
-    with (
-        patch("custom_components.parcel_butler.engine_app.async_ensure"),
-        patch("custom_components.parcel_butler.engine_app.async_browser_url", return_value=BROWSER),
-    ):
-        entry = await new_entry(data={"engine_app": True}, browser=True)
+    look = {
+        "engine": App("engine", "9", True, "http://engine", {"postal_union": True, "browser_url": BROWSER}),
+        "browser": App("browser", "9", True, BROWSER, {}),
+    }
+    with patch("custom_components.parcel_butler.engine_app.async_look", return_value=look):
+        entry = await new_entry(data={"engine_app": True})
     engine.answer = EngineError("challenge")
     entry.runtime_data.carriers["dhl"] = {"name": "DHL", "color": "", "url": ""}
     return entry

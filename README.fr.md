@@ -21,7 +21,7 @@ Tous tes colis dans Home Assistant, suivis depuis chez toi, sans compte à crée
 
 ## Installer
 
-Il faut Home Assistant 2025.12 ou plus récent. Avec Home Assistant OS, sur amd64 ou aarch64, le moteur de suivi est installé pour toi et prend environ 2 Go. Le [navigateur](#les-transporteurs-qui-exigent-un-navigateur), activé par défaut, prend environ 3,5 Go de plus. Sinon, voir [Sans applications](#sans-applications).
+Il faut Home Assistant 2025.12 ou plus récent. Avec Home Assistant OS, sur amd64 ou aarch64, le moteur de suivi est une application à installer, qui prend environ 2 Go. Le [navigateur](#les-transporteurs-qui-exigent-un-navigateur), facultatif, prend environ 3,5 Go de plus. Sinon, voir [Sans applications](#sans-applications).
 
 ### Depuis le Marketplace (Home Assistant 2026.11 ou plus récent)
 
@@ -51,9 +51,10 @@ Jusqu'à 2026.2, l'intégration n'a pas d'icône.
 
 [![Ouvrir ton Home Assistant et commencer à configurer l'intégration.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=parcel_butler)
 
-1. Paramètres, Appareils et services, Ajouter une intégration : **Parcel Butler**. Vérifie les [réglages](#réglages), puis laisse-la installer et démarrer son moteur, ce qui peut prendre plusieurs minutes la première fois. Le navigateur, si tu le laisses activé, s'installe ensuite en arrière-plan.
-2. Ajoute ta première boîte mail dans la fenêtre qui suit. Pour les autres, ou si cette fenêtre ne s'ouvre pas (Home Assistant plus ancien), utilise **Ajouter une boîte mail** sur la page de l'intégration.
-3. Ouvre **Mes colis** dans la barre latérale. La page est là dès que l'intégration est ajoutée : tes colis s'y affichent, et c'est là que tu les ajoutes, les complètes et les actualises. Si elle manque, recharge la page.
+1. Installe le moteur : [ouvre la page de **Parcel Engine**](https://my.home-assistant.io/redirect/supervisor_addon/?addon=7bb59d6c_parcel_engine&repository_url=https%3A%2F%2Fgithub.com%2Fvifhlab%2Fparcel-butler) dans ton Home Assistant, accepte d'ajouter le dépôt, appuie sur **Installer**, puis sur **Démarrer**. L'installation peut prendre plusieurs minutes. Si tu le veux, fais de même avec [**Parcel Browser**](https://my.home-assistant.io/redirect/supervisor_addon/?addon=7bb59d6c_parcel_browser&repository_url=https%3A%2F%2Fgithub.com%2Fvifhlab%2Fparcel-butler), maintenant ou plus tard.
+2. Paramètres, Appareils et services, Ajouter une intégration : **Parcel Butler**. Elle trouve le moteur toute seule, puis montre les [réglages](#réglages).
+3. Ajoute ta première boîte mail dans la fenêtre qui suit. Pour les autres, ou si cette fenêtre ne s'ouvre pas (Home Assistant plus ancien), utilise **Ajouter une boîte mail** sur la page de l'intégration.
+4. Ouvre **Mes colis** dans la barre latérale. La page est là dès que l'intégration est ajoutée : tes colis s'y affichent, et c'est là que tu les ajoutes, les complètes et les actualises. Si elle manque, recharge la page.
 
 Home Assistant ne permet pas à une intégration d'afficher une carte sur sa propre page dans les paramètres, d'où cette page dans la barre latérale. Pour l'enlever, ouvre ton profil et modifie la barre latérale.
 
@@ -66,7 +67,6 @@ Ils s'affichent à l'ajout de l'intégration, et se changent ensuite sur sa page
 | Réglage | Par défaut | Effet |
 | --- | --- | --- |
 | Ton code postal | vide | Certains transporteurs le demandent pour montrer un colis |
-| Utiliser un navigateur pour les transporteurs qui l'exigent | activé pour une nouvelle installation | Installe l'application Parcel Browser, pour [ces transporteurs](#les-transporteurs-qui-exigent-un-navigateur) |
 | Interroger l'Union postale universelle en dernier recours | activé | Lui envoie aussi le numéro d'un colis pour lequel un transporteur n'a pas de réponse. Utile pour le courrier international |
 | Afficher les commandes pas encore expédiées | activé | Voir [Commandes](#commandes-pas-encore-expédiées). Désactivé, elles sont gardées de côté, sans notification, jusqu'à leur expédition |
 | Afficher les colis sans numéro de suivi | activé | Désactivé, ceux connus par un mail qui ne donne pas leur numéro sont gardés de côté : ils n'apparaissent ni sur la page, ni dans la carte, les capteurs, le calendrier et les événements. Ils s'affichent quand un mail avec le même numéro de commande le donne. Certaines boutiques, comme Amazon, le donnent rarement |
@@ -103,7 +103,7 @@ Certaines boutiques ne donnent pas de numéro dans leur mail, seulement un bouto
 
 - Les pages d'AfterShip, Narvar, Sendcloud, parcelLab, ShipStation, 17TRACK et Shopify, entre autres, sont comprises, et les liens qui servent aux boutiques à compter les clics sont suivis. **La boutique peut alors voir que son lien a été ouvert**, comme si tu avais cliqué dessus.
 - Au plus 3 liens d'un mail sont ouverts, et seulement des adresses sur Internet, jamais celles de ton réseau. Si le numéro n'y est pas encore, Parcel Butler redemande plus tard.
-- Il faut l'application que l'intégration installe. Avec un moteur que tu [fais tourner toi-même](#sans-applications), seuls les liens qui contiennent le numéro sont compris.
+- Il faut l'application Parcel Engine. Avec un moteur que tu [fais tourner toi-même](#sans-applications), seuls les liens qui contiennent le numéro sont compris.
 
 Cela n'a été essayé qu'avec des liens inventés pour l'instant, pas avec de vrais mails. Si une boutique est ignorée, ouvre un ticket avec son nom.
 
@@ -127,11 +127,20 @@ Pour ne pas gâcher une surprise, active **Mode cadeau** dans les réglages. Ce 
 
 ## Le moteur
 
-Parcel Butler a besoin de l'application **Parcel Engine**, qui interroge les transporteurs. Tu n'as pas à t'en occuper : l'intégration ajoute ce dépôt à ta boutique d'applications, installe l'application, la relance si elle était arrêtée au démarrage de Home Assistant, et la met à jour quand une nouvelle version de Parcel Butler en a besoin. Quand Home Assistant propose une mise à jour des deux, commence par l'intégration : une fois redémarrée, elle met l'application à jour elle-même. Elle active aussi son chien de garde, pour que Home Assistant relance le moteur s'il plante : tu peux le désactiver sur la page de l'application. L'application reste visible dans ta liste. Supprimer l'intégration retire l'application et le dépôt.
+Parcel Butler a besoin de l'application **Parcel Engine**, qui interroge les transporteurs. C'est toi qui l'installes, et Parcel Butler ne change jamais tes applications tout seul : quand il manque quelque chose, Home Assistant te le dit dans Paramètres, à la rubrique Réparations, et tu confirmes.
+
+| Message | Que faire |
+| --- | --- |
+| L'application n'est pas installée | Suis le lien, puis appuie sur **Installer** et **Démarrer**. La page des colis le signale aussi |
+| Application arrêtée | Valide pour la démarrer. Pour que Home Assistant la relance si elle plante, active **Chien de garde** sur sa page |
+| Application à mettre à jour | Valide : la version dont ta version de Parcel Butler a besoin est installée, après une sauvegarde de l'application. Tu peux aussi passer par la liste des mises à jour |
+| Le moteur attend un réglage | Valide pour lui relier le navigateur, ou l'en détacher, et le redémarrer |
+
+Les colis sont toujours suivis avec un moteur plus ancien, jusqu'à sa mise à jour. Si tu supprimes l'intégration, désinstalle aussi les applications, depuis leurs pages.
 
 ### Les transporteurs qui exigent un navigateur
 
-Certains sites refusent tout ce qui n'est pas un vrai navigateur. Pour eux, le réglage « Utiliser un navigateur pour les transporteurs qui l'exigent » installe une seconde application, **Parcel Browser**, et la retire si tu le désactives. Il est activé par défaut à l'ajout de l'intégration, depuis la version 0.4.0-beta.1. Si tu l'as ajoutée avant, il reste comme il était : active-le dans les réglages si tu le veux. Compte environ 3,5 Go de disque, 200 à 400 Mo de mémoire au repos et jusqu'à 1 Go pendant la lecture d'une page. Son chien de garde est activé aussi.
+Certains sites refusent tout ce qui n'est pas un vrai navigateur. Pour eux, installe une seconde application, **Parcel Browser** : [ouvre sa page](https://my.home-assistant.io/redirect/supervisor_addon/?addon=7bb59d6c_parcel_browser&repository_url=https%3A%2F%2Fgithub.com%2Fvifhlab%2Fparcel-butler), appuie sur **Installer**, puis sur **Démarrer**, et confirme dans les réparations que le moteur peut s'en servir. Quand un colis attend cette application, Home Assistant et la page des colis te le disent. Désinstalle-la si tu n'en veux plus. Compte environ 3,5 Go de disque, 200 à 400 Mo de mémoire au repos et jusqu'à 1 Go pendant la lecture d'une page.
 
 | | Transporteurs |
 | --- | --- |
@@ -139,7 +148,7 @@ Certains sites refusent tout ce qui n'est pas un vrai navigateur. Pour eux, le r
 | S'en servent quand leur site refuse une demande | DHL (Allemagne), UPS, Chronopost, DPD Portugal, et d'autres |
 | Demandent un navigateur adapté à eux, ce que cette application n'est pas | FedEx, USPS, SF Express, DPD Grèce, J&T Express au Brésil et en Malaisie, et d'autres |
 
-Cette liste vient de la documentation du moteur. Avec l'application, Mondial Relay et DHL ont répondu pour l'instant, pour un colis chacun. DHL refuse les demandes du moteur : le navigateur ouvre donc sa page de suivi et Parcel Butler lit ce qu'elle affiche, sans le jour de livraison prévu. Les autres n'ont pas été essayés : un site peut quand même la refuser, ou changer. Passer un tel contrôle peut aussi être contraire aux conditions d'utilisation d'un site : utiliser le navigateur est ton choix, et tu peux le désactiver à tout moment.
+Cette liste vient de la documentation du moteur. Avec l'application, Mondial Relay et DHL ont répondu pour l'instant, pour un colis chacun. DHL refuse les demandes du moteur : le navigateur ouvre donc sa page de suivi et Parcel Butler lit ce qu'elle affiche, sans le jour de livraison prévu. Les autres n'ont pas été essayés : un site peut quand même la refuser, ou changer. Passer un tel contrôle peut aussi être contraire aux conditions d'utilisation d'un site : utiliser le navigateur est ton choix, et tu peux le désinstaller à tout moment.
 
 ### Sans applications
 

@@ -4,6 +4,19 @@ Notable changes of each version. The format follows [Keep a Changelog](https://k
 
 ## [0.5.0-beta.6] - 2026-12-31
 
+### Changed
+
+- **You install the apps yourself.** Parcel Butler no longer installs, starts, sets, updates nor removes Parcel Engine and Parcel Browser by itself. When you add the integration, it links to the page of the engine in your Home Assistant, then finds it. **If you already have them, they stay as they are and there is nothing to install again.**
+- **App updates are confirmed.** When a version of Parcel Butler needs a newer app, a repair of Home Assistant offers to update it. The older engine still tracks your parcels until then. An app that stays stopped, or an engine that waits for a setting, is offered the same way.
+- The setting "Use a browser for carriers that require one" is gone: the browser is used when the Parcel Browser app is installed. Uninstall this app if you no longer want it.
+- Changing the setting of the Universal Postal Union asks to confirm, as the engine restarts. It is no longer in the form to add the integration, only in the settings.
+- Deleting the integration leaves the apps: uninstall them from their pages.
+
+### Added
+
+- An app that is needed and not installed is told in the repairs and above the parcels, with a link to install it: the engine always is, the browser as soon as a parcel needs it.
+- The diagnostics give the versions of the apps.
+
 ### Fixed
 
 - The hours of the delivery given by a mail, such as "today between 12:05 and 14:05", are now read, and no longer the day only. Those in the mail of the carrier replace those of its site when they are more precise or more recent. Those of a shop fill in what the carrier does not give.

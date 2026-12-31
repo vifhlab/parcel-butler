@@ -7,7 +7,6 @@ from typing import Any
 from homeassistant.core import HomeAssistant
 
 from .const import (
-    CONF_BROWSER,
     CONF_EVENTS,
     CONF_GIFT_HIDE_SHOP,
     CONF_GIFT_MODE,
@@ -39,7 +38,8 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: ParcelB
     manager = entry.runtime_data
     return {
         "version": manager.version,
-        "browser": entry.options.get(CONF_BROWSER, False),
+        "apps": manager.app_versions,
+        "missing_apps": manager.missing_apps,
         "show_ordered": entry.options.get(CONF_SHOW_ORDERED, DEFAULT_SHOW_ORDERED),
         "show_unnumbered": entry.options.get(CONF_SHOW_UNNUMBERED, DEFAULT_SHOW_UNNUMBERED),
         "keep_unconfirmed": entry.options.get(CONF_KEEP_UNCONFIRMED, DEFAULT_KEEP_UNCONFIRMED),

@@ -1,10 +1,11 @@
-"""The engine app is installed, updated, set and started through the Supervisor, here a stand-in."""
+"""The apps are installed by the user: found, looked after, and changed only once confirmed. The Supervisor is a stand-in."""
 
 from __future__ import annotations
 
 import hashlib
 from pathlib import Path
 from types import SimpleNamespace
+from unittest.mock import patch
 
 from aiohasupervisor import SupervisorError, SupervisorNotFoundError
 from aiohasupervisor.models import AddonState
@@ -13,19 +14,29 @@ import yaml
 
 from custom_components.parcel_butler import engine_app
 from custom_components.parcel_butler.const import (
+    APP_PAGES,
     BROWSER_APP_SLUG,
     BROWSER_VERSION,
     DOMAIN,
     ENGINE_APP_SLUG,
     ENGINE_REPOSITORY,
-    ENGINE_REPOSITORY_SLUG,
     ENGINE_VERSION,
 )
-from custom_components.parcel_butler.engine import EngineUnreachable
-from homeassistant.components.hassio import AddonError
+from custom_components.parcel_butler.engine import EngineError, EngineUnreachable
+from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import issue_registry as ir
+from homeassistant.setup import async_setup_component
+
+from .samples import UPS
+from .test_automations import entity
+from .test_integration import act, parcels
 
 BROWSER_URL = "http://browser-host:8191"
+
+
+def shown_missing(hass) -> list[str]:
+    """What the page of the parcels is told."""
+    return [app["app"] for app in entity(hass, "in_progress").attributes["missing_apps"]]
 
 
 class App:
@@ -42,7 +53,6 @@ class Supervisor:
     """What the Supervisor remembers, and the calls that change something. Those about the browser say so."""
 
     def __init__(self, *, installed: str | None = None, running: bool = False, browser: bool = False) -> None:
-        self.known = installed is not None
         self.engine = App(installed or ENGINE_VERSION, {"postal_union": True, "browser_url": ""})
         self.engine.version, self.engine.running = installed, running
         self.browser = App(BROWSER_VERSION, {})
@@ -50,7 +60,9 @@ class Supervisor:
             self.browser.version, self.browser.running = BROWSER_VERSION, True
             self.engine.options["browser_url"] = BROWSER_URL
         self.calls: list[str] = []
-        self.fail: set[str] = set()
+        self.fail: set[str | None] = set()
+        self.published = ENGINE_VERSION
+        self.gone = False
         self.store = self.addons = self.backups = self
 
     def _do(self, call: str, slug: str = ENGINE_APP_SLUG) -> App:
@@ -63,26 +75,18 @@ class Supervisor:
     def _app(self, slug: str) -> App:
         return {ENGINE_APP_SLUG: self.engine, BROWSER_APP_SLUG: self.browser}[slug]
 
-    async def repositories_list(self):
-        return [SimpleNamespace(slug=ENGINE_REPOSITORY_SLUG)] if self.known else []
-
-    async def add_repository(self, options):
-        assert options.repository == ENGINE_REPOSITORY
-        self._do("add_repository")
-        self.known = True
-
-    async def remove_repository(self, slug):
-        assert slug == ENGINE_REPOSITORY_SLUG
-        self._do("remove_repository")
-        self.known = False
-
     async def reload(self):
         self._do("reload")
-        self.engine.latest = ENGINE_VERSION
+        self.engine.latest = self.published
+
+    async def list(self):
+        if "list" in self.fail:
+            raise SupervisorError("not ready")
+        return [SimpleNamespace(slug=slug) for slug in (ENGINE_APP_SLUG, BROWSER_APP_SLUG) if self._app(slug).version]
 
     async def addon_info(self, slug):
         app = self._app(slug)
-        if not self.known:
+        if self.gone:
             raise SupervisorNotFoundError("unknown")
         return SimpleNamespace(
             installed=app.version is not None, available=True, version=app.version, options=dict(app.options),
@@ -96,19 +100,11 @@ class Supervisor:
     async def partial_backup(self, options):
         self._do("backup")
 
-    async def install_addon(self, slug):
-        app = self._do("install", slug)
-        app.version = app.latest
-
     async def update_addon(self, slug, options):
         app = self._do("update", slug)
         app.version = app.latest
 
     async def set_addon_options(self, slug, options):
-        if options.watchdog is not None:
-            assert options.to_dict() == {"watchdog": True}  # and the app keeps its settings
-            self._do("watchdog", slug)
-            return
         self._do("options", slug).options = dict(options.config)
 
     async def start_addon(self, slug):
@@ -117,171 +113,207 @@ class Supervisor:
     async def restart_addon(self, slug):
         self._do("restart", slug)
 
-    async def uninstall_addon(self, slug):
-        app = self._do("uninstall", slug)
-        app.version, app.running = None, False
-
 
 @pytest.fixture
 def use(monkeypatch):
-    """Puts a Supervisor in place. The engine answers when it runs, unless `answers` is false."""
+    """Puts a Supervisor in place."""
 
-    def put(supervisor: Supervisor, answers: bool = True) -> Supervisor:
-        async def check(engine) -> None:
-            if not (answers and supervisor.engine.running):
-                raise EngineUnreachable("refused")
-
+    def put(supervisor: Supervisor) -> Supervisor:
         monkeypatch.setattr("homeassistant.components.hassio.addon_manager.get_supervisor_client", lambda _: supervisor)
         monkeypatch.setattr(engine_app, "get_supervisor_client", lambda _: supervisor)
-        monkeypatch.setattr(engine_app.Engine, "check", check)
-        monkeypatch.setattr(engine_app, "_PAUSE", 0)
-        monkeypatch.setattr(engine_app, "_START_SECONDS", 0.05)
-        monkeypatch.setattr(engine_app, "_REPOSITORY_SECONDS", 0.05)
         return supervisor
 
     return put
 
 
-async def test_first_install(hass, use) -> None:
-    supervisor = use(Supervisor())
-    assert await engine_app.async_ensure(hass) == "http://engine-host:8080"
-    assert supervisor.calls == ["add_repository", "install", "watchdog", "start"]
+@pytest.fixture
+async def watched(hass, engine, use, new_entry):
+    """The integration beside these apps, and what a look at them tells the user."""
+
+    async def add(supervisor: Supervisor, **options):
+        use(supervisor)
+        entry = await new_entry(data={"engine_app": True}, **options)
+
+        async def look() -> dict[str, ir.IssueEntry]:
+            await entry.runtime_data.watch.async_check()
+            await hass.async_block_till_done(wait_background_tasks=True)
+            return {issue: found for (domain, issue), found in ir.async_get(hass).issues.items() if domain == DOMAIN}
+
+        look.entry = entry
+        return look
+
+    return add
+
+
+@pytest.fixture
+def confirm(hass):
+    """What the user does in the repairs: open, read, submit, wait. Gives how it ends."""
+
+    async def run(issue: str) -> dict:
+        assert await async_setup_component(hass, "repairs", {})
+        await hass.async_block_till_done()
+        repairs = hass.data["repairs"]
+        flows = repairs["flow_manager"] if isinstance(repairs, dict) else repairs.flow_manager  # until 2026
+        result = await flows.async_init(DOMAIN, context={"issue_id": issue}, data={"issue_id": issue})
+        assert (result["type"], result["step_id"]) == (FlowResultType.FORM, "confirm")
+        result = await flows.async_configure(result["flow_id"], {})
+        if result["type"] is not FlowResultType.SHOW_PROGRESS:
+            return result  # already over
+        await hass.async_block_till_done(wait_background_tasks=True)
+        return await flows.async_configure(result["flow_id"])
+
+    return run
+
+
+async def test_nothing_is_changed_without_the_user(hass, watched) -> None:
+    """Whatever the state of the apps, starting and looking at them only reads."""
+    for supervisor in (
+        Supervisor(), Supervisor(installed=ENGINE_VERSION), Supervisor(installed="0.1000.0", running=True),
+        Supervisor(installed=ENGINE_VERSION, running=True, browser=True),
+    ):
+        supervisor.engine.options["postal_union"] = False
+        look = await watched(supervisor)
+        await look()
+        await look()
+        assert supervisor.calls == []
+        await hass.config_entries.async_remove(look.entry.entry_id)
+        assert supervisor.calls == []
+
+
+async def test_all_is_well(watched) -> None:
+    look = await watched(Supervisor(installed=ENGINE_VERSION, running=True, browser=True))
+    assert await look() == {}
+    assert look.entry.runtime_data.browser_url == BROWSER_URL
+
+
+async def test_the_engine_is_missing(hass, engine, watched) -> None:
+    supervisor = Supervisor()
+    look = await watched(supervisor)
+    issue = (await look())["engine_missing"]
+    assert (issue.severity, issue.is_fixable) == (ir.IssueSeverity.ERROR, False)
+    assert issue.learn_more_url == issue.translation_placeholders["url"] == APP_PAGES["engine"]
+    assert shown_missing(hass) == ["engine"]
+    # That it does not answer is no other problem.
+    engine.down = EngineUnreachable("refused")
+    await look.entry.runtime_data.async_retry()
+    assert (await look()).keys() == {"engine_missing"}
+    # The user installs it.
+    engine.down = None
+    supervisor.engine.version, supervisor.engine.running = ENGINE_VERSION, True
+    assert await look() == {}
+    assert shown_missing(hass) == []
+
+
+async def test_the_browser_is_missing_for_a_parcel(hass, engine, watched, confirm) -> None:
+    """Only once a parcel needs it: most users do not."""
+    supervisor = Supervisor(installed=ENGINE_VERSION, running=True)
+    look = await watched(supervisor)
+    assert await look() == {}
+    engine.answer = EngineError("indeterminate", 60)
+    with patch("custom_components.parcel_butler.manager.BROWSER_CARRIERS", {"ups"}):
+        await act(hass, "add_parcel", number=UPS)
+    assert shown_missing(hass) == ["browser"]
+    issue = (await look())["browser_missing"]
+    assert (issue.severity, issue.learn_more_url) == (ir.IssueSeverity.WARNING, APP_PAGES["browser"])
+    assert issue.translation_placeholders["carriers"] == "UPS"
+    # Installed, it waits for the user to connect it. Then the parcel is asked about at once.
+    supervisor.browser.version, supervisor.browser.running = BROWSER_VERSION, True
+    assert (await look()).keys() == {"engine_settings"}
+    engine.answer = {"carrier": "ups", "result": {"current_stage": "in_transit"}}
+    assert (await confirm("engine_settings"))["type"] == "create_entry"
+    assert supervisor.calls == ["options", "restart"]
+    assert supervisor.engine.options == {"postal_union": True, "browser_url": BROWSER_URL}
+    assert await look() == {}
+    assert (await parcels(hass))[0]["stage"] == "in_transit"
+
+
+async def test_dhl_that_refuses_the_engine_needs_the_browser(hass, engine, watched) -> None:
+    look = await watched(Supervisor(installed=ENGINE_VERSION, running=True))
+    engine.answer = EngineError("challenge")
+    look.entry.runtime_data.carriers["dhl"] = {"name": "DHL", "color": "", "url": ""}
+    await act(hass, "add_parcel", number="00340434161094042557", carrier="dhl")
+    assert (await look()).keys() == {"browser_missing"}
+
+
+async def test_the_browser_was_removed(hass, watched, confirm) -> None:
+    supervisor = Supervisor(installed=ENGINE_VERSION, running=True, browser=True)
+    look = await watched(supervisor)
+    supervisor.browser.version = None
+    assert (await look()).keys() == {"engine_settings"}
+    assert look.entry.runtime_data.browser_url == ""
+    await confirm("engine_settings")
+    assert supervisor.engine.options["browser_url"] == ""
+    assert await look() == {}
+
+
+async def test_an_app_that_stays_stopped(hass, watched, confirm) -> None:
+    supervisor = Supervisor(installed=ENGINE_VERSION, running=True, browser=True)
+    look = await watched(supervisor)
+    supervisor.browser.running = supervisor.engine.running = False
+    assert await look() == {}  # it may only restart
+    issue = (await look())["apps_stopped"]
+    assert issue.translation_placeholders == {"apps": "Parcel Engine, Parcel Browser"}
+    await confirm("apps_stopped")
+    assert supervisor.calls == ["start", "browser start"]
+    assert await look() == {}
+
+
+async def test_an_older_app(hass, watched, confirm) -> None:
+    supervisor = Supervisor(installed="0.1000.0", running=True)
+    look = await watched(supervisor)
+    assert (await look())["apps_outdated"].translation_placeholders == {"apps": "Parcel Engine"}
+    await confirm("apps_outdated")
+    assert supervisor.calls == ["reload", "backup", "update"]
+    assert supervisor.engine.version == ENGINE_VERSION
+    assert await look() == {}
 
 
 @pytest.mark.parametrize(
-    ("version", "running", "calls"),
-    [
-        pytest.param(ENGINE_VERSION, True, [], id="nothing to do"),
-        pytest.param(ENGINE_VERSION, False, ["start"], id="stopped"),
-        pytest.param("0.1000.0", True, ["reload", "backup", "update"], id="older"),
-        pytest.param("0.9999.0", True, [], id="newer"),
-    ],
+    ("refused", "said"), [("reload", "could not be read again"), ("update", "Failed to update"), (None, "still at version 0.1000.0")]
 )
-async def test_already_installed(hass, use, version, running, calls) -> None:
-    supervisor = use(Supervisor(installed=version, running=running))
-    await engine_app.async_ensure(hass)
-    assert supervisor.calls == calls
+async def test_an_update_that_fails(hass, watched, confirm, refused, said) -> None:
+    supervisor = Supervisor(installed="0.1000.0", running=True)
+    supervisor.fail = {refused}
+    if not refused:
+        supervisor.published = "0.1000.0"  # the Supervisor does not see the new one yet
+    look = await watched(supervisor)
+    result = await confirm("apps_outdated")
+    assert (result["type"], result["reason"]) == ("abort", "failed")
+    assert said in result["description_placeholders"]["error"]
+    assert (await look()).keys() == {"apps_outdated"}  # and the older one still serves
 
 
-async def test_a_failed_update_keeps_the_old_engine(hass, use) -> None:
-    supervisor = use(Supervisor(installed="0.1000.0", running=True))
-    supervisor.fail = {"update"}
-    assert await engine_app.async_ensure(hass) == "http://engine-host:8080"
+async def test_a_newer_app_is_left_alone(watched) -> None:
+    look = await watched(Supervisor(installed="0.9999.0", running=True))
+    assert await look() == {}
 
 
-async def test_watchdog_of_an_engine_already_there(hass, use) -> None:
-    supervisor = use(Supervisor(installed=ENGINE_VERSION, running=True))
-    await engine_app.async_ensure(hass, watchdog=True)
-    assert supervisor.calls == ["watchdog"]
-
-
-async def test_the_engine_starts_without_its_watchdog(hass, use) -> None:
-    supervisor = use(Supervisor())
-    supervisor.fail = {"watchdog"}
-    assert await engine_app.async_ensure(hass) == "http://engine-host:8080"
-
-
-async def test_postal_union_setting_restarts_the_engine(hass, use) -> None:
-    supervisor = use(Supervisor(installed=ENGINE_VERSION, running=True))
-    await engine_app.async_ensure(hass, postal_union=False)
-    assert supervisor.calls == ["options", "restart"]
-    assert supervisor.engine.options == {"postal_union": False, "browser_url": ""}
-
-
-@pytest.mark.parametrize("refused", ["add_repository", "install", "start"])
-async def test_failure_is_reported(hass, use, refused) -> None:
-    use(Supervisor()).fail = {refused}
-    with pytest.raises(AddonError):
-        await engine_app.async_ensure(hass)
-
-
-async def test_engine_that_never_answers(hass, use) -> None:
-    use(Supervisor(installed=ENGINE_VERSION), answers=False)
-    with pytest.raises(AddonError, match="does not answer"):
-        await engine_app.async_ensure(hass)
-
-
-async def test_removal(hass, use) -> None:
-    supervisor = use(Supervisor(installed=ENGINE_VERSION, running=True))
-    await engine_app.async_remove(hass)
-    assert supervisor.calls == ["uninstall", "remove_repository"]
-
-
-async def test_a_failed_removal_is_only_logged(hass, use, caplog) -> None:
-    use(Supervisor(installed=ENGINE_VERSION)).fail = {"uninstall"}
-    await engine_app.async_remove(hass)
-    assert "could not be removed" in caplog.text
-
-
-async def test_the_browser_is_installed_when_wanted(hass, use) -> None:
-    supervisor = use(Supervisor(installed=ENGINE_VERSION, running=True))
-    await engine_app.async_ensure(hass, browser=True)
-    assert supervisor.calls == ["browser install", "browser watchdog", "browser start", "options", "restart"]
-    assert supervisor.engine.options == {"postal_union": True, "browser_url": BROWSER_URL}
-    supervisor.calls.clear()
-    await engine_app.async_ensure(hass, browser=True)
-    assert supervisor.calls == []
-    assert await engine_app.async_browser_url(hass) == BROWSER_URL
-
-
-async def test_no_address_without_a_running_browser(hass, use) -> None:
-    supervisor = use(Supervisor(installed=ENGINE_VERSION, running=True))
-    assert await engine_app.async_browser_url(hass) == ""
-    supervisor.fail = {"browser info"}
-    assert await engine_app.async_browser_url(hass) == ""
-
-
-async def test_a_browser_installed_meanwhile_gets_its_watchdog(hass, use) -> None:
-    """A reload during the installation asks for it again, and the Supervisor refuses the second one."""
-    supervisor = use(Supervisor(installed=ENGINE_VERSION, running=True))
-
-    async def install_addon(slug):
-        supervisor.browser.version = BROWSER_VERSION
-        raise SupervisorError("already installed")
-
-    supervisor.install_addon = install_addon
-    await engine_app.async_ensure(hass, browser=True)
-    assert supervisor.calls == ["browser watchdog", "browser start", "options", "restart"]
-    assert not ir.async_get(hass).async_get_issue(DOMAIN, "browser_unavailable")
-
-
-async def test_a_browser_whose_installation_was_interrupted_gets_its_watchdog(hass, use) -> None:
-    supervisor = use(Supervisor(installed=ENGINE_VERSION, running=True))
-    supervisor.browser.version = BROWSER_VERSION  # installed, but Home Assistant restarted before the rest
-    await engine_app.async_ensure(hass, browser=True)
-    assert supervisor.calls == ["browser watchdog", "browser start", "options", "restart"]
-
-
-async def test_the_browser_is_removed_when_no_longer_wanted(hass, use) -> None:
-    supervisor = use(Supervisor(installed=ENGINE_VERSION, running=True, browser=True))
-    await engine_app.async_ensure(hass)
-    assert supervisor.calls == ["browser uninstall", "options", "restart"]
-    assert supervisor.engine.options["browser_url"] == ""
-
-
-async def test_the_engine_works_without_its_browser(hass, use) -> None:
-    supervisor = use(Supervisor(installed=ENGINE_VERSION, running=True))
-    supervisor.fail = {"browser install"}
-    assert await engine_app.async_ensure(hass, browser=True) == "http://engine-host:8080"
-    issues = ir.async_get(hass)
-    assert "refused" in issues.async_get_issue(DOMAIN, "browser_unavailable").translation_placeholders["error"]
-    supervisor.fail = set()
-    await engine_app.async_ensure(hass, browser=True)
-    assert not issues.async_get_issue(DOMAIN, "browser_unavailable")
-
-
-async def test_an_old_engine_is_not_given_settings_it_does_not_know(hass, use) -> None:
-    supervisor = use(Supervisor(installed="0.1000.0", running=True))
-    supervisor.fail = {"update"}
+async def test_an_old_engine_is_not_given_settings_it_does_not_know(watched) -> None:
+    supervisor = Supervisor(installed="0.1000.0", running=True, browser=True)
     supervisor.engine.options = {"postal_union": True}
-    await engine_app.async_ensure(hass, browser=True)
-    assert "options" not in supervisor.calls
+    look = await watched(supervisor)
+    assert (await look()).keys() == {"apps_outdated"}
 
 
-async def test_removal_with_the_browser(hass, use) -> None:
-    supervisor = use(Supervisor(installed=ENGINE_VERSION, running=True, browser=True))
-    await engine_app.async_remove(hass)
-    assert supervisor.calls == ["browser uninstall", "uninstall", "remove_repository"]
+async def test_a_supervisor_that_does_not_answer(hass, watched) -> None:
+    """Nothing is known then: no alarm."""
+    supervisor = Supervisor(installed=ENGINE_VERSION, running=True)
+    supervisor.fail = {"list"}
+    look = await watched(supervisor)
+    assert await look() == {}
+    assert look.entry.runtime_data.app_versions is None
+    supervisor.fail = set()
+    supervisor.gone = True  # uninstalled between the list and the question
+    assert (await look()).keys() == {"engine_missing"}
+
+
+async def test_a_repair_after_the_integration_is_gone(hass, use, confirm) -> None:
+    supervisor = use(Supervisor(installed=ENGINE_VERSION))
+    ir.async_create_issue(
+        hass, DOMAIN, "apps_stopped", is_fixable=True, severity=ir.IssueSeverity.ERROR, translation_key="apps_stopped", data={"entry_id": "gone"},
+    )
+    assert (await confirm("apps_stopped"))["type"] == "create_entry"
+    assert supervisor.calls == []
 
 
 @pytest.mark.parametrize(

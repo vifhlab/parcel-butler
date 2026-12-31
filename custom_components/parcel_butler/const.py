@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from urllib.parse import quote
+
 DOMAIN = "parcel_butler"
 MANUFACTURER = "vifhlab"
 PANEL_URL = "parcel-butler"
@@ -46,13 +48,12 @@ DEFAULT_GIFT_HIDE_SHOP = False
 DEFAULT_LOOKBACK_DAYS = 14
 DEFAULT_SCAN_MINUTES = 10
 
-# The app that the integration installs. The Supervisor derives the prefix from the repository's address.
+# The app that the user installs. The Supervisor derives the prefix from the repository's address.
 ENGINE_REPOSITORY = "https://github.com/vifhlab/parcel-butler"
 ENGINE_REPOSITORY_SLUG = "7bb59d6c"
 ENGINE_APP_SLUG = f"{ENGINE_REPOSITORY_SLUG}_parcel_engine"
 CONF_ENGINE_APP = "engine_app"
-CONF_ENGINE_WATCHDOG = "engine_watchdog"  # turned on once; the user can then turn it off
-# The version this integration was made for: an older app is updated.
+# The version this integration was made for: the user is asked to update an older app.
 # Its first three numbers are the engine's own, a fourth one counts our changes to the app.
 ENGINE_VERSION = "0.1941.0.2"
 CONF_POSTAL_UNION = "postal_union"
@@ -61,10 +62,17 @@ ISSUES_URL = f"{ENGINE_REPOSITORY}/issues"
 SHOP_LINKS_PORT = 8081  # our own addition to the app: what the links of shops lead to
 
 # The optional app with a real browser, for carriers that refuse anything else.
-CONF_BROWSER = "browser"
+CONF_BROWSER = "browser"  # up to 0.5.0-beta.5, a setting: the app being there is what counts since
 BROWSER_APP_SLUG = f"{ENGINE_REPOSITORY_SLUG}_parcel_browser"
 BROWSER_VERSION = "2.0.1.1"
 BROWSER_PORT = 8191
+APP_NAMES = {"engine": "Parcel Engine", "browser": "Parcel Browser"}
+APP_SLUGS = {"engine": ENGINE_APP_SLUG, "browser": BROWSER_APP_SLUG}
+# The page of an app in the user's own Home Assistant, which offers to add our repository if it does not know it.
+APP_PAGES = {
+    key: f"https://my.home-assistant.io/redirect/supervisor_addon/?addon={slug}&repository_url={quote(ENGINE_REPOSITORY, safe='')}"
+    for key, slug in APP_SLUGS.items()
+}
 # Carriers that never answer without a browser, and that this one is enough for, according to the engine's documentation.
 BROWSER_CARRIERS = frozenset({
     "mondial-relay", "dpd-fr", "azul-cargo", "costco-logistics", "fm-transportes", "globalpost", "kolay-gelsin", "loggi",

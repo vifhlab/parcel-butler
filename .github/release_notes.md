@@ -1,5 +1,11 @@
 <!-- 0.5.0-beta.6 -->
-**New in 0.5 beta 6**: the **hours of the delivery given by a mail** ("today between 12:05 and 14:05") now show on the card and in the sensors. Only the day was read until now. The mail of the carrier is often more precise than its site. For a mail already received, use "Read mails again" on the mailbox.
+**New in 0.5 beta 6**: you now install and update the two apps yourself, with one press each. Parcel Butler no longer changes anything in your apps without asking.
+
+- **If you already have Parcel Butler, there is nothing to install again**: your apps and your parcels stay as they are.
+- When an app has to be updated, started or connected, Home Assistant offers it under Settings, Repairs: submit, and it is done.
+- **An app that is needed but not installed is told** in the repairs and above your parcels, with a link to install it.
+- The setting "Use a browser" is gone: install the Parcel Browser app to use it, uninstall it to stop. [Read more](https://github.com/vifhlab/parcel-butler#the-engine).
+- The **hours of the delivery given by a mail** ("today between 12:05 and 14:05") now show on the card and in the sensors. Only the day was read until now. The mail of the carrier is often more precise than its site. For a mail already received, use "Read mails again" on the mailbox.
 
 **New in 0.5 beta 5**: on Android, the Home Assistant app no longer seems to close after you pressed a notification of Parcel Butler, then a link such as "Open the mail". This is a way around a [known defect of the app](https://github.com/home-assistant/android/issues/7997). If it still happens after the update, force the app to stop once in the settings of Android, then open it with its icon.
 
@@ -187,6 +193,6 @@ The two accounts were tried with one real account each, on Amazon.fr and Vinted 
 
 **This is a test version.** It has run on one real Home Assistant OS, with one Gmail and one Outlook mailbox. Other mail providers were only tried in simulations, so expect some mails to be missed or misread. With real carriers, La Poste (Colissimo), Chronopost, Yanwen, Mondial Relay and DHL (Germany) answered, the last two through the browser app. Please [report it](https://github.com/vifhlab/parcel-butler/issues) when something is wrong, without personal data.
 
-It needs Home Assistant 2025.12 or newer, and about 2 GB for the engine. The [README](https://github.com/vifhlab/parcel-butler#install) has a button that opens it in your Marketplace.
+It needs Home Assistant 2025.12 or newer, and about 2 GB for the engine, an app that you install. The [README](https://github.com/vifhlab/parcel-butler#install) has the links and the steps.
 
 [Full changelog](https://github.com/vifhlab/parcel-butler/blob/main/CHANGELOG.md)
