@@ -104,8 +104,8 @@ def engine():
 def inbox():
     """What reading the mailbox returns."""
     with (
-        patch("custom_components.parcel_butler.manager.scan", return_value={}) as scan,
-        patch("custom_components.parcel_butler.manager.trashed", return_value=None),
+        patch("custom_components.parcel_butler.mail_reading.scan", return_value={}) as scan,
+        patch("custom_components.parcel_butler.mail_reading.trashed", return_value=None),
     ):
         yield scan
 

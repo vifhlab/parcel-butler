@@ -2,10 +2,15 @@
 
 from datetime import timedelta
 import json
-from unittest.mock import Mock, AsyncMock, patch
+from unittest.mock import AsyncMock, Mock, patch
 
 import pytest
 from pytest_homeassistant.common import async_capture_events
+
+from homeassistant.components.frontend import DATA_PANELS
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
+from homeassistant.helpers import device_registry as dr, issue_registry as ir
+from homeassistant.util import dt as dt_util
 
 from custom_components.parcel_butler.const import DOMAIN
 from custom_components.parcel_butler.diagnostics import async_get_config_entry_diagnostics
@@ -14,11 +19,6 @@ from custom_components.parcel_butler.engine_app import App
 from custom_components.parcel_butler.mail.imap import MailAuthError, MailError, Scan
 from custom_components.parcel_butler.mail.parse import open_mail
 from custom_components.parcel_butler.parcels import beside
-from homeassistant.components.frontend import DATA_PANELS
-from homeassistant.exceptions import ServiceValidationError
-from homeassistant.exceptions import HomeAssistantError
-from homeassistant.helpers import device_registry as dr, issue_registry as ir
-from homeassistant.util import dt as dt_util
 
 from .conftest import MAILBOX
 from .samples import GOOD, UPS, raw
@@ -570,7 +570,7 @@ async def test_mail_moved_to_the_trash_and_back(hass, engine, inbox, new_entry) 
     await new_entry(MAILBOX)
     inbox.return_value = {}
     for found, expected in (({"100"}, True), (None, True), (MailError("gone"), True), (set(), False)):
-        with patch("custom_components.parcel_butler.manager.trashed", side_effect=[found]) as trashed:
+        with patch("custom_components.parcel_butler.mail_reading.trashed", side_effect=[found]) as trashed:
             await act(hass, "refresh")
         assert trashed.call_args.args[1] == {"100"}
         assert (await parcels(hass))[0]["mail_trashed"] is expected
@@ -611,7 +611,7 @@ async def test_a_carrier_that_requires_the_browser(hass, engine, new_entry, app,
     with patch("custom_components.parcel_butler.engine_app.async_look", return_value=look):
         await new_entry(data={"engine_app": app})
     engine.answer = EngineError("indeterminate", 60)
-    with patch("custom_components.parcel_butler.manager.BROWSER_CARRIERS", {"ups"}):
+    with patch("custom_components.parcel_butler.tracking.BROWSER_CARRIERS", {"ups"}):
         await act(hass, "add_parcel", number=UPS)
     assert (await parcels(hass))[0]["error"] == error
 

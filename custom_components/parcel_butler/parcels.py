@@ -10,7 +10,7 @@ import re
 from typing import Any
 import uuid
 
-from .const import DELIVERED, FINAL, ORDERED, OUT_FOR_DELIVERY, PENDING, RANK, READY, SHIPPED
+from .const import DELIVERED, FINAL, ORDERED, OUT_FOR_DELIVERY, PENDING, RANK, READY, REGISTERED, SHIPPED
 from .mail.items import trim
 
 MAX_EVENTS = 40
@@ -307,7 +307,7 @@ def interval(parcel: Parcel, now: datetime) -> timedelta:
         return timedelta(minutes=15)
     if parcel.expected and _local_day(parcel.expected, now) == now.date().isoformat():
         return timedelta(minutes=30)
-    if parcel.stage in (PENDING, SHIPPED, "registered"):
+    if parcel.stage in (PENDING, SHIPPED, REGISTERED):
         added = datetime.fromisoformat(parcel.added)
         return timedelta(hours=2 if now - added < timedelta(days=3) else 6)
     if parcel.stage == READY:

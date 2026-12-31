@@ -20,9 +20,9 @@ import base64
 import hashlib
 import json
 import secrets
-import uuid
 from typing import Any
 from urllib.parse import parse_qs, urlencode, urlsplit
+import uuid
 
 import aiohttp
 

@@ -14,10 +14,11 @@ from homeassistant.util import dt as dt_util
 
 from .const import APP_PAGES, CONF_SHOP, DELIVERED, OUT_FOR_DELIVERY, PROBLEMS, READY
 from .entity import MailboxEntity, ParcelEntity, ShopEntity
-from .manager import Mailbox, Manager, ParcelButlerEntry, ShopAccount
+from .manager import Manager, ParcelButlerEntry
 from .parcels import Parcel
-from .times import day_of, parse
 from .shops import AMAZON
+from .sources import Mailbox, ShopAccount
+from .times import day_of, parse
 
 SHOWN_EVENTS = 8
 

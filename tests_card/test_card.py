@@ -1,10 +1,9 @@
 """The card, in a browser: what it shows, and what it asks Home Assistant when it is used."""
 
 
-import pytest
-
 from conftest import Card, parcel
 from playwright.sync_api import expect
+import pytest
 
 PIXEL = "R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw=="
 

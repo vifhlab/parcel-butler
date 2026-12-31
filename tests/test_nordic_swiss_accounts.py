@@ -8,10 +8,11 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from pytest_homeassistant.common import async_capture_events
 
-from custom_components.parcel_butler.manager import shop_session
+from homeassistant.data_entry_flow import FlowResultType
+
 from custom_components.parcel_butler.shop_flow import contact_in
 from custom_components.parcel_butler.shops import ShopAuthError, ShopError, airmee, instabox, swiss_post
-from homeassistant.data_entry_flow import FlowResultType
+from custom_components.parcel_butler.sources import shop_session
 
 from .samples import raw as mail
 from .test_carrier_accounts import add, begin, ended, token

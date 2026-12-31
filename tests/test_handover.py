@@ -6,8 +6,9 @@ from datetime import date, timedelta
 from typing import Any
 
 import pytest
-from homeassistant.util import dt as dt_util
 from pytest_homeassistant.common import async_capture_events
+
+from homeassistant.util import dt as dt_util
 
 from custom_components.parcel_butler.answers import combine, details, opening
 from custom_components.parcel_butler.const import DOMAIN

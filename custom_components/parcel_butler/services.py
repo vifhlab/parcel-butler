@@ -14,8 +14,9 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.service import async_register_admin_service
 
 from .const import CONF_LOG_IGNORED, DOMAIN, UNSET_LOG_IGNORED
+from .display import FROM_MAILS
 from .ignored import ignored_mails
-from .manager import FROM_MAILS, Manager
+from .manager import Manager
 
 _TEXT = vol.All(cv.string, vol.Length(max=2000))
 _EXTRA = {"postcode": "postcode", "phone_digits": "phoneDigits", "house_number": "houseNumber", "tracking_url": "trackingUrl"}

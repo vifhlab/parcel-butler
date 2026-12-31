@@ -44,23 +44,23 @@ from .const import (
     CONF_ENGINE_TOKEN,
     CONF_ENGINE_URL,
     CONF_FOLDERS,
-    CONF_KEEP_DAYS,
     CONF_GIFT_HIDE_SHOP,
     CONF_GIFT_MODE,
+    CONF_KEEP_DAYS,
     CONF_KEEP_UNCONFIRMED,
     CONF_LOG_IGNORED,
     CONF_LOOKBACK_DAYS,
-    CONF_SHOW_ORDERED,
-    CONF_SHOW_UNNUMBERED,
     CONF_POSTAL_UNION,
     CONF_POSTCODE,
     CONF_PROVIDER,
     CONF_SCAN_MINUTES,
+    CONF_SHOW_ORDERED,
+    CONF_SHOW_UNNUMBERED,
     CONF_TENANT,
     CONF_TOKEN,
-    DEFAULT_KEEP_DAYS,
     DEFAULT_GIFT_HIDE_SHOP,
     DEFAULT_GIFT_MODE,
+    DEFAULT_KEEP_DAYS,
     DEFAULT_KEEP_UNCONFIRMED,
     DEFAULT_LOG_IGNORED,
     DEFAULT_LOOKBACK_DAYS,
@@ -80,11 +80,11 @@ from .engine import Engine, EngineAuthError, EngineError
 from .ignored import async_download_link, ignored_mails
 from .mail.imap import MailAuthError, MailError, MailFolderError, check
 from .mail.providers import PROVIDERS, listed_for
-from .manager import account_from
 from .microsoft import LINK_SCOPE, SCOPE, Code, Microsoft
 from .notice_flow import NotificationFlow
 from .shop_flow import CarrierFlow, ShopFlow
 from .signin import SignInError
+from .sources import account_from
 
 _LOGGER = logging.getLogger(__name__)
 ENGINE_SECONDS = 20  # that an app may take to answer once started, while the user waits

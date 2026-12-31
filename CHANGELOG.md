@@ -16,6 +16,7 @@ After a review of the whole code. **The Parcel Engine app has an update**, that 
 - Fewer requests to Gmail: the conversations in the trash are looked for in one request, and no longer in one per parcel.
 - Nothing is written to the disk when the mails bring nothing new.
 - The card does nothing when an entity that is not its own changes, which is lighter on phones and tablets.
+- The code that tracks the parcels is split into smaller files, with no visible change: the version before and this one gave the same results on more than 100,000 random cases.
 
 ### Fixed
 

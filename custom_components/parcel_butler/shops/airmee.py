@@ -7,27 +7,26 @@ See NOTICE.md.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
 from datetime import datetime
 import re
 from typing import Any
 
 import aiohttp
 
-from ..const import DELIVERED, EXCEPTION, OUT_FOR_DELIVERY, READY, REGISTERED
+from ..const import DELIVERED, EXCEPTION, IN_TRANSIT, OUT_FOR_DELIVERY, READY, REGISTERED
 from . import AIRMEE, NAMES, ShopAuthError, ShopCodeError, ShopError, ShopParcel, check_fields
-from .web import as_dict, as_text, async_json, from_epoch
+from .web import CarrierAccount, as_dict, as_text, async_json, by_code, from_epoch
 
 CARRIER = "airmee"
 API = "https://api.airmee.com/customer"
 COUNTRIES = {"SE": "46", "DK": "45"}
 BEFORE = "TEMP_TOKEN"  # what stands for the access as long as there is none
 STAGES = {
-    **dict.fromkeys(("REGISTERED", "WAITING", "UNASSIGNED", "SCAN"), REGISTERED),
-    **dict.fromkeys(("ASSIGNED", "ON_WAY_TO_PICKUP", "PICKUP_CONFIRMED"), "in_transit"),
+    **by_code(REGISTERED, "REGISTERED WAITING UNASSIGNED SCAN"),
+    **by_code(IN_TRANSIT, "ASSIGNED ON_WAY_TO_PICKUP PICKUP_CONFIRMED"),
     "ON_WAY_TO_DROPOFF": OUT_FOR_DELIVERY, "READY_FOR_CUSTOMER_PICKUP": READY,
-    **dict.fromkeys(("DROPOFF_CONFIRMED", "POST_DROPOFF_CONFIRMED"), DELIVERED),
-    **dict.fromkeys(("POSTPONED_UNREACHABLE_CUSTOMER", "POSTPONED_OTHER", "CANCELLED"), EXCEPTION),
+    **by_code(DELIVERED, "DROPOFF_CONFIRMED POST_DROPOFF_CONFIRMED"),
+    **by_code(EXCEPTION, "POSTPONED_UNREACHABLE_CUSTOMER POSTPONED_OTHER CANCELLED"),
 }
 _CHANGED = "EDIT"  # the order was changed: that says nothing of where it is
 # Its public page shows the number of the shop. Eight characters are a private link instead.
@@ -78,14 +77,8 @@ async def _async_post(session: aiohttp.ClientSession, path: str, access: str, bo
     return answer
 
 
-class Airmee:
+class Airmee(CarrierAccount):
     """An account at Airmee. Its refresh token changes each time: `keep` saves the new one."""
-
-    def __init__(self, data: Mapping[str, Any], keep: Callable[[str], None] | None = None) -> None:
-        self.token: str = data.get("token", "")
-        self._keep = keep
-        self._access = ""
-        self.unknown: set[str] = set()
 
     @staticmethod
     async def async_send_code(session: aiohttp.ClientSession, country: str, contact: str) -> dict[str, str]:
@@ -117,10 +110,7 @@ class Airmee:
         if not answer.get("access_token"):
             raise ShopError("Airmee answered without an access")
         self._access = str(answer["access_token"])
-        if (token := answer.get("refresh_token")) and token != self.token:
-            self.token = str(token)
-            if self._keep:
-                self._keep(self.token)
+        self._keep_token(answer.get("refresh_token"))
 
     async def _async_list(self, session: aiohttp.ClientSession, path: str) -> list[dict[str, Any]]:
         for _ in range(2):

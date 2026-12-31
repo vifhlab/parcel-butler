@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
-from datetime import UTC, datetime
+from collections.abc import Callable, Mapping
+from datetime import UTC, datetime, tzinfo
 from typing import Any
 
 import aiohttp
+
+from homeassistant.util import dt as dt_util
 
 from . import ShopError
 from .browser import TIMEOUT
@@ -36,12 +38,46 @@ def from_epoch(value: Any) -> datetime | None:
     return datetime.fromtimestamp(seconds, UTC) if 1.4e9 <= seconds <= 4.1e9 else None
 
 
-def from_iso(value: Any) -> datetime | None:
+def in_zone(value: Any, zone: tzinfo | None) -> datetime | None:
+    """A time that is the one of the carrier's country when it does not say."""
     try:
         when = datetime.fromisoformat(value) if isinstance(value, str) else None
     except ValueError:
         return None
-    return when if when is None or when.tzinfo else when.replace(tzinfo=UTC)
+    return when.replace(tzinfo=zone) if when and not when.tzinfo else when
+
+
+def from_iso(value: Any) -> datetime | None:
+    return in_zone(value, UTC)
+
+
+def by_code(stage: str, codes: str) -> dict[str, str]:
+    """The same stage for several codes, separated by spaces."""
+    return dict.fromkeys(codes.split(), stage)
+
+
+class CarrierAccount:
+    """What the accounts of carriers share. Their refresh token may change at each renewal: `keep` saves the new one."""
+
+    def __init__(self, data: Mapping[str, Any], keep: Callable[[str], None] | None = None) -> None:
+        self.token: str = data.get("token", "")
+        self._keep = keep
+        self._access = ""
+        self._until: datetime | None = None
+        """When the access ends, for the carriers that say it."""
+        self.unknown: set[str] = set()
+        """The codes that we do not know yet, for the diagnostics."""
+
+    @property
+    def _expired(self) -> bool:
+        return not self._access or not self._until or dt_util.utcnow() >= self._until
+
+    def _keep_token(self, token: Any) -> None:
+        """The refresh token of an answer, if it gives a new one."""
+        if token and token != self.token:
+            self.token = str(token)
+            if self._keep:
+                self._keep(self.token)
 
 
 async def async_json(

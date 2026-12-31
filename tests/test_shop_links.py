@@ -6,11 +6,12 @@ import pathlib
 
 import pytest
 
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
+
 from custom_components.parcel_butler.const import SHOP_LINKS_PORT
 from custom_components.parcel_butler.diagnostics import async_get_config_entry_diagnostics
 from custom_components.parcel_butler.engine import Detection, Engine, ShopLinks
 from custom_components.parcel_butler.mail.parse import open_mail, read_mail
-from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .conftest import MAILBOX
 from .samples import UPS, raw

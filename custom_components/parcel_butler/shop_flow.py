@@ -21,7 +21,6 @@ from homeassistant.helpers.selector import (
 )
 
 from .const import CONF_ACCOUNT, CONF_SHOP, CONF_SITE, CONF_TOKEN
-from .manager import shop_session
 from .shops import (
     AIRMEE,
     AMAZON,
@@ -47,6 +46,7 @@ from .shops.instabox import COUNTRIES as INSTABOX_COUNTRIES, Instabox
 from .shops.postnl import PostNL
 from .shops.swiss_post import SwissPost
 from .shops.vinted_go import VintedGo
+from .sources import shop_session
 
 _CARRIERS = {DHL: DhlAccount, INPOST: InPost, POSTNL: PostNL, SWISS_POST: SwissPost}
 _BY_CODE = {AIRMEE: Airmee, INSTABOX: Instabox}

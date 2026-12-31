@@ -4,18 +4,32 @@ from datetime import timedelta
 
 import pytest
 
+from homeassistant.util import dt as dt_util
+
 from custom_components.parcel_butler.engine import Detection, NotFound
 from custom_components.parcel_butler.mail.imap import Scan
 from custom_components.parcel_butler.mail.parse import open_mail, read_mail
 from custom_components.parcel_butler.shops.amazon import Amazon
-from homeassistant.util import dt as dt_util
 
 from .conftest import MAILBOX
 from .samples import UPS, raw
 from .test_integration import act, parcels
 from .test_shops import (  # noqa: F401
-    AMAZON, BASE, ORDER, OTHER, again, amazon_parcel, cookies, link, new_shop, no_pause, orders_page, read, shipped_mail,
-    told, tracking_page,
+    AMAZON,
+    BASE,
+    ORDER,
+    OTHER,
+    again,
+    amazon_parcel,
+    cookies,
+    link,
+    new_shop,
+    no_pause,
+    orders_page,
+    read,
+    shipped_mail,
+    told,
+    tracking_page,
 )
 
 

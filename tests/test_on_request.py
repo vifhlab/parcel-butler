@@ -6,9 +6,10 @@ import logging
 import re
 from unittest.mock import patch
 
-from homeassistant.helpers.json import json_dumps
-from pytest_homeassistant.common import async_capture_events
 import pytest
+from pytest_homeassistant.common import async_capture_events
+
+from homeassistant.helpers.json import json_dumps
 
 from custom_components.parcel_butler.mail.codes import without_code
 from custom_components.parcel_butler.mail.imap import MailAuthError, MailError

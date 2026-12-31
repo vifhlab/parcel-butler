@@ -5,11 +5,12 @@ from unittest.mock import patch
 
 import pytest
 
+from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.helpers import issue_registry as ir
+
 from custom_components.parcel_butler.const import DOMAIN, MICROSOFT_CLIENT_ID
 from custom_components.parcel_butler.mail.imap import MailAuthError, MailError, MailFolderError
 from custom_components.parcel_butler.microsoft import LINK_SCOPE, SCOPE as MAIL_SCOPE
-from homeassistant.data_entry_flow import FlowResultType
-from homeassistant.helpers import issue_registry as ir
 
 from .conftest import MAILBOX
 from .test_config_flow import FLOW, add_mailbox

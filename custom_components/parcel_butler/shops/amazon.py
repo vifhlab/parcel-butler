@@ -22,7 +22,7 @@ from zoneinfo import ZoneInfo
 import aiohttp
 from bs4 import BeautifulSoup, SoupStrainer, Tag
 
-from ..const import DELIVERED, ORDERED, OUT_FOR_DELIVERY, READY, SHIPPED
+from ..const import DELIVERED, IN_TRANSIT, ORDERED, OUT_FOR_DELIVERY, READY, SHIPPED
 from ..mail.items import join
 from ..mail.parse import expected_in, written_day
 from . import AMAZON, NAMES, ShopAsideError, ShopAuthError, ShopCaptchaError, ShopError, ShopParcel
@@ -56,7 +56,7 @@ TIMEOUT = aiohttp.ClientTimeout(total=30)
 # Amazon's codes for the state of a parcel, the same in every language. The others are not known yet.
 NOT_SHIPPED = frozenset({"ORDER_PLACED", "ORDERED"})
 STAGES = {
-    "SHIPPED": SHIPPED, "IN_TRANSIT": "in_transit", "OUT_FOR_DELIVERY": OUT_FOR_DELIVERY, "DELIVERED": DELIVERED,
+    "SHIPPED": SHIPPED, "IN_TRANSIT": IN_TRANSIT, "OUT_FOR_DELIVERY": OUT_FOR_DELIVERY, "DELIVERED": DELIVERED,
     "PICKED_UP": DELIVERED, "AVAILABLE_FOR_PICKUP": READY, "READY_FOR_PICKUP": READY,
 }
 

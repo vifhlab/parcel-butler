@@ -7,23 +7,45 @@ from urllib.parse import parse_qs, urlsplit
 import aiohttp
 import pytest
 
+from homeassistant.helpers import issue_registry as ir
+from homeassistant.util import dt as dt_util
+
 from custom_components.parcel_butler.diagnostics import async_get_config_entry_diagnostics
 from custom_components.parcel_butler.engine import EngineError, NotFound
 from custom_components.parcel_butler.health import Health
 from custom_components.parcel_butler.mail.imap import MailError, MailFolderError
-from custom_components.parcel_butler.manager import shop_client, shop_session
 from custom_components.parcel_butler.shops import (
-    ShopAsideError, ShopAuthError, ShopCaptchaError, ShopError, dhl_account, inpost, instabox,
+    ShopAsideError,
+    ShopAuthError,
+    ShopCaptchaError,
+    ShopError,
+    dhl_account,
+    inpost,
+    instabox,
 )
 from custom_components.parcel_butler.shops.amazon import Amazon
-from homeassistant.helpers import issue_registry as ir
-from homeassistant.util import dt as dt_util
+from custom_components.parcel_butler.sources import shop_client, shop_session
 
 from .conftest import MAILBOX
 from .samples import UPS
 from .test_failures import ACCOUNTS
 from .test_integration import act
-from .test_shops import AMAZON, BASE, NOW, ORDER, OTHER, VINTED, again, amazon_parcel, link, new_shop, no_pause, orders_page, told, tracking_page
+from .test_shops import (
+    AMAZON,
+    BASE,
+    NOW,
+    ORDER,
+    OTHER,
+    VINTED,
+    again,
+    amazon_parcel,
+    link,
+    new_shop,
+    no_pause,
+    orders_page,
+    told,
+    tracking_page,
+)
 
 __all__ = ["new_shop", "no_pause", "told"]
 MOVING = {"carrier": "ups", "result": {"current_stage": "in_transit", "events": [

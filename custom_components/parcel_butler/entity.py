@@ -10,9 +10,10 @@ from homeassistant.helpers.entity import Entity
 
 from .const import CONF_ENGINE_APP, CONF_PROVIDER, CONF_SHOP, DOMAIN, ENGINE_VERSION, MANUFACTURER, PANEL_URL
 from .mail.providers import PROVIDERS
-from .manager import Mailbox, Manager, ShopAccount
+from .manager import Manager
 from .parcels import Parcel
 from .shops import NAMES
+from .sources import Mailbox, ShopAccount
 
 
 def _model(manager: Manager) -> str:

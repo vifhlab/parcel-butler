@@ -14,17 +14,17 @@ from urllib.parse import parse_qs, urlsplit
 
 import pytest
 
-from custom_components.parcel_butler.diagnostics import async_get_config_entry_diagnostics
-from custom_components.parcel_butler.engine import Detection, EngineError
-from custom_components.parcel_butler.manager import shop_session
-from custom_components.parcel_butler.mail.imap import Scan
-from custom_components.parcel_butler.mail.parse import open_mail
-from custom_components.parcel_butler.shops import ShopAuthError, ShopError
-from custom_components.parcel_butler.shops.amazon import Amazon
-from custom_components.parcel_butler.shops import dhl_account as dhl, inpost, postnl
 from homeassistant.config_entries import ConfigSubentry
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import issue_registry as ir
+
+from custom_components.parcel_butler.diagnostics import async_get_config_entry_diagnostics
+from custom_components.parcel_butler.engine import Detection, EngineError
+from custom_components.parcel_butler.mail.imap import Scan
+from custom_components.parcel_butler.mail.parse import open_mail
+from custom_components.parcel_butler.shops import ShopAuthError, ShopError, dhl_account as dhl, inpost, postnl
+from custom_components.parcel_butler.shops.amazon import Amazon
+from custom_components.parcel_butler.sources import shop_session
 
 from .conftest import MAILBOX
 from .samples import UPS, raw
@@ -327,7 +327,7 @@ async def test_the_pages_of_an_italian_account(hass) -> None:
 
 @pytest.mark.parametrize(("kind", "data"), [(dhl, DHL), (inpost, INPOST), (postnl, {"shop": "postnl", "token": "P1"})])
 async def test_signing_out(hass, aioclient_mock, kind, data) -> None:
-    from custom_components.parcel_butler.manager import async_sign_out, shop_client
+    from custom_components.parcel_butler.sources import async_sign_out, shop_client
 
     aioclient_mock.post(kind.SERVICE.revoke, status=200)
     await async_sign_out(hass, data)

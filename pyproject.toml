@@ -24,5 +24,14 @@ target-version = "py313"
 line-length = 125
 
 [tool.ruff.lint]
-# Rules that find bugs (unknown names, unused imports, common traps), not style rules.
-select = ["E9", "F", "B"]
+# Rules that find bugs (unknown names, unused imports, common traps), not style rules, and the order of the imports.
+select = ["E9", "F", "B", "I"]
+
+[tool.ruff.lint.isort]
+# As in Home Assistant.
+combine-as-imports = true
+force-sort-within-sections = true
+section-order = ["future", "standard-library", "third-party", "home-assistant", "first-party", "local-folder"]
+
+[tool.ruff.lint.isort.sections]
+home-assistant = ["homeassistant"]

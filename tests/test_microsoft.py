@@ -5,9 +5,10 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
+
 from custom_components.parcel_butler.microsoft import LINK_SCOPE, SCOPE, Code, Microsoft
 from custom_components.parcel_butler.signin import SignInAuthError, SignInError
-from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 BASE = "https://login.microsoftonline.com/common/oauth2/v2.0"
 MESSAGES = "https://graph.microsoft.com/v1.0/me/messages"

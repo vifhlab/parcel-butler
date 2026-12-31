@@ -18,9 +18,9 @@ import aiohttp
 
 from homeassistant.util import dt as dt_util
 
-from ..const import DELIVERED, EXCEPTION, FAILED, OUT_FOR_DELIVERY, READY, REGISTERED, RETURNED
+from ..const import DELIVERED, EXCEPTION, FAILED, IN_TRANSIT, OUT_FOR_DELIVERY, READY, REGISTERED, RETURNED
 from . import INSTABOX, NAMES, ShopAuthError, ShopCodeError, ShopError, ShopParcel
-from .web import as_dict, as_list, as_text, async_json, from_epoch, from_iso
+from .web import CarrierAccount, as_dict, as_list, as_text, async_json, from_epoch, from_iso
 
 CARRIER = "instabox"
 API = "https://tracking-api.instabee.com"
@@ -30,18 +30,17 @@ PAGE = "https://track.instabox.com/"
 COUNTRIES = {"SE": "46", "DK": "45", "FI": "358", "NO": "47", "NL": "31", "BE": "32"}
 LOCALES = {"SE": "sv-SE", "DK": "da-DK", "FI": "fi-FI", "NO": "no-NO", "NL": "nl-NL", "BE": "nl-BE"}
 MAX_DETAILS = 15  # parcels asked for one by one at each reading
-_MOVING = "in_transit"
 _BOTH = {
-    "NotStarted": REGISTERED, "Collected": _MOVING, "CollectedShippingLabel": _MOVING, "ReturnedToTerminal": _MOVING,
+    "NotStarted": REGISTERED, "Collected": IN_TRANSIT, "CollectedShippingLabel": IN_TRANSIT, "ReturnedToTerminal": IN_TRANSIT,
     "ReturnedToMerchant": RETURNED,
 }
 # The same word does not mean the same thing: "Delivered" is in the locker for one, in the hands of the user for the other.
 LOCKER = {
-    **_BOTH, "Pending": REGISTERED, "DroppedOff": _MOVING, "Delivered": READY, "PickedUp": DELIVERED,
+    **_BOTH, "Pending": REGISTERED, "DroppedOff": IN_TRANSIT, "Delivered": READY, "PickedUp": DELIVERED,
     "Undelivered": EXCEPTION,
 }
 DOOR = {
-    **_BOTH, "OnRouteCollection": _MOVING, "CrossDocked": _MOVING, "OnRouteDelivery": OUT_FOR_DELIVERY,
+    **_BOTH, "OnRouteCollection": IN_TRANSIT, "CrossDocked": IN_TRANSIT, "OnRouteDelivery": OUT_FOR_DELIVERY,
     "Delivered": DELIVERED, "Miss": FAILED, "Backordered": EXCEPTION,
 }
 _ZONE = dt_util.get_time_zone("Europe/Stockholm") or dt_util.UTC
@@ -70,6 +69,16 @@ def _hours(raw: dict[str, Any], now: datetime) -> dict[str, Any]:
     return {"read_at": now.isoformat(), "week": week} if any(week) else {}
 
 
+def _expected(eta: dict[str, Any], plan: dict[str, Any]) -> tuple[str | None, str, str]:
+    """When it arrives, then the start and the end of the window."""
+    exact, start, end = from_iso(eta.get("date")), from_iso(plan.get("start")), from_iso(plan.get("stop"))
+    if exact:
+        return exact.isoformat(), exact.isoformat(), ""
+    if not start:
+        return end.isoformat() if end else None, "", ""
+    return (end or start).isoformat(), start.isoformat(), end.isoformat() if end else ""
+
+
 async def _async_zone(raw: dict[str, Any]) -> tzinfo:
     """The one of the parcel, read outside of the event loop."""
     name = as_text(raw.get("timeZone"))
@@ -89,20 +98,16 @@ def parcel_from(token: str, raw: dict[str, Any], now: datetime, unknown: set[str
         unknown.add(f"{'door' if door else 'locker'} {code[:40]}")
     over, waiting = stage in (DELIVERED, RETURNED), stage == READY
     eta = as_dict(raw.get("eta"))
-    exact, start, end = from_iso(eta.get("date")), from_iso(plan.get("start")), from_iso(plan.get("stop"))
+    day, first, last_hour = _expected(eta, plan) if not over and not waiting else (None, "", "")
     # A locker order is collected long after it came: only the door has the time of the end.
     ended = from_iso(as_dict(state).get("date")) if door else None
     last = from_iso(raw.get("latestPickupDate")) if waiting else None
-    planned = not over and not waiting
     stops = eta.get("remainingStopCount")
-    day = (exact or end or start) if planned else None
     return ShopParcel(
         key=token, number=token.upper(), carrier=CARRIER, by_carrier=True, tells_all=True, stage=stage or REGISTERED, done=over,
         shop=as_text(as_dict(raw.get("merchant")).get("name"))[:80], ended=ended.isoformat() if over and ended else "",
         moved=ended.isoformat() if ended else "",
-        expected=day.isoformat() if day else None,
-        expected_from=(exact or start).isoformat() if day and (exact or start) else "",
-        expected_until=end.isoformat() if day and end and not exact and start else "",
+        expected=day, expected_from=first, expected_until=last_hour,
         pickup=_locker(raw) if not door else "", pickup_until=f"{last.astimezone(zone):%Y-%m-%d}" if last else "",
         hours=_hours(raw, now) if waiting else {},
         stops=stops if stage == OUT_FOR_DELIVERY and isinstance(stops, int) and not isinstance(stops, bool) else None,
@@ -110,16 +115,12 @@ def parcel_from(token: str, raw: dict[str, Any], now: datetime, unknown: set[str
     )
 
 
-class Instabox:
+class Instabox(CarrierAccount):
     """An account at Instabox. Its refresh token changes each time: `keep` saves the new one."""
 
     def __init__(self, data: Mapping[str, Any], keep: Callable[[str], None] | None = None) -> None:
-        self.token: str = data.get("token", "")
+        super().__init__(data, keep)
         self._locale = LOCALES.get(data.get("market", ""), LOCALES["SE"])
-        self._keep = keep
-        self._access = ""
-        self._until: datetime | None = None
-        self.unknown: set[str] = set()
 
     @staticmethod
     async def _async_auth(session: aiohttp.ClientSession, path: str, body: dict[str, str]) -> dict[str, Any]:
@@ -165,15 +166,12 @@ class Instabox:
             raise ShopError("Instabox answered without an access")
         self._access, until = str(answer["accessToken"]), answer.get("accessTokenExpiresAt")
         self._until = (from_iso(until) or from_epoch(until) or dt_util.utcnow() + timedelta(minutes=10)) - timedelta(minutes=1)
-        if (token := answer.get("refreshToken")) and token != self.token:
-            self.token = str(token)
-            if self._keep:
-                self._keep(self.token)
+        self._keep_token(answer.get("refreshToken"))
 
     async def _async_cards(self, session: aiohttp.ClientSession, which: str) -> list[dict[str, Any]]:
         """The parcels to receive that are on their way, or those that are over."""
         for again in (False, True):
-            if again or not self._access or not self._until or dt_util.utcnow() >= self._until:
+            if again or self._expired:
                 await self._async_renew(session)
             status, answer, _ = await async_json(
                 session, NAMES[INSTABOX], "GET", f"{API}/jwt/cards/{which}",

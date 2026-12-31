@@ -5,9 +5,10 @@ from __future__ import annotations
 from datetime import timedelta
 import json
 
+from pytest_homeassistant.common import async_capture_events, mock_restore_cache_with_extra_data
+
 from homeassistant.core import State
 from homeassistant.util import dt as dt_util
-from pytest_homeassistant.common import async_capture_events, mock_restore_cache_with_extra_data
 
 from custom_components.parcel_butler.diagnostics import async_get_config_entry_diagnostics
 from custom_components.parcel_butler.mail.parse import open_mail

@@ -4,9 +4,10 @@ from datetime import timedelta
 
 import pytest
 
+from homeassistant.util import dt as dt_util
+
 from custom_components.parcel_butler.mail.parse import open_mail, read_mail
 from custom_components.parcel_butler.parcels import Parcel
-from homeassistant.util import dt as dt_util
 
 from .conftest import MAILBOX
 from .samples import UPS, raw
