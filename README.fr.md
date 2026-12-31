@@ -7,17 +7,17 @@
 
 [English](README.md) | **Français**
 
-Tous tes colis dans Home Assistant, suivis depuis chez toi, sans compte à créer ni serveur intermédiaire.
+Tous les colis dans Home Assistant, suivis localement, sans compte à créer ni serveur intermédiaire.
 
-- **Tes boîtes mail** sont lues par ton Home Assistant, en lecture seule. Les numéros de suivi sont trouvés et ajoutés pour toi.
-- **Tes comptes Amazon et Vinted Go**, si tu les ajoutes, donnent les numéros qui manquent dans les mails. Voir [Comptes marchands](#comptes-marchands).
-- **Tes comptes de transporteurs**, si tu les ajoutes, listent les colis qui te sont envoyés : DHL (Allemagne), InPost (Pologne, Italie), PostNL (Pays-Bas, Belgique), La Poste suisse, Airmee (Suède, Danemark) et Instabox (pays nordiques, Pays-Bas, Belgique). Voir [Comptes de transporteurs](#comptes-de-transporteurs).
-- **Un colis expédié sans numéro dans le mail** apparaît dans « À compléter », où tu colles le numéro ou le lien. Si tu préfères ne le voir qu'une fois son numéro donné par un autre mail, désactive « Afficher les colis sans numéro de suivi » dans les réglages.
+- **Les boîtes mail** sont lues par Home Assistant, en lecture seule. Les numéros de suivi sont trouvés et ajoutés automatiquement.
+- **Les comptes Amazon et Vinted Go**, facultatifs, donnent les numéros qui manquent dans les mails. Voir [Comptes marchands](#comptes-marchands).
+- **Les comptes de transporteurs**, facultatifs, listent les colis envoyés à leur titulaire : DHL (Allemagne), InPost (Pologne, Italie), PostNL (Pays-Bas, Belgique), La Poste suisse, Airmee (Suède, Danemark) et Instabox (pays nordiques, Pays-Bas, Belgique). Voir [Comptes de transporteurs](#comptes-de-transporteurs).
+- **Un colis expédié sans numéro dans le mail** apparaît dans « À compléter », où coller le numéro ou le lien. Pour ne le voir qu'une fois son numéro donné par un autre mail, désactiver « Afficher les colis sans numéro de suivi » dans les réglages.
 - **Une commande pas encore expédiée** apparaît comme « Commandé » dès qu'un mail la confirme, et devient un colis à son expédition. Voir [Commandes](#commandes-pas-encore-expédiées).
-- **Les transporteurs** sont interrogés directement depuis chez toi, par un moteur que l'intégration installe pour toi.
-- **Des notifications** sur tes téléphones, pour les étapes que tu choisis, sans écrire d'automatisation. Voir [Notifications](#notifications).
+- **Les transporteurs** sont interrogés directement depuis le réseau local, par l'application Parcel Engine, sans passer par un serveur tiers.
+- **Des notifications** sur les téléphones, pour les étapes choisies, sans écrire d'automatisation. Voir [Notifications](#notifications).
 
-> Version de test. Les mails sont compris en français, anglais, allemand, espagnol et italien, et les plus courants en néerlandais, portugais, polonais, suédois, danois et norvégien. Cela a été vérifié sur de vrais mails publiés par d'autres projets, surtout allemands, et sur des exemples écrits à la main pour le reste. Si un mail est ignoré ou mal lu, ouvre un ticket, sans aucune donnée personnelle.
+> Version de test. Les mails sont compris en français, anglais, allemand, espagnol et italien, et les plus courants en néerlandais, portugais, polonais, suédois, danois et norvégien. Cela a été vérifié sur de vrais mails publiés par d'autres projets, surtout allemands, et sur des exemples écrits à la main pour le reste. Si un mail est ignoré ou mal lu, ouvrir un ticket, sans aucune donnée personnelle.
 
 ## Installer
 
@@ -25,40 +25,40 @@ Il faut Home Assistant 2025.12 ou plus récent. Avec Home Assistant OS, sur amd6
 
 ### Depuis le Marketplace (Home Assistant 2026.11 ou plus récent)
 
-[![Ouvrir ce dépôt dans le Marketplace de ton Home Assistant.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=vifhlab&repository=parcel-butler&category=integration)
+[![Ouvrir ce dépôt dans le Marketplace de Home Assistant.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=vifhlab&repository=parcel-butler&category=integration)
 
-Ce bouton ouvre le dépôt dans le Marketplace de ton Home Assistant. Installe **Parcel Butler**, puis redémarre Home Assistant. Jusqu'à la première version stable, autorise les préversions pour ce dépôt. Sans le bouton :
+Ce bouton ouvre le dépôt dans le Marketplace de Home Assistant. Installer **Parcel Butler**, puis redémarrer Home Assistant. Jusqu'à la première version stable, autoriser les préversions pour ce dépôt. Sans le bouton :
 
 1. Paramètres, Marketplace, menu ⋮, Dépôts personnalisés.
-2. Ajoute `https://github.com/vifhlab/parcel-butler`, type « Intégration ».
-3. Installe « Parcel Butler » et redémarre Home Assistant.
+2. Ajouter `https://github.com/vifhlab/parcel-butler`, type « Intégration ».
+3. Installer « Parcel Butler » et redémarrer Home Assistant.
 
 ### Depuis HACS (Home Assistant 2025.12 à 2026.10)
 
 [![Ouvrir ce dépôt dans HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=vifhlab&repository=parcel-butler&category=integration)
 
-Avant 2026.11, le Marketplace ne fait pas partie de Home Assistant : il te faut [HACS](https://www.hacs.xyz/). Ce bouton y ouvre le dépôt. Sinon : HACS, menu ⋮, Dépôts personnalisés, ajoute la même adresse, type « Intégration », puis installe « Parcel Butler » et redémarre Home Assistant.
+Avant 2026.11, le Marketplace ne fait pas partie de Home Assistant : il faut [HACS](https://www.hacs.xyz/). Ce bouton y ouvre le dépôt. Sinon : HACS, menu ⋮, Dépôts personnalisés, ajouter la même adresse, type « Intégration », puis installer « Parcel Butler » et redémarrer Home Assistant.
 
 Jusqu'à 2026.2, l'intégration n'a pas d'icône.
 
 ### À la main
 
-1. Télécharge `parcel_butler.zip` depuis les [versions publiées](https://github.com/vifhlab/parcel-butler/releases).
-2. Dans la configuration de Home Assistant, vide ou crée le dossier `custom_components/parcel_butler` et extrais-y le zip : `manifest.json` doit se trouver directement dedans.
-3. Redémarre Home Assistant.
+1. Télécharger `parcel_butler.zip` depuis les [versions publiées](https://github.com/vifhlab/parcel-butler/releases).
+2. Dans la configuration de Home Assistant, vider ou créer le dossier `custom_components/parcel_butler` et y extraire le zip : `manifest.json` doit se trouver directement dedans.
+3. Redémarrer Home Assistant.
 
 ## Configurer
 
-[![Ouvrir ton Home Assistant et commencer à configurer l'intégration.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=parcel_butler)
+[![Ouvrir Home Assistant et commencer à configurer l'intégration.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=parcel_butler)
 
-1. Installe le moteur : [ouvre la page de **Parcel Engine**](https://my.home-assistant.io/redirect/supervisor_addon/?addon=7bb59d6c_parcel_engine&repository_url=https%3A%2F%2Fgithub.com%2Fvifhlab%2Fparcel-butler) dans ton Home Assistant, accepte d'ajouter le dépôt, appuie sur **Installer**, puis sur **Démarrer**. L'installation peut prendre plusieurs minutes. Si tu le veux, fais de même avec [**Parcel Browser**](https://my.home-assistant.io/redirect/supervisor_addon/?addon=7bb59d6c_parcel_browser&repository_url=https%3A%2F%2Fgithub.com%2Fvifhlab%2Fparcel-butler), maintenant ou plus tard.
-2. Paramètres, Appareils et services, Ajouter une intégration : **Parcel Butler**. Elle trouve le moteur toute seule, puis montre les [réglages](#réglages).
-3. Ajoute ta première boîte mail dans la fenêtre qui suit. Pour les autres, ou si cette fenêtre ne s'ouvre pas (Home Assistant plus ancien), utilise **Ajouter une boîte mail** sur la page de l'intégration.
-4. Ouvre **Mes colis** dans la barre latérale. La page est là dès que l'intégration est ajoutée : tes colis s'y affichent, et c'est là que tu les ajoutes, les complètes et les actualises. Si elle manque, recharge la page.
+1. Installer le moteur : [ouvrir la page de **Parcel Engine**](https://my.home-assistant.io/redirect/supervisor_addon/?addon=7bb59d6c_parcel_engine&repository_url=https%3A%2F%2Fgithub.com%2Fvifhlab%2Fparcel-butler) dans Home Assistant, accepter d'ajouter le dépôt, appuyer sur **Installer**, puis sur **Démarrer**. L'installation peut prendre plusieurs minutes. L'application facultative [**Parcel Browser**](https://my.home-assistant.io/redirect/supervisor_addon/?addon=7bb59d6c_parcel_browser&repository_url=https%3A%2F%2Fgithub.com%2Fvifhlab%2Fparcel-butler) s'installe de la même façon, maintenant ou plus tard.
+2. Paramètres, Appareils et services, Ajouter une intégration : **Parcel Butler**. Elle détecte le moteur, puis affiche les [réglages](#réglages).
+3. Ajouter la première boîte mail dans la fenêtre qui suit. Pour les autres, ou si cette fenêtre ne s'ouvre pas (Home Assistant plus ancien), utiliser **Ajouter une boîte mail** sur la page de l'intégration.
+4. Ouvrir **Mes colis** dans la barre latérale. La page est là dès que l'intégration est ajoutée : elle affiche les colis, et permet de les ajouter, de les compléter et de les actualiser. Si elle manque, recharger la page.
 
-Home Assistant ne permet pas à une intégration d'afficher une carte sur sa propre page dans les paramètres, d'où cette page dans la barre latérale. Pour l'enlever, ouvre ton profil et modifie la barre latérale.
+Home Assistant ne permet pas à une intégration d'afficher une carte sur sa propre page dans les paramètres, d'où cette page dans la barre latérale. Pour l'enlever, ouvrir le profil utilisateur et modifier la barre latérale.
 
-**Pour voir aussi tes colis sur un tableau de bord** (facultatif), ajoutes-y la carte : ouvre le tableau de bord, clique sur le crayon, puis sur **Ajouter une carte**, et cherche **Parcel Butler**.
+**Pour afficher aussi les colis sur un tableau de bord** (facultatif), y ajouter la carte : ouvrir le tableau de bord, cliquer sur le crayon, puis sur **Ajouter une carte**, et chercher **Parcel Butler**.
 
 ### Réglages
 
@@ -70,7 +70,7 @@ Ils s'affichent à l'ajout de l'intégration, et se changent ensuite sur sa page
 | Interroger l'Union postale universelle en dernier recours | activé | Lui envoie aussi le numéro d'un colis pour lequel un transporteur n'a pas de réponse. Utile pour le courrier international |
 | Afficher les commandes pas encore expédiées | activé | Voir [Commandes](#commandes-pas-encore-expédiées). Désactivé, elles sont gardées de côté, sans notification, jusqu'à leur expédition |
 | Afficher les colis sans numéro de suivi | activé | Désactivé, ceux connus par un mail qui ne donne pas leur numéro sont gardés de côté : ils n'apparaissent ni sur la page, ni dans la carte, les capteurs, le calendrier et les événements. Ils s'affichent quand un mail avec le même numéro de commande le donne. Certaines boutiques, comme Amazon, le donnent rarement |
-| Garder les colis dont la livraison n'est pas confirmée | activé | Seulement pour les colis sans numéro de suivi, quand ils sont affichés. Activé, ils restent jusqu'à ce qu'un mail confirme la livraison ou que tu les enlèves de la liste. Désactivé, ils quittent la liste tout seuls quelques jours après leur jour de livraison, et sont gardés de côté 90 jours au cas où tu le réactives |
+| Garder les colis dont la livraison n'est pas confirmée | activé | Seulement pour les colis sans numéro de suivi, quand ils sont affichés. Activé, ils restent jusqu'à ce qu'un mail confirme la livraison ou qu'ils soient enlevés de la liste. Désactivé, ils quittent la liste tout seuls quelques jours après leur jour de livraison, et sont gardés de côté 90 jours, au cas où le réglage serait réactivé |
 | Mode cadeau : masquer le contenu des colis | désactivé | Voir [Mode cadeau](#mode-cadeau) |
 | Mode cadeau : masquer aussi le nom de la boutique | désactivé | Ne compte que si le mode cadeau est activé |
 | Relever les boîtes mail toutes les | 10 min | |
@@ -81,66 +81,66 @@ Les réglages à cocher peuvent changer à tout moment, et s'appliquent aussitô
 
 Les transporteurs sont interrogés plus ou moins souvent selon le colis, pour éviter d'être bloqué : toutes les 15 minutes quand il est en cours de livraison, 30 minutes le jour prévu, une heure en transit, 2 heures quand il est prêt à retirer ou juste annoncé, et 6 heures s'il est encore seulement annoncé après 3 jours. Le bouton **Actualiser** les interroge tout de suite.
 
-Un mail que quelqu'un te transfère compte aussi, par exemple celui d'une commande faite par un proche : son colis porte le nom de la boutique, pas celui de la personne.
+Un mail transféré par quelqu'un d'autre compte aussi, par exemple celui d'une commande faite par un proche : son colis porte le nom de la boutique, pas celui de la personne.
 
-Chaque boîte mail a un bouton **Relire les mails**. Il remonte sur la durée du dernier réglage, complète ou corrige les colis déjà listés et ajoute ceux qui ont été manqués. Les colis que tu as enlevés de la liste ne reviennent pas, sauf un colis qui n'avait pas de numéro de suivi, si un mail suivant le donne. Si tu enlèves un colis en route, les autres colis de sa commande ne s'affichent pas non plus tant qu'ils n'ont pas de numéro ; si tu enlèves un colis déjà livré, ils s'affichent.
+Chaque boîte mail a un bouton **Relire les mails**. Il remonte sur la durée du dernier réglage, complète ou corrige les colis déjà listés et ajoute ceux qui ont été manqués. Les colis enlevés de la liste ne reviennent pas, sauf un colis qui n'avait pas de numéro de suivi, si un mail suivant le donne. Quand un colis en route est enlevé, les autres colis de sa commande ne s'affichent pas non plus tant qu'ils n'ont pas de numéro ; quand un colis déjà livré est enlevé, ils s'affichent.
 
 Ce que plusieurs mails disent du même colis est combiné, quel que soit leur ordre d'arrivée et la boîte où ils se trouvent : la boutique, la commande, le numéro, le jour de livraison. Cela n'est fait que s'ils donnent le même numéro de suivi ou le même numéro de commande, pour toutes les boutiques et tous les transporteurs. Un numéro de commande de moins de 8 caractères ne compte que dans la même boutique, car beaucoup utilisent les mêmes. Dans le doute, par exemple quand une commande arrive en plusieurs colis, rien n'est modifié : une boutique qui ne donne jamais de numéro de commande peut alors avoir plusieurs lignes pour le même colis.
 
 Chaque source complète les autres :
 
-- **Étapes** : celles du transporteur, plus celles que ton compte marchand donne avant ou après. Si le transporteur ne répond pas ou ne connaît pas le colis, celles du compte s'affichent à la place.
+- **Étapes** : celles du transporteur, plus celles que le compte marchand donne avant ou après. Si le transporteur ne répond pas ou ne connaît pas le colis, celles du compte s'affichent à la place.
 - **Jour prévu** : celui du transporteur. S'il n'en donne pas, ou s'il est injoignable, le dernier jour donné par un mail ou un compte.
 - **Livraison** : quand un mail ou un compte annonce la livraison en premier, le transporteur est encore interrogé, pendant un jour, pour ses dernières étapes et l'heure.
 - **Heures de livraison** : celles du transporteur, d'un compte ou d'un mail. Le mail que le transporteur envoie le matin est souvent plus précis que son site : le créneau le plus étroit ou le plus récent s'affiche.
 - **Point de retrait** : son nom et son adresse, donnés par le transporteur, ou sinon par le mail qui annonce l'arrivée du colis. Le dernier jour pour le retirer et les horaires d'ouverture s'affichent quand le transporteur les donne.
 - **Un autre transporteur pour la fin du trajet**, comme pour beaucoup de colis venus de l'étranger : ses étapes rejoignent celles du premier, et la carte nomme les deux. Cela n'est fait que si le premier transporteur donne le numéro chez l'autre.
-- **Ce qui t'est demandé** : des taxes à payer, avec leur montant et la page de paiement quand le transporteur les donne, un numéro fiscal, un document, une adresse ou un rendez-vous. La carte le dit en rouge, comme pour un colis qui repart vers l'expéditeur.
+- **Ce qui est demandé au destinataire** : des taxes à payer, avec leur montant et la page de paiement quand le transporteur les donne, un numéro fiscal, un document, une adresse ou un rendez-vous. La carte le dit en rouge, comme pour un colis qui repart vers l'expéditeur.
 
 ### Liens dans les mails des boutiques
 
 Certaines boutiques ne donnent pas de numéro dans leur mail, seulement un bouton vers une page de suivi. Quand le mail ne donne rien d'autre, Parcel Butler suit ce lien pour trouver le numéro :
 
-- Les pages d'AfterShip, Narvar, Sendcloud, parcelLab, ShipStation, 17TRACK et Shopify, entre autres, sont comprises, et les liens qui servent aux boutiques à compter les clics sont suivis. **La boutique peut alors voir que son lien a été ouvert**, comme si tu avais cliqué dessus.
-- Au plus 3 liens d'un mail sont ouverts, et seulement des adresses sur Internet, jamais celles de ton réseau. Si le numéro n'y est pas encore, Parcel Butler redemande plus tard.
-- Il faut l'application Parcel Engine. Avec un moteur que tu [fais tourner toi-même](#sans-applications), seuls les liens qui contiennent le numéro sont compris.
+- Les pages d'AfterShip, Narvar, Sendcloud, parcelLab, ShipStation, 17TRACK et Shopify, entre autres, sont comprises, et les liens qui servent aux boutiques à compter les clics sont suivis. **La boutique peut alors voir que son lien a été ouvert**, comme après un clic du destinataire.
+- Au plus 3 liens d'un mail sont ouverts, et seulement des adresses sur Internet, jamais celles du réseau local. Si le numéro n'y est pas encore, Parcel Butler redemande plus tard.
+- Il faut l'application Parcel Engine. Avec un moteur [installé sans application](#sans-applications), seuls les liens qui contiennent le numéro sont compris.
 
-Cela n'a été essayé qu'avec des liens inventés pour l'instant, pas avec de vrais mails. Si une boutique est ignorée, ouvre un ticket avec son nom.
+Cela n'a été essayé qu'avec des liens inventés pour l'instant, pas avec de vrais mails. Si une boutique est ignorée, ouvrir un ticket avec son nom.
 
 La carte commence par les colis à compléter. Viennent ensuite les colis en cours : d'abord ceux à retirer, puis ceux en livraison, puis les autres par date prévue, commandes pas encore expédiées comprises, et enfin ceux sans date. Les colis livrés terminent la liste, du plus récent au plus ancien.
 
-Chaque colis porte le nom de ce que tu as commandé quand il est connu, avec la boutique et le transporteur en dessous. L'information vient des mails de la boutique, quelle qu'elle soit, ou de ton compte Amazon ou Vinted Go. Dans un mail, un article n'est reconnu que par sa quantité, son numéro d'article ou des données destinées aux programmes : beaucoup de boutiques donnent l'un des trois, dans le mail qui confirme la commande ou dans celui qui l'expédie, mais pas toutes. Les transporteurs ne savent pas ce que contient un colis. Sans cette information, le colis porte le nom de la boutique. Si tu lui as donné un nom, ce nom passe en premier et ce que tu as commandé vient ensuite.
+Chaque colis porte le nom de l'article commandé quand il est connu, avec la boutique et le transporteur en dessous. L'information vient des mails de la boutique, quelle qu'elle soit, ou du compte Amazon ou Vinted Go. Dans un mail, un article n'est reconnu que par sa quantité, son numéro d'article ou des données destinées aux programmes : beaucoup de boutiques donnent l'un des trois, dans le mail qui confirme la commande ou dans celui qui l'expédie, mais pas toutes. Les transporteurs ne savent pas ce que contient un colis. Sans cette information, le colis porte le nom de la boutique. Un nom donné à la main passe en premier, et l'article commandé vient ensuite.
 
-Dans la carte, ouvre un colis pour voir son numéro de suivi, sa commande et son historique. **Ouvrir le mail** mène au dernier mail qui dit où il en est, hors mail d'assurance, avec Gmail, Outlook, Fastmail et iCloud. Pour Gmail, il s'ouvre dans le navigateur, sur un ordinateur ou un téléphone. Sur un téléphone, un mail que tu viens de mettre à la corbeille, ou d'en sortir, mène à la boîte de réception jusqu'à la relève suivante. Le bouton n'apparaît pas sur les tablettes, où il n'a pas été essayé. Pour Outlook, il s'ouvre aussi dans le navigateur. Si la boîte a été ajoutée avant la version 0.1.0-beta.9, reconfigure-la pour te reconnecter et autoriser les liens. Pour iCloud, il n'apparaît que sur iPhone, iPad ou Mac, et ouvre l'app Mail, où le compte doit être configuré. Pour les autres messageries, aucun lien vers un mail précis n'est connu. **Voir la commande** mène à la commande sur le site de la boutique, quand son mail en donne le lien. Pour Amazon, dont les mails ne le donnent pas, l'adresse est composée à partir du numéro de commande. La boutique peut te demander de te connecter. **Modifier** change le nom du colis, son transporteur ou son numéro. Un autre transporteur ou un autre numéro fait repartir le suivi de zéro.
+Dans la carte, ouvrir un colis pour voir son numéro de suivi, sa commande et son historique. **Ouvrir le mail** mène au dernier mail qui dit où il en est, hors mail d'assurance, avec Gmail, Outlook, Fastmail et iCloud. Pour Gmail, il s'ouvre dans le navigateur, sur un ordinateur ou un téléphone. Sur un téléphone, un mail tout juste mis à la corbeille, ou sorti de celle-ci, mène à la boîte de réception jusqu'à la relève suivante. Le bouton n'apparaît pas sur les tablettes, où il n'a pas été essayé. Pour Outlook, il s'ouvre aussi dans le navigateur. Si la boîte a été ajoutée avant la version 0.1.0-beta.9, la reconfigurer pour se reconnecter et autoriser les liens. Pour iCloud, il n'apparaît que sur iPhone, iPad ou Mac, et ouvre l'app Mail, où le compte doit être configuré. Pour les autres messageries, aucun lien vers un mail précis n'est connu. **Voir la commande** mène à la commande sur le site de la boutique, quand son mail en donne le lien. Pour Amazon, dont les mails ne le donnent pas, l'adresse est composée à partir du numéro de commande. La boutique peut demander une connexion. **Modifier** change le nom du colis, son transporteur ou son numéro. Un autre transporteur ou un autre numéro fait repartir le suivi de zéro.
 
-L'interface et la carte suivent la langue de ton Home Assistant : anglais, français, allemand, espagnol ou italien, et anglais pour toute autre langue. Les trois dernières n'ont pas encore été relues par des natifs : les corrections sont bienvenues.
+L'interface et la carte suivent la langue de Home Assistant : anglais, français, allemand, espagnol ou italien, et anglais pour toute autre langue. Les trois dernières n'ont pas encore été relues par des natifs : les corrections sont bienvenues.
 
 ### Mode cadeau
 
-Pour ne pas gâcher une surprise, active **Mode cadeau** dans les réglages. Ce que tu as commandé n'apparaît alors nulle part : page, carte, capteurs, calendrier, événements et actions.
+Pour ne pas gâcher une surprise, activer **Mode cadeau** dans les réglages. Le contenu des commandes n'apparaît alors nulle part : page, carte, capteurs, calendrier, événements et actions.
 
 - L'objet des mails est masqué aussi, car il nomme souvent l'article, tout comme les boutons **Ouvrir le mail** et **Voir la commande**. Le lien de suivi ne reste que s'il mène au site du transporteur.
-- La boutique, le transporteur, le numéro de suivi, le numéro de commande, les étapes et les noms que tu donnes toi-même restent visibles.
-- Pour masquer aussi la boutique, active en plus **Mode cadeau : masquer aussi le nom de la boutique**. Le colis porte alors son numéro de suivi, ou à défaut le nom de son transporteur. Son numéro de commande est masqué, car il trahit souvent la boutique, tout comme la photo de la livraison et le transporteur quand c'est la boutique elle-même, par exemple Amazon. Dans les étapes, « … » remplace le nom de la boutique. Les capteurs de tes comptes marchands et les diagnostics nomment toujours les boutiques.
-- Il s'applique à tous les colis. Désactive-le pour tout revoir : rien n'est perdu, car Parcel Butler connaît toujours le contenu, pour relier les mails aux colis.
-- Tu peux l'activer et le désactiver à tout moment, quelle que soit la date d'arrivée des colis. Que le mode soit activé ou non, l'historique de Home Assistant ne garde jamais le contenu ni la boutique, sauf ce qui a été enregistré avant la version 0.3.0-beta.10. Seules les notifications déjà envoyées restent.
+- La boutique, le transporteur, le numéro de suivi, le numéro de commande, les étapes et les noms donnés à la main restent visibles.
+- Pour masquer aussi la boutique, activer en plus **Mode cadeau : masquer aussi le nom de la boutique**. Le colis porte alors son numéro de suivi, ou à défaut le nom de son transporteur. Son numéro de commande est masqué, car il trahit souvent la boutique, tout comme la photo de la livraison et le transporteur quand c'est la boutique elle-même, par exemple Amazon. Dans les étapes, « … » remplace le nom de la boutique. Les capteurs des comptes marchands et les diagnostics nomment toujours les boutiques.
+- Il s'applique à tous les colis. Le désactiver pour tout revoir : rien n'est perdu, car Parcel Butler connaît toujours le contenu, pour relier les mails aux colis.
+- Il peut être activé et désactivé à tout moment, quelle que soit la date d'arrivée des colis. Que le mode soit activé ou non, l'historique de Home Assistant ne garde jamais le contenu ni la boutique, sauf ce qui a été enregistré avant la version 0.3.0-beta.10. Seules les notifications déjà envoyées restent.
 
 ## Le moteur
 
-Parcel Butler a besoin de l'application **Parcel Engine**, qui interroge les transporteurs. C'est toi qui l'installes, et Parcel Butler ne change jamais tes applications tout seul : quand il manque quelque chose, Home Assistant te le dit dans Paramètres, à la rubrique Corrections, et tu confirmes.
+Parcel Butler a besoin de l'application **Parcel Engine**, qui interroge les transporteurs. Elle s'installe à la main, et Parcel Butler ne modifie jamais les applications sans confirmation : quand il manque quelque chose, Home Assistant le signale dans Paramètres, à la rubrique Corrections.
 
 | Message | Que faire |
 | --- | --- |
-| L'application n'est pas installée | Suis le lien, puis appuie sur **Installer** et **Démarrer**. La page des colis le signale aussi |
-| Application arrêtée | Valide pour la démarrer. Pour que Home Assistant la relance si elle plante, active **Chien de garde** sur sa page |
-| Application à mettre à jour | Valide : la version dont ta version de Parcel Butler a besoin est installée, après une sauvegarde de l'application. Tu peux aussi passer par la liste des mises à jour |
-| Le moteur attend un réglage | Valide pour lui relier le navigateur, ou l'en détacher, et le redémarrer |
+| L'application n'est pas installée | Suivre le lien, puis appuyer sur **Installer** et **Démarrer**. La page des colis le signale aussi |
+| Application arrêtée | Valider pour la démarrer. Pour que Home Assistant la relance si elle plante, activer **Chien de garde** sur sa page |
+| Application à mettre à jour | Valider : la version requise par Parcel Butler est installée, après une sauvegarde de l'application. La liste des mises à jour convient aussi |
+| Le moteur attend un réglage | Valider pour lui relier le navigateur, ou l'en détacher, et le redémarrer |
 
-Les colis sont toujours suivis avec un moteur plus ancien, jusqu'à sa mise à jour. Si tu supprimes l'intégration, désinstalle aussi les applications, depuis leurs pages.
+Les colis sont toujours suivis avec un moteur plus ancien, jusqu'à sa mise à jour. Après la suppression de l'intégration, désinstaller aussi les applications, depuis leurs pages.
 
 ### Les transporteurs qui exigent un navigateur
 
-Certains sites refusent tout ce qui n'est pas un vrai navigateur. Pour eux, installe une seconde application, **Parcel Browser** : [ouvre sa page](https://my.home-assistant.io/redirect/supervisor_addon/?addon=7bb59d6c_parcel_browser&repository_url=https%3A%2F%2Fgithub.com%2Fvifhlab%2Fparcel-butler), appuie sur **Installer**, puis sur **Démarrer**, et confirme dans les corrections que le moteur peut s'en servir. Quand un colis attend cette application, Home Assistant et la page des colis te le disent. Désinstalle-la si tu n'en veux plus. Compte environ 3,5 Go de disque, 200 à 400 Mo de mémoire au repos et jusqu'à 1 Go pendant la lecture d'une page.
+Certains sites refusent tout ce qui n'est pas un vrai navigateur. Pour eux, installer une seconde application, **Parcel Browser** : [ouvrir sa page](https://my.home-assistant.io/redirect/supervisor_addon/?addon=7bb59d6c_parcel_browser&repository_url=https%3A%2F%2Fgithub.com%2Fvifhlab%2Fparcel-butler), appuyer sur **Installer**, puis sur **Démarrer**, et confirmer dans les corrections que le moteur peut s'en servir. Quand un colis attend cette application, Home Assistant et la page des colis le signalent. Elle peut être désinstallée à tout moment. Prévoir environ 3,5 Go de disque, 200 à 400 Mo de mémoire au repos et jusqu'à 1 Go pendant la lecture d'une page.
 
 | | Transporteurs |
 | --- | --- |
@@ -148,11 +148,11 @@ Certains sites refusent tout ce qui n'est pas un vrai navigateur. Pour eux, inst
 | S'en servent quand leur site refuse une demande | DHL (Allemagne), UPS, Chronopost, DPD Portugal, et d'autres |
 | Demandent un navigateur adapté à eux, ce que cette application n'est pas | FedEx, USPS, SF Express, DPD Grèce, J&T Express au Brésil et en Malaisie, et d'autres |
 
-Cette liste vient de la documentation du moteur. Avec l'application, Mondial Relay et DHL ont répondu pour l'instant, pour un colis chacun. DHL refuse les demandes du moteur : le navigateur ouvre donc sa page de suivi et Parcel Butler lit ce qu'elle affiche, sans le jour de livraison prévu. Les autres n'ont pas été essayés : un site peut quand même la refuser, ou changer. Passer un tel contrôle peut aussi être contraire aux conditions d'utilisation d'un site : utiliser le navigateur est ton choix, et tu peux le désinstaller à tout moment.
+Cette liste vient de la documentation du moteur. Avec l'application, Mondial Relay et DHL ont répondu pour l'instant, pour un colis chacun. DHL refuse les demandes du moteur : le navigateur ouvre donc sa page de suivi et Parcel Butler lit ce qu'elle affiche, sans le jour de livraison prévu. Les autres n'ont pas été essayés : un site peut quand même la refuser, ou changer. Passer un tel contrôle peut aussi être contraire aux conditions d'utilisation d'un site : l'utilisation du navigateur relève du choix de chacun, et il peut être désinstallé à tout moment.
 
 ### Sans applications
 
-Avec Home Assistant Container, lance `ghcr.io/plhery/universal-parcel-scraper:0.1941.0` avec Docker sur ton réseau local, et saisis son adresse à l'ajout de l'intégration. Les mises à jour sont alors à ta charge. Pour les transporteurs qui exigent un navigateur, lance aussi `ghcr.io/germondai/trawl:2.0.1` et donne son adresse au moteur, dans `FLARESOLVERR_URL`. Mets `SCRAPER_PROVIDERS` à une valeur vide si tu ne veux pas que l'Union postale universelle soit interrogée. N'expose pas le moteur sur Internet.
+Avec Home Assistant Container, lancer `ghcr.io/plhery/universal-parcel-scraper:0.1941.0` avec Docker sur le réseau local, et saisir son adresse à l'ajout de l'intégration. Les mises à jour se font alors à la main. Pour les transporteurs qui exigent un navigateur, lancer aussi `ghcr.io/germondai/trawl:2.0.1` et donner son adresse au moteur, dans `FLARESOLVERR_URL`. Mettre `SCRAPER_PROVIDERS` à une valeur vide pour que l'Union postale universelle ne soit pas interrogée. Ne pas exposer le moteur sur Internet.
 
 ## Messageries
 
@@ -172,41 +172,41 @@ Avec Home Assistant Container, lance `ghcr.io/plhery/universal-parcel-scraper:0.
 | Asie, Océanie : Daum, Naver, NetEase, QQ, Telstra, Xtra | de même |
 | Toute autre messagerie IMAP | « Autre », avec l'adresse de son serveur |
 
-La liste commence par les plus grandes, puis celles du pays réglé dans ton Home Assistant. Certaines demandent d'activer l'IMAP dans leurs réglages. Yahoo a le même serveur pour toutes ses adresses, comme yahoo.fr ou yahoo.de, sauf au Japon. La plupart de ces messageries n'ont jamais été essayées : leurs serveurs viennent de [la base de Thunderbird](https://github.com/thunderbird/autoconfig) ou de leur documentation.
+La liste commence par les plus grandes, puis celles du pays réglé dans Home Assistant. Certaines demandent d'activer l'IMAP dans leurs réglages. Yahoo a le même serveur pour toutes ses adresses, comme yahoo.fr ou yahoo.de, sauf au Japon. La plupart de ces messageries n'ont jamais été essayées : leurs serveurs viennent de [la base de Thunderbird](https://github.com/thunderbird/autoconfig) ou de leur documentation.
 
-Proton Mail et Tuta n'ont pas d'accès IMAP direct : redirige tes mails de livraison vers une autre boîte.
+Proton Mail et Tuta n'ont pas d'accès IMAP direct : rediriger les mails de livraison vers une autre boîte.
 
 ### Gmail
 
-Active la validation en deux étapes dans ton compte Google, puis crée un [mot de passe d'application](https://myaccount.google.com/apppasswords) et saisis-le dans Parcel Butler. Il donne accès à toute la boîte, que Parcel Butler ouvre en lecture seule. Il reste dans ton Home Assistant, et tu peux le supprimer sur la même page à tout moment.
+Activer la validation en deux étapes dans le compte Google, puis créer un [mot de passe d'application](https://myaccount.google.com/apppasswords) et le saisir dans Parcel Butler. Il donne accès à toute la boîte, que Parcel Butler ouvre en lecture seule. Il reste dans Home Assistant, et peut être supprimé sur la même page à tout moment.
 
-Google [ne propose pas de mot de passe d'application](https://support.google.com/accounts/answer/185833) à certains comptes : compte professionnel ou scolaire, Protection Avancée, ou validation en deux étapes par clés de sécurité seulement. Dans ce cas, transfère tes mails de livraison vers une autre boîte avec un filtre Gmail.
+Google [ne propose pas de mot de passe d'application](https://support.google.com/accounts/answer/185833) à certains comptes : compte professionnel ou scolaire, Protection Avancée, ou validation en deux étapes par clés de sécurité seulement. Dans ce cas, transférer les mails de livraison vers une autre boîte avec un filtre Gmail.
 
 ### Outlook, Hotmail et Live
 
-Microsoft n'accepte plus les mots de passe en IMAP : tu te connectes sur sa page, sans rien avoir à créer.
+Microsoft n'accepte plus les mots de passe en IMAP : la connexion se fait sur sa page, sans rien avoir à créer.
 
-1. Dans Parcel Butler, choisis Outlook et saisis ton adresse.
-2. Ouvre la page affichée, saisis le code et connecte-toi. Microsoft demande si Parcel Butler peut lire tes mails en IMAP, et peut dire que son éditeur n'est pas vérifié.
-3. Pour le bouton « Ouvrir le mail », autorise les liens et saisis un deuxième code, avec le même compte. Microsoft laisse alors Parcel Butler voir la liste de tes mails, sans leur contenu. Tu peux aussi terminer sans les liens.
-4. Si la boîte refuse l'accès, active l'IMAP dans les réglages d'Outlook.com, dans Courrier, Transfert et IMAP.
+1. Dans Parcel Butler, choisir Outlook et saisir l'adresse de la boîte.
+2. Ouvrir la page affichée, saisir le code et se connecter. Microsoft demande si Parcel Butler peut lire les mails en IMAP, et peut dire que son éditeur n'est pas vérifié.
+3. Pour le bouton « Ouvrir le mail », autoriser les liens et saisir un deuxième code, avec le même compte. Microsoft laisse alors Parcel Butler voir la liste des mails, sans leur contenu. Il est aussi possible de terminer sans les liens.
+4. Si la boîte refuse l'accès, activer l'IMAP dans les réglages d'Outlook.com, dans Courrier, Transfert et IMAP.
 
-Ton Home Assistant parle directement à Microsoft, et l'accès reste chez toi. Tu peux le retirer dans [ton compte Microsoft](https://account.live.com/consent/Manage). Un compte professionnel ou scolaire peut demander l'accord de son administrateur. S'il est refusé, crée dans Outlook une règle qui **redirige** les mails de livraison vers une autre boîte lue ici. Préfère-la à « transférer », qui remplace l'expéditeur d'origine : un mail transféré est lu aussi, mais sa boutique n'est alors connue que par les lignes que la messagerie recopie au-dessus du texte.
+Home Assistant communique directement avec Microsoft, et l'accès reste stocké localement. Il peut être retiré dans le [compte Microsoft](https://account.live.com/consent/Manage). Un compte professionnel ou scolaire peut demander l'accord de son administrateur. S'il est refusé, créer dans Outlook une règle qui **redirige** les mails de livraison vers une autre boîte lue ici. La préférer à « transférer », qui remplace l'expéditeur d'origine : un mail transféré est lu aussi, mais sa boutique n'est alors connue que par les lignes que la messagerie recopie au-dessus du texte.
 
 ### Dossiers à lire
 
-`INBOX` est la boîte de réception. C'est le seul dossier lu au départ, et il suffit, sauf si une règle ou un filtre range tes mails de livraison dans un autre dossier. Dans ce cas, ajoute ce dossier :
+`INBOX` est la boîte de réception. C'est le seul dossier lu au départ, et il suffit, sauf si une règle ou un filtre range les mails de livraison dans un autre dossier. Dans ce cas, ajouter ce dossier :
 
 - un nom par ligne, sans guillemets ;
-- avec les mêmes majuscules, espaces et accents que dans ta boîte ;
+- avec les mêmes majuscules, espaces et accents que dans la boîte ;
 - pour un dossier rangé dans un autre, le chemin complet, par exemple `Achats/Colis`. Le signe entre les deux dépend de la messagerie ;
-- les dossiers rangés dans `INBOX` ne sont pas lus avec lui : ajoute chacun d'eux.
+- les dossiers rangés dans `INBOX` ne sont pas lus avec lui : ajouter chacun d'eux.
 
-**Tu ne connais pas le nom exact ?** Saisis un nom qui n'existe pas, par exemple `x`, et continue. Parcel Butler affiche alors la liste des vrais dossiers de la boîte, et tu choisis dedans. Avec une connexion Microsoft, la liste vient après la connexion.
+**Si le nom exact n'est pas connu**, saisir un nom qui n'existe pas, par exemple `x`, et continuer. Parcel Butler affiche alors la liste des vrais dossiers de la boîte, où faire son choix. Avec une connexion Microsoft, la liste vient après la connexion.
 
 #### Dossiers avec Gmail
 
-Gmail a des libellés à la place des dossiers. Utilise le nom du libellé :
+Gmail a des libellés à la place des dossiers. Utiliser le nom du libellé :
 
 | Dans Gmail | À saisir |
 | --- | --- |
@@ -214,9 +214,9 @@ Gmail a des libellés à la place des dossiers. Utilise le nom du libellé :
 | Libellé « Colis » | `Colis` |
 | Libellé « Colis » dans « Achats » | `Achats/Colis` |
 | Tous les messages, y compris archivés | `[Gmail]/Tous les messages` |
-| Corbeille, si tu y mets tes mails de livraison | `[Gmail]/Corbeille` |
+| Corbeille, si elle reçoit les mails de livraison | `[Gmail]/Corbeille` |
 
-Les noms qui commencent par `[Gmail]/` suivent la langue de Gmail : `[Gmail]/All Mail` en anglais, par exemple. Si un libellé est introuvable, ouvre Gmail sur un ordinateur, puis les paramètres, **Voir tous les paramètres**, **Libellés**, et coche **Afficher dans IMAP** à côté de lui.
+Les noms qui commencent par `[Gmail]/` suivent la langue de Gmail : `[Gmail]/All Mail` en anglais, par exemple. Si un libellé est introuvable, ouvrir Gmail sur un ordinateur, puis les paramètres, **Voir tous les paramètres**, **Libellés**, et cocher **Afficher dans IMAP** à côté de lui.
 
 #### Dossiers avec Outlook
 
@@ -268,41 +268,41 @@ Les dossiers sont le plus souvent rangés dans `INBOX`, avec un point entre les 
 | Dossier « Colis » | `INBOX.Colis` |
 | Dossier « Colis » dans « Achats » | `INBOX.Achats.Colis` |
 
-Si le nom est refusé, choisis dans la liste que Parcel Butler affiche alors.
+Si le nom est refusé, choisir dans la liste que Parcel Butler affiche alors.
 
 #### Dossiers avec une autre messagerie
 
-Un dossier s'écrit en général de l'une de ces deux façons : `Achats/Colis`, ou `INBOX.Achats.Colis`. Cela dépend du serveur de mail, donc le plus sûr est la liste : saisis un nom qui n'existe pas, par exemple `x`, et choisis parmi les dossiers que Parcel Butler affiche alors.
+Un dossier s'écrit en général de l'une de ces deux façons : `Achats/Colis`, ou `INBOX.Achats.Colis`. Cela dépend du serveur de mail, donc le plus sûr est la liste : saisir un nom qui n'existe pas, par exemple `x`, et choisir parmi les dossiers que Parcel Butler affiche alors.
 
-Ces exemples viennent de la documentation des messageries et d'autres utilisateurs. Seule la liste montre ce que ta propre boîte utilise.
+Ces exemples viennent de la documentation des messageries et d'autres utilisateurs. Seule la liste montre ce que la boîte utilise réellement.
 
 ## Comptes marchands
 
-Facultatif. Un compte s'ajoute à tes boîtes mail et ne les remplace pas : ce que le marchand et les mails disent d'un colis est combiné, s'ils donnent le même numéro de suivi, de commande ou d'expédition. Sur la page de l'intégration, utilise **Ajouter un compte marchand**. Il est lu toutes les 30 minutes environ, ou quand tu appuies sur **Relire le compte** sur sa page, ou sur **Actualiser** pour tout. Il est alors interrogé au plus toutes les 5 minutes : si tu appuies trop tôt, un message dit quand réessayer.
+Facultatif. Un compte s'ajoute aux boîtes mail et ne les remplace pas : ce que le marchand et les mails disent d'un colis est combiné, s'ils donnent le même numéro de suivi, de commande ou d'expédition. Sur la page de l'intégration, utiliser **Ajouter un compte marchand**. Il est lu toutes les 30 minutes environ, ou à la demande : **Relire le compte** sur sa page, ou **Actualiser** pour tout. Il est alors interrogé au plus toutes les 5 minutes : en cas de demande trop rapprochée, un message indique quand réessayer.
 
-Aucun des deux marchands ne propose d'accès officiel pour cela. Parcel Butler lit les mêmes pages que toi, donc un changement de leur côté peut l'arrêter jusqu'à une mise à jour. Chacun a été essayé avec **un seul vrai compte pour l'instant**, sur Amazon.fr et Vinted Go en France. Les autres pays d'Amazon n'ont été essayés qu'en simulation.
+Aucun des deux marchands ne propose d'accès officiel pour cela. Parcel Butler lit les pages visibles par le titulaire du compte, donc un changement de leur côté peut l'arrêter jusqu'à une mise à jour. Chacun a été essayé avec **un seul vrai compte pour l'instant**, sur Amazon.fr et Vinted Go en France. Les autres pays d'Amazon n'ont été essayés qu'en simulation.
 
 ### Amazon
 
 À lire avant d'ajouter le compte :
 
-- **L'accès porte sur tout ton compte Amazon**, pas seulement sur tes commandes. Il reste dans ton Home Assistant, et dans ses sauvegardes.
-- **Ton mot de passe reste entre toi et Amazon.** Tu te connectes sur les pages d'Amazon, dans ton navigateur, avec n'importe quelle validation en deux étapes.
+- **L'accès porte sur tout le compte Amazon**, pas seulement sur les commandes. Il reste dans Home Assistant, et dans ses sauvegardes.
+- **Le mot de passe n'est jamais transmis à Parcel Butler.** La connexion se fait sur les pages d'Amazon, dans le navigateur, avec n'importe quelle validation en deux étapes.
 
 Pour l'ajouter :
 
-1. Choisis ton site Amazon et saisis l'adresse de ton compte, puis ouvre le lien vers la page de connexion d'Amazon. Un ordinateur est plus pratique qu'un téléphone, où l'application Amazon peut s'ouvrir à la place.
-2. Connecte-toi comme d'habitude. Si Amazon veut vérifier que tu n'es pas un robot, c'est à toi de répondre : un programme ne peut pas s'y connecter, et Parcel Butler n'essaie pas.
-3. Amazon finit sur **une page introuvable**. C'est normal : copie son adresse entière, qui contient `maplanding`, et colle-la dans Parcel Butler dans les minutes qui suivent. Ne partage pas cette adresse.
+1. Choisir le site Amazon et saisir l'adresse du compte, puis ouvrir le lien vers la page de connexion d'Amazon. Un ordinateur est plus pratique qu'un téléphone, où l'application Amazon peut s'ouvrir à la place.
+2. Se connecter comme d'habitude. Si Amazon affiche un contrôle anti-robot, y répondre soi-même : un programme ne peut pas s'y connecter, et Parcel Butler n'essaie pas.
+3. Amazon finit sur **une page introuvable**. C'est normal : copier son adresse entière, qui contient `maplanding`, et la coller dans Parcel Butler dans les minutes qui suivent. Ne pas partager cette adresse.
 
-Parcel Butler est alors enregistré comme un appareil, à la façon de l'intégration Alexa Devices de Home Assistant. Il apparaît sous le nom « Parcel Butler » dans les appareils de ton compte. Il ouvre la liste de tes commandes des 30 derniers jours (50 au plus) et la page de suivi de celles qui ne sont pas encore livrées. Il continue de suivre une commande plus ancienne encore en route, une fois qu'il l'a vue.
+Parcel Butler est alors enregistré comme un appareil, à la façon de l'intégration Alexa Devices de Home Assistant. Il apparaît sous le nom « Parcel Butler » dans les appareils du compte. Il ouvre la liste des commandes des 30 derniers jours (50 au plus) et la page de suivi de celles qui ne sont pas encore livrées. Il continue de suivre une commande plus ancienne encore en route, une fois qu'il l'a vue.
 
 Beaucoup de colis sont livrés par Amazon lui-même. Aucun transporteur ne connaît leur numéro : leurs étapes viennent alors de la page de suivi d'Amazon.
 
 Pour ces colis, Parcel Butler montre aussi ce qu'Amazon donne sur cette page :
 
-- **Le nombre d'arrêts avant le tien**, le jour de la livraison. Tant que le livreur est proche, la page de ces colis est lue toutes les 10 minutes environ, pour 3 d'entre eux au plus.
-- **La photo de la livraison**, quand le livreur en a pris une. Elle s'affiche dans la carte quand tu ouvres le colis, et l'entité image « Photo de la dernière livraison » montre la plus récente, pour tes notifications. Elle est gardée dans ton Home Assistant, et supprimée avec le colis.
+- **Le nombre d'arrêts avant la livraison**, le jour même. Tant que le livreur est proche, la page de ces colis est lue toutes les 10 minutes environ, pour 3 d'entre eux au plus.
+- **La photo de la livraison**, quand le livreur en a pris une. Elle s'affiche dans la carte à l'ouverture du colis, et l'entité image « Photo de la dernière livraison » montre la plus récente, pour les notifications. Elle est gardée dans Home Assistant, et supprimée avec le colis.
 
 Ces deux informations sont lues comme le fait un autre projet, et n'ont pas encore été vues ici sur un vrai colis.
 
@@ -310,40 +310,40 @@ Sites : amazon.ae, .ca, .co.uk, .co.za, .com, .com.au, .com.be, .com.br, .com.mx
 
 ### Vinted Go
 
-Saisis l'adresse de ton compte Vinted. Vinted Go envoie un mail avec un lien : copie le lien sans l'ouvrir, et colle-le dans Parcel Butler. Il n'y a pas de mot de passe.
+Saisir l'adresse du compte Vinted. Vinted Go envoie un mail avec un lien : copier le lien sans l'ouvrir, et le coller dans Parcel Butler. Il n'y a pas de mot de passe.
 
-Seuls les colis transportés par Vinted Go sont trouvés. Un achat Vinted envoyé avec un autre transporteur dépend toujours de ses mails, ou du numéro que tu ajoutes. Le compte est lu chez Vinted Go, le transporteur, car Vinted lui-même n'offre aucun accès aux acheteurs : le sien est [réservé à des vendeurs professionnels choisis](https://pro-docs.svc.vinted.com), et son site est protégé contre les programmes, une protection que Parcel Butler ne contourne pas. Les mails de Vinted ne donnent pas de numéro de commande : c'est donc le titre exact de l'article qui les relie aux mails de Vinted Go et au compte. Si deux achats en route ont le même titre, rien n'est associé.
+Seuls les colis transportés par Vinted Go sont trouvés. Un achat Vinted envoyé avec un autre transporteur dépend toujours de ses mails, ou du numéro ajouté à la main. Le compte est lu chez Vinted Go, le transporteur, car Vinted lui-même n'offre aucun accès aux acheteurs : le sien est [réservé à des vendeurs professionnels choisis](https://pro-docs.svc.vinted.com), et son site est protégé contre les programmes, une protection que Parcel Butler ne contourne pas. Les mails de Vinted ne donnent pas de numéro de commande : c'est donc le titre exact de l'article qui les relie aux mails de Vinted Go et au compte. Si deux achats en route ont le même titre, rien n'est associé.
 
 ### Si un marchand refuse
 
-Quand un marchand veut vérifier que tu n'es pas un robot, Parcel Butler ne contourne pas ce contrôle : il ne demande plus rien pendant 6 heures et Home Assistant affiche un message dans Paramètres, à la rubrique Corrections. Quand l'accès n'est plus accepté, une réparation te demande de te reconnecter. Tes mails sont toujours lus.
+Quand un marchand affiche un contrôle anti-robot, Parcel Butler ne contourne pas ce contrôle : il ne demande plus rien pendant 6 heures et Home Assistant affiche un message dans Paramètres, à la rubrique Corrections. Quand l'accès n'est plus accepté, une réparation demande de se reconnecter. Les mails sont toujours lus.
 
-Pour retirer l'accès, supprime le compte sur la page de l'intégration : Parcel Butler demande aussi au marchand de l'oublier, quand c'est possible. Pour Amazon, vérifie dans les appareils de ton compte que « Parcel Butler » a disparu.
+Pour retirer l'accès, supprimer le compte sur la page de l'intégration : Parcel Butler demande aussi au marchand de l'oublier, quand c'est possible. Pour Amazon, vérifier dans les appareils du compte que « Parcel Butler » a disparu.
 
 ## Comptes de transporteurs
 
-Facultatif, et nouveau : **aucun n'a encore été essayé avec un vrai compte**. Ton propre compte chez un transporteur liste les colis qui te sont envoyés : ils arrivent dans Parcel Butler avec leur numéro, même quand aucun mail ne le donne. Il s'ajoute à tes boîtes mail et à tes comptes marchands : un même numéro de suivi fait un seul colis. Sur la page de l'intégration, utilise **Ajouter un compte de transporteur**. Il est lu aussi souvent qu'un compte marchand, et a le même bouton **Relire le compte**.
+Facultatif, et nouveau : **aucun n'a encore été essayé avec un vrai compte**. Un compte client chez un transporteur liste les colis envoyés à son titulaire : ils arrivent dans Parcel Butler avec leur numéro, même quand aucun mail ne le donne. Il s'ajoute aux boîtes mail et aux comptes marchands : un même numéro de suivi fait un seul colis. Sur la page de l'intégration, utiliser **Ajouter un compte de transporteur**. Il est lu aussi souvent qu'un compte marchand, et a le même bouton **Relire le compte**.
 
-Pour la plupart, tu te connectes sur la page du transporteur, dans ton navigateur, et tu réponds toi-même à ses vérifications. Le mot de passe n'arrive jamais dans Parcel Butler. Tu copies ensuite l'adresse de la dernière page et tu la colles. Ne partage pas cette adresse. Airmee et Instabox n'ont pas de mot de passe : ils t'envoient un code, que tu saisis dans Parcel Butler.
+Pour la plupart, la connexion et les vérifications éventuelles se font sur la page du transporteur, dans le navigateur. Le mot de passe n'arrive jamais dans Parcel Butler. Il reste ensuite à copier l'adresse de la dernière page et à la coller. Ne pas partager cette adresse. Airmee et Instabox n'ont pas de mot de passe : ils envoient un code, à saisir dans Parcel Butler.
 
 Aucun de ces transporteurs ne propose d'accès officiel pour cela. Parcel Butler se connecte au service de leur application ou de leur site, avec son identifiant public, et dit pour le reste qu'il est Home Assistant. Le transporteur peut l'arrêter à tout moment.
 
 ### DHL (Allemagne)
 
-Pour les comptes clients de dhl.de. **DHL ne répond qu'en Allemagne** : ton Home Assistant doit être connecté à Internet depuis ce pays. Les comptes de DHL dans d'autres pays et ceux de DHL Express sont autre chose.
+Pour les comptes clients de dhl.de. **DHL ne répond qu'en Allemagne** : Home Assistant doit être connecté à Internet depuis ce pays. Les comptes de DHL dans d'autres pays et ceux de DHL Express sont autre chose.
 
-L'adresse de la dernière page commence par `dhllogin://` et aucun navigateur ne la montre dans sa barre d'adresse, il te faut donc un ordinateur :
+L'adresse de la dernière page commence par `dhllogin://` et aucun navigateur ne la montre dans sa barre d'adresse, un ordinateur est donc nécessaire :
 
-1. Ouvre un nouvel onglet, appuie sur `F12` (sur un Mac : `Cmd+Option+I`), choisis **Réseau** et active **Conserver le journal** (**Conserver les journaux** dans Firefox).
-2. Dans cet onglet, ouvre la page de connexion que donne Parcel Butler, et connecte-toi. La page semble ensuite s'arrêter, c'est normal.
-3. Trouve la ligne qui commence par `dhllogin:` et copie son **URL de requête**, en entier. Firefox n'affiche pas cette ligne : sélectionne la dernière, et copie l'en-tête de réponse **Location**.
-4. Colle-la dans Parcel Butler dans les minutes qui suivent.
+1. Ouvrir un nouvel onglet, appuyer sur `F12` (sur un Mac : `Cmd+Option+I`), choisir **Réseau** et activer **Conserver le journal** (**Conserver les journaux** dans Firefox).
+2. Dans cet onglet, ouvrir la page de connexion que donne Parcel Butler, et se connecter. La page semble ensuite s'arrêter, c'est normal.
+3. Trouver la ligne qui commence par `dhllogin:` et copier son **URL de requête**, en entier. Firefox n'affiche pas cette ligne : sélectionner la dernière, et copier l'en-tête de réponse **Location**.
+4. La coller dans Parcel Butler dans les minutes qui suivent.
 
-Le compte donne toutes les étapes, en allemand, l'heure prévue, et le point de retrait une fois le colis sur place. Ces colis n'ont plus besoin de l'[App navigateur](#les-transporteurs-qui-exigent-un-navigateur). Les lettres, les colis archivés et ceux que tu as envoyés sont laissés de côté.
+Le compte donne toutes les étapes, en allemand, l'heure prévue, et le point de retrait une fois le colis sur place. Ces colis n'ont plus besoin de l'[App navigateur](#les-transporteurs-qui-exigent-un-navigateur). Les lettres, les colis archivés et ceux envoyés depuis le compte sont laissés de côté.
 
 ### InPost (Pologne et Italie)
 
-Choisis le pays du compte, ouvre la page de connexion et connecte-toi avec ton numéro de téléphone. La barre d'adresse montre alors une adresse qui commence par `https://account.inpost-group.com/callback` : copie-la en entier et colle-la.
+Choisir le pays du compte, ouvrir la page de connexion et se connecter avec le numéro de téléphone. La barre d'adresse montre alors une adresse qui commence par `https://account.inpost-group.com/callback` : la copier en entier et la coller.
 
 L'auteur du programme repris ici n'avait pas encore vu de colis italien : l'Italie est donc la moins sûre des deux.
 
@@ -351,34 +351,34 @@ Le compte donne la consigne et, en Pologne, le dernier jour pour retirer le coli
 
 ### PostNL (Pays-Bas et Belgique)
 
-Pour les comptes de postnl.nl et postnl.be. Ouvre la page de connexion et connecte-toi comme d'habitude. La dernière page reste vide, c'est normal : copie son adresse entière, qui commence par `https://www.postnl.nl/silent-renew`, et colle-la.
+Pour les comptes de postnl.nl et postnl.be. Ouvrir la page de connexion et se connecter comme d'habitude. La dernière page reste vide, c'est normal : copier son adresse entière, qui commence par `https://www.postnl.nl/silent-renew`, et la coller.
 
-Le compte donne toutes les étapes, l'heure prévue, le point de retrait et le dernier jour pour retirer le colis. PostNL écrit en néerlandais si Home Assistant est en néerlandais, et en anglais sinon. Les colis que tu as envoyés sont laissés de côté.
+Le compte donne toutes les étapes, l'heure prévue, le point de retrait et le dernier jour pour retirer le colis. PostNL écrit en néerlandais si Home Assistant est en néerlandais, et en anglais sinon. Les colis envoyés depuis le compte sont laissés de côté.
 
 ### La Poste suisse
 
-Pour le compte SwissID que tu utilises sur post.ch ou dans l'application Post. Il te faut un ordinateur, car la dernière adresse ne reste pas dans la barre d'adresse :
+Pour le compte SwissID utilisé sur post.ch ou dans l'application Post. Un ordinateur est nécessaire, car la dernière adresse ne reste pas dans la barre d'adresse :
 
-1. Ouvre un nouvel onglet, appuie sur `F12` (sur un Mac : `Cmd+Option+I`), choisis **Réseau** et active **Conserver le journal** (**Conserver les journaux** dans Firefox).
-2. Dans cet onglet, ouvre la page de connexion que donne Parcel Butler, et connecte-toi. Tu arrives sur une page qui présente l'application Post, c'est normal.
-3. Écris `callback` dans le filtre, choisis la ligne qui commence par `https://app.post.ch/mainapp/auth/callback` et copie son **URL de requête**, en entier.
-4. Colle-la dans Parcel Butler dans les minutes qui suivent.
+1. Ouvrir un nouvel onglet, appuyer sur `F12` (sur un Mac : `Cmd+Option+I`), choisir **Réseau** et activer **Conserver le journal** (**Conserver les journaux** dans Firefox).
+2. Dans cet onglet, ouvrir la page de connexion que donne Parcel Butler, et se connecter. La page d'arrivée présente l'application Post, c'est normal.
+3. Écrire `callback` dans le filtre, choisir la ligne qui commence par `https://app.post.ch/mainapp/auth/callback` et copier son **URL de requête**, en entier.
+4. La coller dans Parcel Butler dans les minutes qui suivent.
 
-Le compte donne le numéro, l'expéditeur, le jour prévu, l'office où un colis attend et si des taxes sont à payer. Les étapes viennent du site de La Poste suisse, interrogé lui aussi. Si le compte a plusieurs profils, c'est le profil privé qui est lu. Les colis que tu as envoyés sont laissés de côté.
+Le compte donne le numéro, l'expéditeur, le jour prévu, l'office où un colis attend et si des taxes sont à payer. Les étapes viennent du site de La Poste suisse, interrogé lui aussi. Si le compte a plusieurs profils, c'est le profil privé qui est lu. Les colis envoyés depuis le compte sont laissés de côté.
 
 ### Airmee (Suède et Danemark)
 
-Saisis le numéro de téléphone que tu donnes aux boutiques, puis le code qu'Airmee envoie par SMS. Le compte donne toutes les étapes et le créneau de livraison.
+Saisir le numéro de téléphone donné aux boutiques, puis le code qu'Airmee envoie par SMS. Le compte donne toutes les étapes et le créneau de livraison.
 
 ### Instabox (Suède, Danemark, Finlande, Norvège, Pays-Bas, Belgique)
 
-Saisis l'adresse mail ou le numéro de téléphone de ton compte Instabox, puis le code reçu. Le compte donne l'état de chaque colis, son heure prévue, le nombre d'arrêts avant le tien, et pour une consigne son adresse, ses horaires et le dernier jour pour retirer le colis. Parcel Butler ne lit jamais le code qui ouvre la consigne. Les retours et les colis que tu as envoyés sont laissés de côté.
+Saisir l'adresse mail ou le numéro de téléphone du compte Instabox, puis le code reçu. Le compte donne l'état de chaque colis, son heure prévue, le nombre d'arrêts avant la livraison, et pour une consigne son adresse, ses horaires et le dernier jour pour retirer le colis. Parcel Butler ne lit jamais le code qui ouvre la consigne. Les retours et les colis envoyés depuis le compte sont laissés de côté.
 
-Airmee et Instabox ne permettent pas de retirer un accès : si tu supprimes le compte, Parcel Butler l'oublie, mais il n'est pas annulé chez eux.
+Airmee et Instabox ne permettent pas de retirer un accès : après la suppression du compte, Parcel Butler l'oublie, mais il n'est pas annulé chez eux.
 
 ### Autres transporteurs
 
-Beaucoup ont été étudiés. Leurs colis sont toujours trouvés dans tes mails, ou avec le numéro que tu ajoutes.
+Beaucoup ont été étudiés. Leurs colis sont toujours trouvés dans les mails, ou avec un numéro ajouté à la main.
 
 - **UPS My Choice, FedEx Delivery Manager, La Poste et Chronopost** : aucun accès utilisable à la liste d'un compte n'a été trouvé.
 - **Mondial Relay, DPD, Hermes, bpost, PostNord, Posti et USPS** : il faudrait des clés tirées de leur application, se faire passer pour elle, ou contourner un contrôle contre les programmes. Parcel Butler ne le fait pas.
@@ -401,18 +401,18 @@ Les mails de toute boutique sont lus quand ils confirment une commande ou annonc
 
 Le catalogue du moteur compte plus de 5 500 transporteurs, du monde entier : DHL, UPS, FedEx, DPD, GLS et InPost, la poste de la plupart des pays, et des transporteurs comme Chronopost, Mondial Relay, Colis Privé, Evri, Hermes, BRT, SEUR, PostNord, Packeta, OnTrac, Purolator, Delhivery ou YunExpress. Y figurer ne veut pas dire que cela marche déjà : voir [les limites de cette bêta](CHANGELOG.md), en anglais. Certains, comme Mondial Relay et DPD France, [exigent un navigateur](#les-transporteurs-qui-exigent-un-navigateur). Un transporteur peut changer son site ou bloquer les demandes pendant un temps : la carte le dit et Parcel Butler réessaie.
 
-**Les colis sans numéro**, fréquents avec Amazon, s'affichent, sauf si tu désactives ce réglage. Un [compte Amazon](#amazon) donne leur numéro, et retire ceux livrés depuis plus longtemps que la durée pendant laquelle tu gardes les colis livrés. Ils avancent quand même grâce aux mails : expédié, en livraison, livré.
+**Les colis sans numéro**, fréquents avec Amazon, s'affichent, sauf si ce réglage est désactivé. Un [compte Amazon](#amazon) donne leur numéro, et retire ceux livrés depuis plus longtemps que la durée de conservation des colis livrés. Ils avancent quand même grâce aux mails : expédié, en livraison, livré.
 
 ### Commandes pas encore expédiées
 
-Elles viennent des mails qui confirment une commande, et de ton [compte Amazon](#amazon). Une commande fait une seule ligne, même si elle part ensuite en plusieurs colis.
+Elles viennent des mails qui confirment une commande, et du [compte Amazon](#amazon). Une commande fait une seule ligne, même si elle part ensuite en plusieurs colis.
 
 - **Le mail doit donner le numéro de commande**, ou le titre de l'article pour Vinted. Sans lui, rien ne pourrait relier la commande à son colis, elle n'est donc pas affichée.
-- **Si le mail d'expédition ne répète pas ce numéro**, le colis apparaît à côté de sa commande. Retire la commande à la main, ou laisse-la partir toute seule.
+- **Si le mail d'expédition ne répète pas ce numéro**, le colis apparaît à côté de sa commande. La commande peut être retirée à la main ; sinon, elle quitte la liste toute seule.
 - **Une commande quitte la liste** si un mail dit qu'elle est annulée, ou 30 jours après son jour prévu, ou après son mail si elle n'en a pas. Si elle est expédiée plus tard, elle revient.
-- **Les courses à retirer en voiture** (Auchan Drive et autres drives), **les repas, billets et téléchargements** sont écartés autant que le mail le permet, même une fois prêts. Les colis de ces mêmes enseignes restent suivis. Si l'un d'eux apparaît quand même, tu peux le retirer.
+- **Les courses à retirer en voiture** (Auchan Drive et autres drives), **les repas, billets et téléchargements** sont écartés autant que le mail le permet, même une fois prêts. Les colis de ces mêmes enseignes restent suivis. Si l'un d'eux apparaît quand même, il peut être retiré à la main.
 
-Les mails déjà lus avant l'arrivée de ce réglage ne sont pas relus tout seuls : utilise **Relire les mails** sur la boîte.
+Les mails déjà lus avant l'arrivée de ce réglage ne sont pas relus tout seuls : utiliser **Relire les mails** sur la boîte.
 
 ### Langues et pays
 
@@ -420,36 +420,36 @@ Les mails sont lus dans les langues citées en haut de cette page. Les mots d'un
 
 Le pays réglé dans Home Assistant (Paramètres, Système, Général) aide quand un mail peut se lire de deux façons :
 
-- **DPD, GLS, Hermes, GOFO, Correos** et d'autres sont une société différente dans chaque pays. Le pays de la boutique et le tien disent laquelle, s'ils concordent. Sinon, seul le numéro le dit, et la carte peut te demander de choisir.
-- **01/02** est un jour de janvier aux États-Unis, et de février presque partout ailleurs. Si ni la boutique ni ton pays ne permettent de trancher, aucun jour prévu ne s'affiche.
+- **DPD, GLS, Hermes, GOFO, Correos** et d'autres sont une société différente dans chaque pays. Le pays de la boutique et celui de Home Assistant disent laquelle, s'ils concordent. Sinon, seul le numéro le dit, et la carte peut demander de choisir.
+- **01/02** est un jour de janvier aux États-Unis, et de février presque partout ailleurs. Si ni la boutique ni le pays réglé ne permettent de trancher, aucun jour prévu ne s'affiche.
 
 ## Quand une source ne marche plus
 
 Les marchands et les transporteurs changent leur site sans prévenir, et Parcel Butler peut alors ne plus rien y trouver. Quand une boîte mail, un compte ou un transporteur qui fonctionnait ne peut plus être lu, Home Assistant affiche une réparation.
 
-- Elle s'affiche après 24 heures et au moins 4 échecs de suite, pour ne pas te déranger lors d'une courte panne. Elle disparaît toute seule quand la source répond de nouveau ou, pour un transporteur, quand plus aucun colis ne l'attend.
-- Compte comme un échec un site qui ne répond pas, qui donne une réponse illisible, ou qui ne connaît soudain plus un colis en route. Quand aucune autre source ne répond non plus, ta connexion est sans doute en cause, et rien ne s'affiche.
-- Elle mène à un signalement sur GitHub déjà rempli, avec le nom du site, les versions et la dernière réponse, mais ni ton adresse ni un numéro de suivi. Rien n'est envoyé avant que tu le valides.
+- Elle s'affiche après 24 heures et au moins 4 échecs de suite, pour éviter une alerte lors d'une courte panne. Elle disparaît toute seule quand la source répond de nouveau ou, pour un transporteur, quand plus aucun colis ne l'attend.
+- Compte comme un échec un site qui ne répond pas, qui donne une réponse illisible, ou qui ne connaît soudain plus un colis en route. Quand aucune autre source ne répond non plus, la connexion est sans doute en cause, et rien ne s'affiche.
+- Elle mène à un signalement sur GitHub déjà rempli, avec le nom du site, les versions et la dernière réponse, mais ni adresse mail ni numéro de suivi. Rien n'est envoyé sans validation.
 
-Un changement reste difficile à remarquer : quand une boutique écrit ses mails autrement, ses colis peuvent être manqués sans aucun échec. Si un colis ne s'affiche pas, [signale-le](https://github.com/vifhlab/parcel-butler/issues).
+Un changement reste difficile à remarquer : quand une boutique écrit ses mails autrement, ses colis peuvent être manqués sans aucun échec. Si un colis ne s'affiche pas, [le signaler](https://github.com/vifhlab/parcel-butler/issues).
 
 ## Notifications
 
-Sur la page de l'intégration, utilise **Ajouter une notification**. Aucune automatisation à écrire : choisis qui est prévenu, et de quoi. Ajoutes-en une par personne si elles ne veulent pas la même chose.
+Sur la page de l'intégration, utiliser **Ajouter une notification**. Aucune automatisation à écrire : il suffit de choisir qui est prévenu, et de quoi. En ajouter une par personne si les besoins diffèrent.
 
-- **Envoyer à** : les téléphones avec l'application Home Assistant, tes autres services de notification, ou la cloche de la barre latérale de Home Assistant.
+- **Envoyer à** : les téléphones avec l'application Home Assistant, les autres services de notification, ou la cloche de la barre latérale de Home Assistant.
 - **Étapes à signaler** : en livraison, à retirer, action demandée, problème, livré et numéro de suivi manquant sont cochés. Commande confirmée, nouveau colis et toutes les autres étapes ne le sont pas, car elles sont fréquentes.
 - **Le rappel avant le dernier jour pour retirer un colis**, activé par défaut : la veille, à partir de 9 h, ou le dernier jour s'il n'est connu qu'à ce moment-là. Il faut que le transporteur donne ce jour, et plusieurs ne le font pas.
 
 À savoir :
 
 - **Une notification arrive un peu après l'étape**, 2 à 3 minutes environ. Pendant la lecture des mails, surtout avec « Relire les mails », un colis peut apparaître puis disparaître parce que son transporteur ou un compte dit que c'est fini. Parcel Butler attend la fin de la lecture et la réponse des transporteurs sur les colis tout juste trouvés, puis ne signale que ce qui est encore vrai. S'ils ne répondent pas, il signale ce qu'il sait au bout de 30 minutes.
-- Une livraison découverte avec plus de 2 jours de retard, et ce que tu fais toi-même dans Home Assistant, comme « Marquer livré », ne sont pas signalés.
-- Sur un téléphone, chaque colis a une seule notification, que la suivante remplace, et appuyer dessus ouvre la page de tes colis. Sur Android, leur son se règle dans le canal « Parcel Butler » de l'application. C'est pareil pour un groupe qui ne contient que des téléphones. Pour un groupe de ton fichier de configuration (YAML), indique-le avec **Les services choisis sont des groupes de téléphones**, car Home Assistant ne dit pas qui en fait partie. Les autres services, et un groupe qui les mélange avec des téléphones, ne reçoivent qu'un titre et un message : appuyer dessus ouvre alors la page d'accueil. C'est aussi le cas de deux téléphones qui ont le même nom : donne un nom différent à chacun dans l'application.
+- Une livraison découverte avec plus de 2 jours de retard, et les actions faites à la main dans Home Assistant, comme « Marquer livré », ne sont pas signalés.
+- Sur un téléphone, chaque colis a une seule notification, que la suivante remplace, et appuyer dessus ouvre la page des colis. Sur Android, leur son se règle dans le canal « Parcel Butler » de l'application. C'est pareil pour un groupe qui ne contient que des téléphones. Pour un groupe du fichier de configuration (YAML), l'indiquer avec **Les services choisis sont des groupes de téléphones**, car Home Assistant ne dit pas qui en fait partie. Les autres services, et un groupe qui les mélange avec des téléphones, ne reçoivent qu'un titre et un message : appuyer dessus ouvre alors la page d'accueil. C'est aussi le cas de deux téléphones qui ont le même nom : donner un nom différent à chacun dans l'application.
 - Le [mode cadeau](#mode-cadeau) s'applique.
-- **Envoyer un essai**, sur l'appareil de la notification, vérifie qu'elle arrive. Si un téléphone est supprimé de Home Assistant, un message te le dit dans les Corrections de Home Assistant.
+- **Envoyer un essai**, sur l'appareil de la notification, vérifie qu'elle arrive. Si un téléphone est supprimé de Home Assistant, un message le signale dans les Corrections de Home Assistant.
 
-Pour tout le reste, comme un autre texte ou une lampe qui s'allume, écris une [automatisation](#automatisations).
+Pour tout le reste, comme un autre texte ou une lampe qui s'allume, écrire une [automatisation](#automatisations).
 
 ## Automatisations
 
@@ -457,7 +457,7 @@ Tout peut se faire depuis les menus de Home Assistant, sans modèle à écrire, 
 
 ### Ce qui déclenche
 
-| Tu veux agir quand | Utilise |
+| Pour agir quand | Utiliser |
 |---|---|
 | Il arrive quelque chose à un colis : chacun compte, même si un autre est déjà dans ce cas | L'événement **Colis**, avec le déclencheur « Événement reçu » (`event.received`) et les types voulus (Home Assistant 2026.7 ou plus récent) |
 | Il y a, ou il n'y a plus, un colis dans ce cas | Les capteurs binaires **Colis en livraison**, **Colis à retirer**, **Action demandée** et **Problème de colis**, de Non à Oui, ou comme condition |
@@ -466,15 +466,15 @@ Tout peut se faire depuis les menus de Home Assistant, sans modèle à écrire, 
 | Un colis va être renvoyé | **Jours restants pour retirer**, par exemple en dessous de 2 : 0 veut dire que c'est le dernier jour. Seulement si le dernier jour est connu |
 | Il y a beaucoup de colis | Les compteurs : **En cours**, **Attendus aujourd'hui**, **À retirer**, **À compléter**, **Problèmes**, **Livrés récemment** |
 
-- Pour un capteur binaire, choisis de « Non » à « Oui » dans le déclencheur « État », soit `off` et `on` en YAML. Avec « à Oui » seul, l'automatisation se lance aussi quand Home Assistant redémarre alors qu'un colis est dans ce cas.
-- Mets l'automatisation en mode « File d'attente » : plusieurs colis peuvent être annoncés d'un coup.
+- Pour un capteur binaire, choisir de « Non » à « Oui » dans le déclencheur « État », soit `off` et `on` en YAML. Avec « à Oui » seul, l'automatisation se lance aussi quand Home Assistant redémarre alors qu'un colis est dans ce cas.
+- Mettre l'automatisation en mode « File d'attente » : plusieurs colis peuvent être annoncés d'un coup.
 - « Colis en livraison » s'éteint à la fin de la journée, même si le transporteur ne dit plus rien.
 
 Les types de l'événement sont `ordered`, `added`, `number_missing`, `status_changed`, `out_for_delivery`, `ready_for_pickup`, `action_needed`, `delivered` et `problem` :
 
-- `problem` couvre un passage manqué, un incident, un renvoi, et un transporteur qui te demande quelque chose, comme ton code postal. Le capteur binaire et le compteur ne comptent pas ce dernier cas : il est dans **À compléter**.
-- `action_needed` signale que quelque chose t'est demandé pour recevoir le colis, comme des taxes à payer : `action`, dans les données, dit quoi.
-- `delivered` couvre aussi un colis que tu es allé chercher, en point relais ou en consigne : la carte dit alors « Retiré », et les données contiennent `collected: true`.
+- `problem` couvre un passage manqué, un incident, un renvoi, et un transporteur qui demande quelque chose, comme un code postal. Le capteur binaire et le compteur ne comptent pas ce dernier cas : il est dans **À compléter**.
+- `action_needed` signale que quelque chose est demandé pour recevoir le colis, comme des taxes à payer : `action`, dans les données, dit quoi.
+- `delivered` couvre aussi un colis retiré en point relais ou en consigne : la carte dit alors « Retiré », et les données contiennent `collected: true`.
 - `number_missing` demande le réglage « Afficher les colis sans numéro de suivi ».
 - À la lecture d'une boîte mail, chaque colis est annoncé là où il en est, et non à chaque étape déjà passée, et ceux livrés depuis longtemps ne sont pas annoncés.
 
@@ -484,7 +484,7 @@ L'événement porte les détails de son colis en attributs. Les plus utiles :
 
 | Attribut | Contenu |
 |---|---|
-| `display_name` | Un seul nom pour le colis : celui que tu as donné, ou ce qui a été acheté, ou sinon la boutique |
+| `display_name` | Un seul nom pour le colis : celui donné à la main, ou ce qui a été acheté, ou sinon la boutique |
 | `carrier_name`, `shop` | Le transporteur et la boutique |
 | `status`, `place` | La dernière étape, avec les mots du transporteur, et le lieu |
 | `expected_day` | Le jour prévu, toujours sous forme de date. `expected_from` et `expected_until` donnent les heures, si elles sont connues |
@@ -492,11 +492,11 @@ L'événement porte les détails de son colis en attributs. Les plus utiles :
 | `collected` | Il a été retiré, et non livré à domicile |
 | `number`, `url` | Le numéro de suivi, et la page du transporteur |
 
-L'objet du mail, les liens vers le mail et vers la commande, et la page de la boutique ne sont plus dans les attributs ni dans les événements depuis la version 0.5.0-beta.4 : un tel lien peut ouvrir une commande sans se connecter, et tout utilisateur ou App qui lit tes entités l'aurait. L'action `parcel_butler.get_parcels` les donne sur demande, sous les noms `subject`, `mail_url`, `order_url` et `url`.
+L'objet du mail, les liens vers le mail et vers la commande, et la page de la boutique ne sont plus dans les attributs ni dans les événements depuis la version 0.5.0-beta.4 : un tel lien peut ouvrir une commande sans se connecter, et tout utilisateur ou App qui lit les entités l'aurait. L'action `parcel_butler.get_parcels` les donne sur demande, sous les noms `subject`, `mail_url`, `order_url` et `url`.
 
 Tous les capteurs, sauf ceux des boîtes mail et des comptes, ont `names`, la liste des colis dont ils parlent. Le [mode cadeau](#mode-cadeau) s'applique partout.
 
-Deux exemples. Les identifiants des entités dépendent de la langue de ton Home Assistant : vérifie-les dans la page de l'intégration.
+Deux exemples. Les identifiants des entités dépendent de la langue de Home Assistant : les vérifier dans la page de l'intégration.
 
 ```yaml
 # Chaque colis livré
@@ -546,13 +546,13 @@ actions:
 
 Actions : `parcel_butler.add_parcel`, `update_parcel`, `remove_parcel`, `mark_delivered`, `refresh`, `get_parcels`.
 
-## Tes données
+## Données personnelles
 
-Si tu ajoutes un [compte marchand](#comptes-marchands), Home Assistant garde son adresse et un jeton d'accès, et pour chaque colis son numéro, son contenu, son numéro de commande et ses étapes. Ils ne sont échangés qu'avec ce marchand. Les photos des livraisons d'Amazon sont gardées aussi, tant que leur colis est dans la liste. Il en va de même pour un [compte de transporteur](#comptes-de-transporteurs), nommé par ton adresse mail ou ton numéro de téléphone.
+Quand un [compte marchand](#comptes-marchands) est ajouté, Home Assistant garde son adresse et un jeton d'accès, et pour chaque colis son numéro, son contenu, son numéro de commande et ses étapes. Ils ne sont échangés qu'avec ce marchand. Les photos des livraisons d'Amazon sont gardées aussi, tant que leur colis est dans la liste. Il en va de même pour un [compte de transporteur](#comptes-de-transporteurs), nommé par l'adresse mail ou le numéro de téléphone du titulaire.
 
-Home Assistant garde les mots de passe et les jetons dans sa configuration, comme pour toute intégration : protège tes sauvegardes. Pour les mails qui annoncent un colis, seuls l'objet, la date, l'identifiant du mail, la boutique, le numéro de commande, le point de retrait et les informations de suivi sont gardés, avec des empreintes des références citées dans les mails des transporteurs, pour reconnaître plus tard un numéro de commande. Le numéro de suivi, et le code postal si tu le donnes, ne sont envoyés qu'aux sites de suivi que le moteur interroge. Quand un transporteur n'a pas de réponse, le numéro seul est aussi envoyé à l'Union postale universelle, l'organisme des services postaux du monde, sauf si tu désactives ce réglage. Aucun service de suivi commercial n'est utilisé, sauf pour ouvrir la [page de suivi d'une boutique](#liens-dans-les-mails-des-boutiques) hébergée par l'un d'eux. À son démarrage, le navigateur facultatif demande ton adresse IP publique à un service public, comme ipify.org, pour régler son fuseau horaire.
+Home Assistant garde les mots de passe et les jetons dans sa configuration, comme pour toute intégration : les sauvegardes sont donc à protéger. Pour les mails qui annoncent un colis, seuls l'objet, la date, l'identifiant du mail, la boutique, le numéro de commande, le point de retrait et les informations de suivi sont gardés, avec des empreintes des références citées dans les mails des transporteurs, pour reconnaître plus tard un numéro de commande. Le numéro de suivi, et le code postal s'il est renseigné, ne sont envoyés qu'aux sites de suivi que le moteur interroge. Quand un transporteur n'a pas de réponse, le numéro seul est aussi envoyé à l'Union postale universelle, l'organisme des services postaux du monde, sauf si ce réglage est désactivé. Aucun service de suivi commercial n'est utilisé, sauf pour ouvrir la [page de suivi d'une boutique](#liens-dans-les-mails-des-boutiques) hébergée par l'un d'eux. À son démarrage, le navigateur facultatif demande l'adresse IP publique à un service public, comme ipify.org, pour régler son fuseau horaire.
 
-Tous les utilisateurs de ton Home Assistant peuvent voir les colis sur la page et la carte, avec l'objet et les liens de leurs mails. Dans un objet, « … » remplace le code pour retirer un colis quand il est reconnu, ce qui n'est pas toujours le cas. Le journal nomme ta messagerie, et non ton adresse.
+Tous les utilisateurs de Home Assistant peuvent voir les colis sur la page et la carte, avec l'objet et les liens de leurs mails. Dans un objet, « … » remplace le code pour retirer un colis quand il est reconnu, ce qui n'est pas toujours le cas. Le journal nomme la messagerie, et non l'adresse.
 
 L'intégration elle-même est téléchargée depuis GitHub, qui montre publiquement combien de fois chaque version a été téléchargée, sans dire par qui.
 
@@ -574,4 +574,4 @@ Ce projet n'est affilié ni à Home Assistant, ni à Nabu Casa, ni à Peek, ni �
 
 Ce projet est fait sur le temps libre. Pour encourager la suite : [Ko-fi](https://ko-fi.com/vifhlab).
 
-Tu peux aussi aider gratuitement, en laissant Home Assistant compter les installations : Paramètres, Système, Analyses, active « Analyses de base » puis « Utilisation ». Home Assistant envoie alors, de façon anonyme, la liste des intégrations utilisées, et le total est [public](https://analytics.home-assistant.io/custom_integrations.json). L'intégration elle-même n'envoie rien.
+Une autre façon d'aider, gratuite, est de laisser Home Assistant compter les installations : Paramètres, Système, Analyses, activer « Analyses de base » puis « Utilisation ». Home Assistant envoie alors, de façon anonyme, la liste des intégrations utilisées, et le total est [public](https://analytics.home-assistant.io/custom_integrations.json). L'intégration elle-même n'envoie rien.
