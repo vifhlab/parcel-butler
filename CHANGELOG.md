@@ -2,6 +2,12 @@
 
 Notable changes of each version. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). While the version starts with 0, behavior can change in a minor version; it is then stated at the top of that version.
 
+## [Unreleased]
+
+### Changed
+
+- The six carrier accounts (DHL in Germany, InPost, PostNL, Swiss Post, Airmee and Instabox) are marked as experimental when adding one and in the README: none has been tried with a real account yet. A new issue template collects what works and what does not.
+
 ## [0.6.2] - 2027-01-01
 
 The apps do not change.

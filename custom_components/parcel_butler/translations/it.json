@@ -497,14 +497,14 @@
       "step": {
         "user": {
           "title": "Account di corriere",
-          "description": "Un account cliente presso un corriere elenca i pacchi inviati al suo titolare: arrivano qui da soli, con il loro numero. Si aggiunge alle email e lo legge Home Assistant, circa ogni 30 minuti.",
+          "description": "Un account cliente presso un corriere elenca i pacchi inviati al suo titolare: arrivano qui da soli, con il loro numero. Si aggiunge alle email e lo legge Home Assistant, circa ogni 30 minuti.\n\nQuesti account sono **sperimentali**: nessuno è stato ancora provato con un account reale, quindi l'accesso o la lettura dei pacchi può non riuscire. I riscontri sono utili, che funzioni o no: [comunicare il risultato]({report}), senza alcun dato personale.",
           "menu_options": {
-            "dhl": "DHL (Germania)",
-            "inpost": "InPost",
-            "postnl": "PostNL (Paesi Bassi, Belgio)",
-            "swiss_post": "Posta svizzera",
-            "airmee": "Airmee (Svezia, Danimarca)",
-            "instabox": "Instabox"
+            "dhl": "DHL (Germania, sperimentale)",
+            "inpost": "InPost (sperimentale)",
+            "postnl": "PostNL (Paesi Bassi, Belgio, sperimentale)",
+            "swiss_post": "Posta svizzera (sperimentale)",
+            "airmee": "Airmee (Svezia, Danimarca, sperimentale)",
+            "instabox": "Instabox (sperimentale)"
           }
         },
         "dhl": {

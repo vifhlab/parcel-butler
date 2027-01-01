@@ -15,7 +15,7 @@
 
 - **Une liste qui se remplit seule.** Les commandes et les numéros de suivi sont trouvés dans les mails des boutiques et des transporteurs, ouverts en lecture seule : Gmail, Outlook, iCloud, Yahoo ou toute boîte IMAP.
 - **Un seul endroit au lieu de dix applications.** Étapes, jour prévu, point de retrait et dernier jour pour retirer, si le transporteur les donne. Certains transporteurs ne peuvent pas encore être lus, ou demandent une seconde application : voir [Boutiques et transporteurs](#boutiques-et-transporteurs).
-- **Ce que les mails ne disent pas.** Un [compte Amazon ou Vinted Go](#comptes-marchands) donne les numéros manquants, et un [compte de transporteur](#comptes-de-transporteurs) liste les colis en route : DHL, InPost, PostNL, La Poste suisse, Airmee et Instabox, selon le pays. Les deux sont facultatifs.
+- **Ce que les mails ne disent pas.** Un [compte Amazon ou Vinted Go](#comptes-marchands) donne les numéros manquants, et un [compte de transporteur](#comptes-de-transporteurs) liste les colis en route : DHL, InPost, PostNL, La Poste suisse, Airmee et Instabox, selon le pays (expérimental). Les deux sont facultatifs.
 - **Prévenu au bon moment.** Des [notifications](#notifications) sur les téléphones, pour les étapes choisies, sans écrire d'automatisation. Un calendrier, des capteurs et des événements servent aux [automatisations](#automatisations).
 - **Pas de surprise gâchée.** Le [mode cadeau](#mode-cadeau) masque le contenu des colis.
 - **Respectueux de la vie privée.** Aucun service de suivi commercial : Home Assistant lit lui-même les mails, et les transporteurs sont interrogés directement depuis le réseau local. Voir [Données personnelles](#données-personnelles).
@@ -296,7 +296,9 @@ Pour retirer l'accès, supprimer le compte sur la page de l'intégration : Parce
 
 ## Comptes de transporteurs
 
-Facultatif, et nouveau : **aucun vrai compte n'a encore été essayé**, voir [Ce qui a été essayé](#ce-qui-a-été-essayé). Un compte client chez un transporteur liste les colis envoyés à son titulaire : ils arrivent dans Parcel Butler avec leur numéro, même quand aucun mail ne le donne. Il s'ajoute aux boîtes mail et aux comptes marchands : un même numéro de suivi fait un seul colis. Sur la page de l'intégration, utiliser **Ajouter un compte de transporteur**. Il est lu aussi souvent qu'un compte marchand, et a le même bouton **Actualiser le compte**.
+> **Expérimental.** Aucun de ces six comptes n'a encore été essayé avec un vrai compte, seulement en simulation : la connexion ou la lecture des colis peut échouer. Les retours sont utiles, que cela marche ou non : [indiquer le résultat](https://github.com/vifhlab/parcel-butler/issues/new?template=carrier_account.yml) (formulaire en anglais, réponses en français acceptées), sans aucune donnée personnelle. Voir aussi [Ce qui a été essayé](#ce-qui-a-été-essayé).
+
+Facultatif. Un compte client chez un transporteur liste les colis envoyés à son titulaire : ils arrivent dans Parcel Butler avec leur numéro, même quand aucun mail ne le donne. Il s'ajoute aux boîtes mail et aux comptes marchands : un même numéro de suivi fait un seul colis. Sur la page de l'intégration, utiliser **Ajouter un compte de transporteur**. Il est lu aussi souvent qu'un compte marchand, et a le même bouton **Actualiser le compte**.
 
 Pour la plupart, la connexion et les vérifications éventuelles se font sur la page du transporteur, dans le navigateur. Le mot de passe n'arrive jamais dans Parcel Butler. Il reste ensuite à copier l'adresse de la dernière page et à la coller. Ne pas partager cette adresse. Airmee et Instabox n'ont pas de mot de passe : ils envoient un code, à saisir dans Parcel Butler.
 
@@ -411,7 +413,7 @@ Parcel Butler est récent, et n'a tourné que sur quelques installations. Le res
 | Transporteurs | La Poste (Colissimo), Chronopost et Yanwen | Les autres, que le moteur prend en charge |
 | [Transporteurs qui exigent un navigateur](#les-transporteurs-qui-exigent-un-navigateur) | Mondial Relay et DHL, un colis chacun | Les autres |
 | [Comptes marchands](#comptes-marchands) | Un compte chacun, sur Amazon.fr et Vinted Go en France | Les autres pays, et le nombre d'arrêts restants chez Amazon |
-| [Comptes de transporteurs](#comptes-de-transporteurs) | | Aucun avec un vrai compte |
+| [Comptes de transporteurs](#comptes-de-transporteurs), expérimentaux | | Les six : DHL (Allemagne), InPost, PostNL, La Poste suisse, Airmee et Instabox |
 | Reconnexion demandée par Home Assistant | | Essayée seulement en simulation |
 | **Ouvrir le mail** | Ordinateurs et téléphones | Tablettes, où le bouton n'apparaît pas |
 | Traductions | | L'allemand, l'espagnol et l'italien n'ont pas été relus par des natifs |

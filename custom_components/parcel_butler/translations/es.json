@@ -497,14 +497,14 @@
       "step": {
         "user": {
           "title": "Cuenta de transportista",
-          "description": "Una cuenta de cliente en un transportista muestra los paquetes enviados a su titular: llegan aquí solos, con su número. Se suma a los correos, y la lee Home Assistant cada 30 minutos aproximadamente.",
+          "description": "Una cuenta de cliente en un transportista muestra los paquetes enviados a su titular: llegan aquí solos, con su número. Se suma a los correos, y la lee Home Assistant cada 30 minutos aproximadamente.\n\nEstas cuentas son **experimentales**: ninguna se ha probado todavía con una cuenta real, así que el inicio de sesión o la lectura de los paquetes puede fallar. Los comentarios ayudan, funcione o no: [contar el resultado]({report}), sin ningún dato personal.",
           "menu_options": {
-            "dhl": "DHL (Alemania)",
-            "inpost": "InPost",
-            "postnl": "PostNL (Países Bajos, Bélgica)",
-            "swiss_post": "Correos de Suiza",
-            "airmee": "Airmee (Suecia, Dinamarca)",
-            "instabox": "Instabox"
+            "dhl": "DHL (Alemania, experimental)",
+            "inpost": "InPost (experimental)",
+            "postnl": "PostNL (Países Bajos, Bélgica, experimental)",
+            "swiss_post": "Correos de Suiza (experimental)",
+            "airmee": "Airmee (Suecia, Dinamarca, experimental)",
+            "instabox": "Instabox (experimental)"
           }
         },
         "dhl": {
