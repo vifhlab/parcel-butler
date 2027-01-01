@@ -17,11 +17,11 @@ from typing import TYPE_CHECKING, Any
 from urllib.parse import quote
 
 from homeassistant.components import persistent_notification
-from homeassistant.config_entries import ConfigSubentry
+from homeassistant.config_entries import ConfigEntry, ConfigSubentry
 from homeassistant.const import ATTR_ENTITY_ID, ATTR_SUPPORTED_FEATURES
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
-from homeassistant.helpers import entity_registry as er, issue_registry as ir
+from homeassistant.helpers import device_registry as dr, entity_registry as er, issue_registry as ir
 from homeassistant.util import dt as dt_util, slugify
 
 from .const import (
@@ -61,7 +61,6 @@ PHONE, ENTITY, SERVICE = "phone", "entity", "service"
 SCREEN = "screen:"  # Home Assistant itself
 NOTIFY = "notify"
 MOBILE_APP = "mobile_app"
-ATTR_DEVICE_NAME = "device_name"
 # Not someone to tell: "whichever service comes first", and what the other targets here already do.
 _GENERAL = {"notify", "send_message", "persistent_notification"}
 
@@ -77,6 +76,13 @@ def _entity_of(hass: HomeAssistant, entry_id: str) -> str:
 
 
 @callback
+def _name_of(hass: HomeAssistant, entry: ConfigEntry) -> str:
+    """The name that the app gives to its phone, whatever the user called it in Home Assistant."""
+    devices = dr.async_entries_for_config_entry(dr.async_get(hass), entry.entry_id)
+    return next((d.name for d in devices if d.name), entry.title)
+
+
+@callback
 def _phones(hass: HomeAssistant) -> dict[str, tuple[str, str]]:
     """The phones with the app of Home Assistant: their name, and their action, which changes with this name.
 
@@ -85,7 +91,7 @@ def _phones(hass: HomeAssistant) -> dict[str, tuple[str, str]]:
     """
     entries = hass.config_entries.async_loaded_entries(MOBILE_APP)
     # The action has the name of the phone. With two phones of the same name, nothing tells whose it is.
-    actions = {e.entry_id: slugify(f"{MOBILE_APP}_{e.data.get(ATTR_DEVICE_NAME) or e.title}") for e in entries}
+    actions = {e.entry_id: slugify(f"{MOBILE_APP}_{_name_of(hass, e)}") for e in entries}
     shared = Counter(actions.values())
     found = {}
     for entry in entries:

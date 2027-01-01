@@ -22,6 +22,8 @@ from homeassistant.util import dt as dt_util
 
 from custom_components.parcel_butler.diagnostics import async_get_config_entry_diagnostics
 from custom_components.parcel_butler.engine import EngineError
+from custom_components.parcel_butler.mail.imap import Scan
+from custom_components.parcel_butler.mail.parse import open_mail
 from custom_components.parcel_butler.photos import MAX_BYTES, PhotoView, async_download
 from custom_components.parcel_butler.shops import ShopAuthError, ShopCaptchaError, ShopError, ShopParcel
 from custom_components.parcel_butler.shops.amazon import Amazon, parse_orders, parse_tracking, shipment_in, site_for
@@ -31,7 +33,7 @@ from custom_components.parcel_butler.sources import async_sign_out, shop_session
 
 from .conftest import MAILBOX, asked_again
 from .samples import UPS, raw
-from .test_integration import act, parcels
+from .test_integration import act, parcels, press_reread
 
 NOW = datetime(2026, 12, 29, 12, tzinfo=UTC)
 BASE = "https://www.amazon.fr"
@@ -99,14 +101,10 @@ def amazon_parcel(**changes) -> ShopParcel:
 @pytest.fixture
 def new_shop(hass, engine, inbox, new_entry):
     """Adds the integration, then an account at a shop, and reads it."""
-
     async def add(*mails, data=AMAZON, **options):
         from types import MappingProxyType
 
         from homeassistant.config_entries import ConfigSubentry
-
-        from custom_components.parcel_butler.mail.imap import Scan
-        from custom_components.parcel_butler.mail.parse import open_mail
 
         inbox.return_value = {"INBOX": Scan([open_mail(m) for m in mails], {"validity": 1, "uid": 1})}
         entry = await new_entry(MAILBOX, **options)
@@ -317,9 +315,6 @@ def vinted_go_mail(title: str = "Pin's d'été", number: str = "1795000000000067
 
 
 async def bring(entry, inbox, *mails) -> None:
-    from custom_components.parcel_butler.mail.imap import Scan
-    from custom_components.parcel_butler.mail.parse import open_mail
-
     inbox.return_value = {"INBOX": Scan([open_mail(m) for m in mails], {"validity": 1, "uid": 9})}
     await entry.runtime_data.async_scan()
 
@@ -394,9 +389,6 @@ async def test_vinted_finished_is_not_brought_back(hass, engine, inbox, new_shop
 
 
 async def test_the_mail_comes_after_the_account(hass, engine, inbox, new_shop, told) -> None:
-    from custom_components.parcel_butler.mail.imap import Scan
-    from custom_components.parcel_butler.mail.parse import open_mail
-
     told.return_value = [amazon_parcel(number=UPS)]
     entry = await new_shop()
     inbox.return_value = {"INBOX": Scan([open_mail(shipped_mail())], {"validity": 1, "uid": 2})}
@@ -446,13 +438,9 @@ async def test_in_doubt_nothing_is_combined(hass, new_shop, told) -> None:
 
 async def test_a_delivered_parcel_does_not_come_back_with_its_mail(hass, inbox, new_shop, told) -> None:
     """The account says once that a parcel was delivered. Its mail, read again, only says that it was sent."""
-    from .test_integration import press_reread
-
     told.return_value = [amazon_parcel(number=UPS, stage="delivered", done=True)]
     entry = await new_shop(show_unnumbered=True, keep_unconfirmed=True)
     manager = entry.runtime_data
-    from custom_components.parcel_butler.mail.imap import Scan
-    from custom_components.parcel_butler.mail.parse import open_mail
 
     inbox.return_value = {"INBOX": Scan([open_mail(shipped_mail())], {"validity": 1, "uid": 2})}
     await press_reread(hass)
@@ -533,9 +521,6 @@ async def test_the_mail_of_a_finished_order_without_a_link(hass, inbox, new_shop
 
 
 async def test_a_mail_about_another_parcel_of_the_order(hass, inbox, new_shop, told) -> None:
-    from custom_components.parcel_butler.mail.imap import Scan
-    from custom_components.parcel_butler.mail.parse import open_mail
-
     told.return_value = [amazon_parcel(number="FR1", own_delivery=True)]
     entry = await new_shop()
     inbox.return_value = {"INBOX": Scan([open_mail(shipped_mail("SHIP2"))], {"validity": 1, "uid": 2})}
@@ -567,6 +552,42 @@ async def test_removed_by_the_user(hass, new_shop, told) -> None:
     await act(hass, "remove_parcel", parcel="FR1")
     await again(hass, entry)
     assert await parcels(hass) == []
+
+
+async def test_removed_by_the_user_then_named_by_a_mail(hass, inbox, new_shop, told) -> None:
+    """The account knows that the parcel of this mail is the one removed: reading the mail again must not bring it back."""
+    told.return_value = [amazon_parcel(number="FR1", own_delivery=True)]
+    entry = await new_shop()
+    manager = entry.runtime_data
+    await act(hass, "remove_parcel", parcel="FR1")
+    manager._ignored = {"FR1": None}  # as an earlier version left it
+    inbox.return_value = {"INBOX": Scan([open_mail(shipped_mail())], {"validity": 1, "uid": 2})}
+    await again(hass, entry)
+    assert await parcels(hass) == []
+    told.return_value = []
+    await press_reread(hass)
+    assert await parcels(hass) == []
+
+
+async def test_one_odd_parcel_does_not_hide_the_others(hass, new_shop, told) -> None:
+    told.return_value = [amazon_parcel(number="FR1", own_delivery=True)]
+    entry = await new_shop()
+    told.return_value = [
+        amazon_parcel(key=f"SHIP{n}", order=f"{n}{ORDER[1:]}", number=f"FR{n}", own_delivery=True) for n in (1, 2, 3)
+    ]
+    manager = entry.runtime_data
+    real = manager._async_apply_shop
+
+    async def apply(parcel, *args):
+        if parcel.number == "FR2":
+            raise RuntimeError("odd")
+        await real(parcel, *args)
+
+    with patch.object(manager, "_async_apply_shop", apply):
+        await again(hass, entry)
+    assert {p["number"] for p in await parcels(hass)} == {"FR1", "FR3"}
+    (key, account), = manager.accounts.items()
+    assert account.error == "" and manager.health[key].failures == 1, "told if it lasts"
 
 
 async def test_the_user_names_the_carrier(hass, engine, new_shop, told) -> None:
