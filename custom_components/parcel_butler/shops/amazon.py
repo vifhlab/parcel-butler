@@ -48,6 +48,7 @@ TRACKING_PATH = "/progress-tracker/"
 SIGN_IN_PATH = "/ap/signin"
 MAX_LISTS = 5  # pages of the list of orders, of 10 orders each
 MAX_NEAR = 3  # pages read more often, when a driver is near
+MAX_TRIES = 3  # for a page that only a mail leads to: it may be of another account, or too old
 MAX_PAGES = 20  # tracking pages per reading: the first one meets a month of finished parcels
 PAUSE = 1.0  # seconds between two pages
 MAX_REDIRECTS = 5
@@ -243,6 +244,11 @@ class Amazon:
         self.known: dict[str, tuple[str, str]] = {}
         """The parcels of this account still on their way: the page and the order of each shipment.
         Bought more than 30 days ago, they are no longer in the list."""
+        self.mailed: dict[str, str] = {}
+        """The parcels that only the mails know: the order of each shipment. They may be older than the list, or of another
+        account."""
+        self._tries: dict[str, int] = {}
+        """How many times the page of each of these was not understood."""
 
     async def async_read(self, session: aiohttp.ClientSession, done: set[str], now: datetime) -> list[ShopParcel]:
         """The parcels of the last 30 days, without those in `done`. `session` must not keep cookies."""
@@ -290,7 +296,46 @@ class Amazon:
                 continue  # too old for Amazon too
             if parcel.key in ("", shipment):
                 found.append(replace(parcel, key=shipment, order=order, url=url))
+        for shipment, order in self.mailed.items():
+            if shipment in listed or shipment in done or shipment in self.known or self._tries.get(shipment, 0) >= MAX_TRIES:
+                continue
+            if pages >= MAX_PAGES:
+                break
+            pages += 1
+            await asyncio.sleep(PAUSE)
+            if parcel := await self._async_mailed(session, shipment, order, now):
+                found.append(parcel)
         return found
+
+    async def _async_mailed(
+        self, session: aiohttp.ClientSession, shipment: str, order: str, now: datetime
+    ) -> ShopParcel | None:
+        """A parcel that a mail told about. Nothing is wrong with the account if its page cannot be read."""
+        url = f"{self._base}{TRACKING_PATH}package?orderId={order}&packageIndex=0&shipmentId={shipment}"
+        try:
+            page = await self._async_page(session, url)
+        except ShopCaptchaError:
+            raise
+        except ShopAuthError:
+            page = ""  # the list was just read: it is this page that is refused, as for the parcel of someone else
+        except ShopError:
+            return None  # no answer: another time
+        try:
+            parcel, code = await asyncio.to_thread(parse_tracking, page, now)
+        except ShopError:
+            parcel, code = None, ""
+        if code and code not in STAGES and code not in NOT_SHIPPED:
+            self.unknown.add(code[:40])
+        if not parcel or parcel.key != shipment:
+            self._tries[shipment] = self._tries.get(shipment, 0) + 1
+            return None
+        return replace(
+            parcel, key=shipment, order=order, url=url, order_url=f"{self._base}/your-orders/order-details?orderID={order}",
+        )
+
+    def is_here(self, url: str) -> bool:
+        """Whether this link is one of this site."""
+        return url.startswith(f"{self._base}/")
 
     async def async_follow(
         self, session: aiohttp.ClientSession, near: Mapping[str, tuple[str, str]], now: datetime

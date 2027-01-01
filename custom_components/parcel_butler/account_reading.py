@@ -86,6 +86,11 @@ class AccountReading:
                 p.shipment: (p.url, p.order)
                 for p in self.parcels.values() if p.account == key and p.shipment and not p.final
             }
+            account.client.mailed = {
+                shipment: p.order for p in self.parcels.values()
+                if not (p.account or p.number or p.final) and p.order and account.client.is_here(p.url)
+                and (shipment := shipment_in(p.url))
+            }
         elif isinstance(account.client, PostNL):
             account.client.language = self.hass.config.language
         try:
