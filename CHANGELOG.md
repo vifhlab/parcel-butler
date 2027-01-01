@@ -6,6 +6,7 @@ Notable changes of each version. The format follows [Keep a Changelog](https://k
 
 ### Changed
 
+- The six carrier accounts (DHL in Germany, InPost, PostNL, Swiss Post, Airmee and Instabox) are marked as experimental when adding one and in the README: none has been tried with a real account yet. A new issue template collects what works and what does not.
 - When a mail says that a parcel moves, the shop account that lists it, or that should give its number, is read at once instead of up to 30 minutes later. An account is still asked at most every 5 minutes. The notification "Tracking number missing" waits for this reading, and so does "Delivered", for the photo.
 - Accounts are read about every 30 minutes whatever the interval of the mailboxes. Until now, with mailboxes read every 4 hours, the accounts were too.
 - When the account of a carrier cannot be read four times in a row, or asks for a check against robots, its parcels are followed on the site of the carrier until the account answers again.

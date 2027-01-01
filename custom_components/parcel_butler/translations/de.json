@@ -497,14 +497,14 @@
       "step": {
         "user": {
           "title": "Konto beim Paketdienst",
-          "description": "Ein Kundenkonto bei einem Paketdienst listet die Pakete an seinen Inhaber auf: Sie erscheinen hier von selbst, mit ihrer Nummer. Es ergänzt die E-Mails und wird von Home Assistant etwa alle 30 Minuten gelesen.",
+          "description": "Ein Kundenkonto bei einem Paketdienst listet die Pakete an seinen Inhaber auf: Sie erscheinen hier von selbst, mit ihrer Nummer. Es ergänzt die E-Mails und wird von Home Assistant etwa alle 30 Minuten gelesen.\n\nDiese Konten sind **experimentell**: Noch keines wurde mit einem echten Konto ausprobiert, daher können die Anmeldung oder das Lesen der Pakete fehlschlagen. Rückmeldungen helfen, ob es klappt oder nicht: [das Ergebnis mitteilen]({report}), ohne persönliche Daten.",
           "menu_options": {
-            "dhl": "DHL (Deutschland)",
-            "inpost": "InPost",
-            "postnl": "PostNL (Niederlande, Belgien)",
-            "swiss_post": "Schweizerische Post",
-            "airmee": "Airmee (Schweden, Dänemark)",
-            "instabox": "Instabox"
+            "dhl": "DHL (Deutschland, experimentell)",
+            "inpost": "InPost (experimentell)",
+            "postnl": "PostNL (Niederlande, Belgien, experimentell)",
+            "swiss_post": "Schweizerische Post (experimentell)",
+            "airmee": "Airmee (Schweden, Dänemark, experimentell)",
+            "instabox": "Instabox (experimentell)"
           }
         },
         "dhl": {
