@@ -123,6 +123,9 @@ class Manager(MailReading, MailFiling, AccountReading, Tracking, Watching, Displ
         """While an account is read."""
         self._tracking = asyncio.Lock()
         self._reading = asyncio.Lock()
+        self._scanning = False
+        """Every mailbox is being read, or about to be."""
+        self._refreshing = asyncio.Lock()
         self._ask_again = False
         self.browser_url = ""
         """The browser app, while it runs and the engine knows it."""
@@ -174,6 +177,7 @@ class Manager(MailReading, MailFiling, AccountReading, Tracking, Watching, Displ
             k: v for k, v in known.items() if k in self.mailboxes or k in self.accounts or k.startswith("carrier_")
         }
         self._withdraw_issues()
+        self._resume_accounts(data.get("accounts_asked", {}))
 
     def _put_right(self, parcel: Parcel, new_postcode: bool) -> None:
         """What a parcel kept, and that the accounts or the settings changed since."""
@@ -261,12 +265,15 @@ class Manager(MailReading, MailFiling, AccountReading, Tracking, Watching, Displ
             await self._async_load_carriers()  # without any parcel to ask about, nothing else would tell that it is back
         await self.photos.async_tidy(p.id for p in self.parcels.values() if p.photo)
         if not self._reading.locked():
+            await self._async_catch_up()
+        if not self._reading.locked():
             await self._async_near()
         if not self._tracking.locked():
             await self.async_track_due()
 
     async def _async_scan_tick(self, _: datetime) -> None:
-        if not self._reading.locked():
+        # Another reading may be going on, such as an account on its turn: wait for it, as the next time may be hours away.
+        if not self._scanning:
             await self.async_scan()
 
     def _data(self) -> dict[str, Any]:
@@ -281,6 +288,7 @@ class Manager(MailReading, MailFiling, AccountReading, Tracking, Watching, Displ
             "carriers": self.carriers,
             "addresses": self._addresses,
             "shop_done": self._shop_done,
+            "accounts_asked": self._accounts_asked(),
             "health": {key: health.dump() for key, health in self.health.items()},
             "postcode": self._settings.get(CONF_POSTCODE, ""),
             "last_resorts": self._last_resorts,
@@ -482,11 +490,15 @@ class Manager(MailReading, MailFiling, AccountReading, Tracking, Watching, Displ
 
     async def async_refresh(self) -> None:
         """Read mailboxes and ask again about every parcel."""
-        for parcel in self.parcels.values():
-            if parcel.number:
-                parcel.next_check = None  # a shop that has no number yet keeps its own pace
-        await self.async_scan(asked=True)
-        await self.async_track_due()
+        if self._refreshing.locked():
+            async with self._refreshing:
+                return  # pressed twice: everything has just been asked
+        async with self._refreshing:
+            for parcel in self.parcels.values():
+                if parcel.number:
+                    parcel.next_check = None  # a shop that has no number yet keeps its own pace
+            await self.async_scan(asked=True)
+            await self.async_track_due()
 
     @property
     def refused(self) -> list[Mailbox | ShopAccount]:

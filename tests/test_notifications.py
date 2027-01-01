@@ -70,7 +70,7 @@ def move(entry, stage: str, **more: Any) -> Parcel:
     """Its carrier says where it is, and will not be asked before long."""
     parcel, now = the(entry), dt_util.utcnow()
     parcel.stage, parcel.updated, parcel.checked = stage, now.isoformat(), now.isoformat()
-    parcel.next_check = (now + timedelta(days=30)).isoformat()
+    parcel.next_check = parcel.not_before = (now + timedelta(days=30)).isoformat()
     for key, value in more.items():
         setattr(parcel, key, value)
     entry.runtime_data._stage_event(parcel)

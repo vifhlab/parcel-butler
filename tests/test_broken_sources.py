@@ -127,7 +127,7 @@ async def test_account_that_changed(hass, new_shop, told) -> None:
     # It holds through a restart, and goes away with the first good answer.
     assert await hass.config_entries.async_reload(entry.entry_id)
     await hass.async_block_till_done(wait_background_tasks=True)
-    assert entry.runtime_data.health[key].failures == 5 and alerts(hass)
+    assert entry.runtime_data.health[key].failures == 4 and alerts(hass)  # it was just asked: a restart does not insist
     told.side_effect = None
     await again(hass, entry)
     assert not alerts(hass) and entry.runtime_data.health[key].failures == 0

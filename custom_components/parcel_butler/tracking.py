@@ -72,6 +72,7 @@ class Tracking:
         async with self._tracking:
             self._clean()
             self._forget_carriers()
+            self._hasten()
             now = dt_util.utcnow().isoformat()
             groups: dict[str, list[Parcel]] = {}
             for parcel in self.parcels.values():
@@ -91,6 +92,24 @@ class Tracking:
 
             await asyncio.gather(*map(ask, groups.values()))
 
+    @callback
+    def _hasten(self) -> None:
+        """A mail, an account or a new day may bring a parcel closer: its carrier is then asked as often as this deserves.
+
+        Until here, it kept the pace of its last answer, up to 6 hours, even once out for delivery.
+        """
+        now = dt_util.now()
+        for parcel in self.parcels.values():
+            if not parcel.number or parcel.final or not parcel.next_check or not (checked := parse(parcel.checked)):
+                continue
+            soonest = max((checked + interval(parcel, now)).isoformat(), parcel.not_before)
+            parcel.next_check = min(parcel.next_check, soonest)
+
+    @staticmethod
+    def _put_off(parcel: Parcel, now: datetime, wait: timedelta) -> None:
+        """Nobody could be asked: not again before this, whatever is learned in the meantime."""
+        parcel.next_check = parcel.not_before = (now + wait).isoformat()
+
     async def _async_track_one(self, parcel: Parcel, now: str) -> None:
         """Ask what is due about this parcel. Whatever happens, the others are asked too."""
         try:
@@ -106,7 +125,7 @@ class Tracking:
         except Exception as err:
             _LOGGER.warning("The answer about a parcel could not be read: %s", type(err).__name__)
             _LOGGER.debug("The parcel %s", parcel.id, exc_info=True)
-            parcel.next_check = (dt_util.utcnow() + RETRY).isoformat()
+            self._put_off(parcel, dt_util.utcnow(), RETRY)
             self._changed()
 
     @staticmethod
@@ -181,7 +200,7 @@ class Tracking:
             self._event("problem", parcel)
         except (EngineUnreachable, EngineAuthError) as err:
             self._engine_state(False, err)
-            parcel.next_check = (now + timedelta(minutes=5)).isoformat()
+            self._put_off(parcel, now, timedelta(minutes=5))
             self._changed()
             return
         except EngineError as err:
@@ -281,6 +300,7 @@ class Tracking:
     def _plan(self, parcel: Parcel, now: datetime, wait: float | None) -> None:
         delay = max(interval(parcel, dt_util.as_local(now)), timedelta(seconds=wait or 0))
         parcel.checked, parcel.next_check = now.isoformat(), (now + delay).isoformat()
+        parcel.not_before = (now + timedelta(seconds=wait)).isoformat() if wait else ""
 
     @callback
     def _result(self, parcel: Parcel, data: dict[str, Any], now: datetime, was_known: bool) -> None:

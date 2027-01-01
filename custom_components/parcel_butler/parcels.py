@@ -136,6 +136,8 @@ class Parcel:
     reminded: str = ""
     """The last day to collect it that was reminded: another one is reminded again."""
     checked: str | None = None
+    not_before: str = ""
+    """Until when the carrier, or the engine, is to be left alone, even if the parcel gets closer."""
     next_check: str | None = None
     failures: int = 0
     error: str = ""

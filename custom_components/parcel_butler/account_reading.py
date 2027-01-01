@@ -7,6 +7,8 @@ from collections.abc import Collection, Mapping
 from datetime import datetime, timedelta
 import logging
 import time
+from typing import Any
+from urllib.parse import urlsplit
 
 import aiohttp
 
@@ -16,6 +18,8 @@ from homeassistant.util import dt as dt_util
 
 from .const import (
     CONF_POSTCODE,
+    CONF_SHOP,
+    CONF_SITE,
     CONF_TOKEN,
     DELIVERED,
     DOMAIN,
@@ -49,6 +53,7 @@ SHOP_NEAR = 10 * 60  # the same, only for the parcels whose driver is near
 SHOP_AT_ONCE = 5 * 60  # the same, when the user asks for it
 SHOP_CAPTCHA = 6 * 3600  # how long a shop that asks for a CAPTCHA is left alone
 SHOP_DONE_MAX = 300
+SHOP_MISSED = 4  # readings in a row: then the site of the carrier is asked instead of its account
 MAIL_AHEAD = timedelta(hours=1)  # how long a mail may know more than an account
 DELIVERY_DAY_TIMEOUT = 30  # seconds: accounts and mails wait for this answer
 
@@ -69,15 +74,72 @@ class AccountReading:
             return 0 if account.last_try is None else account.last_try + SHOP_AT_ONCE - time.monotonic()
         return account.next_read - time.monotonic() if account.next_read else 0
 
+    def _shop_due(self, account: ShopAccount, asked: bool) -> bool:
+        """Whether to read it now."""
+        if account.error == "auth":
+            return False  # refused: not again before a new sign-in, which reloads the integration
+        if account.error == "engine" and not self.engine_ok and not asked:
+            return False  # what it says could not be filed: the shop is not asked for nothing
+        return self._shop_wait(account, asked) <= 0
+
+    @callback
+    def _call_account(self, parcel: Parcel) -> None:
+        """A mail has just moved this parcel: the account that lists it, or should, is read without waiting for its turn.
+
+        It may have the number that the mail does not give, the stops left or the photo.
+        """
+        key, site = parcel.account, (urlsplit(parcel.url).hostname or "").removeprefix("www.")
+        if key or parcel.number:
+            called = [self.accounts[key]] if key in self.accounts else []
+        else:
+            shops = {NAMES[AMAZON]: AMAZON, NAMES[VINTED_GO]: VINTED_GO, "Vinted": VINTED_GO}
+            called = [a for a in self.accounts.values() if a.data[CONF_SHOP] == shops.get(parcel.shop)]
+            called = [a for a in called if a.data.get(CONF_SITE) == site] or called
+        for account in called:
+            if account.error not in ("auth", "captcha"):
+                account.awaited.add(parcel.id)
+                account.next_read = min(account.next_read, (account.last_try or 0) + SHOP_AT_ONCE)
+
+    def awaits_account(self, parcel: Parcel) -> bool:
+        """An account is about to be read because of this parcel."""
+        return any(parcel.id in account.awaited for account in self.accounts.values())
+
+    def _accounts_asked(self) -> dict[str, dict[str, Any]]:
+        """When each account was asked, and until when it is left alone: a restart or a change of settings is no reason to insist."""
+        now, clock = dt_util.utcnow(), time.monotonic()
+        return {
+            key: {
+                "signed_in": a.data.get("signed_in"), "at": (now - timedelta(seconds=clock - a.last_try)).isoformat(),
+                "until": (now + timedelta(seconds=a.next_read - clock)).isoformat() if a.error == "captcha" else "",
+                "last_scan": a.last_scan.isoformat() if a.last_scan else "", "found": a.found,
+            }
+            for key, a in self.accounts.items() if a.last_try is not None and a.error != "auth"
+        }
+
+    def _resume_accounts(self, asked: dict[str, dict[str, Any]]) -> None:
+        now, clock = dt_util.utcnow(), time.monotonic()
+        for key, known in asked.items():
+            account, at = self.accounts.get(key), parse(known["at"])
+            if not account or not at or at > now or known["signed_in"] != account.data.get("signed_in"):
+                continue  # signed in again since: read it at once
+            account.last_try = clock - (now - at).total_seconds()
+            account.last_scan, account.found = parse(known["last_scan"]), known["found"]
+            if (until := parse(known["until"])) and until > now:
+                account.error, account.next_read = "captcha", clock + (until - now).total_seconds()
+                self._tell_captcha(account)
+            elif self._shop_wait(account, True) > 0:
+                account.next_read = account.last_try + SHOP_AT_ONCE
+
     async def _async_scan_shop(
         self, account: ShopAccount, asked: bool, near: Mapping[str, tuple[str, str]] | None = None
     ) -> None:
         """Read an account, less often than the mails: a shop does not expect a program. Or only the parcels in `near`."""
         clock, key = time.monotonic(), account.subentry.subentry_id
-        if account.error == "auth" or (near is None and self._shop_wait(account, asked) > 0):
-            return  # refused: not again before a new sign-in, which reloads the integration
+        if account.error == "auth" or (near is None and not self._shop_due(account, asked)):
+            return
         account.last_try = clock
         if near is None:
+            account.awaited.clear()
             account.next_read = clock + SHOP_EVERY - 60  # the timer may be a little early
         done = self._shop_done.setdefault(key, [])
         now = dt_util.utcnow()
@@ -106,6 +168,8 @@ class AccountReading:
             self._forget_stops(key)
             account.error = "unreachable"
             _LOGGER.info("%s could not be read: %s", account.name, err)
+            if near is None:
+                self._missed(account)
             if near is None and not isinstance(err, ShopAsideError):
                 silent = isinstance(err.__cause__, (aiohttp.ClientError, TimeoutError))
                 self._failed(key, "no answer" if silent else str(err)[:200], not silent)
@@ -132,7 +196,7 @@ class AccountReading:
             complete = near is None
         except EngineError as err:
             self._engine_state(False, err)
-            account.error, account.next_read = "engine", clock + SHOP_AT_ONCE
+            account.error, account.next_read = "engine", clock + SHOP_NEAR
             return
         finally:
             self._end_reading(account, complete or not whole)
@@ -140,11 +204,25 @@ class AccountReading:
         del done[:-SHOP_DONE_MAX]
         account.error, account.last_scan = "", dt_util.utcnow()
         if near is None:
-            account.found = len(parcels)
+            account.found, account.missed = len(parcels), 0
             if odd:
                 self._failed(key, odd, True)
             else:
                 self._worked(key)
+
+    @callback
+    def _missed(self, account: ShopAccount) -> None:
+        """An account that cannot be read for long must not leave its parcels without news. It takes them back once it is read."""
+        account.missed += 1
+        if account.missed >= SHOP_MISSED:
+            self._leave_to_carrier(account.subentry.subentry_id)
+
+    def _tell_captcha(self, account: ShopAccount) -> None:
+        ir.async_create_issue(
+            self.hass, DOMAIN, f"shop_captcha_{account.subentry.subentry_id}", is_fixable=False,
+            severity=ir.IssueSeverity.WARNING, translation_key="shop_captcha",
+            translation_placeholders={"account": account.label},
+        )
 
     def _shop_refuses(self, account: ShopAccount, err: ShopAuthError | ShopCaptchaError, clock: float) -> None:
         """Only the user can help: sign in again, or answer the CAPTCHA."""
@@ -156,15 +234,13 @@ class AccountReading:
             account.next_read = clock + SHOP_CAPTCHA
         _LOGGER.warning("%s could not be read: %s", account.name, err)
         if account.error == "captcha":
-            ir.async_create_issue(
-                self.hass, DOMAIN, f"shop_captcha_{key}", is_fixable=False, severity=ir.IssueSeverity.WARNING,
-                translation_key="shop_captcha", translation_placeholders={"account": account.label},
-            )
+            self._tell_captcha(account)
+            self.async_save_soon()
         else:
             ir.async_delete_issue(self.hass, DOMAIN, f"shop_captcha_{key}")
             self.async_ask_sign_in()
+        self._leave_to_carrier(key)
         if account.error == "auth":
-            self._leave_to_carrier(key)
             for parcel in self.parcels.values():
                 if parcel.told_by == key:
                     parcel.told_more, parcel.told_by = {}, ""

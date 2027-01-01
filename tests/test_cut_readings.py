@@ -104,6 +104,7 @@ async def test_an_account_read_halfway_for_the_first_time(hass, engine, new_shop
         entry = await new_shop()
     (account,) = entry.runtime_data.accounts.values()
     assert (account.error, len(account.held), kinds(events)) == ("engine", 1, [])
+    await entry.runtime_data._async_load_carriers()  # done every minute: the engine answers again
     await again(hass, entry)
     assert (account.error, account.held) == ("", {})
     assert sorted(kinds(events)).count("added") == 1

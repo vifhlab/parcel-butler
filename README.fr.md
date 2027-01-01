@@ -90,7 +90,7 @@ Ils s'affichent à l'ajout de l'intégration, et se changent ensuite sur sa page
 
 Les réglages à cocher peuvent changer à tout moment, et s'appliquent aussitôt aux colis déjà connus. Seules les notifications déjà envoyées, ou non envoyées, restent telles quelles.
 
-Les transporteurs sont interrogés plus ou moins souvent selon le colis, pour éviter d'être bloqué : toutes les 15 minutes quand il est en cours de livraison, 30 minutes le jour prévu, une heure en transit, 2 heures quand il est prêt à retirer ou juste annoncé, et 6 heures s'il est encore seulement annoncé après 3 jours. Le bouton **Actualiser** les interroge tout de suite.
+Les transporteurs sont interrogés plus ou moins souvent selon le colis, pour éviter d'être bloqué : toutes les 15 minutes quand il est en cours de livraison, 30 minutes le jour prévu, une heure en transit, 2 heures quand il est prêt à retirer ou juste annoncé, et 6 heures s'il est encore seulement annoncé après 3 jours. Quand un mail ou un compte indique que le colis se rapproche, ou quand le jour prévu arrive, le transporteur est interrogé à ce nouveau rythme sans attendre la fin du précédent. Le bouton **Actualiser** les interroge tout de suite.
 
 Un mail transféré par quelqu'un d'autre compte aussi, par exemple celui d'une commande faite par un proche : son colis porte le nom de la boutique, pas celui de la personne.
 
@@ -106,6 +106,7 @@ Chaque source complète les autres :
 - **Jour prévu** : celui du transporteur. S'il n'en donne pas, ou s'il est injoignable, le dernier jour donné par un mail ou un compte.
 - **Livraison** : quand un mail ou un compte annonce la livraison en premier, le transporteur est encore interrogé, pendant un jour, pour ses dernières étapes et l'heure.
 - **Heures de livraison** : celles du transporteur, d'un compte ou d'un mail. Le mail que le transporteur envoie le matin est souvent plus précis que son site : le créneau le plus étroit ou le plus récent s'affiche.
+- **Comptes** : quand un mail annonce qu'un colis sans numéro avance, le compte de sa boutique est lu aussitôt, ou 5 minutes après sa dernière lecture, sans attendre son tour. Il en va de même pour un colis que ce compte contient déjà.
 - **Point de retrait** : son nom et son adresse, donnés par le transporteur, ou sinon par le mail qui annonce l'arrivée du colis. Le dernier jour pour le retirer et les horaires d'ouverture s'affichent quand le transporteur les donne.
 - **Un autre transporteur pour la fin du trajet**, comme pour beaucoup de colis venus de l'étranger : ses étapes rejoignent celles du premier, et la carte nomme les deux. Cela n'est fait que si le premier transporteur donne le numéro chez l'autre.
 - **Ce qui est demandé au destinataire** : des taxes à payer, avec leur montant et la page de paiement quand le transporteur les donne, un numéro fiscal, un document, une adresse ou un rendez-vous. La carte le dit en rouge, comme pour un colis qui repart vers l'expéditeur.
@@ -254,7 +255,7 @@ Sur la page de l'intégration, appuyer sur la roue dentée de la boîte, puis **
 
 ## Comptes marchands
 
-Facultatif. Un compte s'ajoute aux boîtes mail et ne les remplace pas : ce que le marchand et les mails disent d'un colis est combiné, s'ils donnent le même numéro de suivi, de commande ou d'expédition. Sur la page de l'intégration, utiliser **Ajouter un compte marchand**. Il est lu toutes les 30 minutes environ, ou à la demande : **Actualiser le compte** sur sa page, ou **Actualiser** pour tout. Il est alors interrogé au plus toutes les 5 minutes : en cas de demande trop rapprochée, un message indique quand réessayer.
+Facultatif. Un compte s'ajoute aux boîtes mail et ne les remplace pas : ce que le marchand et les mails disent d'un colis est combiné, s'ils donnent le même numéro de suivi, de commande ou d'expédition. Sur la page de l'intégration, utiliser **Ajouter un compte marchand**. Il est lu toutes les 30 minutes environ, quel que soit l'intervalle des boîtes mail, quand un mail annonce qu'un de ses colis avance, ou à la demande : **Actualiser le compte** sur sa page, ou **Actualiser** pour tout. Il est alors interrogé au plus toutes les 5 minutes : en cas de demande trop rapprochée, un message indique quand réessayer.
 
 Aucun des deux marchands ne propose d'accès officiel pour cela. Parcel Butler lit les pages visibles par le titulaire du compte, donc un changement de leur côté peut l'arrêter jusqu'à une mise à jour. Voir [Ce qui a été essayé](#ce-qui-a-été-essayé).
 
@@ -290,7 +291,7 @@ Seuls les colis transportés par Vinted Go sont trouvés. Un achat Vinted envoy�
 
 ### Si un marchand refuse
 
-Quand un marchand affiche un contrôle anti-robot, Parcel Butler ne contourne pas ce contrôle : il ne demande plus rien pendant 6 heures et Home Assistant affiche un message dans Paramètres, à la rubrique Corrections. Quand l'accès n'est plus accepté, Home Assistant demande de se reconnecter, comme pour une boîte mail. Il faut utiliser le même compte. Les mails sont toujours lus.
+Quand un marchand affiche un contrôle anti-robot, Parcel Butler ne contourne pas ce contrôle : il ne demande plus rien pendant 6 heures, même si Home Assistant redémarre, et Home Assistant affiche un message dans Paramètres, à la rubrique Corrections. Quand l'accès n'est plus accepté, Home Assistant demande de se reconnecter, comme pour une boîte mail. Il faut utiliser le même compte. Les mails sont toujours lus.
 
 Pour retirer l'accès, supprimer le compte sur la page de l'intégration : Parcel Butler demande aussi au marchand de l'oublier, quand c'est possible. Pour Amazon, vérifier dans les appareils du compte que « Parcel Butler » a disparu.
 
