@@ -2,7 +2,9 @@
 
 Notable changes of each version. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). While the version starts with 0, behavior can change in a minor version; it is then stated at the top of that version.
 
-## [Unreleased]
+## [0.6.3-beta.1] - 2027-01-01
+
+The apps do not change.
 
 ### Changed
 
