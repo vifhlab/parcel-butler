@@ -1,0 +1,57 @@
+name: Carrier account tried
+description: Tell whether an experimental carrier account works (DHL in Germany, InPost, PostNL, Swiss Post, Airmee, Instabox).
+body:
+  - type: markdown
+    attributes:
+      value: |
+        These accounts have only been tried in simulations. A report helps in both cases, when it works and when it does not. Any language is fine.
+        This issue is public. Never paste the address of the last page of the sign-in, a code received by mail or SMS, a tracking number, a name or an address.
+  - type: dropdown
+    id: carrier
+    attributes:
+      label: Carrier
+      options:
+        - DHL (Germany)
+        - InPost
+        - PostNL
+        - Swiss Post
+        - Airmee
+        - Instabox
+    validations:
+      required: true
+  - type: input
+    id: country
+    attributes:
+      label: Country of the account
+    validations:
+      required: true
+  - type: dropdown
+    id: result
+    attributes:
+      label: Result
+      options:
+        - It works, and the parcels are right
+        - Signed in, but parcels are missing or wrong
+        - Signed in, but the account had no parcel to show
+        - The sign-in fails
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Details
+      description: The step that fails and the message shown, or what is missing or wrong in a parcel (steps, expected day, pickup point, sender).
+  - type: input
+    id: version
+    attributes:
+      label: Version of the integration
+      placeholder: 0.6.2
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics
+      description: >-
+        Optional. Settings, Devices & services, Parcel Butler, "Download diagnostics", then drop the file here. It holds no tracking
+        number, address or mail subject, but Home Assistant adds your time zone and the list of your custom integrations.

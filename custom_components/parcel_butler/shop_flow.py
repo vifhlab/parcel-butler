@@ -20,7 +20,7 @@ from homeassistant.helpers.selector import (
     TextSelectorType,
 )
 
-from .const import CONF_ACCOUNT, CONF_SHOP, CONF_SITE, CONF_TOKEN
+from .const import CONF_ACCOUNT, CONF_SHOP, CONF_SITE, CONF_TOKEN, ISSUES_URL
 from .shops import (
     AIRMEE,
     AMAZON,
@@ -265,8 +265,11 @@ class CarrierFlow(CarrierSteps, ConfigSubentryFlow):
         self._sent: dict[str, str] = {}
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
-        """Which carrier?"""
-        return self.async_show_menu(step_id="user", menu_options=[*_CARRIERS, *BY_CODE])
+        """Which carrier? None has been tried with a real account: the texts call them experimental and ask for reports."""
+        return self.async_show_menu(
+            step_id="user", menu_options=[*_CARRIERS, *BY_CODE],
+            description_placeholders={"report": f"{ISSUES_URL}/new?template=carrier_account.yml"},
+        )
 
     async def async_step_reconfigure(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
         """Sign in again."""

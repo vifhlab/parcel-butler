@@ -497,14 +497,14 @@
       "step": {
         "user": {
           "title": "Your carrier account",
-          "description": "Your own account at a carrier lists the parcels sent to you: they arrive here by themselves, with their number. It adds to your mails, and is read by your Home Assistant about every 30 minutes.",
+          "description": "Your own account at a carrier lists the parcels sent to you: they arrive here by themselves, with their number. It adds to your mails, and is read by your Home Assistant about every 30 minutes.\n\nThese accounts are **experimental**: none has been tried with a real one yet, so signing in or reading the parcels may fail. Reports help, whether it works or not: [tell how it went]({report}), without any personal data.",
           "menu_options": {
-            "dhl": "DHL (Germany)",
-            "inpost": "InPost",
-            "postnl": "PostNL (Netherlands, Belgium)",
-            "swiss_post": "Swiss Post",
-            "airmee": "Airmee (Sweden, Denmark)",
-            "instabox": "Instabox"
+            "dhl": "DHL (Germany, experimental)",
+            "inpost": "InPost (experimental)",
+            "postnl": "PostNL (Netherlands, Belgium, experimental)",
+            "swiss_post": "Swiss Post (experimental)",
+            "airmee": "Airmee (Sweden, Denmark, experimental)",
+            "instabox": "Instabox (experimental)"
           }
         },
         "dhl": {

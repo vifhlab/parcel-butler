@@ -8,6 +8,7 @@ Open an issue from the [Issues](https://github.com/vifhlab/parcel-butler/issues)
 
 - **Mail missed or misread**: a shipping mail was ignored, or its parcel is wrong;
 - **Bug**: installation, engine, carrier that does not answer, crash;
+- **Carrier account tried**: an account at DHL (Germany), InPost, PostNL, Swiss Post, Airmee or Instabox was added, whether it works or not;
 - **Idea or request**: missing shop, carrier or mail provider, improvement.
 
 Do not report a security flaw in a public issue: see [SECURITY.md](SECURITY.md).

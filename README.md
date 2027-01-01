@@ -15,7 +15,7 @@
 
 - **A list that fills by itself.** Orders and tracking numbers are found in the mails of shops and carriers, opened read-only: Gmail, Outlook, iCloud, Yahoo or any IMAP mailbox.
 - **One place instead of ten apps.** Steps, expected day, pickup point and last day to collect, as far as the carrier gives them. Some carriers cannot be read yet, or need a second app: see [Shops and carriers](#shops-and-carriers).
-- **What the mails leave out.** An [Amazon or Vinted Go account](#shop-accounts) gives the missing numbers, and a [carrier account](#carrier-accounts) lists the parcels on their way: DHL, InPost, PostNL, Swiss Post, Airmee and Instabox, depending on the country. Both are optional.
+- **What the mails leave out.** An [Amazon or Vinted Go account](#shop-accounts) gives the missing numbers, and a [carrier account](#carrier-accounts) lists the parcels on their way: DHL, InPost, PostNL, Swiss Post, Airmee and Instabox, depending on the country (experimental). Both are optional.
 - **Told at the right time.** [Notifications](#notifications) on the phones, for the steps chosen, without writing an automation. A calendar, sensors and events are there for [automations](#automations).
 - **No surprise spoiled.** The [gift mode](#gift-mode) hides what is in the parcels.
 - **Private.** No commercial tracking service: Home Assistant reads the mails itself, and the carriers are asked directly from the local network. See [Your data](#your-data).
@@ -298,7 +298,9 @@ To withdraw the access, delete the account on the integration page: Parcel Butle
 
 ## Carrier accounts
 
-Optional, and new: **no real account has been tried yet**, see [What has been tried](#what-has-been-tried). Your own account at a carrier lists the parcels sent to you, so they arrive in Parcel Butler with their number, even when no mail gives it. It adds to your mailboxes and shop accounts: the same tracking number makes one parcel. On the integration page, use **Add a carrier account**. It is read as often as a shop account, and has the same **Read the account now** button.
+> **Experimental.** None of these six accounts has been tried with a real one yet, only in simulations: signing in or reading the parcels may fail. Reports help, whether it works or not: [tell how it went](https://github.com/vifhlab/parcel-butler/issues/new?template=carrier_account.yml), without any personal data. See also [What has been tried](#what-has-been-tried).
+
+Optional. Your own account at a carrier lists the parcels sent to you, so they arrive in Parcel Butler with their number, even when no mail gives it. It adds to your mailboxes and shop accounts: the same tracking number makes one parcel. On the integration page, use **Add a carrier account**. It is read as often as a shop account, and has the same **Read the account now** button.
 
 For most of them, you sign in on the carrier's own page, in your browser, and answer any check yourself. The password never comes to Parcel Butler. You then copy the address of the last page and paste it. Do not share this address. Airmee and Instabox have no password: they send you a code, that you enter in Parcel Butler.
 
@@ -413,7 +415,7 @@ Parcel Butler is new, and has run on a few installations only. The rest was trie
 | Carriers | La Poste (Colissimo), Chronopost and Yanwen | The others, which the engine supports |
 | [Carriers that require a browser](#carriers-that-require-a-browser) | Mondial Relay and DHL, one parcel each | The others |
 | [Shop accounts](#shop-accounts) | One account each, on Amazon.fr and Vinted Go in France | The other countries, and the number of stops left at Amazon |
-| [Carrier accounts](#carrier-accounts) | | None with a real account |
+| [Carrier accounts](#carrier-accounts), experimental | | All six: DHL (Germany), InPost, PostNL, Swiss Post, Airmee and Instabox |
 | Signing in again when Home Assistant asks | | Tried in simulations only |
 | **Open the mail** | Computers and phones | Tablets, where the button does not show |
 | Translations | | German, Spanish and Italian have not been reviewed by native speakers |

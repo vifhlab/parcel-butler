@@ -497,14 +497,14 @@
       "step": {
         "user": {
           "title": "Compte de transporteur",
-          "description": "Un compte client chez un transporteur liste les colis envoyés à son titulaire : ils arrivent ici tout seuls, avec leur numéro. Il s'ajoute aux mails, et il est lu par Home Assistant toutes les 30 minutes environ.",
+          "description": "Un compte client chez un transporteur liste les colis envoyés à son titulaire : ils arrivent ici tout seuls, avec leur numéro. Il s'ajoute aux mails, et il est lu par Home Assistant toutes les 30 minutes environ.\n\nCes comptes sont **expérimentaux** : aucun n'a encore été essayé avec un vrai compte, donc la connexion ou la lecture des colis peut échouer. Les retours sont utiles, que cela marche ou non : [indiquer le résultat]({report}), sans aucune donnée personnelle.",
           "menu_options": {
-            "dhl": "DHL (Allemagne)",
-            "inpost": "InPost",
-            "postnl": "PostNL (Pays-Bas, Belgique)",
-            "swiss_post": "La Poste suisse",
-            "airmee": "Airmee (Suède, Danemark)",
-            "instabox": "Instabox"
+            "dhl": "DHL (Allemagne, expérimental)",
+            "inpost": "InPost (expérimental)",
+            "postnl": "PostNL (Pays-Bas, Belgique, expérimental)",
+            "swiss_post": "La Poste suisse (expérimental)",
+            "airmee": "Airmee (Suède, Danemark, expérimental)",
+            "instabox": "Instabox (expérimental)"
           }
         },
         "dhl": {

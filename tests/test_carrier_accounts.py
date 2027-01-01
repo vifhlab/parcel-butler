@@ -8,6 +8,7 @@ from datetime import UTC, datetime
 import hashlib
 from itertools import permutations
 import json
+from pathlib import Path
 from types import MappingProxyType
 from unittest.mock import AsyncMock, patch
 from urllib.parse import parse_qs, urlsplit
@@ -21,7 +22,7 @@ from custom_components.parcel_butler.diagnostics import async_get_config_entry_d
 from custom_components.parcel_butler.engine import Detection, EngineError
 from custom_components.parcel_butler.mail.imap import Scan
 from custom_components.parcel_butler.mail.parse import open_mail
-from custom_components.parcel_butler.shops import ShopAuthError, ShopError, dhl_account as dhl, inpost, postnl
+from custom_components.parcel_butler.shops import NAMES, ShopAuthError, ShopError, dhl_account as dhl, inpost, postnl
 from custom_components.parcel_butler.shops.amazon import Amazon
 from custom_components.parcel_butler.sources import shop_session
 
@@ -107,6 +108,23 @@ async def begin(hass, entry, carrier: str, values: dict):
 def ended(result, code: str = "CODE") -> str:
     asked = parse_qs(urlsplit(result["description_placeholders"]["url"]).query)
     return f"{asked['redirect_uri'][0]}?code={code}&state={asked['state'][0]}"
+
+
+async def test_the_accounts_are_said_to_be_experimental(hass, engine, new_entry) -> None:
+    """None was tried with a real account. The form that asks for reports offers every one of them."""
+    entry = await new_entry()
+    result = await hass.config_entries.subentries.async_init((entry.entry_id, "carrier"), context={"source": "user"})
+    page, _, template = result["description_placeholders"]["report"].partition("?template=")
+    assert page == "https://github.com/vifhlab/parcel-butler/issues/new"
+    form = (Path(__file__).parents[1] / ".github" / "ISSUE_TEMPLATE" / template).read_text("utf-8")
+    texts = Path(__file__).parents[1] / "custom_components" / "parcel_butler" / "translations"
+    for lang, word in {"en": "experimental", "fr": "expérimental", "de": "experimentell", "es": "experimental", "it": "sperimentale"}.items():
+        step = json.loads((texts / f"{lang}.json").read_text("utf-8"))["config_subentries"]["carrier"]["step"]["user"]
+        assert "{report}" in step["description"]
+        assert step["menu_options"].keys() == set(result["menu_options"])
+        assert all(word in name for name in step["menu_options"].values()), lang
+    for carrier in result["menu_options"]:
+        assert f"- {NAMES[carrier]}" in form
 
 
 async def test_adding_dhl(hass, engine, new_entry, aioclient_mock) -> None:
