@@ -376,6 +376,8 @@ class Notices:
         """Nothing that is being read or asked can change it any more."""
         if now - datetime.fromisoformat(entry["since"]) >= PATIENCE:
             return True
+        if {"number_missing", "delivered"} & {*entry["kinds"]} and self.manager.awaits_account(parcel):
+            return False  # it is about to give the number, or the photo
         if self.manager.busy or self._to_ask(parcel, now) or (self._asked and now - self._asked < CALM):
             return False
         return now - datetime.fromisoformat(entry["last"]) >= CALM

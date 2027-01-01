@@ -92,7 +92,7 @@ They show when you add the integration, and can be changed later on its page:
 
 The settings to turn on or off can change at any time, and apply at once to the parcels already known. Only the notifications already sent, or not sent, stay as they were.
 
-Carriers are asked more or less often depending on the parcel, to avoid being blocked: every 15 minutes when it is out for delivery, 30 minutes on its delivery day, an hour in transit, 2 hours when it is ready for pickup or just announced, and 6 hours when it is still only announced after 3 days. The **Refresh** button asks at once.
+Carriers are asked more or less often depending on the parcel, to avoid being blocked: every 15 minutes when it is out for delivery, 30 minutes on its delivery day, an hour in transit, 2 hours when it is ready for pickup or just announced, and 6 hours when it is still only announced after 3 days. When a mail or an account says that the parcel is closer, or when its delivery day comes, the carrier is asked at this new pace without waiting for the former one. The **Refresh** button asks at once.
 
 A mail that someone forwards to you counts too, such as the one of a gift or of an order made by your partner: its parcel gets the name of the shop, not of the person.
 
@@ -108,6 +108,7 @@ Every source completes the others:
 - **Expected day**: the carrier's. When it gives none, or cannot be reached, the latest day given by a mail or an account.
 - **Delivery**: when a mail or an account says first that a parcel was delivered, the carrier is still asked, for a day, for its last steps and the time.
 - **Hours of the delivery**: from the carrier, an account or a mail. The mail that the carrier sends in the morning is often more precise than its site: the narrower or the more recent one shows.
+- **Accounts**: when a mail says that a parcel without a number moves, the account of its shop is read at once, or 5 minutes after its last reading, without waiting for its turn. So it is for a parcel that this account lists.
 - **Pickup point**: its name and address, from the carrier, or else from the mail that says that the parcel has arrived there. The last day to collect it and the opening hours show when the carrier gives them.
 - **Another carrier for the last part of the way**, as with many parcels from abroad: its steps join those of the first one, and the card names both. This is only done when the first carrier gives the number at the other one.
 - **What is asked of you**: duties to pay, with their amount and the page to pay when the carrier gives them, a tax number, a document, an address or an appointment. The card says it in red, as it does for a parcel on its way back.
@@ -256,7 +257,7 @@ On the integration page, press the gear of the mailbox, then **Change the addres
 
 ## Shop accounts
 
-Optional. An account adds to your mailboxes and does not replace them: what the shop and the mails say about a parcel is combined, when they give the same tracking number, order number or shipment. On the integration page, use **Add a shop account**. It is read about every 30 minutes, or when you press **Read the account now** on its page, or **Refresh** for everything. It is then asked at most every 5 minutes: if you press too soon, a message says when to try again.
+Optional. An account adds to your mailboxes and does not replace them: what the shop and the mails say about a parcel is combined, when they give the same tracking number, order number or shipment. On the integration page, use **Add a shop account**. It is read about every 30 minutes, whatever the interval of the mailboxes, when a mail says that one of its parcels moves, or when you press **Read the account now** on its page, or **Refresh** for everything. It is then asked at most every 5 minutes: if you press too soon, a message says when to try again.
 
 Neither shop offers an official access for this. Parcel Butler reads the same pages as you do, so a change on their side can stop it until an update. See [What has been tried](#what-has-been-tried).
 
@@ -292,7 +293,7 @@ Only the parcels that Vinted Go carries are found. A Vinted purchase sent with a
 
 ### If a shop refuses
 
-When a shop wants to check that you are not a robot, Parcel Butler does not get past it: it stops asking for 6 hours and Home Assistant shows a repair. When the access is no longer accepted, Home Assistant asks you to sign in again, as for a mailbox. It must be the same account. Your mails are still read.
+When a shop wants to check that you are not a robot, Parcel Butler does not get past it: it stops asking for 6 hours, even if Home Assistant restarts, and Home Assistant shows a repair. When the access is no longer accepted, Home Assistant asks you to sign in again, as for a mailbox. It must be the same account. Your mails are still read.
 
 To withdraw the access, delete the account on the integration page: Parcel Butler also tells the shop to forget it, when it can be asked. For Amazon, check in the devices of your account that "Parcel Butler" is gone.
 

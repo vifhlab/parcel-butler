@@ -72,6 +72,8 @@ class Mailbox:
     link_token: dict[str, Any] | None = None
     """To ask Microsoft for the address of a mail. Empty if the user has not allowed it, None before it is asked."""
     lock: asyncio.Lock = field(default_factory=asyncio.Lock)
+    retry: float = 0
+    """On the monotonic clock: when to read it again, after the engine did not answer."""
 
     @property
     def name(self) -> str:
@@ -103,6 +105,10 @@ class ShopAccount:
     """On the monotonic clock."""
     last_try: float | None = None
     """The same, for the last time the account was asked, whatever it answered."""
+    missed: int = 0
+    """How many readings failed in a row."""
+    awaited: set[str] = field(default_factory=set)
+    """The parcels that a mail has just told something about, and that the next reading may complete."""
     held: dict[str, list[str]] = field(default_factory=dict)
     """As for a mailbox."""
 

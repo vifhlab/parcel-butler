@@ -2,6 +2,22 @@
 
 Notable changes of each version. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). While the version starts with 0, behavior can change in a minor version; it is then stated at the top of that version.
 
+## [Unreleased]
+
+### Changed
+
+- When a mail says that a parcel moves, the shop account that lists it, or that should give its number, is read at once instead of up to 30 minutes later. An account is still asked at most every 5 minutes. The notification "Tracking number missing" waits for this reading, and so does "Delivered", for the photo.
+- Accounts are read about every 30 minutes whatever the interval of the mailboxes. Until now, with mailboxes read every 4 hours, the accounts were too.
+- When the account of a carrier cannot be read four times in a row, or asks for a check against robots, its parcels are followed on the site of the carrier until the account answers again.
+- The mails and the accounts that wait for the engine are read a few minutes after it is back, without waiting for the next reading. Meanwhile, the accounts are no longer asked for nothing.
+
+### Fixed
+
+- A carrier is asked at the pace of the parcel as soon as a mail or an account brings it closer, or its delivery day comes. Until now, a parcel announced as out for delivery by a mail could wait up to 6 hours for the next question to its carrier, instead of 15 minutes.
+- The reading of the mailboxes is no longer skipped when it falls during another one, such as that of an account.
+- After a check against robots, the pause of 6 hours holds when Home Assistant restarts or the settings change. In both cases, an account read less than 5 minutes before is not read again at once.
+- Pressing "Refresh" again before it is over no longer reads everything twice.
+
 ## [0.6.2] - 2027-01-01
 
 The apps do not change.

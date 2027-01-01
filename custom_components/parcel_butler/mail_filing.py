@@ -436,6 +436,8 @@ class MailFiling:
         self._confirmed.add(parcel.id)
         known = RANK.get(self._redone[parcel.id][0], 0) if parcel.id in self._redone else -1
         ordered = parcel.stage == ORDERED
-        if parcel.advance(reading.stage, when) and RANK.get(parcel.stage, 0) > known:
-            self._tell(parcel, new=ordered)
+        if parcel.advance(reading.stage, when):
+            self._call_account(parcel)
+            if RANK.get(parcel.stage, 0) > known:
+                self._tell(parcel, new=ordered)
         parcel.mail_date = max(parcel.mail_date or "", when.isoformat())

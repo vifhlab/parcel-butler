@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from datetime import datetime, timedelta
 import logging
+import time
 from typing import Any
 
 from homeassistant.const import CONF_EMAIL
@@ -34,10 +36,11 @@ from .mail.parse import Mail, read_mail, why_ignored
 from .microsoft import Microsoft
 from .parcels import Parcel
 from .signin import SignInAuthError, SignInError, is_fresh
-from .sources import Mailbox, account_from
+from .sources import Mailbox, ShopAccount, account_from
 
 _LOGGER = logging.getLogger(__name__)
 
+ENGINE_RETRY = 5 * 60  # seconds before reading again the mails that the engine could not help with
 SHOP_LINK_TRIES = 8  # then the link of a shop is given up: after about 9 days
 
 
@@ -46,32 +49,47 @@ class MailReading:
 
     async def async_scan(self, asked: bool = False) -> None:
         """Read every mailbox, then every account at a shop, one after the other. `asked`: by the user, now."""
-        async with self._reading:
-            for box in self.mailboxes.values():
-                if self._leaving:
-                    return
-                if box.error == "auth" and not asked:
-                    continue  # refused: a new sign-in loads the integration again, and trying for ever could block the account
-                try:
-                    await self._async_scan_box(box)
-                except Exception as err:  # one broken mailbox must not stop the others
-                    if box.error != "unknown":
-                        _LOGGER.exception("Could not read %s", box.name)
-                    box.error = "unknown"
-                    self._failed(box.subentry.subentry_id, type(err).__name__, True)
-                async_dispatcher_send(self.hass, self.signal)
-            for account in self.accounts.values():
-                if self._leaving:
-                    return
-                try:
-                    await self._async_scan_shop(account, asked)
-                except Exception as err:
-                    if account.error != "unknown":
-                        _LOGGER.exception("Could not read %s", account.name)
-                    account.error = "unknown"
-                    self._failed(account.subentry.subentry_id, type(err).__name__, True)
-                async_dispatcher_send(self.hass, self.signal)
+        self._scanning = True
+        try:
+            async with self._reading:
+                # Refused: a new sign-in loads the integration again, and trying for ever could block the account.
+                await self._async_read_sources([b for b in self.mailboxes.values() if b.error != "auth" or asked], False)
+                # Chosen after the mails, that may call for an account.
+                await self._async_read_sources([a for a in self.accounts.values() if self._shop_due(a, asked)], asked)
+        finally:
+            self._scanning = False
         self.async_ask_sign_in()
+
+    async def _async_catch_up(self) -> None:
+        """Every minute: read what does not wait for the next reading of the mailboxes, which may be hours away.
+
+        The mails that the engine could not help with, now that it answers, and the accounts whose turn has come.
+        """
+        clock = time.monotonic()
+        async with self._reading:
+            await self._async_read_sources(
+                [b for b in self.mailboxes.values() if b.error == "engine" and self.engine_ok and b.retry <= clock], False
+            )
+            # Those never read yet are for the first run, after the mails.
+            await self._async_read_sources([a for a in self.accounts.values() if a.next_read and self._shop_due(a, False)], False)
+
+    async def _async_read_sources(self, sources: Sequence[Mailbox | ShopAccount], asked: bool) -> None:
+        for source in sources:
+            if self._leaving:
+                return
+            try:
+                if isinstance(source, Mailbox):
+                    await self._async_scan_box(source)
+                else:
+                    await self._async_scan_shop(source, asked)
+            except Exception as err:  # one broken source must not stop the others
+                if source.error != "unknown":
+                    _LOGGER.exception("Could not read %s", source.name)
+                source.error = "unknown"
+                self._failed(source.subentry.subentry_id, type(err).__name__, True)
+                if isinstance(source, ShopAccount):
+                    self._missed(source)
+            async_dispatcher_send(self.hass, self.signal)
 
     async def _async_access_token(self, box: Mailbox) -> str:
         data = box.subentry.data
@@ -147,7 +165,7 @@ class MailReading:
             except EngineError as err:
                 # The cursor stays put: these mails are read again once the engine answers.
                 self._engine_state(False, err)
-                box.error = "engine"
+                box.error, box.retry = "engine", time.monotonic() + ENGINE_RETRY
                 return False
             before, self._cursors[key] = cursors, {folder: result.cursor for folder, result in scans.items()}
             box.error, box.last_scan = "", dt_util.utcnow()
