@@ -28,14 +28,6 @@ from .sources import async_sign_out
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 PLATFORMS = [Platform.BINARY_SENSOR, Platform.BUTTON, Platform.CALENDAR, Platform.EVENT, Platform.IMAGE, Platform.SENSOR]
 CARD = "parcel-butler-card.js"
-# The name of the page in the sidebar. Home Assistant has no translations for it.
-PANEL_TITLES = {
-    "de": "Meine Pakete",
-    "en": "My parcels",
-    "es": "Mis paquetes",
-    "fr": "Mes colis",
-    "it": "I miei pacchi",
-}
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
@@ -85,7 +77,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ParcelButlerEntry) -> bo
     # A page of its own, so that the parcels show without adding the card to a dashboard.
     await async_register_panel(
         hass, PANEL_URL, "parcel-butler-panel", sidebar_icon="mdi:package-variant-closed",
-        sidebar_title=PANEL_TITLES.get(hass.config.language[:2], PANEL_TITLES["en"]), module_url=_card_url(version),
+        sidebar_title="Parcel Butler", module_url=_card_url(version),
     )
     entry.async_on_unload(lambda: async_remove_panel(hass, PANEL_URL))
     manager.async_start()

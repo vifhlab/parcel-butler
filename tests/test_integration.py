@@ -678,12 +678,10 @@ async def test_a_carrier_that_requires_the_browser(hass, engine, new_entry, app,
     assert (await parcels(hass))[0]["error"] == error
 
 
-@pytest.mark.parametrize(("language", "title"), [("fr", "Mes colis"), ("nl", "My parcels")])
-async def test_the_page_in_the_sidebar(hass, engine, new_entry, language, title) -> None:
-    hass.config.language = language
+async def test_the_page_in_the_sidebar(hass, engine, new_entry) -> None:
     entry = await new_entry()
     panel = hass.data[DATA_PANELS]["parcel-butler"]
-    assert panel.sidebar_title == title
+    assert panel.sidebar_title == "Parcel Butler"
     assert panel.config["_panel_custom"]["module_url"].startswith("/parcel_butler/parcel-butler-card.js?v=")
     await hass.config_entries.async_unload(entry.entry_id)
     assert "parcel-butler" not in hass.data[DATA_PANELS]
