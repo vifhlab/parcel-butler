@@ -65,7 +65,7 @@ Up to 2026.2, the integration has no icon.
 1. Install the engine: [open the page of **Parcel Engine**](https://my.home-assistant.io/redirect/supervisor_addon/?addon=7bb59d6c_parcel_engine&repository_url=https%3A%2F%2Fgithub.com%2Fvifhlab%2Fparcel-butler) in your Home Assistant, accept to add the repository, press **Install**, then **Start**. The installation can take several minutes. If you want it, do the same with [**Parcel Browser**](https://my.home-assistant.io/redirect/supervisor_addon/?addon=7bb59d6c_parcel_browser&repository_url=https%3A%2F%2Fgithub.com%2Fvifhlab%2Fparcel-butler), now or later.
 2. Settings, Devices & services, Add integration: **Parcel Butler**. It finds the engine by itself, then shows the [settings](#settings).
 3. Add your first mailbox in the window that follows. For the others, or if that window does not open (older Home Assistant), use **Add a mailbox** on the integration page.
-4. Open **My parcels** in the sidebar. The page is there as soon as the integration is added: your parcels show up on it, and you add, complete and refresh them there. If it is missing, reload the page.
+4. Open **Parcel Butler** in the sidebar. The page is there as soon as the integration is added: your parcels show up on it, and you add, complete and refresh them there. If it is missing, reload the page.
 
 Home Assistant does not let an integration show a card on its own page in the settings, hence this page in the sidebar. To remove it from your sidebar, open your profile and edit the sidebar.
 

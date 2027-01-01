@@ -63,7 +63,7 @@ Jusqu'à 2026.2, l'intégration n'a pas d'icône.
 1. Installer le moteur : [ouvrir la page de **Parcel Engine**](https://my.home-assistant.io/redirect/supervisor_addon/?addon=7bb59d6c_parcel_engine&repository_url=https%3A%2F%2Fgithub.com%2Fvifhlab%2Fparcel-butler) dans Home Assistant, accepter d'ajouter le dépôt, appuyer sur **Installer**, puis sur **Démarrer**. L'installation peut prendre plusieurs minutes. L'application facultative [**Parcel Browser**](https://my.home-assistant.io/redirect/supervisor_addon/?addon=7bb59d6c_parcel_browser&repository_url=https%3A%2F%2Fgithub.com%2Fvifhlab%2Fparcel-butler) s'installe de la même façon, maintenant ou plus tard.
 2. Paramètres, Appareils et services, Ajouter une intégration : **Parcel Butler**. Elle détecte le moteur, puis affiche les [réglages](#réglages).
 3. Ajouter la première boîte mail dans la fenêtre qui suit. Pour les autres, ou si cette fenêtre ne s'ouvre pas (Home Assistant plus ancien), utiliser **Ajouter une boîte mail** sur la page de l'intégration.
-4. Ouvrir **Mes colis** dans la barre latérale. La page est là dès que l'intégration est ajoutée : elle affiche les colis, et permet de les ajouter, de les compléter et de les actualiser. Si elle manque, recharger la page.
+4. Ouvrir **Parcel Butler** dans la barre latérale. La page est là dès que l'intégration est ajoutée : elle affiche les colis, et permet de les ajouter, de les compléter et de les actualiser. Si elle manque, recharger la page.
 
 Home Assistant ne permet pas à une intégration d'afficher une carte sur sa propre page dans les paramètres, d'où cette page dans la barre latérale. Pour l'enlever, ouvrir le profil utilisateur et modifier la barre latérale.
 
