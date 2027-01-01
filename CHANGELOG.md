@@ -7,6 +7,12 @@ Notable changes of each version. The format follows [Keep a Changelog](https://k
 ### Changed
 
 - The six carrier accounts (DHL in Germany, InPost, PostNL, Swiss Post, Airmee and Instabox) are marked as experimental when adding one and in the README: none has been tried with a real account yet. A new issue template collects what works and what does not.
+- With an Amazon account, a parcel that only a mail announced is completed even if it was bought more than 30 days ago: Parcel Butler opens the tracking page that the mail leads to. Until now, reading older mails again brought back parcels that stayed as "Number missing".
+
+### Fixed
+
+- An Amazon order of several articles ("Commandés : 2", "Pedidos: 2", "Ordinati: 2") is an order, no longer a parcel already sent. The order confirmations of Amazon in German, Dutch and Italian are no longer ignored.
+- An article whose name speaks of tracking, such as "GPS Tracker", no longer passes for the link to the tracking page. Its parcel was then never matched with the Amazon account. "Read old mails again" corrects the parcels already listed.
 
 ## [0.6.2] - 2027-01-01
 

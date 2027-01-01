@@ -190,6 +190,15 @@ ORDERED = [
     ("amazon", "Amazon.fr <confirmation-commande@amazon.fr>", "Commandé : « Chaussettes... »",
      "Merci pour votre commande.\nCommandé\n\nExpédié\n\nEn cours de livraison\n\nLivré\n\nArrive le mardi\nN° de commande\n171-7654321-1234567",
      "171-7654321-1234567"),
+    ("amazon several", "Amazon.fr <confirmation-commande@amazon.fr>", "Commandés : 2 « GPS Tracker Carte... »",
+     "Merci pour votre commande.\nCommandé\nExpédié\nEn cours de livraison\nLivré\nArrive le lundi\nN° de commande\n171-7654321-1234567\n"
+     "Vendu par Une Boutique\nÉtat: Neuf\nQuantité: 2\nLes articles expédiés par Amazon sont vendus par des tiers.", "171-7654321-1234567"),
+    ("amazon es several", "Amazon.es <confirmar-envio@amazon.es>", "Pedidos: 2 \"Lámpara...\"",
+     "Gracias por tu pedido.\nPedido n.º\n171-7654321-1234567", "171-7654321-1234567"),
+    ("amazon it several", "Amazon.it <conferma-ordine@amazon.it>", "Ordinati: 2 \"Lampada...\"",
+     "Grazie per il tuo ordine.\nOrdine n.\n171-7654321-1234567", "171-7654321-1234567"),
+    ("amazon de", "Amazon.de <bestellbestaetigung@amazon.de>", "Bestellt: 2 \"Lampe...\"",
+     "Danke für deine Bestellung.\nBestellnr.\n171-7654321-1234567", "171-7654321-1234567"),
     ("vinted", "Vinted <no-reply@vinted.fr>", "Ton reçu pour la commande « Un livre »",
      "Ton paiement a été reçu.\nNous t'enverrons un message dès que Paul aura expédié l'article.\n"
      "Cet e-mail t'a été envoyé par Vinted.", "Un livre"),
