@@ -11,6 +11,7 @@ Notable changes of each version. The format follows [Keep a Changelog](https://k
 - Accounts are read about every 30 minutes whatever the interval of the mailboxes. Until now, with mailboxes read every 4 hours, the accounts were too.
 - When the account of a carrier cannot be read four times in a row, or asks for a check against robots, its parcels are followed on the site of the carrier until the account answers again.
 - The mails and the accounts that wait for the engine are read a few minutes after it is back, without waiting for the next reading. Meanwhile, the accounts are no longer asked for nothing.
+- With an Amazon account, a parcel that only a mail announced is completed even if it was bought more than 30 days ago: Parcel Butler opens the tracking page that the mail leads to. Until now, reading older mails again brought back parcels that stayed as "Number missing".
 
 ### Fixed
 
@@ -18,6 +19,8 @@ Notable changes of each version. The format follows [Keep a Changelog](https://k
 - The reading of the mailboxes is no longer skipped when it falls during another one, such as that of an account.
 - After a check against robots, the pause of 6 hours holds when Home Assistant restarts or the settings change. In both cases, an account read less than 5 minutes before is not read again at once.
 - Pressing "Refresh" again before it is over no longer reads everything twice.
+- An Amazon order of several articles ("Commandés : 2", "Pedidos: 2", "Ordinati: 2") is an order, no longer a parcel already sent. The order confirmations of Amazon in German, Dutch and Italian are no longer ignored.
+- An article whose name speaks of tracking, such as "GPS Tracker", no longer passes for the link to the tracking page. Its parcel was then never matched with the Amazon account. "Read old mails again" corrects the parcels already listed.
 
 ## [0.6.2] - 2027-01-01
 

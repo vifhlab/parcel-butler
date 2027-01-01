@@ -274,7 +274,7 @@ To add it:
 2. Sign in as usual. If Amazon wants to check that you are not a robot, the answer is yours: a program cannot sign in there, and Parcel Butler does not try to.
 3. Amazon ends on **a page that does not exist**. This is expected: copy its whole address, which contains `maplanding`, and paste it in Parcel Butler within a few minutes. Do not share this address.
 
-Parcel Butler is then registered as a device, as the Alexa Devices integration of Home Assistant does. It shows as "Parcel Butler" among the devices of your account. It opens the list of your orders of the last 30 days (50 at most) and the tracking page of those that are not delivered yet. It keeps following an older order that is still on its way, once it has seen it.
+Parcel Butler is then registered as a device, as the Alexa Devices integration of Home Assistant does. It shows as "Parcel Butler" among the devices of your account. It opens the list of your orders of the last 30 days (50 at most) and the tracking page of those that are not delivered yet. It keeps following an older order that is still on its way, once it has seen it, and opens the tracking page of an older parcel when a mail of Amazon leads to it.
 
 Many parcels are delivered by Amazon itself. No carrier knows their number: their steps then come from the tracking page of Amazon.
 

@@ -52,7 +52,7 @@ SUBJECT_WORDS = re.compile(
     r"lieferung|geliefert|abhol|recog|spedi|pacco|consegn|ordine|ritir|in arrivo|dogan|customs|d[ée]douan|"
     r"verzonden|verstuurd|bezorg|pakket|onderweg|bestelling|afgehaald|levering|zending|"
     r"encomenda|rastre|entregue|enviad|a caminho|przesy|paczk|wys[łl]an|zam[óo]wieni|dostaw|dor[ęe]cz|dostarcz|odbior|"
-    r"bestellbest|auftragsbest|purchase|compra|acquisto|ordrebek|"
+    r"bestellbest|^\W*(?:bestellt|besteld|ordinat[oi])\s*:|auftragsbest|purchase|compra|acquisto|ordrebek|"
     r"leverans|levere|f[öo]rs[äa]ndelse|skickat|pakke|forsendelse|afsendt|p[åa] v(?:[äa]g|ej|ei)\b",
     _F,
 )
@@ -208,7 +208,7 @@ _MOVING = re.compile(
 _SENDING = re.compile(r"\bconfirmation d'envoi\b", _F)
 # An order confirmation: nothing has left yet, whatever its text says about what comes next.
 _ORDERED = re.compile(
-    r"^\W*(?:command[ée]e?|ordered|bestellt|pedido|ordinato|besteld|zam[óo]wiono)\s*:|"
+    r"^\W*(?:command[ée]e?s?|ordered|bestellt|pedidos?|ordinat[oi]|besteld|zam[óo]wiono)\s*:|"
     r"\b(?:commande|order|bestellung|pedido|ordine|bestelling|zam[óo]wienie)\b[^.!?\n]{0,40}\b(?:re[çc]ue|enregistr[ée]e|confirm[ée]e|valid[ée]e|"
     r"received|confirmed|best[äa]tigt|eingegangen|confirmad[oa]|recibid[oa]|confermat[oa]|ricevut[oa]|"
     r"ontvangen|bevestigd|recebid[oa]|potwierdzone|przyj[ęe]te)\b|"
@@ -1181,6 +1181,19 @@ def _announced(text: str, sent: date, country: str, known: bool) -> Iterator[tup
             yield cue.start(), cue.end(), result
 
 
+# Where Amazon follows a parcel, and where it sells an article, also behind a link that counts clicks.
+_AMAZON_TRACKING = re.compile(r"/progress-tracker/[^#]*[?&]shipmentId=\w", re.I)
+_AMAZON_ARTICLE = re.compile(r"/(?:dp|gp/product|gp/aw/d)/\w")
+
+
+def _speaks_of_tracking(url: str, label: str, contents: str) -> bool:
+    """Whether the words of a link offer to follow the parcel. The name of an article can hold them too: "GPS Tracker"."""
+    if not _TRACK_TEXT.search(label) or _AMAZON_ARTICLE.search(unquote(url)):
+        return False
+    label, first = (text.casefold().rstrip(".… ") for text in (label, contents))
+    return not (first and label.startswith(first)) and not (len(label) >= 10 and label in first)
+
+
 def _is_carrier_link(url: str) -> bool:
     host = (urlsplit(url).hostname or "").lower()
     return bool(host and carrier_at(host))
@@ -1189,13 +1202,16 @@ def _is_carrier_link(url: str) -> bool:
 def _shop_links(mail: Mail) -> list[tuple[str, str]]:
     """The links that are not a carrier's, the shared tracking pages first, then those that speak of tracking."""
     found: dict[str, str] = {}
+    contents = _contents(mail)
     for url, label in mail.links:
         try:
             if url.startswith(("https://", "http://")) and len(url) <= 2000 and not _is_carrier_link(url):
                 found[url] = found.get(url) or label[:200]
         except ValueError:
             continue
-    return sorted(found.items(), key=lambda link: 0 if is_shared_page(link[0]) else 1 if _TRACK_TEXT.search(link[1]) else 2)[:60]
+    return sorted(
+        found.items(), key=lambda link: 0 if is_shared_page(link[0]) else 1 if _speaks_of_tracking(*link, contents) else 2
+    )[:60]
 
 
 def is_shared_page(url: str) -> bool:
@@ -1232,7 +1248,11 @@ def _candidates(mail: Mail, whole: str, orders: list[str], from_carrier: bool) -
     other_numbers = compact_orders | {n.upper() for n in _CUSTOMER.findall(whole) + _ITEM.findall(whole)}
     linked = [] if from_carrier else _linked(mail)
     candidates = [Candidate(v.strip(), LINK if v.startswith("http") else SCHEMA) for v in mail.schema[:6]]
-    track_url = ""
+    track_url, contents = "", _contents(mail)
+    if known_shop(mail.sender) == "Amazon":
+        # Its own page of the parcel, whatever the link says.
+        pages = (u for u, _ in mail.links if u.startswith("https://") and len(u) <= 2000)
+        track_url = next((u for u in pages if _AMAZON_TRACKING.search(unquote(u))), "")
     for url, label in mail.links:
         if not url.startswith("http") or len(url) > 2000:
             continue
@@ -1240,7 +1260,7 @@ def _candidates(mail: Mail, whole: str, orders: list[str], from_carrier: bool) -
             carrier_link = _is_carrier_link(url)
         except ValueError:
             continue
-        tracks = bool(_TRACK_TEXT.search(label)) or re.sub(r"[ .-]", "", label) in linked
+        tracks = _speaks_of_tracking(url, label, contents) or re.sub(r"[ .-]", "", label) in linked
         if tracks and not track_url:
             track_url = url
         if carrier_link and (tracks or _TRACK_PATH.search(url)):

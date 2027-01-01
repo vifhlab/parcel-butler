@@ -9,9 +9,9 @@ import pytest
 
 from custom_components.parcel_butler.mail import imap
 
-from .samples import BAD, GOOD, photo_mail, raw
+from .samples import GOOD, photo_mail, raw
 
-MAILS = {1: raw(*GOOD[3][1:5]), 2: raw(*BAD[0][1:]), 3: raw(*GOOD[4][1:5])}
+MAILS = {1: raw(*GOOD[3][1:5]), 2: raw("Amazon.de <store-news@amazon.de>", "Neue Angebote", "Heute"), 3: raw(*GOOD[4][1:5])}
 ACCOUNT = imap.Account("imap.example.org", 993, ["test@example.org", "test"], "right")
 
 

@@ -259,7 +259,9 @@ class MailFiling:
                 parcel.carrier, parcel.url = reading.carrier, reading.track_url or parcel.url
                 parcel.contents = reading.contents or parcel.contents
             if not parcel.number:
-                parcel.carrier, parcel.url = parcel.carrier or reading.carrier, parcel.url or reading.track_url
+                parcel.carrier = parcel.carrier or reading.carrier
+                if not parcel.url or (shipment_in(reading.track_url) and not (parcel.shipment or shipment_in(parcel.url))):
+                    parcel.url = reading.track_url  # the page of the parcel, rather than any other of the shop
             self._complete(parcel, reading, said.words, said.again)
             self._ask_later(parcel, later)
             self._follow_mail(parcel, said)

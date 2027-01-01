@@ -272,7 +272,7 @@ Pour l'ajouter :
 2. Se connecter comme d'habitude. Si Amazon affiche un contrôle anti-robot, y répondre soi-même : un programme ne peut pas s'y connecter, et Parcel Butler n'essaie pas.
 3. Amazon finit sur **une page introuvable**. C'est normal : copier son adresse entière, qui contient `maplanding`, et la coller dans Parcel Butler dans les minutes qui suivent. Ne pas partager cette adresse.
 
-Parcel Butler est alors enregistré comme un appareil, à la façon de l'intégration Alexa Devices de Home Assistant. Il apparaît sous le nom « Parcel Butler » dans les appareils du compte. Il ouvre la liste des commandes des 30 derniers jours (50 au plus) et la page de suivi de celles qui ne sont pas encore livrées. Il continue de suivre une commande plus ancienne encore en route, une fois qu'il l'a vue.
+Parcel Butler est alors enregistré comme un appareil, à la façon de l'intégration Alexa Devices de Home Assistant. Il apparaît sous le nom « Parcel Butler » dans les appareils du compte. Il ouvre la liste des commandes des 30 derniers jours (50 au plus) et la page de suivi de celles qui ne sont pas encore livrées. Il continue de suivre une commande plus ancienne encore en route, une fois qu'il l'a vue, et ouvre la page de suivi d'un colis plus ancien quand un mail d'Amazon y mène.
 
 Beaucoup de colis sont livrés par Amazon lui-même. Aucun transporteur ne connaît leur numéro : leurs étapes viennent alors de la page de suivi d'Amazon.
 
