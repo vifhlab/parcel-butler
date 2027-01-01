@@ -26,8 +26,8 @@ _AFTER = re.compile(rf"^(.+?) ?(?:× ?|\bx)\d{{1,3}}(?: {_AMOUNT})?$")
 _BEFORE = re.compile(r"^\d{1,3} ?[x×] (?!\d+(?:[.,]\d+)? ?(?:k?g|[mc]?l|[mc]?m)\b)(.+)$", _F)
 # "A lamp Quantity: 2 Price: 2.00 €". Before the label there can also be nothing, or only a size.
 _LABELLED = re.compile(rf"^(.*?)\W*\b{_LABEL}\.? ?[:：]? ?\d{{1,3}}\b(?! ?%)", _F)
-# "A lamp 1 pcs 5,00 €".
-_COUNTED = re.compile(rf"^(.*?) ?\b\d{{1,3}} {_PIECES}\.?(?: {_AMOUNT})*$", _F)
+# "A lamp 1 pcs 5,00 €". Only a few amounts: they can hold spaces, so any number of them could be tried in endless ways.
+_COUNTED = re.compile(rf"^(.*?) ?\b\d{{1,3}} {_PIECES}\.?(?: {_AMOUNT}){{0,3}}$", _F)
 # On a line of its own, below the article: "x2", "€ 3,00x2", "2x 10,00 EUR".
 _ALONE = re.compile(rf"^(?:{_AMOUNT} ?)?[x×] ?\d{{1,3}}$|^\d{{1,3}} ?[x×] ?{_AMOUNT}(?: {_AMOUNT})?$", _F)
 # On a line of its own, above the article: "2×".

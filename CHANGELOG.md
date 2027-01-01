@@ -2,6 +2,23 @@
 
 Notable changes of each version. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). While the version starts with 0, behavior can change in a minor version; it is then stated at the top of that version.
 
+## [0.6.2] - 2027-01-01
+
+The apps do not change.
+
+### Security
+
+- A mail written for that purpose could keep Home Assistant busy for minutes, or for ever: some lines took endless time to read. Such lines are now read at once, and the length of what is read in a mail is limited, far above any real one.
+
+### Fixed
+
+- When an account at a shop or at a carrier gives a parcel that cannot be understood, the others are still read. Until now, one of them stopped the reading of the whole account.
+- A parcel already removed or finished, that an account recognizes in a mail without a number, no longer comes back when the mails are read again.
+
+### Changed
+
+- The name of a phone to notify comes from its device in Home Assistant, no longer from the data of its app. Nothing changes in the notifications.
+
 ## [0.6.1] - 2026-12-31
 
 The integration is the one of 0.6.1-beta.3, only the version number changes. The apps are the same since 0.6.0. The sections of the three beta versions below tell what changed since 0.6.0.

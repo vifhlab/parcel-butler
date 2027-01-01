@@ -14,7 +14,7 @@ from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 from homeassistant.components import persistent_notification
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.exceptions import HomeAssistantError
-from homeassistant.helpers import entity_registry as er, issue_registry as ir
+from homeassistant.helpers import device_registry as dr, entity_registry as er, issue_registry as ir
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
 
@@ -337,11 +337,17 @@ async def test_no_reminder_once_collected(hass, engine, bell, notified, freezer)
 # --- Targets ---
 
 
+def named(hass, entry: MockConfigEntry, name: str) -> None:
+    """The app gives the name of its phone to the device."""
+    dr.async_get(hass).async_get_or_create(config_entry_id=entry.entry_id, identifiers={("mobile_app", entry.entry_id)}, name=name)
+
+
 @pytest.fixture
 async def pixel(hass):
     """A phone with the app, without the rest of its integration."""
-    entry = MockConfigEntry(domain="mobile_app", title="Pixel", data={"webhook_id": "hook", "device_name": "Pixel"}, state=ConfigEntryState.LOADED)
+    entry = MockConfigEntry(domain="mobile_app", title="Pixel", state=ConfigEntryState.LOADED)
     entry.add_to_hass(hass)
+    named(hass, entry, "Pixel")
     yield entry
     entry.mock_state(hass, ConfigEntryState.NOT_LOADED)
 
@@ -410,7 +416,7 @@ async def test_a_phone_that_was_renamed(hass, engine, notified, pixel) -> None:
     """Its action follows the name that the app gives, not the title of its entry."""
     async_mock_service(hass, "notify", "mobile_app_alex_s_phone")
     assert targets(hass) == {"service:mobile_app_alex_s_phone": "Mobile app alex s phone"}
-    hass.config_entries.async_update_entry(pixel, data={**pixel.data, "device_name": "Alex's phone"})
+    named(hass, pixel, "Alex's phone")
     assert targets(hass) == {f"phone:{pixel.entry_id}": "Pixel"}
 
 
@@ -418,8 +424,9 @@ async def test_two_phones_of_the_same_name(hass, engine, notified, pixel) -> Non
     """Their action only reaches one of them, and nothing tells which: each one is told by its own entity."""
     calls = async_mock_service(hass, "notify", "mobile_app_pixel")
     direct = async_mock_service(hass, "notify", "send_message")
-    other = MockConfigEntry(domain="mobile_app", title="Pixel 2", data={"device_name": "Pixel"}, state=ConfigEntryState.LOADED)
+    other = MockConfigEntry(domain="mobile_app", title="Pixel 2", state=ConfigEntryState.LOADED)
     other.add_to_hass(hass)
+    named(hass, other, "Pixel")
     assert targets(hass) == {"service:mobile_app_pixel": "Mobile app pixel"}
     entity = er.async_get(hass).async_get_or_create("notify", "mobile_app", "second", config_entry=other)
     hass.states.async_set(entity.entity_id, "unknown", {"supported_features": 1})

@@ -3,6 +3,7 @@
 import asyncio
 from datetime import UTC, datetime, timedelta
 import json
+import time
 from unittest.mock import patch
 
 import pytest
@@ -11,6 +12,7 @@ from homeassistant.helpers import issue_registry as ir
 from homeassistant.util import dt as dt_util
 
 from custom_components.parcel_butler.health import Health
+from custom_components.parcel_butler.mail.parse import open_mail, read_mail
 from custom_components.parcel_butler.manager import Manager
 from custom_components.parcel_butler.parcels import Parcel, interval
 from custom_components.parcel_butler.times import day_of, parse, parse_time
@@ -68,8 +70,6 @@ async def test_one_odd_answer_does_not_stop_the_others(hass, engine, new_entry, 
 
 
 async def test_one_odd_mail_does_not_stop_the_others(hass, engine, inbox, new_entry, caplog) -> None:
-    from custom_components.parcel_butler.mail_reading import read_mail
-
     entry = await new_entry(MAILBOX, log_ignored=True)
     inbox.return_value = mails("amazon shipped", "cdiscount ups")
     odd = inbox.return_value["INBOX"].mails[0]
@@ -85,6 +85,21 @@ async def test_one_odd_mail_does_not_stop_the_others(hass, engine, inbox, new_en
     assert "unreadable" in (await reasons(hass)).values()
     (box,) = entry.runtime_data.mailboxes.values()
     assert box.error == "" and entry.runtime_data._cursors
+
+
+@pytest.mark.parametrize(("sender", "subject", "text"), [
+    ("Shop <orders@shop.example.com>", "Your order has shipped", "A lamp 1 pcs" + " 1" * 140 + " x"),
+    ("Shop <orders@shop.example.com>", "Your order has shipped", "https://shop.example.com/1 " * 50_000),
+    ("DHL <noreply@dhl.de>", "Your parcel is ready for pickup", ("co" + "nsi" * 18 + "!\n") * 20_000),
+    ("Vinted <no-reply@vinted.fr>", "Your order has shipped " + "receipt order " * 5_000, "x"),
+    (f"A <{'a_at_' * 10_000}@privaterelay.appleid.com>", "Your order has shipped", "x"),
+])
+def test_no_mail_takes_long_to_read(sender, subject, text) -> None:
+    """Nothing else runs meanwhile. Some of these took minutes, or would never have ended."""
+    mail = f"From: {sender}\nSubject: {subject}\nDate: Thu, 31 Dec 2026 10:00:00 +0000\n\n{text}".encode()
+    start = time.process_time()
+    read_mail(open_mail(mail))
+    assert time.process_time() - start < 5
 
 
 async def test_reading_again_an_odd_mail_leaves_the_parcel_where_it_was(hass, engine, inbox, new_entry) -> None:

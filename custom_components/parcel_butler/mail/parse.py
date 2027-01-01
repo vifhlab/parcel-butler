@@ -32,6 +32,9 @@ from .senders import (
     shop_name,
 )
 
+# A mail is read whole in one go, which nothing can interrupt. No real one comes close to these lengths.
+MAX_TEXT, MAX_LINKS, MAX_SUBJECT, MAX_ADDRESS = 200_000, 2_000, 1_000, 320
+
 ORDERED, CANCELLED = "ordered", "cancelled"
 SHIPPED, OUT, READY, DELIVERED = "shipped", "out_for_delivery", "ready_for_pickup", "delivered"
 
@@ -686,7 +689,7 @@ _RELAY = re.compile(r"^(.+)_at_([a-z0-9_-]+)_[a-z0-9]+_[a-z0-9]+@privaterelay\.a
 
 def _real_sender(address: str) -> str:
     """Who writes, behind the address that Apple puts instead."""
-    relay = _RELAY.match(address)
+    relay = _RELAY.match(address) if len(address) <= MAX_ADDRESS else None
     return f"{relay[1]}@{relay[2].replace('_', '.')}" if relay else address
 
 
@@ -699,7 +702,7 @@ def open_mail(raw: bytes) -> Mail:
     except (TypeError, ValueError):
         when = None
     mail = Mail(
-        _header(message, "Message-ID"), _real_sender(address.lower()), display, _header(message, "Subject").replace("’", "'"), when
+        _header(message, "Message-ID"), _real_sender(address.lower()), display, _header(message, "Subject")[:MAX_SUBJECT].replace("’", "'"), when
     )
     plain, html = "", ""
     for part in message.walk():
@@ -729,12 +732,13 @@ def open_mail(raw: bytes) -> Mail:
         reader.feed(html)
         reader.close()
         mail.links, mail.schema, mail.items, mail.pictures = reader.links, reader.schema, reader.items, reader.pictures
-        mail.text = _clean("".join(reader.parts))
+        mail.text = _clean("".join(reader.parts))[:MAX_TEXT]
     if len(mail.text) < 40 and plain:
-        mail.text = _clean(plain)
+        mail.text = _clean(plain)[:MAX_TEXT]
     if plain:
         known = {url for url, _ in mail.links}
-        mail.links += [(u, "") for u in re.findall(r"https?://[^\s<>\")\]]+", plain) if u not in known]
+        mail.links += [(u, "") for u in re.findall(r"https?://[^\s<>\")\]]+", plain[:MAX_TEXT]) if u not in known]
+    del mail.links[MAX_LINKS:]
     return _inside(mail)
 
 
@@ -786,7 +790,7 @@ def _inside(mail: Mail) -> Mail:
         address = _ADDRESS.search(author)
         mail.sender = _real_sender(address[0].lower()) if address else ""
         mail.display = re.sub(r"\s*[<(\[]?(?:mailto:)?$", "", author[: address.start()] if address else author).strip(" \"'*")
-        mail.subject = headers["subject"] or mail.subject[prefix.end():]
+        mail.subject = headers["subject"][:MAX_SUBJECT] or mail.subject[prefix.end():]
         mail.text = re.sub(r"^(?:> ?)+", "", "\n".join(lines[start:]), flags=re.M).strip()
         _written_on(mail, headers.get("date", ""))
     return mail
@@ -876,7 +880,7 @@ _POINT = (
     r"(?:afhaal|ophaal)(?:punt|locatie)|pakketpunt|ponto de (?:recolha|levantamento|retirada)|punkt odbioru|paczkomat|"
     r"utl[äa]mningsst[äa]lle|udleveringssted|hentested)"
 )
-_POINT_TITLE = re.compile(rf"^(?:[^\W\d]+'?\s?){{0,3}}\b{_POINT} ?®? ?:?$", _F)
+_POINT_TITLE = re.compile(rf"^(?:[^\W\d]+(?:'\s?|\s)){{0,3}}{_POINT} ?®? ?:?$", _F)
 _POINT_SENTENCE = re.compile(
     rf"\b(?:dans|au|[àa]) (?:votre |ton |le )?{_POINT} ?®? ([^\n]{{2,120}}? \d{{5}} [^\W\d][^.,;!?\n]{{1,40}})", _F
 )

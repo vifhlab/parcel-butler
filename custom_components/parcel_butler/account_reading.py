@@ -112,8 +112,15 @@ class AccountReading:
         try:
             # The oldest first, as with the mails.
             for told in reversed(parcels):
-                await self._async_photo(told)
-                await self._async_apply_shop(told, now, key)
+                try:
+                    await self._async_photo(told)
+                    await self._async_apply_shop(told, now, key)
+                except EngineError:
+                    raise
+                except Exception as err:  # one parcel must not hide the others, for ever
+                    odd = type(err).__name__
+                    _LOGGER.debug("A parcel of %s could not be read", account.name, exc_info=True)
+                    continue
                 if told.done and told.key:
                     done.append(told.key)
             self._leave_to_carrier(key, {told.number for told in parcels if told.tells_all})
@@ -216,7 +223,7 @@ class AccountReading:
         twin = self._shop_twin(told)
         if told.number and told.number in self._ignored:
             if twin:
-                self.parcels.pop(twin.id, None)  # it was this one all along: finished, or removed by the user
+                self._forget(twin)  # it was this one all along: finished, or removed by the user
             return
         ordered = twin is not None and twin.stage == ORDERED
         asked = parcel.facts.get("action") if parcel else None
