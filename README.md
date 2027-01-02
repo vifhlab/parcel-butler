@@ -108,7 +108,7 @@ Every source completes the others:
 - **Expected day**: the carrier's. When it gives none, or cannot be reached, the latest day given by a mail or an account.
 - **Delivery**: when a mail or an account says first that a parcel was delivered, the carrier is still asked, for a day, for its last steps and the time.
 - **Hours of the delivery**: from the carrier, an account or a mail. The mail that the carrier sends in the morning is often more precise than its site: the narrower or the more recent one shows.
-- **Accounts**: when a mail says that a parcel without a number moves, the account of its shop is read at once, or 5 minutes after its last reading, without waiting for its turn. So it is for a parcel that this account lists.
+- **Accounts**: when a mail says that a parcel without a number moves, the account of its shop is read at once, or 5 minutes after its last reading, without waiting for its turn. So it is for a parcel that an account already lists, at a shop or a carrier.
 - **Pickup point**: its name and address, from the carrier, or else from the mail that says that the parcel has arrived there. The last day to collect it and the opening hours show when the carrier gives them.
 - **Another carrier for the last part of the way**, as with many parcels from abroad: its steps join those of the first one, and the card names both. This is only done when the first carrier gives the number at the other one.
 - **What is asked of you**: duties to pay, with their amount and the page to pay when the carrier gives them, a tax number, a document, an address or an appointment. The card says it in red, as it does for a parcel on its way back.
@@ -253,7 +253,7 @@ A folder already chosen no longer shows in the list. If another one is still mis
 
 ### Change the password or the address
 
-On the integration page, press the gear of the mailbox, then **Change the address, the password or the sign-in**. A password left empty stays as it is. With Outlook, this signs in again at Microsoft, which also allows the links to the mails if they were refused the first time.
+On the integration page, press the gear of the mailbox, then **Change the address, the password or the sign-in**. A password left empty stays as it is, except with another IMAP server: it has to be typed then, so that it is never sent to a server that it was not given for. With Outlook, this signs in again at Microsoft, which also allows the links to the mails if they were refused the first time.
 
 ## Shop accounts
 

@@ -88,10 +88,11 @@ class AccountReading:
 
         It may have the number that the mail does not give, the stops left or the photo.
         """
-        key, site = parcel.account, (urlsplit(parcel.url).hostname or "").removeprefix("www.")
-        if key or parcel.number:
-            called = [self.accounts[key]] if key in self.accounts else []
+        lists = {parcel.account, parcel.followed, parcel.told_by} - {""}
+        if lists or parcel.number:
+            called = [a for key, a in self.accounts.items() if key in lists]
         else:
+            site = (urlsplit(parcel.url).hostname or "").removeprefix("www.")
             shops = {NAMES[AMAZON]: AMAZON, NAMES[VINTED_GO]: VINTED_GO, "Vinted": VINTED_GO}
             called = [a for a in self.accounts.values() if a.data[CONF_SHOP] == shops.get(parcel.shop)]
             called = [a for a in called if a.data.get(CONF_SITE) == site] or called

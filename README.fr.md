@@ -106,7 +106,7 @@ Chaque source complète les autres :
 - **Jour prévu** : celui du transporteur. S'il n'en donne pas, ou s'il est injoignable, le dernier jour donné par un mail ou un compte.
 - **Livraison** : quand un mail ou un compte annonce la livraison en premier, le transporteur est encore interrogé, pendant un jour, pour ses dernières étapes et l'heure.
 - **Heures de livraison** : celles du transporteur, d'un compte ou d'un mail. Le mail que le transporteur envoie le matin est souvent plus précis que son site : le créneau le plus étroit ou le plus récent s'affiche.
-- **Comptes** : quand un mail annonce qu'un colis sans numéro avance, le compte de sa boutique est lu aussitôt, ou 5 minutes après sa dernière lecture, sans attendre son tour. Il en va de même pour un colis que ce compte contient déjà.
+- **Comptes** : quand un mail annonce qu'un colis sans numéro avance, le compte de sa boutique est lu aussitôt, ou 5 minutes après sa dernière lecture, sans attendre son tour. Il en va de même pour un colis déjà présent dans un compte, chez un marchand ou un transporteur.
 - **Point de retrait** : son nom et son adresse, donnés par le transporteur, ou sinon par le mail qui annonce l'arrivée du colis. Le dernier jour pour le retirer et les horaires d'ouverture s'affichent quand le transporteur les donne.
 - **Un autre transporteur pour la fin du trajet**, comme pour beaucoup de colis venus de l'étranger : ses étapes rejoignent celles du premier, et la carte nomme les deux. Cela n'est fait que si le premier transporteur donne le numéro chez l'autre.
 - **Ce qui est demandé au destinataire** : des taxes à payer, avec leur montant et la page de paiement quand le transporteur les donne, un numéro fiscal, un document, une adresse ou un rendez-vous. La carte le dit en rouge, comme pour un colis qui repart vers l'expéditeur.
@@ -251,7 +251,7 @@ Un dossier déjà choisi n'apparaît plus dans la liste. Si un autre manque malg
 
 ### Changer le mot de passe ou l'adresse
 
-Sur la page de l'intégration, appuyer sur la roue dentée de la boîte, puis **Changer l'adresse, le mot de passe ou la connexion**. Un mot de passe laissé vide reste inchangé. Avec Outlook, cela refait la connexion à Microsoft, ce qui permet aussi d'autoriser les liens vers les mails s'ils avaient été refusés la première fois.
+Sur la page de l'intégration, appuyer sur la roue dentée de la boîte, puis **Changer l'adresse, le mot de passe ou la connexion**. Un mot de passe laissé vide reste inchangé, sauf avec un autre serveur IMAP : il faut alors le saisir, pour qu'il ne soit jamais envoyé à un serveur pour lequel il n'a pas été donné. Avec Outlook, cela refait la connexion à Microsoft, ce qui permet aussi d'autoriser les liens vers les mails s'ils avaient été refusés la première fois.
 
 ## Comptes marchands
 

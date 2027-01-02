@@ -353,7 +353,7 @@
           },
           "data_description": {
             "username": "Seulement s'il diffère de l'adresse mail.",
-            "password": "Laisser vide pour garder le mot de passe actuel."
+            "password": "Laisser vide pour garder le mot de passe actuel, sauf si le serveur change."
           }
         },
         "microsoft": {
@@ -408,6 +408,7 @@
       },
       "error": {
         "invalid_email": "Cette adresse n'est pas valable.",
+        "password_for_server": "Un autre serveur demande de saisir le mot de passe : celui qui est enregistré a été donné pour l'ancien serveur.",
         "mail_auth": "Connexion refusée. Vérifier l'adresse et le mot de passe, et que l'accès IMAP est autorisé.",
         "mail_folder": "Le dossier « {folder} » n'existe pas. En choisir un dans la liste : les noms dépendent du fournisseur et de la langue de la boîte mail.",
         "mail_unreachable": "Le serveur de messagerie ne répond pas.",
