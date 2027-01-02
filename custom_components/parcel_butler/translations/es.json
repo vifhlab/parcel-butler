@@ -353,7 +353,7 @@
           },
           "data_description": {
             "username": "Solo si es distinto de la dirección de correo.",
-            "password": "Dejar vacío para conservar la contraseña actual."
+            "password": "Dejar vacío para conservar la contraseña actual, salvo si cambia el servidor."
           }
         },
         "microsoft": {
@@ -408,6 +408,7 @@
       },
       "error": {
         "invalid_email": "Esta dirección no es válida.",
+        "password_for_server": "Para otro servidor hay que escribir la contraseña: la guardada se dio para el servidor anterior.",
         "mail_auth": "Inicio de sesión rechazado. Comprobar la dirección y la contraseña, y que el acceso IMAP esté permitido.",
         "mail_folder": "La carpeta «{folder}» no existe. Elegir una de la lista: los nombres dependen del proveedor y del idioma del buzón.",
         "mail_unreachable": "El servidor de correo no responde.",

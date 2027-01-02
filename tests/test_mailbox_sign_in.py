@@ -244,7 +244,7 @@ async def test_an_empty_password_stays(hass, engine, inbox, new_entry, typed) ->
     })
     result = await edited(hass, entry, "change_sign_in")
     assert result["step_id"] == "edit_custom"
-    form = {"email": "test@example.org", "server": "mail.example.org", "port": 993}
+    form = {"email": "test@example.org", "server": " IMAP.example.org", "port": 143}
     with patch(f"{FLOW}.check", side_effect=MailAuthError(), return_value=["INBOX"]) as check:
         result = await configure(hass, result, {**form, "password": "wrong"})
         assert (result["step_id"], result["errors"]) == ("edit_custom", {"base": "mail_auth"})
@@ -254,7 +254,32 @@ async def test_an_empty_password_stays(hass, engine, inbox, new_entry, typed) ->
         result = await configure(hass, result, {"folders": ["Parcels"]})
     assert result["reason"] == "reconfigure_successful"
     (box,) = entry.subentries.values()
-    assert (box.data["server"], box.data["password"], box.data["folders"]) == ("mail.example.org", "kept", ["Parcels"])
+    assert (box.data["server"], box.data["port"], box.data["password"]) == ("IMAP.example.org", 143, "kept")
+    assert box.data["folders"] == ["Parcels"]
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+
+async def test_the_saved_password_never_goes_to_another_server(hass, engine, inbox, new_entry) -> None:
+    entry = await new_entry({
+        "provider": "custom", "server": "imap.example.org", "port": 993, "email": "test@example.org", "password": "kept",
+    })
+    result = await edited(hass, entry, "change_sign_in")
+    form = {"email": "test@example.org", "server": "mail.example.net", "port": 993}
+    with patch(f"{FLOW}.check", side_effect=MailAuthError(), return_value=["INBOX"]) as check:
+        for _ in range(2):  # insisting changes nothing
+            result = await configure(hass, result, form)
+            assert (result["step_id"], result["errors"]) == ("edit_custom", {"password": "password_for_server"})
+        assert not check.called
+        await configure(hass, result, {**form, "password": "wrong"})
+        check.reset_mock()
+        result = await configure(hass, result, form)  # nor does a wrong one typed before
+        assert result["errors"] == {"password": "password_for_server"} and not check.called
+        check.side_effect = None
+        result = await configure(hass, result, {**form, "password": "typed"})
+        result = await configure(hass, result, {"folders": ["INBOX"]})
+    assert result["reason"] == "reconfigure_successful"
+    (box,) = entry.subentries.values()
+    assert (box.data["server"], box.data["password"]) == ("mail.example.net", "typed")
     await hass.async_block_till_done(wait_background_tasks=True)
 
 

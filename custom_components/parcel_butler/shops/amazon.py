@@ -84,6 +84,10 @@ PHOTO_WAIT = timedelta(hours=2)  # its photo may come after the news of the deli
 _TIME = re.compile(r"\b(\d{1,2})[:h](\d{2})\s*([ap]m)?\b", re.I)
 
 
+class _GoneError(ShopError):
+    """Amazon answers, and not with this page: asking again gives the same."""
+
+
 def site_for(country: str | None) -> str:
     """The Amazon site of a country, or else the main one."""
     site = COUNTRIES.get(country or "", f"amazon.{(country or '').lower()}")
@@ -316,7 +320,7 @@ class Amazon:
             page = await self._async_page(session, url)
         except ShopCaptchaError:
             raise
-        except ShopAuthError:
+        except (ShopAuthError, _GoneError):
             page = ""  # the list was just read: it is this page that is refused, as for the parcel of someone else
         except ShopError:
             return None  # no answer: another time
@@ -398,7 +402,7 @@ class Amazon:
         for _ in range(MAX_REDIRECTS + 1):
             parts = urlsplit(url)
             if f"{parts.scheme}://{parts.netloc}" != self._base:
-                raise ShopError("Amazon leads to another site")
+                raise _GoneError("Amazon leads to another site")
             if parts.path.startswith(SIGN_IN_PATH):
                 return None
             try:
@@ -406,6 +410,8 @@ class Amazon:
                     if response.status in (301, 302, 303, 307, 308):
                         url = urljoin(url, response.headers.get("Location", ""))
                         continue
+                    if response.status in (404, 410):
+                        raise _GoneError(f"Amazon answered HTTP {response.status}")
                     if response.status != 200:
                         raise ShopError(f"Amazon answered HTTP {response.status}")
                     return await response.text()

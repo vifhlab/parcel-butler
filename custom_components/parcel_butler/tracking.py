@@ -102,7 +102,10 @@ class Tracking:
         for parcel in self.parcels.values():
             if not parcel.number or parcel.final or not parcel.next_check or not (checked := parse(parcel.checked)):
                 continue
-            soonest = max((checked + interval(parcel, now)).isoformat(), parcel.not_before)
+            try:
+                soonest = max((checked + interval(parcel, now)).isoformat(), parcel.not_before)
+            except (ValueError, TypeError):
+                continue  # a day that cannot be read keeps its pace: the other parcels are still asked about
             parcel.next_check = min(parcel.next_check, soonest)
 
     @staticmethod

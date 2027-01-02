@@ -353,7 +353,7 @@
           },
           "data_description": {
             "username": "Nur wenn er von der E-Mail-Adresse abweicht.",
-            "password": "Leer lassen, um das aktuelle Passwort zu behalten."
+            "password": "Leer lassen, um das aktuelle Passwort zu behalten, außer wenn sich der Server ändert."
           }
         },
         "microsoft": {
@@ -408,6 +408,7 @@
       },
       "error": {
         "invalid_email": "Diese Adresse ist ungültig.",
+        "password_for_server": "Für einen anderen Server muss das Passwort eingegeben werden: Das gespeicherte wurde für den bisherigen Server angegeben.",
         "mail_auth": "Anmeldung abgelehnt. Bitte Adresse und Passwort prüfen und ob der IMAP-Zugriff erlaubt ist.",
         "mail_folder": "Der Ordner „{folder}“ existiert nicht. Bitte einen aus der Liste wählen: Die Ordnernamen hängen vom Anbieter und von der Sprache des Postfachs ab.",
         "mail_unreachable": "Der Mailserver antwortet nicht.",

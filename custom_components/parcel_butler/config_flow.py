@@ -619,6 +619,11 @@ class MailboxFlow(MailboxSteps, ConfigSubentryFlow):
         """That of a mailbox already there, which is not to be typed again."""
         return self._get_reconfigure_subentry().data.get(CONF_PASSWORD, "") if self.source == SOURCE_RECONFIGURE else ""
 
+    @property
+    def _another_server(self) -> bool:
+        """The saved password was given for one server: it is not sent to another one unless the user types it."""
+        return self._data["server"].casefold() != self._get_reconfigure_subentry().data["server"].casefold()
+
     async def _async_ask(self) -> SubentryFlowResult:
         provider = self._data[CONF_PROVIDER]
         if provider == "custom":
@@ -661,6 +666,8 @@ class MailboxFlow(MailboxSteps, ConfigSubentryFlow):
             password = user_input.get(CONF_PASSWORD, "")
             # Google shows it in four groups; it is used without spaces.
             password = password.replace(" ", "") if self._data[CONF_PROVIDER] == "gmail" else password
+            if "server" in user_input:
+                user_input["server"] = user_input["server"].strip()
             user_input[CONF_PASSWORD] = password or self._saved_password
             self._data.pop("username", None)
             self._data.update(user_input)
@@ -668,6 +675,8 @@ class MailboxFlow(MailboxSteps, ConfigSubentryFlow):
                 return self.async_abort(reason="already_configured")
             if "@" not in self._data[CONF_EMAIL]:
                 errors[CONF_EMAIL] = "invalid_email"
+            elif not password and self._saved_password and self._another_server:
+                errors[CONF_PASSWORD] = "password_for_server"
             elif not (errors := await self._async_check()) or CONF_FOLDERS in errors:
                 for key in _SIGN_IN:  # a Gmail mailbox signed in with Google, up to 0.1.0-beta.17
                     self._data.pop(key, None)

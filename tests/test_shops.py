@@ -231,7 +231,8 @@ async def test_amazon_refuses(hass, aioclient_mock, answer, error) -> None:
     aioclient_mock.get(f"{BASE}/your-orders/orders?timeFilter=last30", **answer)
     with pytest.raises(error) as caught:
         await read(hass, Amazon(AMAZON))
-    assert type(caught.value) is error
+    assert isinstance(caught.value, error)
+    assert error is not ShopError or not isinstance(caught.value, (ShopAuthError, ShopCaptchaError))
     assert not any("evil" in str(call[1]) for call in aioclient_mock.mock_calls)
 
 

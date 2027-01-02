@@ -13,6 +13,7 @@ from homeassistant.util import dt as dt_util
 from custom_components.parcel_butler.engine import EngineUnreachable, NotFound
 from custom_components.parcel_butler.mail.imap import Scan
 from custom_components.parcel_butler.mail.parse import open_mail
+from custom_components.parcel_butler.parcels import Parcel
 from custom_components.parcel_butler.shops import ShopCaptchaError, ShopError, ShopParcel
 from custom_components.parcel_butler.shops.amazon import Amazon
 
@@ -84,6 +85,15 @@ async def test_a_closer_parcel_is_asked_about_sooner(hass, engine, new_entry, ch
     assert len(engine.asked) == asked  # once
 
 
+async def test_dates_that_cannot_be_read_stop_nothing(hass, engine, new_entry) -> None:
+    entry, _ = await followed(new_entry, stage="out_for_delivery")
+    odd = Parcel(number="ODD123456", added="", checked=ago(hours=1), next_check=ahead(hours=5))
+    entry.runtime_data.parcels = {odd.id: odd, **entry.runtime_data.parcels}
+    engine.asked.clear()
+    await minute(hass, entry)
+    assert [number for number, *_ in engine.asked] == [UPS]
+
+
 async def test_a_mail_makes_the_carrier_be_asked(hass, engine, inbox, new_entry) -> None:
     engine.answer = {"carrier": "ups", "result": {"current_stage": "registered"}}
     inbox.return_value = {"INBOX": Scan([], {"validity": 1, "uid": 1})}
@@ -122,6 +132,22 @@ async def test_accounts_do_not_wait_for_the_mailboxes(hass, new_shop, inbox, tol
     await minute(hass, entry)
     await minute(hass, entry)
     assert (told.call_count, inbox.call_count) == (calls + 1, scans)
+
+
+async def test_a_mail_calls_the_account_of_a_carrier(hass, new_shop, inbox, told) -> None:  # noqa: F811
+    """The carrier's site is not asked about a parcel that its account follows: nothing else would tell the news."""
+    told.return_value = [ShopParcel(
+        key=UPS, number=UPS, shop="A sender", carrier="ups", by_carrier=True, tells_all=True, stage="in_transit",
+        events=[{"time": ago(hours=3), "text": "Sorted", "place": "", "stage": None}],
+    )]
+    entry = await new_shop()
+    account, calls = only(entry.runtime_data.accounts), told.call_count
+    read_long_ago(account)
+    await mails(hass, entry, inbox, raw(
+        "UPS <mcinfo@ups.com>", "Your parcel is out for delivery today", f"Tracking number: {UPS}", ident="<out@test>",
+    ))
+    assert only(entry.runtime_data.parcels).stage == "out_for_delivery"
+    assert told.call_count == calls + 1
 
 
 async def test_a_mail_without_a_number_calls_the_account(hass, new_shop, inbox, told) -> None:  # noqa: F811

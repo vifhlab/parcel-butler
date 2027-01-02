@@ -4,9 +4,25 @@ Notable changes of each version. The format follows [Keep a Changelog](https://k
 
 ## [Unreleased]
 
+## [0.6.4-beta.1] - 2027-01-02
+
+The apps do not change.
+
+### Security
+
+- When the server of a mailbox "Other" changes, the password has to be typed again. Until now, a password left empty was the saved one, which was then sent to the new server.
+
 ### Changed
 
 - The page in the sidebar is called "Parcel Butler" in every language, instead of "My parcels". Its address does not change.
+- A mail that says that a parcel moves also calls the account of a carrier that lists it, as it already did for the account of a shop.
+
+### Fixed
+
+- An Amazon mail with a broken link to the tracking page is no longer left out.
+- The tracking page of an Amazon parcel that does not exist, or that leads to another site, is given up after three times. Until now, it was opened at each reading of the account.
+- A tracking link is recognized again when its address looks like the one of an article at Amazon, at a shop that is not Amazon.
+- A parcel whose dates cannot be read no longer stops the questions to the carriers about all the others.
 
 ## [0.6.3] - 2027-01-01
 

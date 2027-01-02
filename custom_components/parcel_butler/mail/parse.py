@@ -1183,7 +1183,7 @@ def _announced(text: str, sent: date, country: str, known: bool) -> Iterator[tup
 
 # Where Amazon follows a parcel, and where it sells an article, also behind a link that counts clicks.
 _AMAZON_TRACKING = re.compile(r"/progress-tracker/[^#]*[?&]shipmentId=\w", re.I)
-_AMAZON_ARTICLE = re.compile(r"/(?:dp|gp/product|gp/aw/d)/\w")
+_AMAZON_ARTICLE = re.compile(r"\bamazon\.[a-z.]{2,6}/(?:[^?#]*/)?(?:dp|gp/product|gp/aw/d)/\w", re.I)
 
 
 def _speaks_of_tracking(url: str, label: str, contents: str) -> bool:
@@ -1192,6 +1192,17 @@ def _speaks_of_tracking(url: str, label: str, contents: str) -> bool:
         return False
     label, first = (text.casefold().rstrip(".… ") for text in (label, contents))
     return not (first and label.startswith(first)) and not (len(label) >= 10 and label in first)
+
+
+def _amazon_page(mail: Mail) -> str:
+    """The link to Amazon's own page of the parcel, whatever its words say."""
+    for url, _ in mail.links:
+        try:
+            if url.startswith("https://") and len(url) <= 2000 and urlsplit(url).hostname and _AMAZON_TRACKING.search(unquote(url)):
+                return url
+        except ValueError:
+            continue  # not an address
+    return ""
 
 
 def _is_carrier_link(url: str) -> bool:
@@ -1248,11 +1259,7 @@ def _candidates(mail: Mail, whole: str, orders: list[str], from_carrier: bool) -
     other_numbers = compact_orders | {n.upper() for n in _CUSTOMER.findall(whole) + _ITEM.findall(whole)}
     linked = [] if from_carrier else _linked(mail)
     candidates = [Candidate(v.strip(), LINK if v.startswith("http") else SCHEMA) for v in mail.schema[:6]]
-    track_url, contents = "", _contents(mail)
-    if known_shop(mail.sender) == "Amazon":
-        # Its own page of the parcel, whatever the link says.
-        pages = (u for u, _ in mail.links if u.startswith("https://") and len(u) <= 2000)
-        track_url = next((u for u in pages if _AMAZON_TRACKING.search(unquote(u))), "")
+    track_url, contents = _amazon_page(mail) if known_shop(mail.sender) == "Amazon" else "", _contents(mail)
     for url, label in mail.links:
         if not url.startswith("http") or len(url) > 2000:
             continue

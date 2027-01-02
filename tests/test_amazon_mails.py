@@ -11,6 +11,7 @@ from homeassistant.util import dt as dt_util
 from custom_components.parcel_butler.mail.parse import open_mail, read_mail
 from custom_components.parcel_butler.shops import ShopAuthError, ShopCaptchaError, ShopError
 from custom_components.parcel_butler.shops.amazon import MAX_TRIES, Amazon, shipment_in
+from custom_components.parcel_butler.sources import shop_session
 
 from .samples import raw
 from .test_integration import parcels, press_reread
@@ -133,3 +134,40 @@ async def test_few_pages_at_a_time(hass) -> None:
         patch.object(client, "_async_page", AsyncMock(side_effect=[orders_page(), tracking_page(OTHER, "B")])),
     ):
         assert [p.key for p in await client.async_read(None, {"A"}, NOW)] == ["B"]
+
+
+@pytest.mark.parametrize(("status", "headers", "times"), [
+    (404, {}, MAX_TRIES),
+    (302, {"Location": "https://www.amazon.de/"}, MAX_TRIES),
+    (503, {}, MAX_TRIES + 2),  # no answer, this time
+])
+async def test_a_page_that_does_not_exist_is_given_up(hass, aioclient_mock, no_pause, status, headers, times) -> None:  # noqa: F811
+    client = Amazon(AMAZON)
+    client.mailed, client._cookies = {"SHIP1": ORDER}, {"a": "b"}
+    aioclient_mock.get(f"{BASE}/your-orders/orders?timeFilter=last30", text=orders_page())
+    aioclient_mock.get(BASE + link(ORDER, "SHIP1"), status=status, headers=headers)
+    async with shop_session(hass) as session:
+        for _ in range(MAX_TRIES + 2):
+            assert await client.async_read(session, set(), NOW) == []
+    assert sum("shipmentId" in str(call[1]) for call in aioclient_mock.mock_calls) == times
+
+
+async def test_a_broken_link_does_not_lose_the_parcel(hass, engine, new_shop, told) -> None:  # noqa: F811
+    entry = await new_shop(raw(
+        "Amazon.fr <shipment-tracking@amazon.fr>", 'Expédié : "Lampe"', ident="<broken@test>",
+        html=f'<p>Votre colis a été expédié.</p><p>N° de commande {ORDER}</p>'
+        '<a href="https://[x/progress-tracker/package?shipmentId=SHIP1">Suivre votre colis</a>',
+    ))
+    (parcel,) = entry.runtime_data.parcels.values()
+    assert (parcel.order, parcel.stage, parcel.url) == (ORDER, "shipped", "")
+
+
+@pytest.mark.parametrize(("url", "tracks"), [
+    ("https://shop.example/dp/t1", True), (f"{BASE}/dp/B000000000", False), ("https://www.amazon.co.uk/Cat-Tracker/dp/B0", False),
+])
+def test_only_amazon_has_articles_at_this_address(url, tracks) -> None:
+    mail = open_mail(raw(
+        "Shop <info@shop.example>", "Your order 7001234567 has shipped",
+        html=f'<p>Your order 7001234567 has shipped.</p><a href="{url}">Track your parcel</a>',
+    ))
+    assert read_mail(mail).track_url == (url if tracks else "")

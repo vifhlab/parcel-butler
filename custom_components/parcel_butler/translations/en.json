@@ -353,7 +353,7 @@
           },
           "data_description": {
             "username": "Only if it differs from the email address.",
-            "password": "Leave empty to keep the current password."
+            "password": "Leave empty to keep the current password, unless the server changes."
           }
         },
         "microsoft": {
@@ -408,6 +408,7 @@
       },
       "error": {
         "invalid_email": "This address is not valid.",
+        "password_for_server": "Another server needs its password: the saved one was given for the previous server.",
         "mail_auth": "Sign-in refused. Check the address and password, and that IMAP access is allowed.",
         "mail_folder": "The folder \"{folder}\" does not exist. Pick one from the list: folder names depend on the provider and the language of the mailbox.",
         "mail_unreachable": "The mail server does not answer.",
